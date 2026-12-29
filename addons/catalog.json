@@ -16,7 +16,7 @@
         "en": "Sleep with predicted nap windows, breastfeeding and bottles, diapers, growth (WHO) – for babies and toddlers.",
         "zh": "睡眠（预测小睡时段）、母乳与奶瓶喂养、尿布、生长曲线（WHO）——适合婴幼儿。"
       },
-      "sha256": "d6095dd3922440c23f60f7d46ecfd7e8032c4dd93e0941c7472e32a6f70f5889"
+      "sha256": "24c32486aae7ad6f48f98c66591ada04e94b54d55e2bf96c0f23cc2b3fa6240b"
     },
     {
       "id": "board",
@@ -32,7 +32,7 @@
         "en": "Notes, lists, photos, polls, thank-you notes and countdowns for the whole family – with reminders, archive and a tile in the overview.",
         "zh": "面向全家的便签、清单、照片、投票、感谢便签和倒计时——带提醒、归档和概览卡片。"
       },
-      "sha256": "53607cdf17b2b90430f7f2c865786c67dcdbd7fd1ac2bf69c698738519d9717d",
+      "sha256": "b145f906289c9a5b99401641b2ad20bb4e44a326abb3165fbfbd4f1b194546b2",
       "former": "pinnwand"
     },
     {
@@ -49,7 +49,7 @@
         "en": "Family chat with end-to-end encryption: groups, photos and videos, voice messages, locations, polls and “discuss in the chat”.",
         "zh": "端到端加密的家庭聊天：群组、照片和视频、语音消息、位置、投票以及“在聊天中讨论”。"
       },
-      "sha256": "5225138e158c692df56d90bde3c0a8a865aa61162c1491b05010dabdbfaedf68"
+      "sha256": "a1e4f5d7b0300a604f38c8bf17419232a1b40de243022cf9c70defb40a20812a"
     },
     {
       "id": "cnfest",
@@ -97,7 +97,7 @@
         "en": "Address book of the family: everyone chooses which contacts from iCloud, Google, CardDAV or a file to add. With birthdays, allergies and gift ideas.",
         "zh": "家庭通讯录：每个人自己选择从 iCloud、Google、CardDAV 或文件中加入哪些联系人。还有生日、过敏和礼物点子。"
       },
-      "sha256": "933337053ed1c72db501f26e9167910446cb371fc062f4d8e6a1d5b906c7b145"
+      "sha256": "e57aba04e8073ad2d44e23b5a03011fb23335e06e22fe3aa94c1331af76a71a0"
     },
     {
       "id": "health",
@@ -113,7 +113,7 @@
         "en": "A health page for every person: drinking, medication with supply, vaccinations, doctor's appointments, check-ups and more – with shortcuts and push reminders. The emergency card always stays.",
         "zh": "为每位成员提供健康页面：饮水、药物及库存、疫苗、就诊预约、体检等——附带快捷方式和推送提醒。急救卡始终保留。"
       },
-      "sha256": "be3ed2d425389007fefd188c4eee5d60382c9a504d92ad74ffdc7e14d065c965",
+      "sha256": "04aa0012f0883c9c7831c8b4d952bdfa440b23158f7ed4cde39de1fb9e94ab18",
       "former": "gesundheit"
     },
     {
@@ -130,7 +130,7 @@
         "en": "Flat or house – rented, owned or let: defects, costs & renovation, meter readings with forecast, maintenance plan, garden & plants, keys and documents.",
         "zh": "公寓或住宅——租住、自有或出租：缺陷、费用与装修、带预测的表计读数、维护计划、花园与植物、钥匙和文件。"
       },
-      "sha256": "9aa1ab33abad07f10d5a00a53cd610f9ed3c5152d190770d93fb976a1810e238",
+      "sha256": "763c20daab9ae23c0668d1834a8192b116dafbdbe47dc29a26a80e7b0cf96471",
       "former": "zuhause"
     },
     {
@@ -147,7 +147,7 @@
         "en": "Your home from Home Assistant in the style of pinn.: rooms with 3 favourites each, groups with a group switch (e.g. all lamps of the living room), filters by kind of device, scenes as big buttons, cameras, shutters, locks and sensors. Long press moves rooms and groups; children and guests see only released rooms. Needs the smart home connection to Home Assistant.",
         "zh": "以 pinn. 风格呈现来自 Home Assistant 的家：每个房间 3 个收藏，带分组开关的分组（例如客厅所有的灯），按设备类型筛选，场景大按钮，摄像头、卷帘、门锁和传感器。长按可移动房间和分组；孩子和访客只能看到开放给他们的房间。需要在智能家居中连接 Home Assistant。"
       },
-      "sha256": "2038f7305ac8d5697dc2d06b00d8b6ae23dfad9009277fb108bbcfa8c78a25bd"
+      "sha256": "00b2100b74476614315df07ca2f4ace5946c65c5a977f8859f8f94e364d7dfb4"
     },
     {
       "id": "kids",
@@ -163,7 +163,7 @@
         "en": "A colourful task page for kids – by time of day, with sound and confetti. Plus stars to collect and trade for rewards. Pocket money stays under Finance.",
         "zh": "为孩子准备的彩色任务页面——按时段显示，带声音和彩纸。还能收集星星并兑换奖励。零花钱仍在“财务”中。"
       },
-      "sha256": "a9f2f39a89040db3256374521d32ea4cd3797752703977fba6fce6c840976057",
+      "sha256": "29e0bb77a2cb3602651ae7d3d74750ed52e684b1a62600b61f3668726710551a",
       "former": "kinder"
     },
     {
@@ -197,7 +197,7 @@
         "en": "Family map with live locations, places with push on arrival and departure, “I’m on my way home”, “Where are you?”, shops with an address and GPS trackers – SOS stays in pinn.",
         "zh": "家庭地图：实时位置、到达和离开时推送的地点、“我在回家路上”、“你在哪？”、带地址的商店和 GPS 定位器——SOS 仍留在 pinn. 中。"
       },
-      "sha256": "20cc44698944c9e3570afb4bba7193ceb44014073f15a5c4d12ee5488681a82c",
+      "sha256": "14b895611b3b50611518ca96dce441c1327db707d62e0d5d09a987b2cb56ec3d",
       "former": "ortung"
     },
     {
@@ -214,7 +214,7 @@
         "en": "Pet profiles with feeding, walks, vaccinations and care, diary, roster, weight, pet feeder, sitter note and missing poster – with push reminders.",
         "zh": "宠物档案：喂食、遛狗、疫苗与保健、日记、值班表、体重、自动喂食器、寄养说明和寻宠海报——带推送提醒。"
       },
-      "sha256": "e97fbad7e498c60b64cd1c778044cb9801f977357e0b3baf7aa643663796c03c",
+      "sha256": "c69e95ef6ae4d3018b6b86ed4361de0e779c05f1b2e96b25e7a5037c4b22f758",
       "former": "haustiere"
     },
     {
@@ -248,7 +248,7 @@
         "en": "From 28 December: expenses and income, meals cooked, trips with board photos, appointments, tasks and birthdays of the year.",
         "zh": "12 月 28 日起：全年的支出与收入、做过的菜、带留言板照片的旅行、约会、任务和生日。"
       },
-      "sha256": "2698df18467323d542caa9a09ffa01040c96972488270f10d7047f967746764b",
+      "sha256": "d06e1db5f665f45ef378d46f22d6812a8152f6a085affa94466c2edde8e5731d",
       "former": "rueckblick"
     },
     {
@@ -265,7 +265,7 @@
         "en": "Timetable, care and drop-off times, homework, parent letters with a task and closure days for every child – with calendar, kids’ page and AI photo.",
         "zh": "每个孩子的课程表、托管与接送时间、作业、带任务的家长通知和停课日——含日历、儿童页面和 AI 拍照识别。"
       },
-      "sha256": "7669eeab32b74c699fafd926dc733a9989b771f974713346abc61f7bc6efb329",
+      "sha256": "a1b4d26934bfa43fcf75b587e1bda3228419bd562d34b965e30ab83bcb9183b4",
       "former": "schule"
     },
     {
@@ -282,7 +282,7 @@
         "en": "Windows, doors, locks, cameras, detectors and the alarm system from Home Assistant at a glance: overview tile, bar on the family dashboard, evening check by push. Needs the smart home connection to Home Assistant.",
         "zh": "一眼查看来自 Home Assistant 的门窗、门锁、摄像头、探测器和报警系统：概览卡片、家庭看板底栏、晚间推送检查。需要与 Home Assistant 的智能家居连接。"
       },
-      "sha256": "23395c3b3ed05d0e12ae0e139045eb13ca26c2a8101641ddde6e8b87231a03ba",
+      "sha256": "3f503b4e84a9ae37a05ce2166c55b1e51a9914ca1d799cc3e578ba7b5b7527d8",
       "former": "sicherheit"
     },
     {
@@ -299,7 +299,7 @@
         "en": "Shift plan for every profile: own shifts with icon, colour and times, rotation, hours of the month, sharing with chosen people – shown in the calendar of pinn. and optionally written into your own calendar (iCloud, Google, CalDAV).",
         "zh": "每个个人资料的排班表：带图标、颜色和时间的班次、轮换、每月工时、与指定的人共享——显示在 pinn. 日历中，也可写入你自己的日历（iCloud、Google、CalDAV）。"
       },
-      "sha256": "c791b0b4f8425a7d448f45bbd16662ef79119d6ba4e7c306aa0e1eb2ba33941f",
+      "sha256": "340af081ceba79ca468de0dc73a4b2e72ba8a6c0b2359264fd4d99c697ff3b15",
       "former": "dienstplan"
     },
     {
@@ -316,7 +316,7 @@
         "en": "Cars, motorcycles, motorhomes, trailers and bikes: refuelling and charging, workshop, tyres, inspections, cost balance, calculators and automatic tasks.",
         "zh": "汽车、摩托车、房车、拖车和自行车：加油与充电、维修、轮胎、年检与保养、费用统计、计算器和自动任务。"
       },
-      "sha256": "daba2e6c5aa57b3639c7ffecb656da673321767ae087bc4483165043e86739c0",
+      "sha256": "7d9fa2893cb26645e5fa170998d0d43fe9f65943ea5c4cebbf5d0c3992d65f6b",
       "former": "fahrzeuge"
     },
     {

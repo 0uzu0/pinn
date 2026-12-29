@@ -84,11 +84,11 @@
     },
     {
       "path": "pb_public/css/homeassistant.css",
-      "sha256": "f335b441ac20512332fc2cc75065924dcd9407f2878e10d300ff67787c8dcff2"
+      "sha256": "5f764919adef2ce15790d356ca6732c8c8bccab5b6e65d8d256d604822fe3fd8"
     },
     {
       "path": "pb_public/css/homeassistanthouse.css",
-      "sha256": "cc487539d7a36d0520bbc8e687b415eb257de0a87e91c36fa95fb543240c4ee1"
+      "sha256": "37dbfdc91283eb5325fe6e247fdca1d0fadc535424ea44e5bf10ff68b6797b3b"
     },
     {
       "path": "pb_public/i18n/homeassistant.en.js",
