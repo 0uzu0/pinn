@@ -1,0 +1,57 @@
+# pinn. – keep this fork's main branch in step with the upstream repository
+#
+# Runs every day at 19:17 UTC (03:17 China Standard Time the next day) on the
+# repository's default branch, and on request via "Run workflow".
+# Only fast-forwards main to pinn-shost/pinn's main. If this fork has own
+# commits on main or upstream has rewritten history, the run stops with an
+# error instead of discarding or force-pushing anything.
+#
+# A push made with the workflow's GITHUB_TOKEN does not start other workflows.
+
+name: Sync upstream main
+
+on:
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: china-dev
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Fast-forward main from pinn-shost/pinn
+        shell: bash
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/pinn-shost/pinn.git
+          git fetch --no-tags upstream main
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+
+          upstream_sha="$(git rev-parse upstream/main)"
+          main_sha="$(git rev-parse origin/main)"
+
+          if [ "$upstream_sha" = "$main_sha" ]; then
+            echo "main already matches upstream/main ($upstream_sha)."
+            exit 0
+          fi
+
+          if ! git merge-base --is-ancestor origin/main upstream/main; then
+            echo "::error::main has diverged from upstream/main; refusing to overwrite it."
+            exit 1
+          fi
+
+          git push origin "$upstream_sha:refs/heads/main"
+          echo "main fast-forwarded from $main_sha to $upstream_sha."
