@@ -42,7 +42,7 @@ async function fetchWeather() {
     const res = loggedIn ? await apiFetch('/api/pinn/residence/weather', opts) : await fetch('/api/pinn/residence/weather', opts);
     if (res.status === 404) throw new Error(tk('weather.hookMissing'));
     const data = await res.json();
-    // English since 2.0.0: { city, home, current { temp, feels, code, uv, wind, humidity }, days, past } or { noPlace }
+    // English since 2.0.0: { city, home, source, current { temp, feels, code, uv, wind, humidity }, days, past } or { noPlace }
     if (data.noPlace) {
       weatherNoLocation = true;
       weatherData = null;
@@ -55,6 +55,7 @@ async function fetchWeather() {
       weatherDaily = {
         label: data.city || (fallback && fallback.label) || '',
         ts: Date.now(),
+        source: data.source === 'qweather' ? 'qweather' : 'openmeteo',
         days: (Array.isArray(data.days) ? data.days : []).map(d => ({ ...d, date: String(d.date) })),
         past: (Array.isArray(data.past) ? data.past : []).map(d => ({ date: String(d.date), mm: d.mm, max: d.max, min: d.min })),
       };

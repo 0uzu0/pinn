@@ -392,6 +392,7 @@
     "srv.pushNoneReached": "No device reached: {error}",
     "srv.pushRegisterFailed": "The device could not be registered: {error}",
     "srv.pushSettingsNotSaved": "The settings were not saved (the field “push_einstellungen” is missing in the profile).",
+    "srv.qweatherHostInvalid": "Invalid QWeather API Host. Use an https:// domain ending in qweather.com or qweatherapi.com.",
     "srv.recipeAddressNotAllowed": "This address is not allowed – please use a public recipe link.",
     "srv.recipePageBlocked": "The recipe page is blocking the request right now (status {status}) – please try again in a few minutes.",
     "srv.recipePageEmpty": "The recipe page was empty.",

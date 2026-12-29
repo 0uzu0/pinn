@@ -598,6 +598,20 @@
             <button type="button" id="homeMigrateBtn" class="home-btn hidden"></button>
             <button data-tk="common.remove" type="button" id="homeRemoveBtn" class="home-btn danger hidden">Remove</button>
           </div>
+          <div id="homeWeatherBox" class="set-sub">
+            <p class="set-sub-title" data-tk="settings.home.weather.title">Weather source</p>
+            <p class="text-xs text-ink/55 leading-relaxed mb-2" data-tk="settings.home.weather.hint">QWeather is used first when an API key is saved. Without a key, or if QWeather fails, Open-Meteo is used. The key stays on the server and is never sent back to the browser.</p>
+            <label class="block text-xs font-medium mb-1" for="homeWeatherHost" data-tk="settings.home.weather.host">API Host (optional)</label>
+            <p class="text-[11px] text-ink/45 mb-1" data-tk="settings.home.weather.hostHint">Default: https://api.qweather.com. Newer QWeather keys often need their dedicated API Host, e.g. https://xxxxx.re.qweatherapi.com.</p>
+            <input id="homeWeatherHost" type="url" class="home-input" style="margin-bottom: 0.5rem" autocomplete="off" spellcheck="false" placeholder="https://api.qweather.com" data-tk-attr="placeholder:settings.home.weather.hostPlaceholder" />
+            <label class="block text-xs font-medium mb-1" for="homeWeatherKey" data-tk="settings.home.weather.key">API Key</label>
+            <input id="homeWeatherKey" type="password" class="home-input" autocomplete="new-password" spellcheck="false" placeholder="Paste QWeather API key" data-tk-attr="placeholder:settings.home.weather.keyPlaceholder" />
+            <div class="home-btns">
+              <button type="button" id="homeWeatherSave" class="home-btn primary" data-tk="settings.home.weather.save">Save weather source</button>
+              <button type="button" id="homeWeatherClear" class="home-btn danger hidden" data-tk="settings.home.weather.clear">Remove key</button>
+            </div>
+            <p id="homeWeatherStatus" class="home-status"></p>
+          </div>
         </div>
         <p id="homeStatus" class="home-status"></p>
       </div>

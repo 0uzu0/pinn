@@ -15,11 +15,12 @@
 // Only this server talks to third-party servers, never the app:
 //  - Address suggestions while typing: Photon (photon.komoot.io, OpenStreetMap, made for search-as-you-type),
 //    as a fallback Nominatim.
-//  - Weather: Open-Meteo (without a key), cached for 15 minutes per place. 16-day preview with
-//    details (feels-like, wind, gusts, UV, sunshine hours, rainfall); the hourly course of a day only on
-//    request (tap on the day, cached for 30 min.).
-//  - Holiday weather (packing list with destination and period): up to 16 days ahead the forecast, after that
-//    empirical values - the average of the same days of the last three years (Open-Meteo archive,
+//  - Weather: QWeather first when an admin has saved an API key (current, daily and hourly on request), otherwise
+//    Open-Meteo (without a key), cached for 15 minutes per place. Open-Meteo remains the fallback and supplies past
+//    rainfall plus missing forecast days. 16-day preview with details (feels-like, wind, gusts, UV, sunshine hours,
+//    rainfall); the hourly course of a day only on request (tap on the day, cached for 30 min.).
+//  - Holiday weather (packing list with destination and period): still Open-Meteo. Up to 16 days ahead the forecast,
+//    after that empirical values - the average of the same days of the last three years (Open-Meteo archive,
 //    cached for 7 days). At the seaside additionally the water temperature (Open-Meteo Marine).
 //  - School holidays: OpenHolidays API (openholidaysapi.org), cached per federal state and year in pb_data/pinn_holidays
 //    (until 2.0.0 pinn_ferien - renamed once, pinn-datafiles.js)
@@ -27,7 +28,7 @@
 //
 // Data per family: collection "residence" (locked, only via the routes in residence.pb.js), field "data":
 //   { lat, lon, title, addition, address, city, postcode, country, state, stateName,
-//     calendar: { holidays, schoolHolidays }, by, revision }
+//     calendar: { holidays, schoolHolidays }, weather: { apiHost, apiKey, updatedAt }, by, revision }
 // (until 2.0.0 with the former keys titel, zusatz, adresse, ort, plz, land, bundesland, bundeslandName,
 // kalender { feiertage, ferien }, von, stand – readData still reads them)
 // Answers have English keys since stage E2b; residence.pb.js adds the former ones for former addresses (FORMER_KEYS).
@@ -184,7 +185,7 @@ function optionsOf(familyId) {
     const d = readData(loadRec(familyId)) || {};
     const bl = COUNTRIES[d.state] ? d.state : "";
     return withFormerNames(Object.assign(defaultCalendar(), (d.calendar && typeof d.calendar === "object") ? d.calendar : {},
-        { state: bl, stateName: bl ? COUNTRIES[bl] : "" }));
+        { state: bl, stateName: bl ? COUNTRIES[bl] : "", weather: publicWeather(d) }));
 }
 function info(familyId) {
     return { home: get(familyId), options: optionsOf(familyId) };
@@ -240,6 +241,7 @@ function save(e, body) {
         calendar: Object.assign(defaultCalendar(), (old.calendar && typeof old.calendar === "object") ? old.calendar : {}),
         by: e.auth ? e.auth.id : "", revision: Date.now(),
     };
+    if (old.weather && typeof old.weather === "object") d.weather = old.weather;
     d.address = cleanText(b.address, 300) || [d.title, d.addition].filter(Boolean).join(", ");
     // Federal state/country missing (e.g. "Use current location" without an address) -> look it up ourselves
     if (!d.country || (d.country === "DE" && !d.state)) {
@@ -276,11 +278,31 @@ function setOptions(e, body) {
     return info(familyId);
 }
 
+// Weather source settings (admins only). The API key is stored on the server and never returned to the app.
+function setWeatherConfig(e, body) {
+    const familyId = requireAdmin(e);
+    const b = bodyOf(body);
+    const d = readData(loadRec(familyId)) || {};
+    const w = (d.weather && typeof d.weather === "object") ? Object.assign({}, d.weather) : {};
+    if (b.apiHost !== undefined) w.apiHost = validQWeatherHost(b.apiHost);
+    if (b.clearKey === true || b.clearKey === "true" || b.clearKey === 1) w.apiKey = "";
+    else if (b.apiKey !== undefined) {
+        const key = String(b.apiKey || "").replace(/\s+/g, "").slice(0, 150);
+        if (key) w.apiKey = key;
+    }
+    w.updatedAt = Date.now();
+    d.weather = w;
+    d.revision = Date.now();
+    writeData(familyId, d);
+    return info(familyId);
+}
+
 function remove(e) {
     const familyId = requireAdmin(e);
     const d = readData(loadRec(familyId)) || {};
     // Calendar options and federal state stay (public holidays can still be shown)
     const keep = { calendar: Object.assign(defaultCalendar(), d.calendar || {}), state: d.state || "", country: d.country || "", revision: Date.now() };
+    if (d.weather && typeof d.weather === "object") keep.weather = d.weather;
     writeData(familyId, keep);
     return info(familyId);
 }
@@ -419,7 +441,7 @@ function reverse(lat, lon) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Weather (Open-Meteo, via the server)
+// Weather (QWeather when configured, Open-Meteo otherwise / as fallback, via the server)
 // ---------------------------------------------------------------------------------------------
 const DAILY_FIELDS = "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min," +
     "precipitation_probability_max,precipitation_sum,precipitation_hours,wind_speed_10m_max,wind_gusts_10m_max," +
@@ -427,6 +449,31 @@ const DAILY_FIELDS = "weather_code,temperature_2m_max,temperature_2m_min,apparen
 const FORECAST_DAYS = 16;
 const PAST_DAYS = 2;       // Home → Garden & plants: did it rain yesterday/the day before?
 const DAY_MS = 24 * 60 * 60 * 1000;
+const QWEATHER_DEFAULT_HOST = "https://api.qweather.com";
+
+// Public weather settings for the app: never include the API key
+function publicWeather(d) {
+    const w = (d && d.weather && typeof d.weather === "object") ? d.weather : {};
+    const hasKey = !!String(w.apiKey || "").trim();
+    return {
+        provider: hasKey ? "qweather" : "openmeteo",
+        hasKey: hasKey,
+        apiHost: String(w.apiHost || "").trim().replace(/\/+$/, ""),
+    };
+}
+// Server-side weather settings with a safe default host
+function weatherConfigOf(d) {
+    const w = (d && d.weather && typeof d.weather === "object") ? d.weather : {};
+    let host = String(w.apiHost || "").trim().replace(/\/+$/, "");
+    if (!/^https:\/\/[a-z0-9][a-z0-9.-]*\.(qweather\.com|qweatherapi\.com)$/i.test(host)) host = QWEATHER_DEFAULT_HOST;
+    return { apiHost: host, apiKey: String(w.apiKey || "").trim(), updatedAt: Number(w.updatedAt) || 0 };
+}
+function validQWeatherHost(value) {
+    const h = String(value || "").trim().replace(/\/+$/, "");
+    if (!h) return "";
+    if (!/^https:\/\/[a-z0-9][a-z0-9.-]*\.(qweather\.com|qweatherapi\.com)$/i.test(h)) throw new Error(srvMsg("srv.qweatherHostInvalid"));
+    return h.toLowerCase();
+}
 function numAt(arr, i, digits) {
     if (!Array.isArray(arr) || arr[i] == null || !isFinite(arr[i])) return null;
     const f = Math.pow(10, digits || 0);
@@ -473,54 +520,296 @@ function placeOf(familyId, fallbackLat, fallbackLon) {
     return null;
 }
 
-// -> { city, home, current { temp, feels, code, uv, wind, humidity }, days [day rows], past [{ date, mm, max, min }] }
+// --- QWeather v1 helpers (same request and condition-code mapping as the cnwx add-on) ---
+function qwHttp(url, headers, timeout) {
+    const res = $http.send({
+        url: url, method: "GET", timeout: timeout || 14,
+        headers: Object.assign({ "User-Agent": UA, "Accept": "application/json" }, headers || {}),
+    });
+    return { statusCode: res.statusCode, data: parseJson(res) };
+}
+function qwRequest(cfg, pathQuery) {
+    const key = cfg.apiKey;
+    if (!key) throw new Error("Missing QWeather API key");
+    const url = (cfg.apiHost || QWEATHER_DEFAULT_HOST) + pathQuery;
+    const sep = url.indexOf("?") >= 0 ? "&" : "?";
+    // The API key header is tried first; some older keys only accept the query parameter
+    let r = qwHttp(url, { "X-QW-Api-Key": key }, 14);
+    if (r.statusCode === 401) r = qwHttp(url + sep + "key=" + encodeURIComponent(key), {}, 14);
+    if (r.statusCode !== 200 || !r.data) {
+        const ed = r.data && r.data.error ? (r.data.error.title || r.data.error.detail || "") : "";
+        throw new Error("QWeather HTTP " + r.statusCode + (ed ? (" (" + String(ed).slice(0, 60) + ")") : ""));
+    }
+    return r.data;
+}
+function qwNum(v) {
+    if (v == null || v === "") return null;
+    if (typeof v === "object" && v.value != null) v = v.value;
+    const n = Number(v);
+    return isFinite(n) ? n : null;
+}
+function qwRound(v) {
+    const n = qwNum(v);
+    return n == null ? null : Math.round(n);
+}
+function qwPct(v) {
+    const n = qwNum(v);
+    if (n == null) return null;
+    return Math.round(n <= 1.0001 ? n * 100 : n);
+}
+function qwKmh(v) {
+    const n = qwNum(v);
+    if (n == null) return null;
+    const unit = String((v && typeof v === "object" && v.unit) || "m/s").toLowerCase();
+    let factor = 3.6;
+    if (unit.indexOf("km") === 0) factor = 1;
+    else if (unit.indexOf("mph") >= 0) factor = 1.609344;
+    else if (unit.indexOf("kt") >= 0 || unit.indexOf("kn") >= 0) factor = 1.852;
+    return Math.round(n * factor);
+}
+// QWeather times with localTime=true carry the location's local date/hour (not the server's timezone)
+function qwClock(iso) {
+    const m = String(iso || "").match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/);
+    if (!m) return { date: "", hm: "", hour: 0 };
+    return { date: m[1], hm: m[2] + ":" + m[3], hour: Number(m[2]) };
+}
+function qwCodeToWmo(code) {
+    const c = String(code || "100");
+    if (c === "100" || c === "150") return 0;
+    if (c === "101" || c === "151") return 1;
+    if (c === "102" || c === "103") return 2;
+    if (c === "104" || c === "154") return 3;
+    if (c === "301" || c === "302" || c === "303" || c === "310" || c === "311" || c === "312" || c === "316") return 95;
+    if (c.charAt(0) === "3") return c === "305" || c === "314" || c === "399" ? 61 : 63;
+    if (c.charAt(0) === "4") return 71;
+    if (c.charAt(0) === "5") return 45;
+    return 2;
+}
+function qwCurrentRow(curD) {
+    const cur = curD || {};
+    const cond = cur.condition || {};
+    return {
+        temp: qwRound(cur.temperature),
+        feels: qwRound(cur.feelsLike),
+        code: cond.code != null ? qwCodeToWmo(cond.code) : null,
+        uv: qwRound(cur.uvIndex),
+        wind: qwKmh(cur.wind && cur.wind.speed),
+        humidity: qwPct(cur.humidity),
+    };
+}
+function qwDirection(day, night) {
+    const dirs = [day && day.wind && day.wind.direction, night && night.wind && night.wind.direction];
+    for (let i = 0; i < dirs.length; i++) {
+        if (dirs[i] && dirs[i].degree != null && isFinite(Number(dirs[i].degree))) {
+            return Math.round(((Number(dirs[i].degree) % 360) + 360) % 360);
+        }
+    }
+    return null;
+}
+function qwDayRow(d, fallbackCode) {
+    const day = d.daytime || {}, night = d.nighttime || {};
+    const c1 = day.condition || {}, c2 = night.condition || {};
+    const p1 = day.precipitation || {}, p2 = night.precipitation || {};
+    const t = qwClock(d.forecastStartTime);
+    const winds = [qwKmh(day.wind && day.wind.speed), qwKmh(night.wind && night.wind.speed)].filter(v => v != null);
+    const gusts = [qwKmh(day.windGustMax), qwKmh(night.windGustMax)].filter(v => v != null);
+    const probs = [qwPct(p1.probability), qwPct(p2.probability)].filter(v => v != null);
+    const mm1 = qwNum(p1.amount), mm2 = qwNum(p2.amount);
+    const code = c1.code || c2.code || fallbackCode;
+    return {
+        date: t.date,
+        code: code ? qwCodeToWmo(code) : null,
+        max: qwRound(d.temperatureMax),
+        min: qwRound(d.temperatureMin),
+        feelsMax: null,
+        feelsMin: null,
+        rain: probs.length ? Math.max.apply(null, probs) : null,
+        mm: (mm1 == null && mm2 == null) ? null : Math.round(((mm1 || 0) + (mm2 || 0)) * 10) / 10,
+        rainHours: null,
+        wind: winds.length ? Math.max.apply(null, winds) : null,
+        gusts: gusts.length ? Math.max.apply(null, gusts) : null,
+        direction: qwDirection(day, night),
+        uv: qwRound(d.uvIndexMax),
+        sun: null,
+        sunrise: d.astro ? qwClock(d.astro.sunrise).hm : "",
+        sunset: d.astro ? qwClock(d.astro.sunset).hm : "",
+    };
+}
+function qweatherWeather(rl, ro, cfg) {
+    const key = "pinnWeatherQw:" + rl + "," + ro + ":" + cfg.updatedAt;
+    let data = cacheGet(key, WEATHER_TTL_MS);
+    if (data) return data;
+    const curD = qwRequest(cfg, "/weather/v1/current/" + rl + "/" + ro + "?localTime=true&lang=en");
+    const dayD = qwRequest(cfg, "/weather/v1/daily/" + rl + "/" + ro + "?days=" + FORECAST_DAYS + "&localTime=true&lang=en");
+    const current = qwCurrentRow(curD);
+    const fallbackCode = curD && curD.condition ? curD.condition.code : "";
+    const days = (Array.isArray(dayD && dayD.days) ? dayD.days : [])
+        .map(d => qwDayRow(d || {}, fallbackCode)).filter(r => r && r.date).slice(0, FORECAST_DAYS);
+    if (current.temp == null || !days.length) throw new Error("QWeather returned incomplete weather data");
+    data = { current: current, days: days };
+    cacheSet(key, data);
+    return data;
+}
+// Past rainfall for Garden & plants is still supplied by Open-Meteo, even when QWeather is active
+function openMeteoPast(rl, ro) {
+    const key = "pinnWeatherPast:" + rl + "," + ro;
+    const cached = cacheGet(key, WEATHER_TTL_MS);
+    if (cached) return cached;
+    let past = [];
+    try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + rl + "&longitude=" + ro +
+            "&daily=" + DAILY_FIELDS + "&forecast_days=1&past_days=" + PAST_DAYS + "&timezone=auto";
+        const res = httpGet(url, 6);
+        if (res.statusCode === 200) {
+            past = dailyRows((parseJson(res) || {}).daily || {}, PAST_DAYS).slice(0, PAST_DAYS)
+                .map(r => ({ date: r.date, mm: r.mm, max: r.max, min: r.min }));
+        }
+    } catch (e) { past = []; }
+    cacheSet(key, past);
+    return past;
+}
+// QWeather rows first, Open-Meteo fills missing fields and days (e.g. if a QWeather plan returns fewer days)
+function mergeForecastDays(primary, fallback) {
+    const byDate = {};
+    (fallback || []).forEach(r => { if (r && r.date) byDate[r.date] = r; });
+    const out = [], seen = {};
+    (primary || []).forEach(r => {
+        if (!r || !r.date || seen[r.date]) return;
+        const f = byDate[r.date] || {};
+        const row = Object.assign({}, r);
+        Object.keys(f).forEach(k => { if (row[k] == null || row[k] === "") row[k] = f[k]; });
+        seen[r.date] = true;
+        out.push(row);
+    });
+    (fallback || []).forEach(r => {
+        if (r && r.date && !seen[r.date] && out.length < FORECAST_DAYS) { seen[r.date] = true; out.push(r); }
+    });
+    out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    return out.slice(0, FORECAST_DAYS);
+}
+function openMeteoWeather(rl, ro) {
+    const key = "pinnWeather16:" + rl + "," + ro;
+    let data = cacheGet(key, WEATHER_TTL_MS);
+    if (data) return data;
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + rl + "&longitude=" + ro +
+        "&current=temperature_2m,apparent_temperature,weather_code,uv_index,wind_speed_10m,relative_humidity_2m" +
+        "&daily=" + DAILY_FIELDS + "&forecast_days=" + FORECAST_DAYS + "&past_days=" + PAST_DAYS + "&timezone=auto";
+    const res = httpGet(url, 15);
+    if (res.statusCode !== 200) throw new Error(srvMsg("srv.weatherUnreachable", { status: res.statusCode }));
+    const j = parseJson(res) || {};
+    const cur = j.current || {};
+    data = {
+        current: {
+            temp: isFinite(cur.temperature_2m) ? Math.round(cur.temperature_2m) : null,
+            feels: isFinite(cur.apparent_temperature) ? Math.round(cur.apparent_temperature) : null,
+            code: isFinite(cur.weather_code) ? Number(cur.weather_code) : null,
+            uv: isFinite(cur.uv_index) ? Math.round(cur.uv_index) : null,
+            wind: isFinite(cur.wind_speed_10m) ? Math.round(cur.wind_speed_10m) : null,
+            humidity: isFinite(cur.relative_humidity_2m) ? Math.round(cur.relative_humidity_2m) : null,
+        },
+        // the first PAST_DAYS rows are past days (rainfall for Garden & plants)
+        days: dailyRows(j.daily || {}).slice(PAST_DAYS, PAST_DAYS + FORECAST_DAYS),
+        past: dailyRows(j.daily || {}).slice(0, PAST_DAYS).map(r => ({ date: r.date, mm: r.mm, max: r.max, min: r.min })),
+    };
+    cacheSet(key, data);
+    return data;
+}
+
+// -> { city, home, source, current { temp, feels, code, uv, wind, humidity }, days [day rows], past [{ date, mm, max, min }] }
 // or { noPlace: true }. Also called by the add-on "Health" (reads tage – hidden getter until stage G) and smart home.
 function weather(familyId, fallbackLat, fallbackLon) {
     const pl = placeOf(familyId, fallbackLat, fallbackLon);
     if (!pl) return withFormerNames({ noPlace: true });
     // round to ~1 km: same cache for everyone, and the weather does not need to be more exact
     const rl = Math.round(pl.lat * 100) / 100, ro = Math.round(pl.lon * 100) / 100;
-    const key = "pinnWeather16:" + rl + "," + ro;
-    let data = cacheGet(key, WEATHER_TTL_MS);
+    let data = null;
+    const d = familyId ? (readData(loadRec(familyId)) || {}) : {};
+    const cfg = weatherConfigOf(d);
+    if (cfg.apiKey) {
+        try {
+            const qw = qweatherWeather(rl, ro, cfg);
+            let om = null;
+            if (qw.days.length < FORECAST_DAYS) {
+                try { om = openMeteoWeather(rl, ro); } catch (e) { om = null; }
+            }
+            const past = om && Array.isArray(om.past) ? om.past : openMeteoPast(rl, ro);
+            const current = Object.assign({}, qw.current);
+            if (om && om.current) Object.keys(om.current).forEach(k => { if (current[k] == null) current[k] = om.current[k]; });
+            data = {
+                source: "qweather",
+                current: current,
+                days: mergeForecastDays(qw.days, om && om.days ? om.days : []),
+                past: past,
+            };
+        } catch (err) {
+            console.log("[Home] QWeather failed, falling back to Open-Meteo: " + err.message);
+            data = null;
+        }
+    }
     if (!data) {
-        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + rl + "&longitude=" + ro +
-            "&current=temperature_2m,apparent_temperature,weather_code,uv_index,wind_speed_10m,relative_humidity_2m" +
-            "&daily=" + DAILY_FIELDS + "&forecast_days=" + FORECAST_DAYS + "&past_days=" + PAST_DAYS + "&timezone=auto";
-        const res = httpGet(url, 15);
-        if (res.statusCode !== 200) throw new Error(srvMsg("srv.weatherUnreachable", { status: res.statusCode }));
-        const j = parseJson(res) || {};
-        const cur = j.current || {};
-        data = {
-            current: {
-                temp: isFinite(cur.temperature_2m) ? Math.round(cur.temperature_2m) : null,
-                feels: isFinite(cur.apparent_temperature) ? Math.round(cur.apparent_temperature) : null,
-                code: isFinite(cur.weather_code) ? Number(cur.weather_code) : null,
-                uv: isFinite(cur.uv_index) ? Math.round(cur.uv_index) : null,
-                wind: isFinite(cur.wind_speed_10m) ? Math.round(cur.wind_speed_10m) : null,
-                humidity: isFinite(cur.relative_humidity_2m) ? Math.round(cur.relative_humidity_2m) : null,
-            },
-            // the first PAST_DAYS rows are past days (rainfall for Garden & plants)
-            days: dailyRows(j.daily || {}).slice(PAST_DAYS, PAST_DAYS + FORECAST_DAYS),
-            past: dailyRows(j.daily || {}).slice(0, PAST_DAYS).map(r => ({ date: r.date, mm: r.mm, max: r.max, min: r.min })),
-        };
-        cacheSet(key, data);
+        const om = openMeteoWeather(rl, ro);
+        data = { source: "openmeteo", current: om.current, days: om.days, past: om.past };
     }
     // a copy: the cached object stays as it is
     return withFormerNames(JSON.parse(JSON.stringify(Object.assign({ city: pl.label, home: pl.home }, data))));
+}
+
+// Hourly QWeather forecast for a day; up to day +8 is fully covered by the 240-hour endpoint
+function qweatherHourly(rl, ro, day, diff, cfg) {
+    if (diff < 0 || diff > 8) return null;
+    const key = "pinnWeatherQwDay:" + rl + "," + ro + ":" + day + ":" + cfg.updatedAt;
+    const cached = cacheGet(key, 30 * 60 * 1000);
+    if (cached) return cached;
+    const hours = Math.min(240, Math.max(24, (diff + 2) * 24));
+    const j = qwRequest(cfg, "/weather/v1/hourly/" + rl + "/" + ro + "?hours=" + hours + "&localTime=true&lang=en");
+    const rows = [];
+    (Array.isArray(j && j.hours) ? j.hours : []).forEach(h => {
+        const t = qwClock(h && h.forecastTime);
+        if (t.date !== day) return;
+        const cond = (h && h.condition) || {};
+        const pr = (h && h.precipitation) || {};
+        const mm = qwNum(pr.amount);
+        rows.push({
+            h: ("0" + t.hour).slice(-2),
+            temp: qwRound(h && h.temperature),
+            feels: qwRound(h && h.feelsLike),
+            rain: pr.probability != null ? qwPct(pr.probability) : (mm > 0 ? 60 : 0),
+            mm: mm == null ? null : Math.round(mm * 10) / 10,
+            code: cond.code != null ? qwCodeToWmo(cond.code) : null,
+            wind: qwKmh(h && h.wind && h.wind.speed),
+            isDay: t.hour >= 7 && t.hour <= 18,
+        });
+    });
+    if (!rows.length) return null;
+    const data = { date: day, hours: rows };
+    cacheSet(key, data);
+    return data;
 }
 
 // Hourly course of a day (only on request: tap on a day in the weather view)
 function weatherDay(familyId, date, lat, lon) {
     const day = isoDay(date);
     if (!day) throw new Error(srvMsg("srv.invalidDate"));
+    const custom = validCoords(lat, lon);
     let pl = null;
-    if (validCoords(lat, lon)) pl = { lat: Number(lat), lon: Number(lon) };
+    if (custom) pl = { lat: Number(lat), lon: Number(lon) };
     else pl = placeOf(familyId);
     if (!pl) return { noPlace: true, hours: [] };
     const today = todayIso();
     const diff = daysBetween(today, day);
     if (diff < -1 || diff > FORECAST_DAYS) return { hours: [], outOfRange: true };
     const rl = Math.round(pl.lat * 100) / 100, ro = Math.round(pl.lon * 100) / 100;
+    if (!custom && familyId) {
+        try {
+            const cfg = weatherConfigOf(readData(loadRec(familyId)) || {});
+            if (cfg.apiKey && diff >= 0 && diff <= 8) {
+                const qw = qweatherHourly(rl, ro, day, diff, cfg);
+                if (qw) return qw;
+            }
+        } catch (err) {
+            console.log("[Home] QWeather hourly failed, falling back to Open-Meteo: " + err.message);
+        }
+    }
     const key = "pinnWeatherDay:" + rl + "," + ro + ":" + day;
     const cached = cacheGet(key, 30 * 60 * 1000);
     if (cached) return cached;
@@ -746,7 +1035,7 @@ function schoolHolidays(state, year) {
 }
 
 module.exports = {
-    COL, COUNTRIES, FORMER_KEYS, ensureSchema, get, optionsOf, info, save, setOptions, remove, suggest, reverse, weather, weatherDay, tripWeather, schoolHolidays, stateCode,
+    COL, COUNTRIES, FORMER_KEYS, ensureSchema, get, optionsOf, info, save, setOptions, setWeatherConfig, remove, suggest, reverse, weather, weatherDay, tripWeather, schoolHolidays, stateCode,
 };
 
 // Former German export names, kept so that add-ons written before 1.193.0 keep working (see MIGRATION-2.0.md).

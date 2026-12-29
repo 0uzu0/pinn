@@ -7,6 +7,7 @@
 //   GET  /api/pinn/residence                       { home, options, canEdit }
 //   POST /api/pinn/residence                       save the address (hit from the search)          (admins only)
 //   POST /api/pinn/residence/options               { holidays?, schoolHolidays?, state? }           (admins only)
+//   POST /api/pinn/residence/weather-config        { apiHost?, apiKey?, clearKey? } weather source  (admins only)
 //   POST /api/pinn/residence/remove                                                                (admins only)
 //   GET  /api/pinn/residence/search?q=...(&wide=1)  address suggestions while typing (wide: travel destinations)  (no guests)
 //   GET  /api/pinn/residence/address?lat=&lon=     address for the current location                (no guests)
@@ -64,6 +65,19 @@
         return e.json(400, { error: err.message });
     }
 }, $apis.requireAuth("profiles")));
+
+routerAdd("POST", "/api/pinn/residence/weather-config", (e) => {
+    const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
+    if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
+    try {
+        const Z = require(`${__hooks}/pinn-residence.js`);
+        const out = Z.setWeatherConfig(e, require(`${__hooks}/pinn-routes.js`).input(e));
+        out.canEdit = true;
+        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, out, Z.FORMER_KEYS));
+    } catch (err) {
+        return e.json(400, { error: err.message });
+    }
+}, $apis.requireAuth("profiles"));
 
 ["/api/pinn/residence/remove", "/api/pinn/zuhause/entfernen"].forEach((path) => routerAdd("POST", path, (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;

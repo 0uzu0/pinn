@@ -1669,7 +1669,7 @@ function wxRender() {
   body.innerHTML = `${hero}${wxPlaceTabs()}<div class="wx-wrap">
     ${tips.length ? `<div class="wx-card wx-tips"><div class="wx-h">${wxIcon('shirt')} <span>${tk('wx.whatWearToday')}</span></div>${tips.map(([i, t]) => `<div class="wx-tip"><span>${wxIcon(i)}</span><span>${escapeHtml(t)}</span></div>`).join('')}</div>` : ''}
     <div class="wx-card"><div class="wx-h">${wxIcon('calendar')} <span>${tk('wx.n14Days')}</span></div>${list}</div>
-    ${weatherDaily && weatherDaily.ts ? `<p class="wx-note"><span>${tk('lists.item.status')}</span> ${escapeHtml(new Date(weatherDaily.ts).toLocaleString(sysLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }))} · Open-Meteo</p>` : ''}
+    ${weatherDaily && weatherDaily.ts ? `<p class="wx-note"><span>${tk('lists.item.status')}</span> ${escapeHtml(new Date(weatherDaily.ts).toLocaleString(sysLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }))} · ${weatherDaily.source === 'qweather' ? 'QWeather' : 'Open-Meteo'}</p>` : ''}
   </div>`;
   wxAfterRender();
 }

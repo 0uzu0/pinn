@@ -19,7 +19,7 @@
    - Settings → Calendar (add calendar) – own iCloud/Google accounts per profile, calendars „Für mich“
      or „Familie“, calendars only on the pinn. server, the form „Kalender hinzufügen“ /
      „Kalender bearbeiten“ (pinnCal…, openPinnCalModal, pinnCalGoogleReturn)
-   67 functions and 25 variables. index.html only calls these functions later (when the user acts or from
+   69 functions and 25 variables. index.html only calls these functions later (when the user acts or from
    bootApp), never while it is still loading – that is why this file may come after the inline script.
    50 statements run while this file loads: they only attach event listeners to elements of the
    settings page and the calendar forms (including wireModalOutsideClick for #appleCalendarModal);
@@ -92,10 +92,26 @@ function renderHomeSettings() {
     const stateName = homeInfo.state ? homeStateLabel(homeInfo.state) : homeInfo.stateName;
     hint.innerHTML = `<span>🏠</span><span>${escapeHtml(stateName ? tk('settings.holidays.basedOnHomeState', { state: stateName }) : tk('settings.holidays.basedOnHome'))}</span>`;
   }
+  const wx = o.weather || {};
+  const wxHost = document.getElementById('homeWeatherHost');
+  const wxKey = document.getElementById('homeWeatherKey');
+  if (wxHost && wxKey) {
+    wxHost.value = wx.apiHost || '';
+    wxKey.value = '';
+    wxKey.placeholder = tk(wx.hasKey ? 'settings.home.weather.keySaved' : 'settings.home.weather.keyPlaceholder');
+    document.getElementById('homeWeatherClear').classList.toggle('hidden', !wx.hasKey);
+    homeSetWeatherStatus(tk(wx.hasKey ? 'settings.home.weather.activeQweather' : 'settings.home.weather.activeOpenMeteo'), false);
+  }
   try { renderWasteSettings(); } catch (e) { /* waste calendar not built yet */ }
 }
 function homeSetCalStatus(text, err) {
   const el = document.getElementById('homeCalStatus');
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.toggle('err', !!err);
+}
+function homeSetWeatherStatus(text, err) {
+  const el = document.getElementById('homeWeatherStatus');
   if (!el) return;
   el.textContent = text || '';
   el.classList.toggle('err', !!err);
@@ -168,6 +184,27 @@ async function homeSetOptions(patch) {
   } catch (e) {
     homeSetCalStatus(navigator.onLine === false ? tk('common.noNas') : e.message, true);
     renderHomeSettings();
+  }
+}
+async function homeSaveWeather(clearKey) {
+  const hostEl = document.getElementById('homeWeatherHost');
+  const keyEl = document.getElementById('homeWeatherKey');
+  const host = hostEl ? hostEl.value.trim() : '';
+  const key = keyEl ? keyEl.value.trim() : '';
+  const payload = { apiHost: host };
+  if (clearKey) payload.clearKey = true;
+  else if (key) payload.apiKey = key;
+  homeSetWeatherStatus(tk('common.saving'));
+  try {
+    const res = await apiFetch('/api/pinn/residence/weather-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body.error) throw new Error(body.error || tk('common.saveFailed'));
+    homeApply(body, outboxFamily());
+    const wc = (body.options && body.options.weather) || {};
+    homeSetWeatherStatus(tk('settings.home.weather.saved') + ' ' + tk(wc.hasKey ? 'settings.home.weather.activeQweather' : 'settings.home.weather.activeOpenMeteo'), false);
+    if (typeof fetchWeather === 'function') fetchWeather();
+  } catch (e) {
+    homeSetWeatherStatus(navigator.onLine === false ? tk('common.noNas') : e.message, true);
   }
 }
 async function homeFromCoords(lat, lon, fallbackTitle) {
@@ -597,6 +634,8 @@ document.getElementById('wasteRemoveBtn').addEventListener('click', async () => 
 document.getElementById('homeStateSelect').addEventListener('change', (ev) => homeSetOptions({ state: ev.target.value }));
 document.getElementById('homeShowHolidays').addEventListener('change', (ev) => homeSetOptions({ holidays: ev.target.checked }));
 document.getElementById('homeShowSchool').addEventListener('change', (ev) => homeSetOptions({ schoolHolidays: ev.target.checked }));
+document.getElementById('homeWeatherSave').addEventListener('click', () => homeSaveWeather(false));
+document.getElementById('homeWeatherClear').addEventListener('click', () => homeSaveWeather(true));
 
 async function fetchAppleServerStatus() {
   try {
