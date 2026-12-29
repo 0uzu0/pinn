@@ -48,13 +48,6 @@
 <script src="js/languages.js?v=2.9.0"></script>
 <script src="js/region.js?v=2.9.0"></script>
 <script src="vendor/pocketbase/pocketbase.umd.js"></script>
-<!-- If the file sits somewhere else on the NAS or has another name: try further places -->
-<script>if (!window.PocketBase) document.write('<script src="vendor/pocketbase.umd.js"><\/script>');</script>
-<script>if (!window.PocketBase) document.write('<script src="vendor/pocketbase/pocketbase_umd.js"><\/script>');</script>
-<script>if (!window.PocketBase) document.write('<script src="vendor/pocketbase_umd.js"><\/script>');</script>
-<script>if (!window.PocketBase) document.write('<script src="vendor/pocketbase.umd.min.js"><\/script>');</script>
-<script>if (!window.PocketBase) document.write('<script src="pocketbase.umd.js"><\/script>');</script>
-<script>if (!window.PocketBase) document.write('<script src="pocketbase_umd.js"><\/script>');</script>
 <script>
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
@@ -102,10 +95,7 @@
       // Which addresses does the server really deliver? (shows the status of each file, helps with a wrong folder/name)
       var checks = [
         'vendor/pinn.css',
-        'vendor/pocketbase/pocketbase.umd.js',
-        'vendor/pocketbase/pocketbase_umd.js',
-        'vendor/pocketbase.umd.js',
-        'vendor/pocketbase_umd.js'
+        'vendor/pocketbase/pocketbase.umd.js'
       ].concat(PINN_APP_STYLES.map(function (name) { return 'css/' + name + '.css'; }))
         .concat(PINN_APP_PARTS.map(function (part) { return 'js/' + part + '.js'; }))
         .concat(window.PINN_I18N && PINN_I18N.keysMissing ? [PINN_I18N.keysMissing] : []);
@@ -142,8 +132,6 @@
     }
   });
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css?v=2.9.0">
 <link rel="stylesheet" href="css/mobile.css?v=2.9.0">
 <link rel="stylesheet" href="css/settings.css?v=2.9.0">
