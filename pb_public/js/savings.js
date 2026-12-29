@@ -98,7 +98,7 @@ function finLinkLabel(link) {
    Which depots count towards the own overview is stored in finDepotsOut (hidden depots,
    saved with the personal design - so it applies per profile on all devices). */
 let finSavingsDepot = null;       // opened depot (null = overall overview)
-let finDepotPickerOpen = false;   // selection „Gesamtübersicht“ (overall overview) expanded
+let finDepotPickerOpen = false;   // selection "Gesamt\u00fcbersicht" (overall overview) expanded
 function finDepots() { return (finance && Array.isArray(finance.depots)) ? finance.depots : []; }
 function finDepot(id) { return finDepots().find(d => d.id === id) || null; }
 function finFallbackDepotId() {
@@ -627,13 +627,13 @@ function finWireEtfDepot(pane) {
    expenses (e.g. the monthly savings instalment) only count for this goal after that day - so nothing is
    counted twice and future purchases simply continue via the savings instalment. */
 const FIN_IMPORT_FIELDS = [
-  { id: 'date', label: tk('fin.date'), re: /^(datum|date|buchungstag|buchungsdatum|handelstag|handelsdatum|ausf(ü|ue)hrungs(tag|datum)|schlusstag|valuta|zeit|time|timestamp|ausf(ü|ue)hrung)/ },
+  { id: 'date', label: tk('fin.date'), re: /^(datum|date|buchungstag|buchungsdatum|handelstag|handelsdatum|ausf(\u00fc|ue)hrungs(tag|datum)|schlusstag|valuta|zeit|time|timestamp|ausf(\u00fc|ue)hrung)/ },
   { id: 'isin', label: 'ISIN', re: /isin/ },
-  { id: 'shares', label: tk('depot.shares'), re: /(st(ü|ue)ck|anzahl|anteile|shares|quantity|menge|nominal)/ },
+  { id: 'shares', label: tk('depot.shares'), re: /(st(\u00fc|ue)ck|anzahl|anteile|shares|quantity|menge|nominal)/ },
   { id: 'amount', label: tk('depot.amount'), re: /(betrag|value|amount|kurswert|gesamt|total|summe|umsatz|^wert$|endbetrag|investiert)/ },
-  { id: 'fee', label: tk('depot.fees'), re: /(geb(ü|ue)hr|fee|provision|entgelt|kosten|commission)/ },
+  { id: 'fee', label: tk('depot.fees'), re: /(geb(\u00fc|ue)hr|fee|provision|entgelt|kosten|commission)/ },
   { id: 'price', label: tk('depot.price2'), re: /(kurs|preis|price)/ },
-  { id: 'type', label: tk('contract.kind'), re: /(typ|type|^art|gesch(ä|ae)ftsart|buchungsart|transaktion|vorgang|kategorie|category|richtung|action)/ },
+  { id: 'type', label: tk('contract.kind'), re: /(typ|type|^art|gesch(\u00e4|ae)ftsart|buchungsart|transaktion|vorgang|kategorie|category|richtung|action)/ },
   { id: 'name', label: tk('common.name'), re: /(name|wertpapier|bezeichnung|instrument|titel|security|asset|beschreibung|description|note|notiz|verwendungszweck)/ },
 ];
 let finImport = null;
@@ -711,10 +711,10 @@ function finImportFindHeader(rows) {
 }
 function finImportClassify(typeText, shares, amount) {
   const t = String(typeText || '').toLowerCase();
-  if (/(dividend|aussch(ü|ue)ttung|distribution|ertrag|aussch)/.test(t)) return 'div';
-  if (/(verkauf|sell|sale|veräußerung)/.test(t)) return 'sell';
-  if (/(steuer|tax|vorabpauschale|zins|interest|einzahlung|deposit|auszahlung|withdraw|transfer|(ü|ue)bertrag|split|kapitalma(ß|ss)nahme|corporate)/.test(t)) return 'skip';
-  if (/(kauf|buy|sparplan|savings ?plan|purchase|order|ausf(ü|ue)hrung|erwerb)/.test(t)) return 'buy';
+  if (/(dividend|aussch(\u00fc|ue)ttung|distribution|ertrag|aussch)/.test(t)) return 'div';
+  if (/(verkauf|sell|sale|ver\u00e4u\u00dferung)/.test(t)) return 'sell';
+  if (/(steuer|tax|vorabpauschale|zins|interest|einzahlung|deposit|auszahlung|withdraw|transfer|(\u00fc|ue)bertrag|split|kapitalma(\u00df|ss)nahme|corporate)/.test(t)) return 'skip';
+  if (/(kauf|buy|sparplan|savings ?plan|purchase|order|ausf(\u00fc|ue)hrung|erwerb)/.test(t)) return 'buy';
   if (shares < 0) return 'sell';
   return 'buy';
 }
@@ -861,7 +861,7 @@ async function finPdfToLines(buf) {
   return lines;
 }
 const FIN_PDF_DATE_RE = /\b\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})\b/;
-const FIN_PDF_TYPE_RE = /(sparplan\S*|wertpapierkauf|verkauf|kauf|aussch(?:ü|ue)ttung|dividende|ertrag\S*|vorabpauschale|thesaurierung|steuer\S*|einlieferung|auslieferung|depot(?:ü|ue)bertrag|(?:ü|ue)bertrag|zinsen?)/i;
+const FIN_PDF_TYPE_RE = /(sparplan\S*|wertpapierkauf|verkauf|kauf|aussch(?:\u00fc|ue)ttung|dividende|ertrag\S*|vorabpauschale|thesaurierung|steuer\S*|einlieferung|auslieferung|depot(?:\u00fc|ue)bertrag|(?:\u00fc|ue)bertrag|zinsen?)/i;
 const FIN_PDF_NUM = '-?\\d{1,3}(?:\\.\\d{3})*,\\d{2,6}|-?\\d+,\\d{2,6}';
 function finPdfFindIsin(text) {
   const all = String(text).toUpperCase().match(/\b[A-Z]{2}[A-Z0-9]{9}[0-9]\b/g) || [];
@@ -869,7 +869,7 @@ function finPdfFindIsin(text) {
 }
 // Does the text contain a transaction (type or number of pieces) - or is it only a header/footer?
 function finPdfLooksLikeTrade(text) {
-  return FIN_PDF_TYPE_RE.test(text) || /(st(?:ü|ue)ck|stk\.?|anteile)/i.test(text);
+  return FIN_PDF_TYPE_RE.test(text) || /(st(?:\u00fc|ue)ck|stk\.?|anteile)/i.test(text);
 }
 function finPdfLinesToRows(lines) {
   // 1) Group transactions: every line with a date starts a new transaction, following lines belong to it.
@@ -903,10 +903,10 @@ function finPdfLinesToRows(lines) {
     const sectionName = (!ownIsin || ownIsin === rec.sectionIsin) ? rec.sectionName : '';
     if (!date || !isin) return;
     const typeM = text.match(FIN_PDF_TYPE_RE);
-    // Pieces: "Stück 1,234" / "1,234 Stück" / "Stk. 1,234"
+// Pieces: "St\u00fcck 1,234" / "1,234 St\u00fcck" / "Stk. 1,234" (umlauts escaped in the source)
     let shares = NaN;
-    const sm = text.match(/(?<![\w,.])(-?\d{1,3}(?:\.\d{3})*(?:,\d+)?|-?\d+(?:,\d+)?)\s*(?:st(?:ü|ue)ck|stk\.?|anteile)(?![a-zäöü])/i)
-      || text.match(/(?:st(?:ü|ue)ck|stk\.?|anteile|nominale?)\s*:?\s*(-?\d{1,3}(?:\.\d{3})*(?:,\d+)?|-?\d+(?:,\d+)?)(?![\d])/i);
+    const sm = text.match(/(?<![\w,.])(-?\d{1,3}(?:\.\d{3})*(?:,\d+)?|-?\d+(?:,\d+)?)\s*(?:st(?:\u00fc|ue)ck|stk\.?|anteile)(?![a-z\u00e4\u00f6\u00fc])/i)
+      || text.match(/(?:st(?:\u00fc|ue)ck|stk\.?|anteile|nominale?)\s*:?\s*(-?\d{1,3}(?:\.\d{3})*(?:,\d+)?|-?\d+(?:,\d+)?)(?![\d])/i);
     if (sm) shares = Math.abs(finImportNum(sm[1]));
     if (!typeM && !(shares > 0)) return; // e.g. headers/footers with a date
     // Amounts: preferably with EUR/€, otherwise all decimal numbers except the number of pieces
@@ -937,7 +937,7 @@ function finPdfLinesToRows(lines) {
       .replace(new RegExp(FIN_PDF_DATE_RE.source, 'g'), ' ')
       .replace(new RegExp(isin, 'gi'), ' ')
       .replace(numRe(), ' ')
-      .replace(/\b(EUR|€|st(ü|ue)ck|stk\.?|kurs|betrag|ISIN|WKN)\b/gi, ' ')
+      .replace(/\b(EUR|€|st(\u00fc|ue)ck|stk\.?|kurs|betrag|ISIN|WKN)\b/gi, ' ')
       .replace(FIN_PDF_TYPE_RE, ' ')
       .replace(/[:|]+/g, ' ')
       .replace(/\s+/g, ' ')).trim().slice(0, 80);
@@ -1221,8 +1221,8 @@ function finMatchGoalByText(text, depotId = null) {
   const isins = raw.toUpperCase().match(/[A-Z]{2}[A-Z0-9]{9}[0-9]/g) || [];
   for (const i of isins) { const g = goals.find(x => x.isin === i); if (g) return g; }
   // General words such as „Sparrate“ or „ETF“ do not count
-  const STOP = new Set(['sparrate', 'sparplan', 'spar', 'rate', 'etf', 'etfs', 'monatlich', 'monatliche', 'einzahlung', 'kauf', 'ucits', 'acc', 'dist', 'thes', 'aussch', 'für', 'fuer', 'den', 'die', 'der', 'und', 'in', 'auf']);
-  const clean = str => String(str || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').split(' ').filter(w => w && !STOP.has(w));
+  const STOP = new Set(['sparrate', 'sparplan', 'spar', 'rate', 'etf', 'etfs', 'monatlich', 'monatliche', 'einzahlung', 'kauf', 'ucits', 'acc', 'dist', 'thes', 'aussch', 'f\u00fcr', 'fuer', 'den', 'die', 'der', 'und', 'in', 'auf']);
+  const clean = str => String(str || '').toLowerCase().replace(/[^a-z0-9\u00e4\u00f6\u00fc\u00df]+/g, ' ').split(' ').filter(w => w && !STOP.has(w));
   const tWords = clean(raw);
   if (!tWords.length) return null;
   const t = tWords.join(' ');
@@ -1622,7 +1622,7 @@ function finGoalRatePlans(goalId, todayIso = finTodayIso()) {
   return finance.recurring.filter(r => r.category === FIN_SAVINGS_CATEGORY && !r.allowanceFor
     && finRecIsRunning(r, todayIso) && finResolveSavingsLink(r) === 'position:' + goalId);
 }
-// e.g. „250,00 € monatlich · nächste Mo., 5. Oktober“
+// e.g. "250,00 EUR monthly · next Mon., 5 October"
 function finGoalRateLine(goalId) {
   const todayIso = finTodayIso();
   const plans = finGoalRatePlans(goalId, todayIso);

@@ -110,34 +110,34 @@ function rpNotesListHtml(id, compact) {
    Keywords are compared after kbLow (lower case, accents removed); entries with up to 3 letters must stand as their own
    word ("ei", "egg", "cod"), longer ones may be part of a compound ("weizenmehl", "schlagsahne"). */
 const RP_ALG = {
-  gluten: ['mehl', 'weizen', 'dinkel', 'roggen', 'gerste', 'hafer', 'nudel', 'spaghetti', 'pasta', 'brot', 'brötchen', 'semmel', 'paniermehl',
-    'couscous', 'bulgur', 'grieß', 'blätterteig', 'flour', 'wheat', 'bread', 'noodle', 'barley', 'farine', 'blé', 'pâtes', 'harina', 'trigo',
+  gluten: ['mehl', 'weizen', 'dinkel', 'roggen', 'gerste', 'hafer', 'nudel', 'spaghetti', 'pasta', 'brot', 'br\u00f6tchen', 'semmel', 'paniermehl',
+'couscous', 'bulgur', 'grie\u00df', 'bl\u00e4tterteig', 'flour', 'wheat', 'bread', 'noodle', 'barley', 'farine', 'bl\u00e9', 'p\u00e2tes', 'harina', 'trigo',
     'farina', 'grano', 'pane', 'farinha', 'trigo', 'tarwe', 'brood', 'mąka', 'pszen', 'chleb', 'мука', 'хлеб', 'макарон', 'un', 'buğday',
-    'ekmek', 'борошно', 'хліб', 'mouka', 'pšeni', 'chléb', 'mjöl', 'vete', 'bröd', 'hvede', 'brød', 'jauho', 'vehnä', 'leipä', 'liszt',
+'ekmek', 'борошно', 'хліб', 'mouka', 'p\u0161eni', 'chl\u00e9b', 'mj\u00f6l', 'vete', 'br\u00f6d', 'hvede', 'br\u00f8d', 'jauho', 'vehn\u00e4', 'leip\u00e4', 'liszt',
     'búza', 'kenyér', '小麦', '面粉', '面条', '面包', '小麦粉', 'パン', 'うどん', '밀가루', '빵', '국수'],
-  milk: ['milch', 'sahne', 'butter', 'käse', 'quark', 'joghurt', 'jogurt', 'schmand', 'crème fraîche', 'mascarpone', 'mozzarella', 'parmesan',
+  milk: ['milch', 'sahne', 'butter', 'k\u00e4se', 'quark', 'joghurt', 'jogurt', 'schmand', 'cr\u00e8me fra\u00eeche', 'mascarpone', 'mozzarella', 'parmesan',
     'ricotta', 'feta', 'gouda', 'milk', 'cream', 'cheese', 'yogurt', 'yoghurt', 'lait', 'crème', 'fromage', 'beurre', 'leche', 'nata', 'queso',
     'mantequilla', 'latte', 'panna', 'formaggio', 'burro', 'leite', 'queijo', 'manteiga', 'melk', 'kaas', 'boter', 'mleko', 'śmietan', 'masło',
-    'молок', 'сливк', 'сыр', 'süt', 'peynir', 'tereyağ', 'вершк', 'mléko', 'smetan', 'sýr', 'máslo', 'mjölk', 'grädde', 'smör', 'mælk',
+'молок', 'сливк', 'сыр', 's\u00fct', 'peynir', 'tereya\u011f', 'вершк', 'ml\u00e9ko', 'smetan', 's\u00fdr', 'm\u00e1slo', 'mj\u00f6lk', 'gr\u00e4dde', 'sm\u00f6r', 'm\u00e6lk',
     'fløde', 'smør', 'fløte', 'maito', 'kerma', 'juusto', 'tejszín', 'sajt', '牛奶', '奶油', '奶酪', '黄油', '牛乳', 'バター', 'チーズ', '生クリーム',
     '우유', '버터', '치즈', '크림'],
-  egg: ['ei', 'eier', 'eigelb', 'eiweiß', 'egg', 'eggs', 'œuf', 'œufs', 'huevo', 'huevos', 'uovo', 'uova', 'ovo', 'ovos', 'eieren', 'jajko',
-    'jajka', 'яйц', 'yumurta', 'vejce', 'vajíčk', 'ägg', 'æg', 'æggeblomme', 'muna', 'munaa', 'tojás', '鸡蛋', '蛋', '卵', '玉子', '달걀', '계란'],
-  nuts: ['nuss', 'nüsse', 'mandel', 'cashew', 'pistazie', 'pekan', 'macadamia', 'nut', 'nuts', 'almond', 'hazelnut', 'walnut', 'pistachio', 'noix',
+  egg: ['ei', 'eier', 'eigelb', 'eiwei\u00df', 'egg', 'eggs', '\u0153uf', '\u0153ufs', 'huevo', 'huevos', 'uovo', 'uova', 'ovo', 'ovos', 'eieren', 'jajko',
+'jajka', 'яйц', 'yumurta', 'vejce', 'vaj\u00ed\u010dk', '\u00e4gg', '\u00e6g', '\u00e6ggeblomme', 'muna', 'munaa', 'toj\u00e1s', '鸡蛋', '蛋', '卵', '玉子', '달걀', '계란'],
+  nuts: ['nuss', 'n\u00fcsse', 'mandel', 'cashew', 'pistazie', 'pekan', 'macadamia', 'nut', 'nuts', 'almond', 'hazelnut', 'walnut', 'pistachio', 'noix',
     'noisette', 'amande', 'nuez', 'almendra', 'avellana', 'noce', 'mandorla', 'nocciola', 'amêndoa', 'noot', 'amandel', 'orzech', 'migdał', 'орех',
-    'миндал', 'fındık', 'ceviz', 'badem', 'горіх', 'мигдал', 'ořech', 'mandle', 'nöt', 'nød', 'nøtt', 'pähkinä', 'manteli', 'dió', 'mogyoró',
+'миндал', 'f\u0131nd\u0131k', 'ceviz', 'badem', 'горіх', 'мигдал', 'o\u0159ech', 'mandle', 'n\u00f6t', 'n\u00f8d', 'n\u00f8tt', 'p\u00e4hkin\u00e4', 'manteli', 'di\u00f3', 'mogyor\u00f3',
     'mandula', '坚果', '核桃', '杏仁', 'ナッツ', 'アーモンド', 'くるみ', '견과', '호두', '아몬드'],
   peanut: ['erdnuss', 'peanut', 'cacahuète', 'cacahuete', 'maní', 'arachidi', 'amendoim', 'pinda', 'orzeszki ziemne', 'арахис', 'yer fıstığı',
-    'арахіс', 'arašíd', 'jordnöt', 'jordnød', 'peanøtt', 'maapähkinä', 'földimogyoró', '花生', 'ピーナッツ', '땅콩'],
+'арахіс', 'ara\u0161\u00edd', 'jordn\u00f6t', 'jordn\u00f8d', 'pean\u00f8tt', 'maap\u00e4hkin\u00e4', 'f\u00f6ldimogyor\u00f3', '花生', 'ピーナッツ', '땅콩'],
   fish: ['fisch', 'lachs', 'thunfisch', 'forelle', 'kabeljau', 'sardelle', 'sardine', 'garnele', 'shrimp', 'fish', 'salmon', 'tuna', 'cod', 'anchov',
     'prawn', 'poisson', 'saumon', 'thon', 'pescado', 'salmón', 'atún', 'pesce', 'salmone', 'tonno', 'peixe', 'salmão', 'zalm', 'tonijn', 'ryba',
     'łosoś', 'tuńczyk', 'рыба', 'лосос', 'тунец', 'balık', 'somon', 'риба', 'losos', 'fisk', 'lax', 'laks', 'kala', 'lohi', 'lazac',
     '鱼', '三文鱼', '魚', 'サーモン', '생선', '연어', '참치'],
   soy: ['soja', 'tofu', 'soy', 'soia', 'соя', 'soya', 'сої', 'sója', 'soija', 'szója', '大豆', '豆腐', '酱油', '醤油', '간장', '두부'],
-  meat: ['fleisch', 'huhn', 'hähnchen', 'hühnchen', 'rind', 'schwein', 'speck', 'schinken', 'wurst', 'salami', 'lamm', 'pute', 'bacon', 'chicken',
+  meat: ['fleisch', 'huhn', 'h\u00e4hnchen', 'h\u00fchnchen', 'rind', 'schwein', 'speck', 'schinken', 'wurst', 'salami', 'lamm', 'pute', 'bacon', 'chicken',
     'beef', 'pork', 'ham', 'sausage', 'lamb', 'turkey', 'meat', 'viande', 'poulet', 'bœuf', 'porc', 'jambon', 'carne', 'pollo', 'cerdo', 'jamón',
     'manzo', 'maiale', 'prosciutto', 'frango', 'porco', 'vlees', 'kip', 'mięso', 'kurczak', 'wołow', 'wieprz', 'boczek', 'мясо', 'куриц',
-    'говядин', 'свинин', 'фарш', 'tavuk', 'sığır', 'kıyma', 'м\'ясо', 'курк', 'maso', 'kuře', 'hovězí', 'vepřov', 'kött', 'kyckling', 'fläsk',
+'говядин', 'свинин', 'фарш', 'tavuk', 's\u0131\u011f\u0131r', 'k\u0131yma', 'м\'ясо', 'курк', 'maso', 'ku\u0159e', 'hov\u011bz\u00ed', 'vep\u0159ov', 'k\u00f6tt', 'kyckling', 'fl\u00e4sk',
     'kød', 'kylling', 'svin', 'kjøtt', 'liha', 'kana', 'nauta', 'sianliha', 'hús', 'csirke', 'marha', 'sertés', '肉', '鸡', '牛肉', '猪肉', '鶏',
     '豚', '고기', '닭', '소고기', '돼지'],
   animal: ['honig', 'honey', 'miel', 'miele', 'gelatine', 'gelatin', 'gélatine', 'gelatina', 'мёд', 'mёд', 'bal', 'мед', 'med', 'hunaja', 'méz', '蜂蜜', 'はちみつ', '꿀'],
@@ -153,10 +153,10 @@ const RP_ALG_NOT = {
   meat: ['fleischtomate', 'vegan', 'vegetar', 'veggie', 'pflanz', 'rindenmulch'],
   fish: ['fischsauce vegan'],
 };
-// Extra words that only occur in allergy notes ("Laktoseintoleranz", "Zöliakie")
+// Extra words that only occur in allergy notes ("Laktoseintoleranz", "Z\u00f6liakie")
 const RP_ALG_NOTE = {
   milk: ['laktose', 'lactose', 'lattosio', 'lactosa', 'laktoz', 'лактоз', 'laktóz', 'laktoosi', '乳糖', '유당', 'kuhmilch'],
-  gluten: ['gluten', 'zöliakie', 'celiac', 'coeliac', 'cœliaque', 'celiaca', 'celiachia', 'глютен', 'gluteeni', 'glutén', '麸质', 'グルテン', '글루텐'],
+  gluten: ['gluten', 'z\u00f6liakie', 'celiac', 'coeliac', 'c\u0153liaque', 'celiaca', 'celiachia', 'глютен', 'gluteeni', 'glut\u00e9n', '麸质', 'グルテン', '글루텐'],
 };
 const RP_DIETS = [
   { id: 'veg', icon: '🥕', no: ['meat', 'fish'] },
@@ -386,7 +386,7 @@ function rpCost(r, servings) {
       const unit = ru ? ru.unit : '';
       const kg = unit === 'g' ? amount / 1000 : unit === 'kg' ? amount : unit === 'mg' ? amount / 1e6 : unit === 'ml' ? amount / 1000 : unit === 'l' ? amount : null;
       if ((price.u === 'kg' || price.u === 'l') && kg !== null) cost = price.p * kg;
-      else if (price.u === 'pc' && (!ru || (unit === 'pc' && /^(?:st|stk|stück|piece|pieces|pc|pcs|szt|шт|ks|kpl|db|adet|個|个|개)/i.test(ru.text)))) cost = price.p * amount;
+else if (price.u === 'pc' && (!ru || (unit === 'pc' && /^(?:st|stk|st\u00fcck|piece|pieces|pc|pcs|szt|шт|ks|kpl|db|adet|個|个|개)/i.test(ru.text)))) cost = price.p * amount;
     }
     if (cost !== null) { total += cost; known++; }
     rows.push({ line: factor === 1 ? line : scaleIngredientLine(line, factor), cost, price });

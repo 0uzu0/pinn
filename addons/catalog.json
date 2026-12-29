@@ -16,7 +16,7 @@
         "en": "Sleep with predicted nap windows, breastfeeding and bottles, diapers, growth (WHO) – for babies and toddlers.",
         "zh": "睡眠（预测小睡时段）、母乳与奶瓶喂养、尿布、生长曲线（WHO）——适合婴幼儿。"
       },
-      "sha256": "24c32486aae7ad6f48f98c66591ada04e94b54d55e2bf96c0f23cc2b3fa6240b"
+      "sha256": "a6478c2149b7996678f94c5aaf5f6f00c0f6d14aa61834b64932895945850a3a"
     },
     {
       "id": "board",
@@ -81,7 +81,7 @@
         "en": "Address book of the family: everyone chooses which contacts from iCloud, Google, CardDAV or a file to add. With birthdays, allergies and gift ideas.",
         "zh": "家庭通讯录：每个人自己选择从 iCloud、Google、CardDAV 或文件中加入哪些联系人。还有生日、过敏和礼物点子。"
       },
-      "sha256": "e57aba04e8073ad2d44e23b5a03011fb23335e06e22fe3aa94c1331af76a71a0"
+      "sha256": "55f44066f8aca03319b9584a0655c9635335cfc0d002cae9d1d2a9544e82adff"
     },
     {
       "id": "health",
@@ -97,7 +97,7 @@
         "en": "A health page for every person: drinking, medication with supply, vaccinations, doctor's appointments, check-ups and more – with shortcuts and push reminders. The emergency card always stays.",
         "zh": "为每位成员提供健康页面：饮水、药物及库存、疫苗、就诊预约、体检等——附带快捷方式和推送提醒。急救卡始终保留。"
       },
-      "sha256": "04aa0012f0883c9c7831c8b4d952bdfa440b23158f7ed4cde39de1fb9e94ab18",
+      "sha256": "d6baa22b3e07ced5cb740209f7beb3ab7b82104ae0f818caa285eb6db75e8127",
       "former": "gesundheit"
     },
     {
@@ -114,7 +114,7 @@
         "en": "Flat or house – rented, owned or let: defects, costs & renovation, meter readings with forecast, maintenance plan, garden & plants, keys and documents.",
         "zh": "公寓或住宅——租住、自有或出租：缺陷、费用与装修、带预测的表计读数、维护计划、花园与植物、钥匙和文件。"
       },
-      "sha256": "763c20daab9ae23c0668d1834a8192b116dafbdbe47dc29a26a80e7b0cf96471",
+      "sha256": "bfbd2b4b073ee619aa0bc041a1196724f8e64a2ff86d5fff17252043ff86c627",
       "former": "zuhause"
     },
     {
@@ -181,7 +181,7 @@
         "en": "Family map with live locations, places with push on arrival and departure, “I’m on my way home”, “Where are you?”, shops with an address and GPS trackers – SOS stays in pinn.",
         "zh": "家庭地图：实时位置、到达和离开时推送的地点、“我在回家路上”、“你在哪？”、带地址的商店和 GPS 定位器——SOS 仍留在 pinn. 中。"
       },
-      "sha256": "0953dcaaffcdb7d0762508977e11ea2d664c11557f7a3df7656f9e4853e9eb75",
+      "sha256": "d3591fdd9416c167cc10edca546ed305df2e983447c9203378c431d2e9b01f1c",
       "former": "ortung"
     },
     {
@@ -198,7 +198,7 @@
         "en": "Pet profiles with feeding, walks, vaccinations and care, diary, roster, weight, pet feeder, sitter note and missing poster – with push reminders.",
         "zh": "宠物档案：喂食、遛狗、疫苗与保健、日记、值班表、体重、自动喂食器、寄养说明和寻宠海报——带推送提醒。"
       },
-      "sha256": "c69e95ef6ae4d3018b6b86ed4361de0e779c05f1b2e96b25e7a5037c4b22f758",
+      "sha256": "13f83b19fbe109285ee9f486059b9bec55fd791c5ddbfaf232c464739862686d",
       "former": "haustiere"
     },
     {
@@ -283,7 +283,7 @@
         "en": "Shift plan for every profile: own shifts with icon, colour and times, rotation, hours of the month, sharing with chosen people – shown in the calendar of pinn. and optionally written into your own calendar (iCloud, Google, CalDAV).",
         "zh": "每个个人资料的排班表：带图标、颜色和时间的班次、轮换、每月工时、与指定的人共享——显示在 pinn. 日历中，也可写入你自己的日历（iCloud、Google、CalDAV）。"
       },
-      "sha256": "340af081ceba79ca468de0dc73a4b2e72ba8a6c0b2359264fd4d99c697ff3b15",
+      "sha256": "ee277cb3afc0e19bfdf194eeabf44c463fed6f500650debb513026183e075852",
       "former": "dienstplan"
     },
     {
@@ -300,7 +300,7 @@
         "en": "Cars, motorcycles, motorhomes, trailers and bikes: refuelling and charging, workshop, tyres, inspections, cost balance, calculators and automatic tasks.",
         "zh": "汽车、摩托车、房车、拖车和自行车：加油与充电、维修、轮胎、年检与保养、费用统计、计算器和自动任务。"
       },
-      "sha256": "7d9fa2893cb26645e5fa170998d0d43fe9f65943ea5c4cebbf5d0c3992d65f6b",
+      "sha256": "1a6e4728899907746dc2e81e7128fb7cf50536017f491a0e57a30077fc40183e",
       "former": "fahrzeuge"
     },
     {
@@ -317,7 +317,7 @@
         "en": "Siri and Android shortcuts (“milk on the shopping list”), widgets for iPhone and Android and the Apple Watch – through a personal link.",
         "zh": "Siri 和 Android 快捷指令（“把牛奶加到购物清单”）、iPhone 和 Android 小组件以及 Apple Watch——通过个人链接。"
       },
-      "sha256": "235530c4b1c76b0c1005a6b9b12abbc0f64893bc4667ca6c7fab4d3d477738e1",
+      "sha256": "dfd96d9c7480ab9c506d5124d53fe9474a1a619de4de3689b52081b62790eb4c",
       "former": "sprache"
     }
   ]

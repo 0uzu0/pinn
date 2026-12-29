@@ -29,7 +29,7 @@ onBootstrap((e) => {
 });
 
 // Status for the settings. The token is NEVER delivered.
-["/api/pinn/google/status", "/api/pinn/google-status"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/google/status", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     const empty = { available: false, configured: false, account: "", error: "", redirectUri: "", lastSync: null, canEdit: false };
     try {
@@ -44,7 +44,7 @@ onBootstrap((e) => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, Object.assign(empty, { error: err.message })));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Start the Google sign-in. Response: address to which the app redirects.
 routerAdd("POST", "/api/pinn/google/start", (e) => {
@@ -115,7 +115,7 @@ routerAdd("GET", "/api/pinn/google/callback", (e) => {
 });
 
 // Disconnect the own family's connection and rewrite the calendar file (iCloud events stay).
-["/api/pinn/google/delete", "/api/pinn/google/loeschen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/google/delete", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const denied = lib.calendarDenied(e);
@@ -130,4 +130,4 @@ routerAdd("GET", "/api/pinn/google/callback", (e) => {
     try { require(`${__hooks}/calendar-sync.js`).syncFamily(familyId); } catch (err) { /* ignore */ }
     console.log("[Google access] Google account disconnected for family " + familyId + ".");
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

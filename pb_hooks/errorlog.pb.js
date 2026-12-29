@@ -20,7 +20,7 @@ cronAdd("pinnLogCleanup", "47 3 * * *", () => {
     }
 });
 
-["/api/pinn/errorlog", "/api/pinn/protokoll"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/errorlog", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     const P = require(`${__hooks}/pinn-params.js`);
     try {
@@ -32,18 +32,18 @@ cronAdd("pinnLogCleanup", "47 3 * * *", () => {
     } catch (err) {
         return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/errorlog/short", "/api/pinn/protokoll/kurz"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/errorlog/short", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-errorlog.js`).short(e)));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { allowed: false, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/errorlog/clear", "/api/pinn/protokoll/leeren"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/errorlog/clear", (e) => {
     const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
     try {
         const n = require(`${__hooks}/pinn-errorlog.js`).clear(e, require(`${__hooks}/pinn-former.js`).value("errorLogClear", String(body.kind || "")) === "all" ? "all" : "fixed", body.id ? String(body.id) : "");
@@ -51,4 +51,4 @@ cronAdd("pinnLogCleanup", "47 3 * * *", () => {
     } catch (err) {
         return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

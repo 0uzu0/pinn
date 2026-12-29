@@ -18,20 +18,20 @@ cronAdd("pinnFamilyBirthdays", "*/5 * * * *", () => {
     }
 });
 
-["/api/pinn/birthday", "/api/pinn/geburtstag"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/birthday", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-family-birthdays.js`).stateFor(e.auth)));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/birthday/seen", "/api/pinn/geburtstag/gesehen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/birthday/seen", (e) => {
     const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, Object.assign({ success: true }, require(`${__hooks}/pinn-family-birthdays.js`).markSeen(e.auth, body.member))));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

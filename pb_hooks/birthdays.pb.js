@@ -6,7 +6,7 @@
 //
 // Guest accounts get no birthdays (contact data of the family).
 
-["/api/pinn/birthdays", "/api/pinn/geburtstage"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/birthdays", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     e.response.header().set("Cache-Control", "no-store");
@@ -19,4 +19,4 @@
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, Object.assign({}, empty, { error: srvMsg("srv.birthdaysReadFailed", { error: err.message }) })));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

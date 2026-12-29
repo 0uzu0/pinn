@@ -43,30 +43,30 @@ onRecordAfterDeleteSuccess((e) => {
     e.next();
 }, "families");
 
-["/api/pinn/calendar/own", "/api/pinn/kalender/eigene"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/calendar/own", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { calendars: require(`${__hooks}/pinn-calendars.js`).listFor(e) }));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { calendars: [], error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/own/save", "/api/pinn/kalender/eigene/speichern"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/own/save", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).saveCalendar(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/own/delete", "/api/pinn/kalender/eigene/loeschen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/own/delete", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).deleteCalendar(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // The app was opened or came back to the front (since 2.1.0): bring all calendars the profile sees up to date.
 // { now: true } (since 2.8.0) = the person pulled down to refresh: hardly any waiting time since the last sync
@@ -87,7 +87,7 @@ cronAdd("pinnOwnCalendarsSync", "7,22,37,52 * * * *", () => {
     }
 });
 
-["/api/pinn/calendar/accounts", "/api/pinn/kalender/konten"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/calendar/accounts", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         let origin = "";
@@ -96,63 +96,63 @@ cronAdd("pinnOwnCalendarsSync", "7,22,37,52 * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/accounts/apple", "/api/pinn/kalender/konten/apple"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/accounts/apple", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).connectApple(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/accounts/caldav", "/api/pinn/kalender/konten/caldav"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/accounts/caldav", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).connectCaldav(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/accounts/list", "/api/pinn/kalender/konten/liste"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/accounts/list", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).accountCalendars(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/accounts/google/start", "/api/pinn/kalender/konten/google/start"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/accounts/google/start", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).startGoogle(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/accounts/disconnect", "/api/pinn/kalender/konten/trennen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/accounts/disconnect", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).disconnect(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/accounts/selection", "/api/pinn/kalender/konten/auswahl"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/accounts/selection", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).saveSelection(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/calendar/accounts/google-client", "/api/pinn/kalender/konten/google-client"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/calendar/accounts/google-client", (e) => {
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-calendars.js`).saveGoogleClient(e, require(`${__hooks}/pinn-routes.js`).input(e) || {})));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 routerAdd("POST", "/api/pinn/calendar/accounts/service", (e) => {
     try {

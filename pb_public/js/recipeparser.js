@@ -18,7 +18,7 @@ function parseRecipeText(raw) {
   const stepsHeaderRE = /^(zubereitung|zubereitungsschritte|anleitung|schritte|method|directions|instructions|preparation|steps|préparation|étapes|preparación|instrucciones|pasos|preparazione|procedimento|preparação|modo de preparo|做法|步骤|作り方|手順|만드는 법|조리법)\s*[:：]?\s*$/i;
   const bulletRE = /^[-*•]\s*/;
   const numberedRE = /^\d+[.)]\s*/;
-  const quantityRE = /^\d+([.,]\d+)?\s*(g|kg|ml|l|el|tl|stück|stk|prise|pck|dose|bund|zehe|scheibe[n]?|cups?|tbsp|tsp|oz|lb)\b/i;
+const quantityRE = /^\d+([.,]\d+)?\s*(g|kg|ml|l|el|tl|st\u00fcck|stk|prise|pck|dose|bund|zehe|scheibe[n]?|cups?|tbsp|tsp|oz|lb)\b/i;
   const clean = (l) => l.replace(bulletRE, '').replace(numberedRE, '').trim();
 
   let title = lines[0];

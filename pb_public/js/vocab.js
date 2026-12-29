@@ -210,7 +210,7 @@
       'pflege': 'care', 'parken': 'parking', 'zubehoer': 'accessories', 'sonstiges': 'other' },
     tireMode: { 'wechsel': 'seasonal', 'ganzjahr': 'allseason', 'keine': 'none' },
     tireSeason: { 'sommer': 'summer', 'ganzjahr': 'allseason' },
-    huResult: { 'ohne Mängel': 'none', 'geringe Mängel': 'minor', 'erhebliche Mängel': 'major' },
+    huResult: { 'ohne M\u00e4ngel': 'none', 'geringe M\u00e4ngel': 'minor', 'erhebliche M\u00e4ngel': 'major' },
     // pets (add-on, stage G5, 2.0.4): species, kind of a care item, kind of a diary entry, sex
     petSpecies: { 'hund': 'dog', 'katze': 'cat', 'kaninchen': 'rabbit', 'meerschweinchen': 'guinea_pig', 'vogel': 'bird',
       'fisch': 'fish', 'reptil': 'reptile', 'pferd': 'horse', 'sonstiges': 'other' },

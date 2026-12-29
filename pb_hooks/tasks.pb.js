@@ -29,16 +29,16 @@ cronAdd("pinnTasks", "7 * * * *", () => {
     }
 });
 
-["/api/pinn/tasks", "/api/pinn/aufgaben"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/tasks", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { tasks: require(`${__hooks}/pinn-tasks.js`).listAll(e.auth.getString("family")) }));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { tasks: [], error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/tasks/save", "/api/pinn/aufgaben/speichern"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/tasks/save", (e) => {
     try {
         const body = require(`${__hooks}/pinn-routes.js`).input(e);
         const task = require(`${__hooks}/pinn-tasks.js`).saveTask(body, e.auth.id, e.auth.getString("family"));
@@ -53,9 +53,9 @@ cronAdd("pinnTasks", "7 * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/tasks/done", "/api/pinn/aufgaben/erledigt"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/tasks/done", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const body = require(`${__hooks}/pinn-routes.js`).input(e);
     try {
@@ -69,9 +69,9 @@ cronAdd("pinnTasks", "7 * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.taskNotFound") }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/tasks/delete", "/api/pinn/aufgaben/loeschen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/tasks/delete", (e) => {
     const body = require(`${__hooks}/pinn-routes.js`).input(e);
     try {
         require(`${__hooks}/pinn-tasks.js`).removeTask(e.auth.getString("family"), body.id, e.auth);
@@ -79,7 +79,7 @@ cronAdd("pinnTasks", "7 * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Steps and photo (since 2.9.0)
 routerAdd("POST", "/api/pinn/tasks/step", (e) => {
@@ -103,16 +103,16 @@ routerAdd("GET", "/api/pinn/tasks/photo", (e) => {
     catch (err) { return e.json(404, routes.answer(e, { error: err.message })); }
 }, $apis.requireAuth("profiles"));
 
-["/api/pinn/tasks/household-now", "/api/pinn/aufgaben/haushalt-jetzt"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/tasks/household-now", (e) => {
     try {
         const r = require(`${__hooks}/pinn-tasks.js`).runHouseholdNow(e.auth.getString("family"));
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true, created: r.created, busy: !!r.busy }));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/tasks/statistics", "/api/pinn/aufgaben/statistik"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/tasks/statistics", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     let days = 30;
     try { days = Number(require(`${__hooks}/pinn-params.js`).get(e, "days")) || 30; } catch (err) { days = 30; }
@@ -121,9 +121,9 @@ routerAdd("GET", "/api/pinn/tasks/photo", (e) => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/tasks/reward", "/api/pinn/aufgaben/belohnung"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/tasks/reward", (e) => {
     try {
         const n = require(`${__hooks}/pinn-tasks.js`).notifyReward(e.auth.getString("family"), e.auth.id, require(`${__hooks}/pinn-routes.js`).input(e) || {});
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true, sent: n }));
@@ -131,4 +131,4 @@ routerAdd("GET", "/api/pinn/tasks/photo", (e) => {
         console.log("[Push] Belohnung: " + err.message);
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: false, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

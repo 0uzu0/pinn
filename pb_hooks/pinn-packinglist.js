@@ -33,16 +33,16 @@ function isIso(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")); }
 // ---------------------------------------------------------------------------------------------
 // Does the title sound like a trip? "" = no, otherwise "urlaub" | "geschaeftsreise"
 // ---------------------------------------------------------------------------------------------
-const TRAVEL_WORDS = ["kurztrip", "städtetrip", "staedtetrip", "wochenendtrip", "klassenfahrt", "kreuzfahrt", "roadtrip",
+const TRAVEL_WORDS = ["kurztrip", "stadtetrip", "staedtetrip", "wochenendtrip", "klassenfahrt", "kreuzfahrt", "roadtrip",
     "vacation", "vacations", "holiday", "holidays", "trip", "travel", "journey", "cruise",
     "vacances", "voyage", "séjour", "sejour", "congés", "conges", "croisière", "croisiere",
     "vacaciones", "viaje", "escapada", "crucero"];
-const NOT_TRAVEL = ["preise", "preisen", "kreise", "kreisen", "greise", "reisebüro", "reisekosten", "reisekostenabrechnung"];
+const NOT_TRAVEL = ["preise", "preisen", "kreise", "kreisen", "greise", "reisebuero", "reisekosten", "reisekostenabrechnung"];
 function travelKind(title) {
     const t = " " + String(title || "").toLowerCase() + " ";
     if (/(bank holiday|public holiday|feiertag|urlaubsantrag|urlaubsplanung)/.test(t)) return "";
-    if (/(dienstreise|geschäftsreise|geschaeftsreise|business trip|viaje de negocios|déplacement|deplacement|voyage d'affaires)/.test(t)) return "business";
-    const words = t.match(/[a-zäöüßéèêàâçñáíóúû]+/g) || [];
+    if (/(dienstreise|geschaeftsreise|geschaeftsreise|business trip|viaje de negocios|déplacement|deplacement|voyage d'affaires)/.test(t)) return "business";
+    const words = t.match(/[a-z\u00e4\u00f6\u00fc\u00df\u00e9\u00e8\u00ea\u00e0\u00e2\u00e7\u00f1\u00e1\u00ed\u00f3\u00fa\u00fb]+/g) || [];
     const hit = words.some(w => NOT_TRAVEL.indexOf(w) < 0 && (w.indexOf("urlaub") >= 0 || /reisen?$/.test(w) || TRAVEL_WORDS.indexOf(w) >= 0));
     if (hit || /ferien (in|auf|am|an|bei|im)\b/.test(t)) return "holiday";
     return "";
@@ -97,7 +97,6 @@ function loadEvents(familyId) {
 // Texts (language of the profile)
 // ---------------------------------------------------------------------------------------------
 const T = {
-    de: { title: "🧳 Packliste für „{t}“?", today: "Heute geht's los", tomorrow: "Morgen geht's los", days: "In {n} Tagen geht's los", text: "{w} – antippen, dann ist sie mit Termin und Zeitraum angelegt." },
     en: { title: "🧳 Packing list for “{t}”?", today: "It starts today", tomorrow: "It starts tomorrow", days: "It starts in {n} days", text: "{w} – tap to create it with the dates already filled in." },
     fr: { title: "🧳 Liste de bagages pour « {t} » ?", today: "C'est aujourd'hui", tomorrow: "C'est demain", days: "C'est dans {n} jours", text: "{w} – touchez pour la créer avec les dates déjà remplies." },
     es: { title: "🧳 ¿Lista de equipaje para «{t}»?", today: "Empieza hoy", tomorrow: "Empieza mañana", days: "Empieza en {n} días", text: "{w}: toca para crearla con las fechas ya puestas." },
@@ -108,15 +107,11 @@ const T = {
     ko: { title: "🧳 “{t}” 짐 싸기 목록을 만들까요?", today: "오늘 출발해요", tomorrow: "내일 출발해요", days: "{n}일 후에 출발해요", text: "{w} – 탭하면 날짜가 채워진 목록이 만들어져요." },
     ru: { title: "🧳 Создать список вещей для «{t}»?", today: "Отправление сегодня", tomorrow: "Отправление завтра", days: "Отправление через {n} дн.", text: "{w} – нажмите, чтобы создать список с уже заполненными датами." },
     nl: { title: "🧳 Paklijst maken voor “{t}”?", today: "Het begint vandaag", tomorrow: "Het begint morgen", days: "Het begint over {n} dagen", text: "{w} – tik om de lijst te maken met de data al ingevuld." },
-    tr: { title: "🧳 “{t}” için bavul listesi oluşturulsun mu?", today: "Bugün başlıyor", tomorrow: "Yarın başlıyor", days: "{n} gün sonra başlıyor", text: "{w} – dokun, tarihler zaten doldurulmuş olarak oluşturulsun." },
     pl: { title: "🧳 Utworzyć listę pakowania dla „{t}”?", today: "Zaczyna się dzisiaj", tomorrow: "Zaczyna się jutro", days: "Zaczyna się za {n} dni", text: "{w} – dotknij, a lista powstanie od razu z datami." },
     uk: { title: "🧳 Створити список речей для «{t}»?", today: "Виїзд сьогодні", tomorrow: "Виїзд завтра", days: "Виїзд через {n} дн.", text: "{w} – торкнись, щоб створити список із уже заповненими датами." },
     cs: { title: "🧳 Vytvořit balicí seznam pro „{t}“?", today: "Začíná dnes", tomorrow: "Začíná zítra", days: "Začíná za {n} d.", text: "{w} – klepni a seznam se hned vytvoří s vyplněnými daty." },
-    sv: { title: "🧳 Skapa en packlista för ”{t}”?", today: "Börjar i dag", tomorrow: "Börjar i morgon", days: "Börjar om {n} d.", text: "{w} – tryck så skapas listan direkt med ifyllda datum." },
     da: { title: "🧳 Opret en pakkeliste til »{t}«?", today: "Starter i dag", tomorrow: "Starter i morgen", days: "Starter om {n} d.", text: "{w} – tryk, så oprettes listen med det samme med udfyldte datoer." },
     nb: { title: "🧳 Opprette en pakkeliste for «{t}»?", today: "Starter i dag", tomorrow: "Starter i morgen", days: "Starter om {n} d.", text: "{w} – trykk, så opprettes listen med en gang med utfylte datoer." },
-    fi: { title: "🧳 Pakkauslista matkalle ”{t}”?", today: "Alkaa tänään", tomorrow: "Alkaa huomenna", days: "Alkaa {n} päivän päästä", text: "{w} – napauta, niin lista luodaan päivämäärät valmiiksi täytettyinä." },
-    hu: { title: "🧳 Csomaglista a(z) „{t}” utazáshoz?", today: "Ma kezdődik", tomorrow: "Holnap kezdődik", days: "{n} nap múlva kezdődik", text: "{w} – koppints, és a lista elkészül kitöltött dátumokkal." },
 };
 function tx(lang, k, vars) {
     let s = (T[lang] || T.en)[k] || T.en[k];

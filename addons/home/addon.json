@@ -46,11 +46,11 @@
     },
     {
       "path": "pb_public/i18n/home.en.js",
-      "sha256": "a06fceb9b797e33026b55a18d88355cd6ce73fff657fa36595c285282590bba6"
+      "sha256": "1c2a55051fb0d0309da0cff596eab0ccab9cc95fda5c0df2b1592ea307e8c436"
     },
     {
       "path": "pb_public/i18n/home.zh.js",
-      "sha256": "5d01be1e6db79d7f7927b5476135beaa3f96378ebabececfc358e9043d8631d0"
+      "sha256": "518c072cbcfce7dfb1965245790458fe7abde10c06c3dab88c89d1a65714c335"
     },
     {
       "path": "pb_public/js/home.js",

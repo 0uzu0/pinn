@@ -7,23 +7,21 @@
    1. pb_public/js/textcore.js and pb_hooks/pinn-textcore.js are not byte-identical, or the plural rules disagree
       with the rules of Node.js (Intl.PluralRules) for 0 … 2000 and decimals.
    2. FILE_VERSION in js/languages.js differs from src/version.txt (devices would keep old language files).
-   3. A language of PINN_LANGUAGES (not hidden) has no pb_public/i18n/<code>.i18n.js, a file cannot be loaded,
+   3. A language of PINN_LANGUAGES has no pb_public/i18n/<code>.i18n.js, a file cannot be loaded,
       has not exactly one PINN_I18N.keys("<code>", {…}) call or names the wrong language.
-   4. Compared with English (en.i18n.js, the reference): a key is missing (hidden languages: one warning with the
-      progress – they are translated step by step, since 1.120.0), a text
+   4. Compared with Chinese (zh.i18n.js, the reference): a key is missing, a text
       is empty or no string/plural object, a plural text lacks a form its language needs (js/textcore.js → FORMS)
       or has an unknown form, a placeholder {name} is missing or unknown, a "<key>#wg" variant has no plain key.
    5. A key used in the code – tk('key') in pb_public/js/ and pb_public/*.js (abT('id') of the outlook = outlook.<id>), data-tk="key", data-tk-html="key",
       data-tk-attr="name:key" in src/, key literals ("push.…") in pb_hooks/ (since 1.117.0: push texts of the
-      server, pinn-pushtext.js) – does not exist in English; the English text written inside an element
-      with data-tk in src/ differs from en.i18n.js (the HTML keeps the English text, so it stays readable).
+      server, pinn-pushtext.js) – does not exist in Chinese; the text written inside an element
+      with data-tk in src/ differs from zh.i18n.js (the HTML keeps the reference text, so it stays readable).
    6. js/languages.js does not work as expected in a small simulated page (tk, data-tk, flat share variants,
-      hidden languages, every language loads only its i18n file – the old dictionaries in lang/ are gone since 1.119.3;
-      an unlocked hidden language also loads English, which fills the keys it does not have yet).
+      every language loads only its i18n file – the old dictionaries in lang/ are gone since 1.119.3).
    7. Server messages (since 2.0.0): pb_public/js/servermessages.js and pb_hooks/pinn-messages.js are not exactly what
-      i18n-keys.js writes from the keys srv.* of en.i18n.js (run  node .github/scripts/i18n-keys.js format), or a hook
+      i18n-keys.js writes from the keys srv.* of zh.i18n.js (run  node .github/scripts/i18n-keys.js format), or a hook
       calls srvMsg("srv.…") with a key that does not exist. srvMsg keys count as used.
-   Warnings: keys in en.i18n.js that no code uses, extra keys in a language, texts identical to English. */
+   Warnings: keys in zh.i18n.js that no code uses, texts of the reference. */
 
 'use strict';
 const fs = require('fs');
@@ -96,14 +94,16 @@ for (const f of fs.existsSync(I18N_DIR) ? fs.readdirSync(I18N_DIR) : []) {
   // js/versionlog.js – they are not text-key files and are checked by the syntax step only.
   if (/^versionlog\.[a-z]{2}\.js$/.test(f)) continue;
   const m = /^([a-z]{2})\.i18n\.js$/.exec(f);
-  if (!m || !langs.some(l => l.code === m[1])) r.fail('pb_public/i18n/' + f, 'not a language of PINN_LANGUAGES (js/languages.js)');
+  // zh.i18n.js stays in the repository as a working copy/backup even though the app offers only Chinese
+  if (f === 'zh.i18n.js') continue;
+  if (!m) r.fail('pb_public/i18n/' + f, 'unexpected file name in pb_public/i18n (only <code>.i18n.js and versionlog.<code>.js belong here)');
 }
 
-/* 4. against English */
+/* 4. against Chinese (the reference) */
 const names = s => new Set((String(s).match(/\{(\w+)\}/g) || []).map(t => t.slice(1, -1)));
 const namesOf = e => { const out = new Set(); if (typeof e === 'string') names(e).forEach(n => out.add(n)); else for (const f of Object.keys(e)) names(e[f]).forEach(n => out.add(n)); return out; };
-const en = data.en;
-if (!en) r.fail('pb_public/i18n/en.i18n.js', 'missing – English is the reference');
+const en = data.zh;
+if (!en) r.fail('pb_public/i18n/zh.i18n.js', 'missing – Chinese is the reference');
 else {
   for (const lang of langs) {
     const d = data[lang.code];
@@ -122,28 +122,22 @@ else {
         }
         if (K) for (const f of K.forms(lang.code)) if (!(f in v)) r.fail(where, key + ': plural form "' + f + '" missing (' + lang.code + ' needs ' + K.forms(lang.code).join(', ') + ')');
       } else r.fail(where, key + ': must be a string or an object with plural forms');
-      if (lang.code === 'en') continue;
-      if (!Object.prototype.hasOwnProperty.call(en, plain)) { warnings.push(where + ': ' + key + ' is not in en.i18n.js'); continue; }
+      if (lang.code === 'zh') continue;
+      if (!Object.prototype.hasOwnProperty.call(en, plain)) { warnings.push(where + ': ' + key + ' is not in zh.i18n.js'); continue; }
       const ref = Object.prototype.hasOwnProperty.call(en, key) ? en[key] : en[plain];
       const a = namesOf(ref), b = namesOf(v);
       for (const n of a) if (!b.has(n)) r.fail(where, key + ': placeholder {' + n + '} missing');
       for (const n of b) if (!a.has(n)) r.fail(where, key + ': unknown placeholder {' + n + '}');
       if (typeof v === 'string' && v === ref && v.split(' ').length > 2 && /[a-z]{4}/i.test(v)) same++;
     }
-    if (lang.code !== 'en') {
+    if (lang.code !== 'zh') {
       const missing = [];
       for (const key of Object.keys(en)) {
         if (key.includes('#') || Object.prototype.hasOwnProperty.call(d, key)) continue;
-        if (lang.hidden) missing.push(key);
-        else r.fail(where, key + ': missing');
-      }
-      if (missing.length) {
-        const total = Object.keys(en).filter(k => !k.includes('#')).length;
-        warnings.push(where + ': hidden language, ' + (total - missing.length) + ' of ' + total + ' keys translated (' +
-          Math.floor(100 * (total - missing.length) / total) + ' %) – next: ' + missing.slice(0, 3).join(', ') + ' …');
+        r.fail(where, key + ': missing');
       }
     }
-    if (same) warnings.push(where + ': ' + same + ' longer texts are identical to English (untranslated?)');
+    if (same) warnings.push(where + ': ' + same + ' longer texts are identical to the reference');
   }
 }
 
@@ -190,7 +184,7 @@ if (en) {
   const want = serverMessagesSource(en);
   for (const f of [MSG_APP, MSG_HOOK]) {
     if (!exists(f)) r.fail(rel(f), 'missing – run  node .github/scripts/i18n-keys.js format');
-    else if (read(f) !== want) r.fail(rel(f), 'does not match the keys srv.* of en.i18n.js – run  node .github/scripts/i18n-keys.js format');
+    else if (read(f) !== want) r.fail(rel(f), 'does not match the keys srv.* of zh.i18n.js – run  node .github/scripts/i18n-keys.js format');
   }
 }
 const htmlFiles = walk(path.join(ROOT, 'src'), n => n.endsWith('.html'));
@@ -202,18 +196,18 @@ for (const file of htmlFiles) {
   while ((m = reAttr.exec(src))) note(m[1], rel(file));
   const reList = /\bdata-tk-attr="([^"]*)"/g;
   while ((m = reList.exec(src))) m[1].split(';').forEach(p => { const k = p.slice(p.indexOf(':') + 1).trim(); if (k) note(k, rel(file)); });
-  // English text inside simple elements with data-tk
+  // Reference text inside simple elements with data-tk
   const reText = /<(\w+)\b[^>]*\bdata-tk="([^"]+)"[^>]*>([^<]*)<\/\1>/g;
   while ((m = reText.exec(src))) {
     const text = decode(m[3]).replace(/\s+/g, ' ').trim();
     if (!text || !en || typeof en[m[2]] !== 'string') continue;
-    if (text !== en[m[2]].replace(/\s+/g, ' ').trim()) r.fail(rel(file), 'data-tk="' + m[2] + '": the text in the HTML ("' + text + '") differs from en.i18n.js ("' + en[m[2]] + '")');
+    if (text !== en[m[2]].replace(/\s+/g, ' ').trim()) r.fail(rel(file), 'data-tk="' + m[2] + '": the text in the HTML ("' + text + '") differs from zh.i18n.js ("' + en[m[2]] + '")');
   }
 }
 if (en) {
-  for (const [key, where] of used) if (!Object.prototype.hasOwnProperty.call(en, key)) r.fail(where, 'text key "' + key + '" is not in pb_public/i18n/en.i18n.js');
+  for (const [key, where] of used) if (!Object.prototype.hasOwnProperty.call(en, key)) r.fail(where, 'text key "' + key + '" is not in pb_public/i18n/zh.i18n.js');
   const unused = Object.keys(en).filter(k => !k.includes('#') && !used.has(k));
-  if (unused.length) warnings.push(unused.length + ' key(s) in en.i18n.js not used by any code: ' + unused.slice(0, 8).join(', ') + (unused.length > 8 ? ' …' : ''));
+  if (unused.length) warnings.push(unused.length + ' key(s) in zh.i18n.js not used by any code: ' + unused.slice(0, 8).join(', ') + (unused.length > 8 ? ' …' : ''));
 }
 
 /* 6. js/languages.js in a simulated page */
@@ -267,31 +261,14 @@ if (K && en && data.zh) {
     if (zh.waiting) r.fail('js/languages.js', 'the page stays hidden after the texts are in place (Chinese)');
     if (zh.ctx.tk('no.such.key') !== 'no.such.key') r.fail('js/languages.js', 'a missing key should show the key itself');
     const def = simulate({ elements: [{ attrs: { 'data-tk': key }, text: '' }] });
-    if (def.api.current !== 'en' || def.src[0] !== 'i18n/en.i18n.js' || def.src.length !== 1) r.fail('js/languages.js', 'English should be the default and load only i18n/en.i18n.js (got ' + JSON.stringify(def.src) + ')');
-    if (def.ctx.tk(key) !== en[key] || def.els[0].textContent !== en[key] || def.waiting) r.fail('js/languages.js', 'English texts are not applied');
-    const byDevice = simulate({ device: ['zh-CN', 'en-GB'] });
-    if (byDevice.api.current !== 'zh' || byDevice.src[0] !== 'i18n/zh.i18n.js' || byDevice.src.length !== 1) r.fail('js/languages.js', 'a Chinese device should get Chinese (got ' + JSON.stringify(byDevice.src) + ')');
-    for (const gone of ['de', 'fr', 'ja', 'ru']) {
-      const old = simulate({ storage: { 'pinn.language': gone }, device: [gone === 'de' ? 'de-DE' : gone === 'fr' ? 'fr-FR' : gone === 'ja' ? 'ja-JP' : 'ru-RU'] });
-      if (old.api.current !== 'en' || old.src[0] !== 'i18n/en.i18n.js' || old.src.length !== 1) r.fail('js/languages.js', 'removed language ' + gone + ' should fall back to English only (got ' + JSON.stringify(old.src) + ')');
-    }
+    if (def.api.current !== 'zh' || def.src[0] !== 'i18n/zh.i18n.js' || def.src.length !== 1) r.fail('js/languages.js', 'Chinese should be the default and load only i18n/zh.i18n.js (got ' + JSON.stringify(def.src) + ')');
+    if (def.ctx.tk(key) !== en[key] || def.els[0].textContent !== en[key] || def.waiting) r.fail('js/languages.js', 'Chinese texts are not applied');
+    const byDevice = simulate({ device: ['en-GB', 'zh-CN'] });
+    if (byDevice.api.current !== 'zh' || byDevice.src[0] !== 'i18n/zh.i18n.js' || byDevice.src.length !== 1) r.fail('js/languages.js', 'a device in another language should still get Chinese (got ' + JSON.stringify(byDevice.src) + ')');
+    const oldLang = simulate({ storage: { 'pinn.language': 'de' }, device: ['de-DE'] });
+    if (oldLang.api.current !== 'zh' || oldLang.src[0] !== 'i18n/zh.i18n.js' || oldLang.src.length !== 1) r.fail('js/languages.js', 'a removed language should fall back to Chinese only (got ' + JSON.stringify(oldLang.src) + ')');
     if (zh.src.concat(def.src).some(s => /(^|\/)lang\//.test(s))) r.fail('js/languages.js', 'still loads an old dictionary from lang/ (removed in 1.119.3)');
-    if (langs.length !== 2 || langs.some(l => !['en', 'zh'].includes(l.code) || l.hidden)) r.fail('js/languages.js', 'PINN_LANGUAGES should offer exactly English and Chinese');
-    for (const h of langs.filter(l => l.hidden)) {
-      const s = simulate({ storage: { 'pinn.language': h.code }, device: [h.code] });
-      if (s.api.current === h.code) r.fail('js/languages.js', 'hidden language ' + h.code + ' can be chosen');
-      if (s.api.available().some(l => l.code === h.code)) r.fail('js/languages.js', 'hidden language ' + h.code + ' is offered');
-      const all = simulate({ storage: { 'pinn.language': h.code, 'pinn.languages.all': '1' } });
-      if (all.api.current !== h.code) r.fail('js/languages.js', 'hidden language ' + h.code + ' cannot be unlocked for testing');
-      else {
-        if (all.src[0] !== 'i18n/' + h.code + '.i18n.js' || all.src[1] !== 'i18n/en.i18n.js' || all.src.length !== 2) r.fail('js/languages.js', 'unlocked hidden language ' + h.code + ' should load its own file, then English (got ' + JSON.stringify(all.src) + ')');
-        const own = data[h.code] || {};
-        const hasOwn = Object.keys(own).find(k => !k.includes('#') && typeof own[k] === 'string' && !/\{/.test(own[k]));
-        const gap = Object.keys(en).find(k => !k.includes('#') && !(k in own) && typeof en[k] === 'string' && !/\{/.test(en[k]));
-        if (hasOwn && all.ctx.tk(hasOwn) !== own[hasOwn]) r.fail('js/languages.js', 'unlocked hidden language ' + h.code + ': tk("' + hasOwn + '") does not return its own text');
-        if (gap && all.ctx.tk(gap) !== en[gap]) r.fail('js/languages.js', 'unlocked hidden language ' + h.code + ': a key it does not have yet (' + gap + ') should show the English text');
-      }
-    }
+    if (langs.length !== 1 || langs[0].code !== 'zh') r.fail('js/languages.js', 'PINN_LANGUAGES should offer exactly Chinese');
     const wgKey = Object.keys(data.zh).find(k => /#wg$/.test(k));
     if (wgKey) {
       const wg = simulate({ storage: { 'pinn.language': 'zh', 'pinn.livingType': 'wg' } });

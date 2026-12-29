@@ -615,7 +615,7 @@ document.getElementById('pushTestBtn').addEventListener('click', async () => {
       r = await postJson('/api/pinn/push/test', {});
     } catch (e) {
       // The push service no longer knows the old device address -> register again and send once more
-      if (sub && /nicht mehr angemeldet|kein Gerät angemeldet|neu aktivieren/i.test(e.message || '')) {
+if (sub && /nicht mehr angemeldet|kein Ger\u00e4t angemeldet|neu aktivieren/i.test(e.message || '')) {
         status.textContent = tk('account.push.reregistering');
         try { await postJson('/api/pinn/push/subscription-delete', { endpoint: sub.endpoint }); } catch (e2) { /* ignore */ }
         try { await sub.unsubscribe(); } catch (e2) { /* ignore */ }

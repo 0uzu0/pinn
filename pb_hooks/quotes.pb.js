@@ -7,7 +7,7 @@
 //
 // No schedule - prices are only fetched when someone views "Savings" in the app.
 
-["/api/pinn/quotes", "/api/pinn/kurse"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/quotes", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.guestNoFinance") }));
@@ -17,4 +17,4 @@
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { quotes: {}, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

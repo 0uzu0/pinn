@@ -6,7 +6,7 @@
 // add-on "Location" (map, places, ways home, "Where are you?") and by the chat (location in a message).
 //  - tile(z, x, y): tile from the cache (pb_data/pinn_tiles) or from tile.openstreetmap.org (then cached)
 //  - search(q, lat, lon): address search or the address of a point (Nominatim, cached for 6 hours)
-//  - shortAddress(lat, lon): short address ("Musterstraße 5, 12345 Musterstadt"), waits 5 seconds at most
+//  - shortAddress(lat, lon): short address ("Example Street 5, 12345 Sample Town"), waits 5 seconds at most
 //  - currentAddress(key, lat, lon): like shortAddress, but only looked up again when the point has moved (spares Nominatim)
 // Routes: map.pb.js (same addresses as before: /api/pinn/map/tile/…, /api/pinn/map/search).
 
@@ -102,7 +102,7 @@ function tile(z, x, y) {
 // ---------------------------------------------------------------------------------------------
 // Short addresses (SOS, way home)
 // ---------------------------------------------------------------------------------------------
-// Short address ("Musterstraße 5, 12345 Musterstadt"), wait 5 seconds at most
+// Short address ("Example Street 5, 12345 Sample Town"), wait 5 seconds at most
 function shortAddress(lat, lon, lang) {
     if (!isFinite(lat) || !isFinite(lon)) return "";
     const al = langParam(lang);

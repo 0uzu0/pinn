@@ -8,7 +8,7 @@
    Family dashboard (iPad): profile selection with optional PIN
    ----------------------------------------------------------
    An admin sets up a device (e.g. the iPad in the kitchen) under Account →
-   "Familien-Dashboard auf diesem Gerät". For this the server hands out a device key (pb_hooks/dashboard.pb.js)
+"Familien-Dashboard auf diesem Ger\u00e4t". For this the server hands out a device key (pb_hooks/dashboard.pb.js)
    that is only stored on this device.
    - When pinn. opens, the family's profile selection appears instead of the login.
    - Kids with "kids' page only" (Settings → family members: Child + kids' page only) open with a tap,
@@ -127,7 +127,7 @@ const CHILD_LOCK_DELETE_BASE = [
   '.ma-del-family', '.ma-del-user', '.pw-opt-del', '.pw-msg-del', '.ls-tpl-del', '.doc-tile-del',
   '[data-action="delete"]', '[data-pw-act="delete"]', '[data-doc-del]', '[data-deltpl]',
 ];
-// Buttons that are only recognisable by their (translated) aria-label: "Delete", "Remove", "Delete …", "… löschen"
+// Buttons that are only recognisable by their (translated) aria-label: "Delete", "Remove", "Delete …", "… l\u00f6schen"
 let childLockDeleteSel = '';
 function childLockDeleteSelector() {
   if (childLockDeleteSel) return childLockDeleteSel;
@@ -161,7 +161,7 @@ document.addEventListener('click', (e) => {
 (function wrapConfirmForChildLock() {
   const nativeConfirm = window.confirm.bind(window);
   window.confirm = function (msg) {
-    if (childLockActive() && /lösch|entfern/i.test(String(msg || ''))) { childLockNotice(); return false; }
+if (childLockActive() && /l\u00f6sch|entfern/i.test(String(msg || ''))) { childLockNotice(); return false; }
     return nativeConfirm(msg);
   };
 })();

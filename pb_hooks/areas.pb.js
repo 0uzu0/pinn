@@ -27,7 +27,7 @@ onBootstrap((e) => {
     }
 });
 
-["/api/pinn/areas", "/api/pinn/bereiche"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/areas", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const B = require(`${__hooks}/pinn-areas.js`);
     try {
@@ -39,9 +39,9 @@ onBootstrap((e) => {
     } catch (ex) {
         return B.httpFail(e, "Load", ex, 500);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/areas/save", "/api/pinn/bereiche/speichern"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/areas/save", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const B = require(`${__hooks}/pinn-areas.js`);
     try {
@@ -59,4 +59,4 @@ onBootstrap((e) => {
     } catch (ex) {
         return B.httpFail(e, "Save", ex, 500);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

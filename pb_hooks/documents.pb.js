@@ -21,7 +21,7 @@ cronAdd("pinnDocuments", "27 * * * *", () => {
     }
 });
 
-["/api/pinn/documents/check", "/api/pinn/dokumente/pruefen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/documents/check", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (lib.isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.guestsNoDocuments") }));
@@ -33,7 +33,7 @@ cronAdd("pinnDocuments", "27 * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: false, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // The category of a document is stored English since 2.0.0 (stage F2b, pinn-vocab.js docCategory): an older app window or
 // an add-on not adapted to 2.0 may still send "kaufbelege" / "fahrzeuge" – stored as "purchases" / "vehicles"

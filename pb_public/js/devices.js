@@ -14,9 +14,9 @@
 /* ==========================================================
    Device management – signed-in devices per profile (pb_hooks/sessions.pb.js)
    ----------------------------------------------------------
-   - Account → „Angemeldete Geräte“: own devices, sign out one by one or „Alle anderen Geräte abmelden“
-   - Manage profiles → „📱 Geräte & Anmeldung“ (admins) or 📱 for the main admin: devices of a profile,
-     „Überall abmelden“ and – after too many wrong passwords – „Sperre aufheben“
+   - Account → "Angemeldete Ger\u00e4te": own devices, sign out one by one or "Alle anderen Ger\u00e4te abmelden"
+   - Manage profiles → "\ud83d\udcf1 Ger\u00e4te & Anmeldung" (admins) or 📱 for the main admin: devices of a profile,
+   "\u00dcberall abmelden" and – after too many wrong passwords – "Sperre aufheben"
    - A signed-out device deletes its pinn. data (handleRemoteLogout further up at the PocketBase connection)
    ========================================================== */
 function devFmtDate(iso) {
@@ -85,7 +85,7 @@ async function devFetchList(userId) {
   if (!res.ok) throw new Error(body.error || tk('devices.loadFailed'));
   return body;
 }
-// Sign out one device; „Dieses Gerät“ (this device) = sign out the normal way
+// Sign out one device; "Dieses Ger\u00e4t" (this device) = sign out the normal way
 async function devLogoutOne(btn, statusEl, after) {
   const name = btn.dataset.name || tk('devices.device');
   if (btn.dataset.current === '1') {

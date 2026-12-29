@@ -22,7 +22,7 @@
    Pantry 2.0
    ----------------------------------------------------------
    1. Best-before date (MHD): one date per item (the earliest one if there are several packs).
-      Shown as a badge, filter "Läuft ab", sorting "MHD", notice bar. The push message
+ Shown as a badge, filter "L\u00e4uft ab", sorting "MHD", notice bar. The push message
       comes from the server (pb_hooks/pinn-pantry.js) - in the morning as a collective message, once x days before
       (pantry settings) and once on the day itself. After saving, the app checks its own
       family right away (as with the contracts) so that nothing waits until the next morning.
@@ -818,7 +818,7 @@ function pantryScanManualLookup() {
 }
 
 /* ---------- What can I cook? ---------- */
-const PCOOK_UNITS = new Set(['g', 'gr', 'gramm', 'kg', 'kilo', 'mg', 'ml', 'l', 'liter', 'cl', 'dl', 'el', 'tl', 'msp', 'messerspitze', 'messerspitzen', 'prise', 'prisen', 'pck', 'päckchen', 'packung', 'packungen', 'pkg', 'dose', 'dosen', 'glas', 'gläser', 'becher', 'bund', 'stück', 'stk', 'st', 'zehe', 'zehen', 'scheibe', 'scheiben', 'tasse', 'tassen', 'tropfen', 'handvoll', 'zweig', 'zweige', 'stiel', 'stiele', 'blatt', 'blätter', 'würfel', 'beutel', 'flasche', 'flaschen', 'kopf', 'köpfe', 'stange', 'stangen', 'knolle', 'knollen', 'tüte', 'tüten', 'schuss', 'spritzer', 'cup', 'cups', 'tbsp', 'tsp', 'oz', 'lb', 'can', 'cans', 'pinch', 'clove', 'cloves']);
+const PCOOK_UNITS = new Set(['g', 'gr', 'gramm', 'kg', 'kilo', 'mg', 'ml', 'l', 'liter', 'cl', 'dl', 'el', 'tl', 'msp', 'messerspitze', 'messerspitzen', 'prise', 'prisen', 'pck', 'p\u00e4ckchen', 'packung', 'packungen', 'pkg', 'dose', 'dosen', 'glas', 'gl\u00e4ser', 'becher', 'bund', 'st\u00fcck', 'stk', 'st', 'zehe', 'zehen', 'scheibe', 'scheiben', 'tasse', 'tassen', 'tropfen', 'handvoll', 'zweig', 'zweige', 'stiel', 'stiele', 'blatt', 'bl\u00e4tter', 'w\u00fcrfel', 'beutel', 'flasche', 'flaschen', 'kopf', 'k\u00f6pfe', 'stange', 'stangen', 'knolle', 'knollen', 't\u00fcte', 't\u00fcten', 'schuss', 'spritzer', 'cup', 'cups', 'tbsp', 'tsp', 'oz', 'lb', 'can', 'cans', 'pinch', 'clove', 'cloves']);
 const PCOOK_STOP = new Set(['frisch', 'frische', 'frischer', 'frisches', 'gross', 'grosse', 'grosser', 'grosses', 'klein', 'kleine', 'kleiner', 'kleines', 'mittelgross', 'mittelgrosse', 'gehackt', 'gehackte', 'gehackter', 'gerieben', 'geriebene', 'geriebener', 'gewurfelt', 'gewurfelte', 'weich', 'weiche', 'kalt', 'kalte', 'kaltes', 'warm', 'warme', 'reif', 'reife', 'fein', 'feine', 'grob', 'grobe', 'getrocknet', 'getrocknete', 'gemahlen', 'gemahlene', 'geschalt', 'geschalte', 'zimmerwarm', 'zimmerwarme', 'etwas', 'evtl', 'und', 'oder', 'mit', 'vom', 'von', 'der', 'die', 'das', 'den', 'fur', 'zum', 'zur', 'nach', 'belieben', 'bio', 'tiefgekuhlt', 'tiefgekuhlte', 'ca', 'circa', 'gut', 'nicht', 'ohne', 'aus', 'dem', 'ein', 'eine', 'einer', 'fresh', 'large', 'small', 'chopped']);
 const PCOOK_BASICS = new Set(['salz', 'pfeffer', 'wasser', 'leitungswasser', 'eiswurfel', 'salt', 'pepper', 'water']);
 const PCOOK_FORMS = ['zeh', 'zehe', 'zehen', 'wurfel', 'scheib', 'scheibe', 'scheiben', 'streifen', 'stuck', 'stucke', 'blatt', 'blatter', 'knoll', 'knolle'];
@@ -860,7 +860,7 @@ function pcookParseLine(line) {
   if (q) { s = q.rest; qty = q.max; }
   // units of all app languages (js/recipeamounts.js, since 1.170.0); canonical id: g, kg, mg, ml, l, pc
   const ru = typeof recipeUnitAt === 'function' ? recipeUnitAt(s) : null;
-  const um = ru ? null : s.match(/^([A-Za-zÄÖÜäöüß]+)\.?(?:\s+|$)/);
+const um = ru ? null : s.match(/^([A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df]+)\.?(?:\s+|$)/);
   if (ru) { unit = ru.unit; s = s.slice(ru.len).replace(RECIPE_UNIT_OF, ''); }
   else if (um && PCOOK_UNITS.has(um[1].toLowerCase())) { unit = um[1].toLowerCase(); s = s.slice(um[0].length); }
   s = s.split(/[,(;]| oder | or | – | - /)[0].trim();
@@ -880,7 +880,7 @@ function pcookUnitDim(u) {
   if (x === 'mg') return ['g', 0.001];
   if (x === 'pc') return ['stk', 1];
   if (x === 'dl') return ['ml', 100];
-  if (!x || x === 'stück' || x === 'stk' || x === 'st') return ['stk', 1];
+if (!x || x === 'st\u00fcck' || x === 'stk' || x === 'st') return ['stk', 1];
   return null;
 }
 // Match in the pantry: first identical words, then word parts (Weizenmehl ↔ Mehl). exact = same word.
@@ -1307,7 +1307,7 @@ document.getElementById('taskTitleInput').addEventListener('input', () => { task
    For each list it is recorded which items were bought (bought). Bought ones disappear
    from the list, ones not bought stay. If nothing is ticked off on a list yet, the question
    "Alles eingekauft?" appears - with "Ja, alles" or "Nur einiges" (choose items one by one,
-   "Alle auswählen" at the top). If items were already ticked off, exactly those are preselected. */
+ "Alle ausw\u00e4hlen" at the top). If items were already ticked off, exactly those are preselected. */
 let planDoneTaskId = null;
 let planDoneRows = []; // { listId, category, pickerOpen, itemsOpen, answered, bought:Set }
 

@@ -154,7 +154,7 @@ function defaultFinance() {
     pocketMoney: [],    // Pocket-money balance per child: { id: member ID, track, start: 'YYYY-MM-DD', startBalance }
     pocketLedger: [],   // Movements in the child's balance: { id, kid, date, amount (+ received / − spent), note, expenseId }
     etfTrades: [],      // imported depot transactions: { id, goal, isin, date, type: 'buy'|'sell', amount, shares, price, fee, source }
-    contracts: [],      // Contracts (Finance → Contracts), structure see section „Finanzen → Verträge“
+   contracts: [],      // Contracts (Finance → Contracts), structure see section "Finanzen \u2192 Vertr\u00e4ge"
     contractCategories: VT_DEFAULT_CATEGORIES.map(c => ({ ...c })),
     vehicles: [],       // Vehicles (menu „Fahrzeuge“), structure see section „Fahrzeuge“
     vehicleLog: [],     // Vehicles: fuel, charging, workshop … (same ID as the expense in finance)
@@ -1586,7 +1586,7 @@ function finUpsertRecurring(id, fields, applyFrom = null) {
 /* ---------- Changed amount: from when? ----------
    Default: only for the future (from today). If there are already earlier entries, the app asks whether the new
    amount should instead apply retroactively from a date or to all previous entries. If the sign
-   changes (expense ↔ income or deposit ↔ withdrawal), „für alle“ is preselected - that is
+   changes (expense ↔ income or deposit ↔ withdrawal), "f\u00fcr alle" is preselected - that is
    almost always a correction then. */
 let finScopeResolve = null;
 let finScopeCtx = null;

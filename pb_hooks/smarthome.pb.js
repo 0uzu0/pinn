@@ -32,7 +32,7 @@ cronAdd("pinnSmartHomeHa", "* * * * *", () => {
     }
 });
 
-["/api/pinn/smart/automatic", "/api/pinn/smart/automatik"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/smart/automatic", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         const token = e.request.url.query().get("token") || "";
@@ -49,7 +49,7 @@ cronAdd("pinnSmartHomeHa", "* * * * *", () => {
         }
         return e.json(403, require(`${__hooks}/pinn-apikeys.js`).withFormer({ actions: [], count: 0, error: err.message }));
     }
-}));
+});
 
 routerAdd("GET", "/api/pinn/smart/status", (e) => {
     e.response.header().set("Cache-Control", "no-store");
@@ -64,7 +64,7 @@ routerAdd("GET", "/api/pinn/smart/status", (e) => {
     }
 }, $apis.requireAuth("profiles"));
 
-["/api/pinn/smart/reported", "/api/pinn/smart/gemeldet"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/smart/reported", (e) => {
     const lib = require(`${__hooks}/pinn-users.js`);
     try {
         const body = require(`${__hooks}/pinn-routes.js`).input(e);
@@ -72,9 +72,9 @@ routerAdd("GET", "/api/pinn/smart/status", (e) => {
     } catch (err) {
         return e.json(200, { ok: false, error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/smart/ha/execute", "/api/pinn/smart/ha/ausfuehren"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/smart/ha/execute", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
     try {
@@ -83,10 +83,10 @@ routerAdd("GET", "/api/pinn/smart/status", (e) => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Non-guests only: setup (one handler each - PocketBase runs every handler isolated)
-["/api/pinn/smart/set-up", "/api/pinn/smart/einrichten"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/smart/set-up", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -97,9 +97,9 @@ routerAdd("GET", "/api/pinn/smart/status", (e) => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/smart/turn-off", "/api/pinn/smart/ausschalten"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/smart/turn-off", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -110,9 +110,9 @@ routerAdd("GET", "/api/pinn/smart/status", (e) => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/smart/ha/connect", "/api/pinn/smart/ha/verbinden"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/smart/ha/connect", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -123,9 +123,9 @@ routerAdd("GET", "/api/pinn/smart/status", (e) => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/smart/ha/disconnect", "/api/pinn/smart/ha/trennen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/smart/ha/disconnect", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -136,9 +136,9 @@ routerAdd("GET", "/api/pinn/smart/status", (e) => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/smart/ha/entities", "/api/pinn/smart/ha/entitaeten"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/smart/ha/entities", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -148,7 +148,7 @@ routerAdd("GET", "/api/pinn/smart/status", (e) => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 routerAdd("POST", "/api/pinn/smart/ha/test", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
@@ -163,7 +163,7 @@ routerAdd("POST", "/api/pinn/smart/ha/test", (e) => {
     }
 }, $apis.requireAuth("profiles"));
 
-["/api/pinn/smart/ha/vacuum", "/api/pinn/smart/ha/sauger"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/smart/ha/vacuum", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -174,9 +174,9 @@ routerAdd("POST", "/api/pinn/smart/ha/test", (e) => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/smart/ha/state", "/api/pinn/smart/ha/zustand"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/smart/ha/state", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -186,4 +186,4 @@ routerAdd("POST", "/api/pinn/smart/ha/test", (e) => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

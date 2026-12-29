@@ -1,11 +1,11 @@
 <!-- Apple calendar account & calendar selection -->
 <div id="appleCalendarModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[200] grid place-items-center p-6">
   <div class="bg-white rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto fade-in">
-    <h3 data-tk="calLink.title" class="font-head text-lg mb-4">Connect calendar</h3>
+    <h3 data-tk="calLink.title" class="font-head text-lg mb-4">连接日历</h3>
 
-    <p data-tk="calLink.icloudDevices" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">iCloud · iPhone, iPad, Mac</p>
+    <p data-tk="calLink.icloudDevices" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">iCloud · iPhone、iPad、Mac</p>
     <div id="appleCalStatusBox" class="rounded-lg border border-ink/10 px-3 py-2.5 mb-3">
-      <p data-tk="calLink.statusLoading" id="appleCalStatusLine" class="text-sm font-medium">Loading status …</p>
+      <p data-tk="calLink.statusLoading" id="appleCalStatusLine" class="text-sm font-medium">正在加载状态 …</p>
       <p id="appleCalStatusDetail" class="text-[11px] text-ink/50 mt-1"></p>
     </div>
     <!-- Apple ID of your own family (only admins of the family). It is stored encrypted in the
@@ -13,59 +13,59 @@
     <div id="appleCredWrap" class="hidden rounded-lg border border-ink/10 px-3 py-3 mb-3">
       <label data-tk="calLink.appleId" for="appleIdInput" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Apple ID</label>
       <input id="appleIdInput" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="name@icloud.com" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-2" />
-      <label data-tk="calLink.appPassword" for="appleAppPasswordInput" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">App-specific password</label>
+      <label data-tk="calLink.appPassword" for="appleAppPasswordInput" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">应用专用密码</label>
       <input id="appleAppPasswordInput" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-2" />
-      <p data-tk="calLink.appPwHelp" class="text-[11px] text-ink/40 mb-2">Create under appleid.apple.com → Sign-In &amp; Security → App-Specific Passwords. Stored encrypted on the server and never delivered to devices.</p>
+      <p data-tk="calLink.appPwHelp" class="text-[11px] text-ink/40 mb-2">在 appleid.apple.com → 登录与安全 → 应用专用密码 中创建。加密存储在服务器上，绝不会发送到设备。</p>
       <div class="flex items-center gap-2">
-        <button id="saveAppleCredsBtn" type="button" class="flex-1 px-3 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition" data-tk="calLink.saveAppleId">Save Apple ID</button>
-        <button data-tk="common.remove" id="removeAppleCredsBtn" type="button" class="hidden px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition">Remove</button>
+        <button id="saveAppleCredsBtn" type="button" class="flex-1 px-3 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition" data-tk="calLink.saveAppleId">保存 Apple ID</button>
+        <button data-tk="common.remove" id="removeAppleCredsBtn" type="button" class="hidden px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition">移除</button>
       </div>
       <p id="appleCredsStatus" class="hidden text-xs rounded-lg px-3 py-2 mt-2"></p>
     </div>
-    <p data-tk="calLink.appleIdAdminHint" id="appleCredHint" class="hidden text-[11px] text-ink/40 mb-3">An admin of your family can store your family's Apple ID here.</p>
+    <p data-tk="calLink.appleIdAdminHint" id="appleCredHint" class="hidden text-[11px] text-ink/40 mb-3">你家庭的管理员可以在这里保存你家庭的 Apple ID。</p>
 
     <!-- Google calendar (Android) of your own family. It is connected via the Google sign-in; only an
          access key is stored encrypted in the locked server collection "google_zugaenge"
          (pb_hooks/pinn-google.js) - pinn. never sees a password. -->
     <p data-tk="calLink.googleDevices" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5 mt-1">Google · Android</p>
     <div id="googleCalBox" class="rounded-lg border border-ink/10 px-3 py-2.5 mb-3">
-      <p data-tk="calLink.statusLoading" id="googleCalStatusLine" class="text-sm font-medium">Loading status …</p>
+      <p data-tk="calLink.statusLoading" id="googleCalStatusLine" class="text-sm font-medium">正在加载状态 …</p>
       <p id="googleCalStatusDetail" class="text-[11px] text-ink/50 mt-1"></p>
       <div id="googleCalActions" class="hidden flex items-center gap-2 mt-2.5">
-        <button id="connectGoogleBtn" type="button" class="flex-1 px-3 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition" data-tk="calLink.connectGoogle">Connect with Google</button>
-        <button data-tk="common.disconnect" id="removeGoogleBtn" type="button" class="hidden px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition">Disconnect</button>
+        <button id="connectGoogleBtn" type="button" class="flex-1 px-3 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition" data-tk="calLink.connectGoogle">连接 Google</button>
+        <button data-tk="common.disconnect" id="removeGoogleBtn" type="button" class="hidden px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition">断开连接</button>
       </div>
       <div id="googleServiceBox" class="hidden mt-2.5">
-        <p data-tk="calForm.gsvFamily" class="text-[11px] text-ink/50 leading-snug">If this connection ends every 7 days: with a service account it stays. Add your Google calendars there as “Family”, then disconnect here.</p>
-        <button id="googleServiceBtn" type="button" class="mt-1.5 text-xs text-pine font-medium" data-tk="calForm.gsvSwitch">Switch to service account</button>
+        <p data-tk="calForm.gsvFamily" class="text-[11px] text-ink/50 leading-snug">如果此连接每 7 天断开一次：使用服务账号就能一直保持。请在那里把你的 Google 日历添加为“家庭”，然后在这里断开连接。</p>
+        <button id="googleServiceBtn" type="button" class="mt-1.5 text-xs text-pine font-medium" data-tk="calForm.gsvSwitch">改用服务账号</button>
       </div>
       <p id="googleSetupHint" class="hidden text-[11px] text-ink/45 mt-2 leading-snug"></p>
       <p id="googleCalMsg" class="hidden text-xs rounded-lg px-3 py-2 mt-2"></p>
     </div>
 
-    <button id="loadAppleCalendarsBtn" type="button" class="w-full px-3 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition mb-3" data-tk="calLink.load">Load calendar</button>
+    <button id="loadAppleCalendarsBtn" type="button" class="w-full px-3 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition mb-3" data-tk="calLink.load">加载日历</button>
     <p id="appleCalError" class="hidden text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3"></p>
 
     <div id="appleCalListWrap" class="hidden mb-3">
-      <label data-tk="calLink.toSync" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Calendars to synchronise</label>
+      <label data-tk="calLink.toSync" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">要同步的日历</label>
       <div id="appleCalList" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto"></div>
     </div>
 
     <div id="taskCalendarWrap" class="hidden mb-3">
-      <label data-tk="calLink.taskCalendar" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Tasks calendar</label>
+      <label data-tk="calLink.taskCalendar" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">任务日历</label>
       <select id="taskCalendarSelect" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-2"></select>
-      <p data-tk="calLink.taskCalendarHint" class="text-[11px] text-ink/40 mb-2">Events from this calendar appear in pinn by default only with the tasks, not additionally as normal events – it doesn't need to be ticked separately in the calendar list above.</p>
+      <p data-tk="calLink.taskCalendarHint" class="text-[11px] text-ink/40 mb-2">此日历的日程在 pinn. 中默认只显示在任务里，不会再作为普通日程出现——不需要在上面的日历列表中另外勾选它。</p>
       <label class="flex items-center gap-2 text-sm cursor-pointer">
         <input id="showTaskCalendarAsEventsCheckbox" type="checkbox" class="w-4 h-4" />
-        <span data-tk="calLink.alsoAsEvents">Also show as normal events</span>
+        <span data-tk="calLink.alsoAsEvents">同时显示为普通日程</span>
       </label>
     </div>
 
     <div class="flex items-center justify-between gap-2 mt-2">
-      <button data-tk="calLink.resetSelection" id="disconnectAppleCalendar" class="px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition">Reset selection</button>
+      <button data-tk="calLink.resetSelection" id="disconnectAppleCalendar" class="px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition">重置选择</button>
       <div class="flex gap-2">
-        <button data-tk="common.cancel" id="cancelAppleCalendar" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">Cancel</button>
-        <button data-tk="common.save" id="saveAppleCalendar" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90">Save</button>
+        <button data-tk="common.cancel" id="cancelAppleCalendar" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">取消</button>
+        <button data-tk="common.save" id="saveAppleCalendar" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90">保存</button>
       </div>
     </div>
   </div>
@@ -74,38 +74,38 @@
 <!-- Add / edit a calendar (Settings → Calendar) -->
 <div id="pinnCalModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[200] grid place-items-center p-6">
   <div class="bg-white rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto fade-in">
-    <h3 data-tk="calForm.addTitle" id="pinnCalModalTitle" class="font-head text-lg mb-4">Add calendar</h3>
+    <h3 data-tk="calForm.addTitle" id="pinnCalModalTitle" class="font-head text-lg mb-4">添加日历</h3>
     <div id="pinnCalSourceWrap" class="mb-4">
-      <p data-tk="calForm.account" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">Account</p>
+      <p data-tk="calForm.account" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">账号</p>
       <div id="pinnCalSourceSeg" class="pinn-cal-seg four mb-2">
         <button type="button" data-src="apple">🍎 iCloud</button>
         <button type="button" data-src="google">🟢 Google</button>
         <button type="button" data-src="caldav">📆 CalDAV</button>
-        <button data-tk="calForm.noAccount" type="button" data-src="">🗄 Without account</button>
+        <button data-tk="calForm.noAccount" type="button" data-src="">🗄 无账号</button>
       </div>
       <div id="pinnCalSourceBody" class="pinn-cal-src"></div>
     </div>
     <div id="pinnCalOwnBox">
-      <label data-tk="common.name" for="pinnCalNameInput" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Name</label>
+      <label data-tk="common.name" for="pinnCalNameInput" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">名称</label>
       <input id="pinnCalNameInput" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="e.g. work, sport, school" data-tk-attr="placeholder:calForm.namePh" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-4" />
-      <p data-tk="calForm.color" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">Colour</p>
+      <p data-tk="calForm.color" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">颜色</p>
       <div id="pinnCalColors" class="pinn-cal-colors mb-4"></div>
       <div id="pinnCalVisRow" class="pcs-tbl pinn-cal-vis mb-1.5"></div>
       <p id="pinnCalShareHint" class="text-[11px] text-ink/45 mb-3"></p>
       <label id="pinnCalViewOnlyRow" class="flex items-start gap-3 rounded-xl border border-ink/10 px-3 py-2.5 mb-4 cursor-pointer select-none">
         <span class="min-w-0 flex-1">
-          <span data-tk="calForm.viewOnly" class="block text-sm font-medium">View only</span>
-          <span data-tk="calForm.viewOnlyHint" class="block text-[11px] text-ink/45 leading-snug">Nobody can add, change or delete events here by hand. Add-ons such as the shift plan keep writing to it. Only the person who created the calendar can switch this.</span>
+          <span data-tk="calForm.viewOnly" class="block text-sm font-medium">仅查看</span>
+          <span data-tk="calForm.viewOnlyHint" class="block text-[11px] text-ink/45 leading-snug">任何人都不能在这里手动添加、修改或删除日程。排班表等扩展仍会写入。只有创建日历的人可以切换此设置。</span>
         </span>
         <span class="ov-set-switch"><input id="pinnCalViewOnlyCheck" type="checkbox" /><span class="ov-track"></span><span class="ov-knob"></span></span>
       </label>
     </div>
     <p id="pinnCalModalStatus" class="text-xs text-red-600 min-h-[1em] mb-2"></p>
     <div class="flex items-center gap-2">
-      <button data-tk="common.delete" id="pinnCalDeleteBtn" type="button" class="hidden px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition">Delete</button>
+      <button data-tk="common.delete" id="pinnCalDeleteBtn" type="button" class="hidden px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition">删除</button>
       <span class="flex-1"></span>
-      <button data-tk="common.cancel" id="pinnCalCancelBtn" type="button" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">Cancel</button>
-      <button data-tk="common.create" id="pinnCalSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90">Create</button>
+      <button data-tk="common.cancel" id="pinnCalCancelBtn" type="button" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">取消</button>
+      <button data-tk="common.create" id="pinnCalSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90">创建</button>
     </div>
   </div>
 </div>

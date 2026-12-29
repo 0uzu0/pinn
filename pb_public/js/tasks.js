@@ -246,7 +246,7 @@ async function updateTaskEvent(task, overrides) {
   });
   const result = await res.json();
   if (result.error) throw new Error(result.error);
-  if (!result.ics) throw new Error('Server hat keinen Termin-Text zurückgegeben.');
+  if (!result.ics) throw new Error('Server hat keinen Termin-Text zur\u00fcckgegeben.');
   const parsed = parseRawEventForEdit(result.ics);
   const payload = {
     title: parsed.title,
@@ -502,11 +502,11 @@ async function openEditTaskModal(task) {
     renderTaskAssigneeOptions();
     document.getElementById('taskNoListHint').classList.add('hidden');
     document.getElementById('taskModalTitle').textContent = 'Aufgabe bearbeiten';
-    document.getElementById('saveTask').textContent = 'Änderungen speichern';
+    document.getElementById('saveTask').textContent = '\u00c4nderungen speichern';
     document.getElementById('taskFormStatus').textContent = '';
     armModalSnapshot('taskModal');
   } catch (err) {
-    alert('Verbindung fehlgeschlagen. Bitte NAS/Netzwerk prüfen.');
+    alert('Verbindung fehlgeschlagen. Bitte NAS/Netzwerk pr\u00fcfen.');
     document.getElementById('taskModal').classList.add('hidden');
   } finally {
     document.getElementById('saveTask').disabled = false;
@@ -550,7 +550,7 @@ document.getElementById('saveTask_calendar').addEventListener('click', async () 
 
   const btn = document.getElementById('saveTask');
   btn.disabled = true;
-  statusEl.textContent = isEditing ? 'Änderungen werden in iCloud gespeichert …' : 'Wird in iCloud angelegt …';
+  statusEl.textContent = isEditing ? '\u00c4nderungen werden in iCloud gespeichert \u2026' : 'Wird in iCloud angelegt \u2026';
 
   try {
     let url = '/api/create-calendar-event';
@@ -572,7 +572,7 @@ document.getElementById('saveTask_calendar').addEventListener('click', async () 
     document.getElementById('taskModal').classList.add('hidden');
     await syncAppleCalendarFile(false);
   } catch (err) {
-    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk prüfen.';
+    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk pr\u00fcfen.';
   } finally {
     btn.disabled = false;
   }

@@ -2,32 +2,19 @@
    Part of the app code that used to be a single block in index.html. Classic script, no build step:
    it is loaded right after the inline script of index.html and before the other files in js/
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
-   Contents: the texts of the setup in twenty languages (PINN_SETUP_TEXTS, pinnSetupText) and loading and opening the assistant (loadPinnSetupScript, openPinnSetup). The assistant itself lives in pb_public/setupwizard.js and is only loaded when first opened. The notice about the open setup is in js/mainadmin.js. */
+   Contents: the texts of the setup in fifteen languages (PINN_SETUP_TEXTS, pinnSetupText) and loading and opening the assistant (loadPinnSetupScript, openPinnSetup). The assistant itself lives in pb_public/setupwizard.js and is only loaded when first opened. The notice about the open setup is in js/mainadmin.js. */
 
 /* ==========================================================
    Setup (assistant for the main admin)
    ----------------------------------------------------------
    The assistant lives in pb_public/setupwizard.js and is only loaded when it is needed
-   (own texts in German, English, French, Spanish, Italian, Portuguese, Chinese, Japanese, Korean, Russian, Dutch, Turkish and Polish). Server: pb_hooks/setupwizard.pb.js.
+   (own texts in English, French, Spanish, Italian, Portuguese, Chinese, Japanese, Korean, Russian, Dutch, Polish, Czech, Danish, Norwegian Bokmål, Finnish and Ukrainian; German, Turkish, Swedish and Hungarian fell back to English). Server: pb_hooks/setupwizard.pb.js.
    - starts by itself after login as main admin as long as the setup is still open
-     ("Später" holds until the app is closed)
-   - reachable at any time via Main admin → ⚙︎ Einrichtung
+     ("Later" holds until the app is closed)
+   - reachable at any time via Main admin → ⚙︎ Setup
    - on a new installation the login screen shows the way to the main admin login
    ========================================================== */
 const PINN_SETUP_TEXTS = {
-  de: {
-    btn: '⚙︎ Einrichtung',
-    open: 'Die Einrichtung von pinn. ist noch nicht abgeschlossen. Ohne sie fehlen HTTPS, Push-Nachrichten und die App auf dem Home-Bildschirm.',
-    openHttps: 'Die Einrichtung von pinn. ist noch nicht abgeschlossen. HTTPS läuft schon, die übrigen Schritte sind schnell erledigt oder übersprungen.',
-    resume: 'Einrichtung fortsetzen',
-    restart: 'Gespeicherte Einstellungen werden erst nach einem Neustart von pinn. wirksam.',
-    restartBtn: 'Jetzt übernehmen (kurzer Neustart)',
-    restarting: 'pinn. startet neu …',
-    loginHint: 'Neu hier? Die Ersteinrichtung startet nach der Anmeldung als Hauptadmin.',
-    loginBtn: 'Als Hauptadmin anmelden',
-    loginMain: 'Beim ersten Mal lautet das Passwort „Admin“ – danach legst du ein eigenes fest und die Einrichtung startet.',
-    loadError: 'Die Einrichtung konnte nicht geladen werden (pb_public/setupwizard.js fehlt?).',
-  },
   en: {
     btn: '⚙︎ Setup',
     open: 'The setup of pinn. is not finished yet. Without it, HTTPS, push notifications and the home screen app are missing.',
@@ -161,19 +148,6 @@ const PINN_SETUP_TEXTS = {
     loadError: 'De installatie kon niet worden geladen (ontbreekt pb_public/setupwizard.js?).',
   },
   // Turkish (since 1.130.12, offered in the app since 1.131.0)
-  tr: {
-    btn: '⚙︎ Kurulum',
-    open: 'pinn. kurulumu henüz tamamlanmadı. Kurulum olmadan HTTPS, anlık bildirimler ve ana ekran uygulaması çalışmaz.',
-    openHttps: 'pinn. kurulumu henüz tamamlanmadı. HTTPS zaten çalışıyor, kalan adımlar hızlıca yapılabilir veya atlanabilir.',
-    resume: 'Kuruluma devam et',
-    restart: 'Kaydedilen ayarlar ancak pinn. yeniden başladıktan sonra geçerli olur.',
-    restartBtn: 'Şimdi uygula (kısa yeniden başlatma)',
-    restarting: 'pinn. yeniden başlıyor …',
-    loginHint: 'Burada yeni misin? İlk kurulum, ana yönetici olarak giriş yaptıktan sonra başlar.',
-    loginBtn: 'Ana yönetici olarak giriş yap',
-    loginMain: 'İlk seferde şifre “Admin” – sonra kendi şifreni belirlersin ve kurulum başlar.',
-    loadError: 'Kurulum yüklenemedi (pb_public/setupwizard.js eksik mi?).',
-  },
   // Polish (since 1.132.17, offered in the app since 1.133.0)
   pl: {
     btn: '⚙︎ Konfiguracja',
@@ -200,19 +174,6 @@ const PINN_SETUP_TEXTS = {
     loginBtn: 'Přihlásit se jako hlavní správce',
     loginMain: 'Poprvé je heslo „Admin“ – pak si nastavíš vlastní a nastavení začne.',
     loadError: 'Nastavení se nepodařilo načíst (chybí pb_public/setupwizard.js?).',
-  },
-  sv: {
-    btn: '⚙︎ Inställning',
-    open: 'Inställningen av pinn. är inte klar än. Utan den fungerar inte HTTPS, push-notiser och appen på hemskärmen.',
-    openHttps: 'Inställningen av pinn. är inte klar än. HTTPS fungerar redan, och de steg som är kvar går snabbt att göra eller hoppa över.',
-    resume: 'Fortsätt inställningen',
-    restart: 'De sparade inställningarna gäller först efter en omstart av pinn.',
-    restartBtn: 'Tillämpa nu (kort omstart)',
-    restarting: 'pinn. startar om …',
-    loginHint: 'Ny här? Den första inställningen startar när du loggar in som huvudadministratör.',
-    loginBtn: 'Logga in som huvudadministratör',
-    loginMain: 'Första gången är lösenordet ”Admin” – sedan anger du ett eget och inställningen startar.',
-    loadError: 'Inställningen kunde inte laddas (pb_public/setupwizard.js saknas?).',
   },
   // Danish (since 1.157.0)
   da: {
@@ -243,33 +204,7 @@ const PINN_SETUP_TEXTS = {
     loadError: 'Oppsettet kunne ikke lastes (mangler pb_public/setupwizard.js?).',
   },
   // Finnish (since 1.159.0)
-  fi: {
-    btn: '⚙︎ Käyttöönotto',
-    open: 'pinn.:n käyttöönotto ei ole vielä valmis. Ilman sitä HTTPS, push-ilmoitukset ja kotinäytön sovellus eivät toimi.',
-    openHttps: 'pinn.:n käyttöönotto ei ole vielä valmis. HTTPS toimii jo, ja loput vaiheet voi tehdä tai ohittaa nopeasti.',
-    resume: 'Jatka käyttöönottoa',
-    restart: 'Tallennetut asetukset tulevat voimaan vasta pinn.:n uudelleenkäynnistyksen jälkeen.',
-    restartBtn: 'Ota käyttöön nyt (lyhyt uudelleenkäynnistys)',
-    restarting: 'pinn. käynnistyy uudelleen …',
-    loginHint: 'Uusi täällä? Ensimmäinen käyttöönotto alkaa, kun kirjaudut sisään pääylläpitäjänä.',
-    loginBtn: 'Kirjaudu sisään pääylläpitäjänä',
-    loginMain: 'Ensimmäisellä kerralla salasana on ”Admin” – sen jälkeen valitset oman salasanasi ja käyttöönotto alkaa.',
-    loadError: 'Käyttöönottoa ei voitu ladata (puuttuuko pb_public/setupwizard.js?).',
-  },
   // Hungarian (since 1.160.0)
-  hu: {
-    btn: '⚙︎ Beüzemelés',
-    open: 'A pinn. beüzemelése még nem fejeződött be. Enélkül a HTTPS, a push-értesítések és a kezdőképernyős alkalmazás nem működik.',
-    openHttps: 'A pinn. beüzemelése még nem fejeződött be. A HTTPS már működik, a hátralévő lépések gyorsan elvégezhetők vagy kihagyhatók.',
-    resume: 'Beüzemelés folytatása',
-    restart: 'A mentett beállítások csak a pinn. újraindítása után lépnek életbe.',
-    restartBtn: 'Alkalmazás most (rövid újraindítás)',
-    restarting: 'A pinn. újraindul …',
-    loginHint: 'Új vagy itt? Az első beüzemelés a főadminisztrátorként való bejelentkezés után indul.',
-    loginBtn: 'Bejelentkezés főadminisztrátorként',
-    loginMain: 'Első alkalommal a jelszó „Admin” – ezután megadsz egy saját jelszót, és elindul a beüzemelés.',
-    loadError: 'A beüzemelést nem sikerült betölteni (hiányzik a pb_public/setupwizard.js?).',
-  },
   uk: {
     btn: '⚙︎ Конфігурація',
     open: 'Конфігурацію pinn. ще не завершено. Без неї не працюють HTTPS, push-сповіщення та застосунок на головному екрані.',

@@ -22,7 +22,7 @@ cronAdd("pinnContracts", "23 * * * *", () => {
     }
 });
 
-["/api/pinn/contracts/check", "/api/pinn/vertraege/pruefen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/contracts/check", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (lib.isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.guestNoFinance") }));
@@ -34,7 +34,7 @@ cronAdd("pinnContracts", "23 * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: false, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Type and reference of a finance document are English since 2.0.0 (stage F2, pinn-vocab.js): an older app window or an
 // add-on not adapted to 2.0 may still send "rechnung" / "vertrag:<id>" – stored as "invoice" / "contract:<id>"

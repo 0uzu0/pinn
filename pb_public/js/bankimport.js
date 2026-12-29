@@ -22,16 +22,16 @@ var BIMP_MAX_ROWS = 3000;
 var BIMP_SIMILAR_DAYS = 7;   // same amount within this many days of an existing booking = similar
 var BIMP_FIELDS = [
   { id: 'date', re: /^(buchungstag|buchungsdatum|buchung|datum|date|booking date|bookingdate|transaktionsdatum|umsatzdatum|valuta|wertstellung)/ },
-  { id: 'payee', re: /(auftraggeber|empf(ä|ae)nger|zahlungspflichtiger|zahlungsempf|beg(ü|ue)nstigter|payee|counterparty|name zahlungs|partner|beneficiary)/ },
+  { id: 'payee', re: /(auftraggeber|empf(\u00e4|ae)nger|zahlungspflichtiger|zahlungsempf|beg(\u00fc|ue)nstigter|payee|counterparty|name zahlungs|partner|beneficiary)/ },
   { id: 'purpose', re: /(verwendungszweck|zweck|beschreibung|description|reference|memo|details|buchungstext|text)/ },
-  { id: 'amount', re: /^(betrag|amount|umsatz|wert|summe)(?!.*(w(ä|ae)hrung|currency))/ },
+  { id: 'amount', re: /^(betrag|amount|umsatz|wert|summe)(?!.*(w(\u00e4|ae)hrung|currency))/ },
   { id: 'debit', re: /^(soll|debit|ausgang|belastung|ausgabe)/ },
   { id: 'credit', re: /^(haben|credit|eingang|gutschrift|einnahme)/ },
 ];
 // Keywords (lower case) -> category id; only used when the category exists and is active
 var BIMP_KEYWORDS = [
-  ['groceries', /(rewe|edeka|lidl|aldi|kaufland|netto|penny|tegut|globus|norma|bäckerei|baeckerei|metzger|marktkauf|denn's|alnatura)/],
-  ['drugstore', /(\bdm\b|dm-drogerie|rossmann|müller drogerie|mueller drogerie)/],
+  ['groceries', /(rewe|edeka|lidl|aldi|kaufland|netto|penny|tegut|globus|norma|b\u00e4ckerei|baeckerei|metzger|marktkauf|denn's|alnatura)/],
+  ['drugstore', /(\bdm\b|dm-drogerie|rossmann|m\u00fcller drogerie|mueller drogerie)/],
   ['health', /(apotheke|arzt|zahnarzt|praxis|klinik|optiker|fielmann)/],
   ['transport', /(tankstelle|aral|shell|esso|total|jet |bahn|db vertrieb|flixbus|parkhaus|parken|adac|kfz|sixt|uber|bvg|mvv|hvv|rmv)/],
   ['dining_out', /(restaurant|lieferando|pizza|mcdonald|burger|café|cafe|bistro|starbucks|imbiss|wolt)/],
@@ -48,7 +48,7 @@ function bimpRules() {
   try { const r = JSON.parse(localStorage.getItem(BIMP_RULES_KEY) || '{}'); return (r && typeof r === 'object') ? r : {}; } catch (e) { return {}; }
 }
 function bimpKey(payee) {
-  return String(payee || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim().slice(0, 28);
+return String(payee || '').toLowerCase().replace(/[^a-z0-9\u00e4\u00f6\u00fc\u00df]+/g, ' ').trim().slice(0, 28);
 }
 // payee key -> category id, learned from the existing bookings (newest wins) and from earlier imports
 function bimpLearned() {

@@ -6,16 +6,16 @@
 //                                                  with a table of its UTC offsets; see pinn-time.js)
 // Guests have no time zone of their own (they never receive reminders).
 
-["/api/pinn/time", "/api/pinn/zeit"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/time", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-time.js`).view(e.auth.id)));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { zone: require(`${__hooks}/pinn-time.js`).defaultZone(), until: 0, isDefault: true, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/time", "/api/pinn/zeit"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/time", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.notAllowed") }));
@@ -24,4 +24,4 @@
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

@@ -44,7 +44,7 @@ onBootstrap((e) => {
     }
 });
 
-["/api/pinn/funds", "/api/pinn/kassen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/funds", (e) => {
     const K = require(`${__hooks}/pinn-funds.js`);
     try {
         const err = K.httpGuard(e);
@@ -58,9 +58,9 @@ onBootstrap((e) => {
     } catch (ex) {
         return K.httpFail(e, "Load", ex, 500);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/funds/save", "/api/pinn/kassen/speichern"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/funds/save", (e) => {
     const K = require(`${__hooks}/pinn-funds.js`);
     try {
         const err = K.httpGuard(e);
@@ -71,9 +71,9 @@ onBootstrap((e) => {
     } catch (ex) {
         return K.httpFail(e, "Save", ex, 500);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/funds/settings", "/api/pinn/kassen/einstellungen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/funds/settings", (e) => {
     const K = require(`${__hooks}/pinn-funds.js`);
     try {
         const err = K.httpGuard(e);
@@ -84,9 +84,9 @@ onBootstrap((e) => {
     } catch (ex) {
         return K.httpFail(e, "Settings", ex);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/funds/delete", "/api/pinn/kassen/loeschen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/funds/delete", (e) => {
     const K = require(`${__hooks}/pinn-funds.js`);
     try {
         const err = K.httpGuard(e);
@@ -96,9 +96,9 @@ onBootstrap((e) => {
     } catch (ex) {
         return K.httpFail(e, "Delete", ex);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/funds/leave", "/api/pinn/kassen/verlassen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/funds/leave", (e) => {
     const K = require(`${__hooks}/pinn-funds.js`);
     try {
         const err = K.httpGuard(e);
@@ -108,9 +108,9 @@ onBootstrap((e) => {
     } catch (ex) {
         return K.httpFail(e, "Leave", ex);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/funds/rescue", "/api/pinn/kassen/retten"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/funds/rescue", (e) => {
     const K = require(`${__hooks}/pinn-funds.js`);
     try {
         const err = K.httpGuard(e);
@@ -125,9 +125,9 @@ onBootstrap((e) => {
     } catch (ex) {
         return K.httpFail(e, "Rescue", ex);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/funds/backup", "/api/pinn/kassen/sicherung"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/funds/backup", (e) => {
     const K = require(`${__hooks}/pinn-funds.js`);
     try {
         const err = K.httpGuard(e);
@@ -137,10 +137,10 @@ onBootstrap((e) => {
     } catch (ex) {
         return K.httpFail(e, "Backup", ex);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Troubleshooting: one step per request (reveals no finance data, only sizes, kinds and keys)
-["/api/pinn/funds/diagnosis", "/api/pinn/kassen/diagnose"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/funds/diagnosis", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const K = require(`${__hooks}/pinn-funds.js`);
     const t0 = Date.now();
@@ -205,4 +205,4 @@ onBootstrap((e) => {
     } catch (ex) {
         return K.httpFail(e, "Diagnosis", ex);
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

@@ -14,7 +14,7 @@
 // Note: PocketBase runs every handler in isolation - helpers therefore live in the handler itself
 // or in pinn-export.js.
 
-["/api/pinn/export/overview", "/api/pinn/export/uebersicht"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/export/overview", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     const q = (n) => require(`${__hooks}/pinn-params.js`).get(e, n);
     try {
@@ -23,9 +23,9 @@
         if (!err.pinnStatus) console.log("[Export] Overview: " + err.message);
         return e.json(err.pinnStatus || 500, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error" }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/export/collection", "/api/pinn/export/sammlung"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/export/collection", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     const q = (n) => require(`${__hooks}/pinn-params.js`).get(e, n);
     try {
@@ -34,9 +34,9 @@
         if (!err.pinnStatus) console.log("[Export] Collection " + q("name") + ": " + err.message);
         return e.json(err.pinnStatus || 500, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error" }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/export/file", "/api/pinn/export/datei"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/export/file", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     const q = (n) => require(`${__hooks}/pinn-params.js`).get(e, n);
     try {
@@ -47,4 +47,4 @@
         if (!err.pinnStatus) console.log("[Export] Datei: " + err.message);
         return e.json(err.pinnStatus || 500, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error" }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

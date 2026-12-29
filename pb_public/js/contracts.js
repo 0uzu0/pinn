@@ -6,7 +6,7 @@
    starts the app with bootApp()).
 
    Contents (moved unchanged from index.html in 1.51.0, only the comments were translated):
-   - Contracts (page "Verträge", vt…) – list with filters, search and sorting; date calculation of the
+   - Contracts (page "Vertr\u00e4ge", vt…) – list with filters, search and sorting; date calculation of the
      notice period (vtStatus, the same calculation as on the server); popups to view, create / edit and
      cancel a contract; contract categories; overview tile with upcoming cancellation deadlines;
      push link /?vertrag=<ID>
@@ -23,7 +23,7 @@
    initFinanceUi); they only register listeners and a timer. */
 
 /* ==========================================================
-   Finances → Contracts (page "Verträge", vt…, fin…)
+   Finances → Contracts (page "Vertr\u00e4ge", vt…, fin…)
    ----------------------------------------------------------
    - Contracts are kept small in the family record (finance.contracts) and are synchronised like
      everything else - they can be created and changed offline:
@@ -717,7 +717,7 @@ function renderExpenseDocs() {
    Runs idempotently when Finanzen is opened and after saving in House. */
 // Name of a home (same rule as hsName of the add-on "home")
 function vtHomeName(h) { return (h && String(h.name || '').trim()) || tk(h && (h.mode === 'owned' || h.mode === 'let') ? 'home.ourHome' : 'home.ourFlat'); }
-const VT_SUBMISSION_RE = /(kfz[- ]?steuer|grundsteuer|hundesteuer|zweitwohnungssteuer|rundfunk|beitragsservice|\bgez\b|kurtaxe|straßenreinigung|abwassergebühr|müllgebühr|abfallgebühr|kirchensteuer)/i;
+const VT_SUBMISSION_RE = /(kfz[- ]?steuer|grundsteuer|hundesteuer|zweitwohnungssteuer|rundfunk|beitragsservice|\bgez\b|kurtaxe|stra\u00dfenreinigung|abwassergeb\u00fchr|m\u00fcllgeb\u00fchr|abfallgeb\u00fchr|kirchensteuer)/i;
 function vtAutoLink() {
   if (!finance || !Array.isArray(finance.recurring) || isCurrentUserGuest()) return false;
   try { if (typeof childLockActive === 'function' && childLockActive()) return false; } catch (e) { /* ignore */ }
@@ -1282,9 +1282,9 @@ function closeContractModal() {
 function vtGuessCategory(r) {
   const t = String((r && r.title) || '').toLowerCase();
   const rules = [
-    [/steuer|rundfunk|beitragsservice|\bgez\b|abgabe|gebühr|kurtaxe/, 'taxes'],
+[/steuer|rundfunk|beitragsservice|\bgez\b|abgabe|geb\u00fchr|kurtaxe/, 'taxes'],
     [/versicher|haftpflicht|hausrat|kasko|allianz|huk|debeka|ergo|axa|generali|r\+v|devk|lebensvers|rechtsschutz/, 'insurance'],
-    [/strom|gas|energie|stadtwerke|eon|e\.on|vattenfall|enbw|rwe|fernwärme|wasser/, 'energy'],
+[/strom|gas|energie|stadtwerke|eon|e\.on|vattenfall|enbw|rwe|fernwa\u00e4rme|wasser/, 'energy'],
     [/internet|dsl|glasfaser|telekom|vodafone|1&1|o2|kabel|festnetz/, 'internet'],
     [/handy|mobil|smartphone|congstar|aldi talk|simyo|fraenk|winsim/, 'mobile'],
     [/netflix|spotify|disney|prime|dazn|sky|youtube|apple|icloud|audible|abo|streaming|rtl\+|joyn|paramount|wow/, 'streaming'],
@@ -1292,7 +1292,7 @@ function vtGuessCategory(r) {
     [/auto|kfz|leasing|tankkarte|adac|deutschlandticket|bahncard|carsharing/, 'car'],
     [/fitness|gym|verein|mitglied|urban sports|mcfit|sport/, 'leisure'],
     [/kredit|darlehen|finanzierung|raten/, 'loans'],
-    [/zeitung|zeitschrift|magazin|spiegel|zeit|faz|süddeutsche/, 'press'],
+[/zeitung|zeitschrift|magazin|spiegel|zeit|faz|s\u00fcdddeutsche/, 'press'],
   ];
   for (const [re, id] of rules) if (re.test(t) && vtCategories().some(c => c.id === id)) return id;
   const byFin = vtCategories().find(c => c.finCat && c.finCat === (r && r.category) && c.id !== 'other');

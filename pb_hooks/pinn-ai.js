@@ -177,8 +177,8 @@ function decodeEntities(s) {
         .replace(/&nbsp;/gi, " ").replace(/&quot;/gi, "\"").replace(/&#39;|&apos;/gi, "'")
         .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
         .replace(/&frac12;/gi, "1/2").replace(/&frac14;/gi, "1/4").replace(/&frac34;/gi, "3/4")
-        .replace(/&auml;/g, "ä").replace(/&ouml;/g, "ö").replace(/&uuml;/g, "ü")
-        .replace(/&Auml;/g, "Ä").replace(/&Ouml;/g, "Ö").replace(/&Uuml;/g, "Ü").replace(/&szlig;/g, "ß")
+        .replace(/&auml;/g, "\u00e4").replace(/&ouml;/g, "\u00f6").replace(/&uuml;/g, "\u00fc")
+        .replace(/&Auml;/g, "\u00c4").replace(/&Ouml;/g, "\u00d6").replace(/&Uuml;/g, "\u00dc").replace(/&szlig;/g, "\u00df")
         .replace(/&#(\d+);/g, (x, n) => { try { return String.fromCharCode(parseInt(n, 10)); } catch (e) { return ""; } })
         .replace(/&#x([0-9a-f]+);/gi, (x, n) => { try { return String.fromCharCode(parseInt(n, 16)); } catch (e) { return ""; } })
         .replace(/&amp;/gi, "&"); // last, so that "&amp;lt;" does not become "<" (no double decoding)
@@ -421,7 +421,7 @@ function instructions(categories, tools, ctx) {
         "LANGUAGE (most important rule):",
         "- Write title, ingredients and steps in the SAME language the recipe is written in. Do NOT translate.",
         "  Example: a Dutch recipe stays Dutch, an English one stays English, a German one stays German.",
-        "- Only if the user's own text explicitly asks for another language (e.g. \"in English please\", \"auf Deutsch übersetzen\",",
+        "- Only if the user's own text explicitly asks for another language (e.g. \"in English please\",",
         "  \"vertaal naar het Duits\"), translate everything into that language.",
         "- If the language of the recipe cannot be recognised (e.g. no readable text), use " + appLang + ".",
         "- Ingredient names, units, sub-headings and sentences all in that one language - never mix languages.",
@@ -430,11 +430,11 @@ function instructions(categories, tools, ctx) {
         temp,
         "- title: short, natural recipe name without advertising, blog or site names.",
         "- ingredients: exactly one ingredient per entry in the format \"amount unit ingredient\", amount always FIRST",
-        "  (e.g. German \"200 g Spaghetti\", \"2 EL Olivenöl\"; Dutch \"200 g spaghetti\", \"2 el olijfolie\"; English \"200 g spaghetti\", \"2 tbsp olive oil\").",
+        "  (e.g. English \"200 g spaghetti\", \"2 tbsp olive oil\").",
         "  Use the usual unit abbreviations of the recipe's language (German EL/TL, Dutch el/tl, English tbsp/tsp …) and its decimal separator.",
         "  Fractions as \"1/2\" (never ½). Ranges as \"1-2\".",
         "  Additions like \"finely chopped\" go at the end after a comma. Never invent an amount: if there is none (e.g. salt and pepper), write the ingredient without an amount.",
-        "  If the recipe has components (dough, filling, sauce …), put a short sub-heading ending with a colon before their ingredients (e.g. \"Für die Soße:\", \"Voor de saus:\", \"For the sauce:\").",
+        "  If the recipe has components (dough, filling, sauce …), put a short sub-heading ending with a colon before their ingredients (e.g. \"For the sauce:\").",
         "- steps: one step per entry, without numbering, complete sentences. Sub-headings with a colon are allowed like for the ingredients.",
         "  Join separate lines, page breaks or several photos/screenshots into one continuous recipe; take over overlaps only once.",
         "- Ignore advertising, comments, ratings, nutrition facts, navigation and cookie texts, image captions.",
@@ -760,7 +760,7 @@ function packInstructions(lang) {
         "- name: name of the product without strength and without pack size.",
         "- strength: amount of active ingredient per unit, e.g. \"400 mg\", otherwise empty.",
         "- packSize: content of the pack as a number (e.g. 20 for \"20 tablets\" or 100 for \"100 ml\"), otherwise 0.",
-        "- unit: exactly one of these values: Tablette (tablet), Kapsel (capsule), Stück (piece), ml, Beutel (sachet) – the unit that fits the pack size; otherwise empty.",
+        "- unit: exactly one of these values: \u200bTablette (tablet), Kapsel (capsule), piece (St\u00fcck), ml, sachet (Beutel) – the unit that fits the pack size; otherwise empty.",
         "- prescription: true only if \"Rp\", \"prescription only\" (German \"verschreibungspflichtig\") or a prescription note can be seen; without such a note false.",
         "- expiry: expiry date as YYYY-MM-DD (for month/year the last day of the month), otherwise empty.",
         "- isPack: false if no pack can be seen.",
@@ -773,7 +773,7 @@ function analyzePack(input) {
     parts.unshift({ text: "Please read the pack on this photo." });
     const r = callGemini(parts, [], [], { system: packInstructions(languageName(languageCode(data.language) || "en")), schema: PACK_SCHEMA });
     if (r.isPack === false || !cleanText(r.name, 80)) throw new Error(srvMsg("srv.aiNoPack"));
-    const units = ["Tablette", "Kapsel", "Stück", "ml", "Beutel"];
+    const units = ["Tablette", "Kapsel", "St\u00fcck", "ml", "Beutel"];
     const unit = cleanText(r.unit, 12);
     const pack = Number(r.packSize);
     return {
@@ -825,7 +825,7 @@ function timetableInstructions(kind, cssClass, lang) {
         "- times: start (from) and end (until) of every lesson (HH:MM, 24 hours) in the order of the lessons. Breaks are NOT a lesson. If there are no times on the plan, leave times empty.",
         "- lessons: every occupied lesson as its own entry. day: 1 = Monday to 5 = Friday (leave out Saturday and Sunday). period: number of the lesson from 1, matching the order in times.",
         "- Double lessons as two entries. Leave out empty slots.",
-        "- subject: the subject written out in " + lang + ". Resolve abbreviations (German plans e.g. D = Deutsch, M/Ma = Mathe, E/En = Englisch, SU/Sach = Sachunterricht, Sp = Sport, Mu = Musik, Ku/BK = Kunst, Rel/ev/kath = Religion, Eth = Ethik, Bio = Biologie, Ge = Geschichte, Ek/Erd = Erdkunde, Ph = Physik, Ch = Chemie, F/Fr = Französisch, L = Latein, Inf = Informatik) and name the subject in " + lang + ". Keep unknown abbreviations as they are.",
+        "- subject: the subject written out in " + lang + ". Resolve abbreviations (the school's own subject names, with common abbreviations expanded, keeping the language of the timetable) and name the subject in " + lang + ". Keep unknown abbreviations as they are.",
         "- room: room if given, otherwise empty. Do NOT take teacher abbreviations as a room.",
         "- isTimetable: false if no timetable can be seen.",
         noteRule(lang) + " (e.g. A/B weeks)",
@@ -875,7 +875,7 @@ function letterInstructions(today, kids, places, lang) {
         places.length ? "Schools and daycare: " + places.join(", ") + "." : "",
         "Rules:",
         "- title: what it is about, short (max. 60 characters), e.g. \"Trip to the zoo\" or \"Parents' evening\" – written in " + lang + ".",
-        "- sender: who writes the letter (e.g. the class teacher Mrs Müller, the daycare management), otherwise empty.",
+        "- sender: who writes the letter (e.g. the class teacher Mrs. Smith, the daycare management), otherwise empty.",
         "- action: what the parents have to do – sign (return a slip or consent), pay (give money along or transfer it), bring (give things along), register (reply, sign up, confirm an appointment) or read (information only).",
         "- deadline: by when (YYYY-MM-DD), otherwise empty. For an event without a return deadline: the date of the event.",
         "- amount: amount as a number (in the currency of the letter), otherwise 0.",

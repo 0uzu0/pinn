@@ -131,7 +131,7 @@ async function appShell(req) {
     try { return await network; } catch (e2) { /* nothing available */ }
     return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pinn.</title>' +
       '<body style="font-family:system-ui;padding:2rem;text-align:center;color:#2F4B41;background:#F6F3EC">' +
-      '<h2>pinn. ist gerade nicht erreichbar</h2><p>Bitte Verbindung prüfen und erneut öffnen.</p></body>',
+      '<h2>pinn. is not reachable right now</h2><p>Please check the connection and try again.</p></body>',
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
 }

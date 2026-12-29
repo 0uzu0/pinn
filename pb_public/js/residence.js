@@ -25,9 +25,9 @@ var homeServerMissing = false;
 var homeLoading = false;
 // The federal states of Germany (the names of the app language are in js/holidays.js)
 var HOME_STATES_DE = {
-  BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg',
+  BW: 'Baden-W\u00fcrttemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg',
   HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen',
-  RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen',
+  RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Th\u00fcringen',
 };
 // The provinces of China: Chinese name and English name (ISO 3166-2:CN with the prefix "CN-")
 var HOME_STATES_CN = {

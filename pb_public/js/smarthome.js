@@ -27,8 +27,8 @@
 // actions = suggested actions: text key + robot vacuum mode / mower service (no longer guessed from the translated name)
 const SMART_DEVICE_TYPES = [
   { id: 'vacuum', key: 'smart.type.vacuum', de: 'Saugroboter', icon: '🤖', actions: [{ key: 'smart.action.vacuum', mode: 'vac' }, { key: 'smart.action.mop', mode: 'mop' }, { key: 'smart.action.vacuumMop', mode: 'vacmop' }] },
-  { id: 'mower', key: 'smart.type.mower', de: 'Mähroboter', icon: '🌱', actions: [{ key: 'smart.action.mow', mower: 'lawn_mower.start_mowing' }, { key: 'smart.action.dock', mower: 'lawn_mower.dock' }] },
-  { id: 'watering', key: 'smart.type.watering', de: 'Bewässerung', icon: '💦', actions: [{ key: 'smart.action.water' }] },
+{ id: 'mower', key: 'smart.type.mower', de: 'M\u00e4hroboter', icon: '\ud83c\udf31', actions: [{ key: 'smart.action.mow', mower: 'lawn_mower.start_mowing' }, { key: 'smart.action.dock', mower: 'lawn_mower.dock' }] },
+{ id: 'watering', key: 'smart.type.watering', de: 'Bew\u00e4sserung', icon: '\ud83d\udca6', actions: [{ key: 'smart.action.water' }] },
   { id: 'feeder', key: 'smart.type.feeder', de: 'Futterautomat', icon: '🍽️', actions: [{ key: 'smart.action.feed' }] },
   { id: 'light', key: 'smart.type.light', de: 'Licht / LED', icon: '💡', actions: [{ key: 'smart.action.remind' }, { key: 'smart.action.off' }] },
   { id: 'plug', key: 'smart.type.plug', de: 'Steckdose', icon: '🔌', actions: [{ key: 'smart.action.on' }, { key: 'smart.action.off' }] },
@@ -96,7 +96,7 @@ function smartVacModeOf(label) {
   return 'vacmop';
 }
 function smartNormRoom(v) {
-  return String(v || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]/g, '');
+return String(v || '').toLowerCase().replace(/\u00e4/g, 'ae').replace(/\u00f6/g, 'oe').replace(/\u00fc/g, 'ue').replace(/\u00df/g, 'ss').replace(/[^a-z0-9]/g, '');
 }
 // Like the server: find the room name of the task in the robot map (exact match, otherwise contained)
 function smartMatchVacRoom(list, name) {
@@ -144,7 +144,7 @@ function smartOffServiceFor(svc) {
   return m ? m[1] + '.turn_off' : '';
 }
 // Mower (1.62): default service from the action name
-function smartMowerService(label) { return /station|dock|basis|base|parken|park|zur[üu]ck/i.test(String(label || '')) ? 'lawn_mower.dock' : 'lawn_mower.start_mowing'; }
+function smartMowerService(label) { return /station|dock|basis|base|parken|park|zur[\u00fcu]ck/i.test(String(label || '')) ? 'lawn_mower.dock' : 'lawn_mower.start_mowing'; }
 // Type of a device: English ID since 2.0.0 stage F2c (until then 'sauger', 'maeher' … – js/vocab.js smartType)
 function smartTypeId(type) {
   const id = window.PINN_VOCAB ? PINN_VOCAB.value('smartType', type) : type;

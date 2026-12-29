@@ -3,7 +3,7 @@
    it is loaded right after the inline script of index.html and before the other files in js/
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
    Contents: error log for admins (Settings → System and the main admin screen: summary with red badge,
-   list with filters, details, copy, delete), the „Auf Update prüfen“ button and the settings accordion
+list with filters, details, copy, delete), the "Auf Update pr\u00fcfen" button and the settings accordion
    that keeps only one section open. */
 
 /* ==========================================================
@@ -205,7 +205,7 @@ document.getElementById('errLogClearAll').addEventListener('click', () => errLog
   if (acc) acc.addEventListener('toggle', () => { if (acc.open) { sysRefreshSummary(); errLogRefreshSummary(); exportRefreshSub(); } });
 })();
 
-// „Auf Update prüfen“ (check for update): admins see the new version on GitHub with an install button,
+// "Auf Update pr\u00fcfen" (check for update): admins see the new version on GitHub with an install button,
 // everyone else checks as before whether the server already has a newer app file.
 document.getElementById('checkUpdateBtn').addEventListener('click', async () => {
   const statusEl = document.getElementById('versionCheckStatus');

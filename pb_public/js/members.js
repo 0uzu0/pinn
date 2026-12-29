@@ -14,7 +14,7 @@ function memberById(id) { return members.find(m => m.id === id); }
 
 // The assignment line of appointments and tasks ("Zugewiesen: Name, Name" – since 1.185.1 written in the language of
 // the person who saves it and read in every language, table in js/textcore.js → PINN_TEXTKERN.assign).
-function assignLang() { try { return (PINN_I18N.language && PINN_I18N.language.code) || 'de'; } catch (e) { return 'de'; } }
+function assignLang() { try { return (PINN_I18N.language && PINN_I18N.language.code) || 'zh'; } catch (e) { return 'zh'; } }
 function parseAssignLine(text) { return PINN_TEXTKERN.assign.parse(text); }
 // "<label>: names" in the app language; names = labels, null/empty = everyone
 function buildAssignLine(names) { return PINN_TEXTKERN.assign.line(assignLang(), names); }
@@ -26,7 +26,7 @@ function membersOfAssignLine(text) {
   return members.filter(m => a.names.includes(String(memberLabelRaw(m) || '').toLowerCase()) || a.names.includes(String(m.name || '').toLowerCase()));
 }
 // Reads the assignment line from the appointment description (if present) and returns the matching family members -
-// this way appointments created via "+ Termin hinzufügen" with people assigned can be marked in colour (see eventDetailModal).
+// this way appointments created via "+ Termin hinzuf\u00fcgen" with people assigned can be marked in colour (see eventDetailModal).
 function getAssignedMembersForEvent(ev) {
   if (!ev || !ev.description) return [];
   return membersOfAssignLine(ev.description);

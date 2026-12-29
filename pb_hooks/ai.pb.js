@@ -23,16 +23,16 @@
 //                              (Family → School & daycare; not for guest accounts)
 // The Gemini key is only in the .env (PINN_GEMINI_KEY) and is never delivered.
 
-["/api/pinn/ai/status", "/api/pinn/ki/status"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/ai/status", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-ai.js`).status()));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { active: false, model: "", error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/ai/recipe", "/api/pinn/ki/rezept"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/ai/recipe", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-ai.js`);
@@ -51,9 +51,9 @@
         console.log("[AI] Recipe analysis failed: " + err.message);
         return e.json(422, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/ai/meter", "/api/pinn/ki/zaehler"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/ai/meter", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-ai.js`);
@@ -69,9 +69,9 @@
         console.log("[AI] Meter reading not readable: " + err.message);
         return e.json(422, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/ai/package", "/api/pinn/ki/packung"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/ai/package", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-ai.js`);
@@ -87,9 +87,9 @@
         console.log("[AI] Pack not readable: " + err.message);
         return e.json(422, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/ai/timetable", "/api/pinn/ki/stundenplan"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/ai/timetable", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-ai.js`);
@@ -105,9 +105,9 @@
         console.log("[AI] Timetable not readable: " + err.message);
         return e.json(422, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/ai/parent-letter", "/api/pinn/ki/elternbrief"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/ai/parent-letter", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-ai.js`);
@@ -123,4 +123,4 @@
         console.log("[AI] Parent letter not readable: " + err.message);
         return e.json(422, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

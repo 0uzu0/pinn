@@ -14,7 +14,7 @@ routerAdd("GET", "/api/pinn/banner", (e) => {
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { banner: bn.list(familyId).map(b => Object.assign(b, { kind: require(`${__hooks}/pinn-routes.js`).value(e, "bannerKind", b.kind) })) }));
 }, $apis.requireAuth("profiles"));
 
-["/api/pinn/banner/image", "/api/pinn/banner/bild"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/banner/image", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const bn = require(`${__hooks}/pinn-banner.js`);
@@ -27,7 +27,7 @@ routerAdd("GET", "/api/pinn/banner", (e) => {
     if (!img.image) return e.json(404, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.noBanner") }));
     if (img.kind) img.kind = require(`${__hooks}/pinn-routes.js`).value(e, "bannerKind", img.kind);
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, img));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 routerAdd("POST", "/api/pinn/banner", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;

@@ -7,7 +7,7 @@
      container, menu lists (guests, child lock, menu lock), so saved settings and "continue where you left off" know them,
    - fetches the current list, loads the scripts and styles of the add-ons (not twice: an old add-on that still adds its own line to
      index.html is left alone) and keeps them in the offline cache; texts of an add-on (client.i18n, e.g. ["chat"]) come first:
-     i18n/<name>.en.js and i18n/<name>.<language>.js,
+     i18n/<name>.<language>.js,
    - offers the interface window.pinnAddon.register(def). The add-on describes there what it brings; the core asks it at the right
      places (it never calls a function of an add-on by name):
        view       { show(el), hide(el), label() }                 own page; el = the page container
@@ -351,12 +351,11 @@ function paLoadFiles(entry) {
   paLoaded[entry.id] = entry.version || '1';
   const q = '?v=' + encodeURIComponent(entry.version || '1');
   const urls = [];
-  // texts first (the scripts may need them at once): English as the base for missing keys, then the file of the language
+  // texts first (the scripts may need them at once): every language loads its own file - Chinese is the only language
   (entry.client.i18n || []).forEach(name => {
     if (!/^[a-z][a-z0-9-]{1,30}$/.test(String(name))) return;
-    // shown although it is not translated into this language (since 2.6.0): English
     const ls = Array.isArray(entry.languages) ? entry.languages : [];
-    const lang = ls.length && !ls.includes(paLang()) ? 'en' : paLang();
+    const lang = ls.length && !ls.includes(paLang()) ? 'zh' : paLang();
     const file = 'i18n/' + name + '.' + lang + '.js';
     if (paHasTag('script[src]', file)) return;
     const add = (src, onerror) => {
@@ -367,7 +366,6 @@ function paLoadFiles(entry) {
       document.body.appendChild(s);
       urls.push(src + q);
     };
-    if (lang !== 'en') add('i18n/' + name + '.en.js');
     add(file, () => { console.warn('[Add-ons] ' + entry.id + ': ' + file + ' could not be loaded'); });
   });
   (entry.client.css || []).forEach(f => {

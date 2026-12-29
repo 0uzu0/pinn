@@ -52,7 +52,7 @@ routerUse((e) => {
 // visitor (or with Docker's userland proxy) every visitor looks like the home network - then the protection above
 // does not work. The admin tests it once on the phone without Wi-Fi.
 //   GET /api/pinn/network/check -> { adresse, intern, proxy: { gesetzt, wert } }
-["/api/pinn/network/check", "/api/pinn/netz/pruefen"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/network/check", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (!lib.isAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.adminsOnly") }));
@@ -62,7 +62,7 @@ routerUse((e) => {
     try { value = String($os.getenv(n.ENV_NETWORKS) || "").trim(); } catch (err) { value = ""; }
     e.response.header().set("Cache-Control", "no-store");
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { address: n.ipText(ip), internal: !!ip && n.isInternal(ip), proxy: { isSet: !!value, value: value.slice(0, 200) } }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Protection against embedding (since 1.165.1): pinn. may only be shown inside a frame of its own pages (e.g. the PDF
 // view). A foreign web page could otherwise load pinn. invisibly and catch clicks ("clickjacking").

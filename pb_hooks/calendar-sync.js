@@ -575,9 +575,9 @@ function discoverCalendarsForFamily(familyId) {
 function vocabValue(kind, v) { return require(`${__hooks}/pinn-vocab.js`).value(kind, v); }
 function wasteId(id) { return vocabValue("wasteKind", id); }
 const WASTE_TYPE_KEYWORDS_SERVER = [
-    { id: 'general', label: 'Restmüll', icon: '\ud83d\uddd1\ufe0f', taskLabel: 'Restmüll', keywords: ['restmüll', 'restabfall', 'restmülltonne', 'hausmüll', '其他垃圾', '干垃圾', '其它垃圾'] },
-    { id: 'organic', label: 'Biomüll', icon: '\ud83c\udf42', taskLabel: 'Biomüll', keywords: ['biomüll', 'bioabfall', 'biotonne', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
-    { id: 'paper', label: 'Papier/Pappe', icon: '\ud83d\udce6', taskLabel: 'Papiermüll', keywords: ['papier', 'pappe', 'papiertonne', '废纸', '纸张', '纸板'] },
+    { id: 'general', label: 'General waste', icon: '\ud83d\uddd1\ufe0f', taskLabel: 'General waste', keywords: ['restm\u00fcll', 'restabfall', 'restm\u00fclltonne', 'hausm\u00fcll', '其他垃圾', '干垃圾', '其它垃圾'] },
+    { id: 'organic', label: 'Organic waste', icon: '\ud83c\udf42', taskLabel: 'Organic waste', keywords: ['biom\u00fcll', 'bioabfall', 'biotonne', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
+    { id: 'paper', label: 'Paper/cardboard', icon: '\ud83d\udce6', taskLabel: 'Paper waste', keywords: ['papier', 'pappe', 'papiertonne', '废纸', '纸张', '纸板'] },
     { id: 'recycling', label: 'Gelber Sack / Verpackungen', icon: '\u267b\ufe0f', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'verpackung', 'wertstoff', '可回收物', '可回收垃圾', '回收物', '分类垃圾'] },
     { id: 'glass', label: 'Glas', icon: '\ud83c\udf7e', taskLabel: 'Altglas', keywords: ['glas', 'altglas', '玻璃', '废玻璃'] },
 ];
@@ -808,7 +808,7 @@ function runTrashDetection(veventBlocks, config, rooms, trashBins, allTasks, mem
     relevantBins.forEach(bin => {
         const room = rooms.find(r => r.id === bin.roomId);
         const wt = WASTE_TYPE_KEYWORDS_SERVER.find(w => w.id === wasteId(bin.wasteType));
-        const baseTitle = (wt ? wt.icon : "\ud83d\uddd1\ufe0f") + " " + (wt ? wt.taskLabel : "Muell") + " rausbringen: " + (room ? room.name : "Unbekannt");
+        const baseTitle = (wt ? wt.icon : "\ud83d\uddd1\ufe0f") + " " + (wt ? wt.taskLabel : "Muell") + " take out: " + (room ? room.name : "Unknown");
         const notes = buildAssignedNotesServer(bin.assignedMemberIds, membersList);
         processHouseholdSchedule(config, allTasks, baseTitle, todayIso, notes);
     });
@@ -852,7 +852,7 @@ function runCleaningDetection(config, roomsList, roomSchedules, cleaningCategori
     schedulesDueToday.forEach(sched => {
         const room = roomsList.find(r => r.id === sched.roomId);
         const category = (cleaningCategories || []).find(c => c.id === sched.category);
-        const baseTitle = (category ? category.label : "Reinigung") + ": " + (room ? room.name : "Unbekannt");
+        const baseTitle = (category ? category.label : "Cleaning") + ": " + (room ? room.name : "Unknown");
         const notes = buildAssignedNotesServer(sched.assignedMemberIds, membersList);
         processHouseholdSchedule(config, allTasks, baseTitle, todayIso, notes);
     });
@@ -881,7 +881,7 @@ function runTrashBinScheduleDetection(config, roomsList, trashBins, allTasks, me
     binsDueToday.forEach(bin => {
         const room = roomsList.find(r => r.id === bin.roomId);
         const wt = WASTE_TYPE_KEYWORDS_SERVER.find(w => w.id === wasteId(bin.wasteType));
-        const baseTitle = (wt ? wt.icon : "\ud83d\uddd1\ufe0f") + " " + (wt ? wt.taskLabel : "Muell") + " rausbringen: " + (room ? room.name : "Unbekannt");
+        const baseTitle = (wt ? wt.icon : "\ud83d\uddd1\ufe0f") + " " + (wt ? wt.taskLabel : "Muell") + " take out: " + (room ? room.name : "Unknown");
         const notes = buildAssignedNotesServer(bin.assignedMemberIds, membersList);
         processHouseholdSchedule(config, allTasks, baseTitle, todayIso, notes);
     });
@@ -1175,13 +1175,13 @@ function syncFamily(familyId, onlyIfChanged) {
             const todayWeekdayP = WEEKDAY_IDS_SERVER[todayMidnightP.getDay()];
             const dueScheduleCount = (data.roomSchedules || []).filter(s => isScheduleDueToday(s, todayIsoP, todayMidnightP, todayWeekdayP)).length;
             const dueBinCount = (data.trashBins || []).filter(b => b.schedule && isScheduleDueToday(b.schedule, todayIsoP, todayMidnightP, todayWeekdayP)).length;
-            setHouseholdProgress("Haushalts-Aufgaben werden geprüft", dueScheduleCount + dueBinCount, 0);
+            setHouseholdProgress("Household tasks are being checked", dueScheduleCount + dueBinCount, 0);
 
             runTrashDetection(result.veventBlocks, config, data.rooms || [], data.trashBins || [], allTasks, data.members || []);
             runCleaningDetection(config, data.rooms || [], data.roomSchedules || [], data.cleaningCategories || [], allTasks, data.members || []);
             runTrashBinScheduleDetection(config, data.rooms || [], data.trashBins || [], allTasks, data.members || []);
 
-            finishHouseholdProgress(householdProgress.done + " Regel" + (householdProgress.done === 1 ? "" : "n") + " geprüft");
+            finishHouseholdProgress(householdProgress.done + " rule" + (householdProgress.done === 1 ? "" : "s") + " checked");
 
             // The calendar file was written above BEFORE the detection - if new tasks
             // were just created in the process, they are still missing in that file. Now that everything needed
@@ -1381,7 +1381,7 @@ function deleteHouseholdTasks(email, password, taskCalendarName, cleaningCategor
     // "Organic waste take-out:" etc.) - derive all variants from WASTE_TYPE_KEYWORDS_SERVER instead
     // of a single fixed text.
     const prefixes = (cleaningCategories || []).map(c => c.label + ':')
-        .concat(WASTE_TYPE_KEYWORDS_SERVER.map(wt => wt.icon + ' ' + wt.taskLabel + ' rausbringen:'));
+        .concat(WASTE_TYPE_KEYWORDS_SERVER.map(wt => wt.icon + ' ' + wt.taskLabel + ' take out:'));
     const resources = downloadCalendarEvents(host, xmlHeaders, taskCal.href);
 
     // First determine ALL affected resources so that the total is known from the start
@@ -1399,7 +1399,7 @@ function deleteHouseholdTasks(email, password, taskCalendarName, cleaningCategor
         });
     });
 
-    setHouseholdProgress("Haushalts-Aufgaben werden gelöscht", toDelete.length, 0);
+    setHouseholdProgress("Household tasks are being deleted", toDelete.length, 0);
     let deletedCount = 0;
     toDelete.forEach(item => {
         try {
@@ -1413,7 +1413,7 @@ function deleteHouseholdTasks(email, password, taskCalendarName, cleaningCategor
         }
         bumpHouseholdProgress();
     });
-    finishHouseholdProgress(deletedCount + " von " + toDelete.length + " gelöscht");
+    finishHouseholdProgress(deletedCount + " of " + toDelete.length + " deleted");
     return deletedCount;
 }
 

@@ -27,7 +27,7 @@
      and times.
    Scanned PDFs without a text layer cannot be read this way (no text recognition).
    ========================================================== */
-const PDF_MONTHS = { januar: 1, jan: 1, februar: 2, feb: 2, 'märz': 3, maerz: 3, 'mär': 3, mrz: 3, april: 4, apr: 4, mai: 5, juni: 6, jun: 6, juli: 7, jul: 7, august: 8, aug: 8, september: 9, sep: 9, sept: 9, oktober: 10, okt: 10, november: 11, nov: 11, dezember: 12, dez: 12 };
+const PDF_MONTHS = { january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4, may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8, september: 9, sep: 9, sept: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12 };
 
 // Lines of a PDF with font size: [{ text, size, page }]
 async function pinnPdfLines(file, maxPages = 6) {
@@ -89,14 +89,14 @@ function pdfDatesIn(text) {
     const iso = pdfIsoOk(Number(m[2]), Number(m[3]), Number(m[4]));
     if (iso) out.push({ iso, at: m.index });
   }
-  const reTxt = /(^|[^\d])(\d{1,2})\.?\s+(januar|jan|februar|feb|märz|maerz|mär|mrz|april|apr|mai|juni|jun|juli|jul|august|aug|september|sept|sep|oktober|okt|november|nov|dezember|dez)\.?\s+(\d{4})(?!\d)/gi;
+  const reTxt = /(^|[^\d])(\d{1,2})\.?\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\.?\s+(\d{4})(?!\d)/gi;
   while ((m = reTxt.exec(s))) {
     const iso = pdfIsoOk(Number(m[4]), PDF_MONTHS[m[3].toLowerCase()] || 0, Number(m[2]));
     if (iso) out.push({ iso, at: m.index });
   }
   return out.sort((a, b) => a.at - b.at).map(x => x.iso);
 }
-// Amounts in a line (German format "1.234,56", also "12.99 €")
+// Amounts in a line (ISO/European format "1.234,56", also "12.99 €")
 function pdfAmountsIn(text) {
   const out = [];
   const s = String(text || '');
@@ -116,7 +116,7 @@ function pdfAmountsIn(text) {
 function pdfCleanName(s) {
   return String(s || '')
     .split(/\s[·|•]\s|\s{2,}|,\s*(?=\S*\d)|\s-\s(?=.*\d{4,5})/)[0]
-    .replace(/\b(rechnung|kassenbon|quittung|lieferschein|seite \d+.*)$/i, '')
+    .replace(/\b(invoice|receipt|delivery note|page \d+.*)$/i, '')
     .replace(/[\s,;:·|-]+$/, '')
     .trim()
     .slice(0, 60);
@@ -133,27 +133,27 @@ const PDF_KNOWN_SHOPS = [
   ['ebay', 'eBay'], ['check24', 'Check24'], ['telekom', 'Telekom'], ['vodafone', 'Vodafone'], ['1&1', '1&1'], ['bosch', 'Bosch'],
 ];
 const PDF_DOC_TYPES = [
-  ['auftragsbestätigung', 'Auftragsbestätigung'], ['bestellbestätigung', 'Bestellbestätigung'], ['versicherungsschein', 'Versicherungsschein'],
-  ['steuerbescheid', 'Steuerbescheid'], ['gehaltsabrechnung', 'Gehaltsabrechnung'], ['entgeltabrechnung', 'Gehaltsabrechnung'], ['lohnabrechnung', 'Lohnabrechnung'],
-  ['garantieschein', 'Garantieschein'], ['garantiekarte', 'Garantieschein'], ['kassenbon', 'Kassenbon'], ['kassenbeleg', 'Kassenbon'],
-  ['arztbrief', 'Arztbrief'], ['befundbericht', 'Befund'], ['befund', 'Befund'], ['bescheid', 'Bescheid'], ['kontoauszug', 'Kontoauszug'],
-  ['zeugnis', 'Zeugnis'], ['lieferschein', 'Lieferschein'], ['gutschrift', 'Gutschrift'], ['mahnung', 'Mahnung'], ['quittung', 'Quittung'],
-  ['rechnung', 'Rechnung'], ['invoice', 'Rechnung'], ['angebot', 'Angebot'], ['police', 'Police'], ['vertrag', 'Vertrag'],
+  ['order confirmation', 'Order confirmation'], ['bestellbest', 'Order confirmation'], ['insurance policy', 'Insurance policy'],
+  ['tax assessment', 'Tax assessment'], ['salary statement', 'Salary statement'], ['payslip', 'Salary statement'], ['payroll', 'Salary statement'],
+  ['warranty certificate', 'Warranty certificate'], ['warranty card', 'Warranty certificate'], ['receipt', 'Receipt'], ['cash receipt', 'Receipt'],
+  ['doctor letter', 'Doctor letter'], ['findings report', 'Findings'], ['medical report', 'Findings'], ['official notice', 'Notice'], ['bank statement', 'Bank statement'],
+  ['report card', 'Report card'], ['delivery note', 'Delivery note'], ['credit note', 'Credit note'], ['reminder', 'Reminder'], ['receipt slip', 'Receipt'],
+  ['invoice', 'Invoice'], ['offer', 'Offer'], ['policy', 'Policy'], ['contract', 'Contract'],
 ];
 // Category detection for the default document categories: [category, pattern, weight]
 const PDF_CATEGORY_HINTS = [
-  ['health', /\b(arzt|ärztin|praxis|patient|diagnose|befund|klinik|klinikum|krankenhaus|therapie|labor|impf|zahnarzt|kieferorthop|physiotherap|apotheke|goä|krankenkasse|arbeitsunfähig)/g, 2],
-  ['purchases', /\b(rechnung|kassenbon|kassenbeleg|quittung|artikel|bestellung|lieferschein|garantie|gewährleistung|mwst|ust\.|zzgl|inkl\.|versandkosten|warenkorb|seriennummer)/g, 1],
-  ['insurance', /\b(versicherung|versicherungsschein|police|versicherungsnehmer|beitragsrechnung|schadensmeldung|schadennummer)/g, 2],
-  ['taxes', /\b(finanzamt|steuerbescheid|einkommensteuer|steuer-?id|steuernummer|bürgeramt|landratsamt|behörde|bescheid)/g, 2],
-  ['housing', /\b(miete|mietvertrag|vermieter|nebenkosten|betriebskosten|stadtwerke|heizkosten|abschlag|zählerstand|strom|erdgas|grundsteuer|wohnung)/g, 1.5],
-  ['work', /\b(gehaltsabrechnung|entgeltabrechnung|lohnabrechnung|arbeitgeber|arbeitsvertrag|bruttobezüge|nettobezüge|lohnsteuer)/g, 2],
-  ['bank', /\b(kontoauszug|depotauszug|kreditvertrag|darlehen|kontostand|sparkasse|volksbank|kreditkartenabrechnung)/g, 1.5],
-  ['school', /\b(zeugnis|schule|schuljahr|klassenlehrer|kita|kindergarten|elternbrief|halbjahr|versetzung)/g, 2],
-  ['vehicles', /\b(kfz|fahrzeug|kennzeichen|hauptuntersuchung|tüv|dekra|zulassung|inspektion|werkstatt|fahrgestell)/g, 1.5],
-  ['pets', /\b(tierarzt|tierärztin|tierklinik|hund|katze|impfpass für|heimtier|chipnummer)/g, 2],
-  ['ids', /\b(personalausweis|reisepass|geburtsurkunde|heiratsurkunde|urkunde|führerschein|aufenthalt)/g, 2],
-  ['manuals', /\b(bedienungsanleitung|gebrauchsanweisung|betriebsanleitung|montageanleitung|sicherheitshinweise)/g, 2.5],
+  ['health', /\b(doctor|physician|practice|patient|diagnosis|findings|clinic|hospital|therapy|laboratory|vaccination|dentist|orthodontic|physiotherapy|pharmacy|health insurance|sick leave)/g, 2],
+  ['purchases', /\b(invoice|receipt|purchase|item|order|delivery note|warranty|guarantee|vat|sales tax|shipping cost|shopping cart|serial number)/g, 1],
+  ['insurance', /\b(insurance|policy|policyholder|premium invoice|claim report|claim number)/g, 2],
+  ['taxes', /\b(tax office|tax assessment|income tax|tax-?id|tax number|citizens bureau|district office|authority|notice of assessment)/g, 2],
+  ['housing', /\b(rent|rental agreement|landlord|utility costs|operating costs|utility provider|heating costs|advance payment|meter reading|electricity|natural gas|property tax|apartment)/g, 1.5],
+  ['work', /\b(salary statement|payslip|payroll|employer|employment contract|gross salary|net salary|income tax)/g, 2],
+  ['bank', /\b(bank statement|deposit statement|credit agreement|loan|account balance|credit card statement)/g, 1.5],
+  ['school', /\b(report card|school|school year|form teacher|kindergarten|daycare|parent letter|semester|promotion)/g, 2],
+  ['vehicles', /\b(vehicle|licence plate|number plate|roadworthiness test|inspection|workshop|chassis|vin)/g, 1.5],
+  ['pets', /\b(vet|veterinary|animal clinic|dog|cat|pet|pet passport|chip number)/g, 2],
+  ['ids', /\b(id card|passport|birth certificate|marriage certificate|certificate|driving licence|residence permit)/g, 2],
+  ['manuals', /\b(user manual|operating instructions|assembly instructions|safety instructions)/g, 2.5],
 ];
 function pdfFindIssuer(lines) {
   const head = lines.slice(0, 40).map(l => l.text);
@@ -161,15 +161,15 @@ function pdfFindIssuer(lines) {
   // Known shops (the most frequent mention wins)
   let best = null;
   PDF_KNOWN_SHOPS.forEach(([pat, name]) => {
-    const re = new RegExp('(^|[^a-zäöüß0-9])' + pat + '($|[^a-zäöüß])', 'g');
+    const re = new RegExp('(^|[^a-z0-9])' + pat + '($|[^a-z])', 'g');
     const n = (all.match(re) || []).length;
     if (n && (!best || n > best.n)) best = { n, name };
   });
   if (best) return best.name;
   // Company, practice, authority in the header of the invoice
-  const company = head.find(t => /\b(GmbH|AG|KG|e\.\s?K\.|UG|SE|OHG|GbR|mbH|Inc\.?|Ltd\.?|B\.V\.|S\.à r\.l\.)(\s|$|,)/.test(t) && !/(amtsgericht|registergericht|hrb|ust-?id|geschäftsführ|sitz der)/i.test(t));
+  const company = head.find(t => /\b(GmbH|AG|KG|UG|SE|OHG|Inc\.?|Ltd\.?|LLC|B\.V\.|S\.A\.)($|\s|,)/.test(t) && !/(register court|commercial register|vat-?id|managing director|registered office)/i.test(t));
   if (company) return pdfCleanName(company);
-  const inst = head.find(t => /^(praxis|dr\.|apotheke|klinik|klinikum|stadtwerke|finanzamt|stadt |gemeinde|landratsamt|tierarzt|tierarztpraxis|zahnarzt)/i.test(t));
+  const inst = head.find(t => /^(practice|dr\.|pharmacy|clinic|hospital|utility|tax office|city |municipality|vet|veterinary|dentist)/i.test(t));
   if (inst) return pdfCleanName(inst);
   return '';
 }
@@ -177,16 +177,16 @@ function pdfFindDate(lines) {
   const texts = lines.map(l => l.text);
   const today = finTodayIso();
   const ok = iso => iso && iso <= vtAddDays(today, 1) && iso >= '1990-01-01';
-  const labels = [/(rechnungsdatum|rechnungs-datum|belegdatum|invoice date)/i, /(kaufdatum|lieferdatum|leistungsdatum|bestelldatum|ausstellungsdatum|ausgestellt am|datum der ausstellung)/i, /\bdatum\b/i];
+  const labels = [/(invoice date|billing date|receipt date)/i, /(purchase date|delivery date|service date|order date|issue date|issued on|date of issue)/i, /\bdate\b/i];
   for (const re of labels) {
     for (let i = 0; i < texts.length; i++) {
-      if (!re.test(texts[i]) || /(geburt|geb\.|fällig|zahlbar bis|gültig)/i.test(texts[i])) continue;
+      if (!re.test(texts[i]) || /(birth|due date|payable by|valid until)/i.test(texts[i])) continue;
       const d = [...pdfDatesIn(texts[i]), ...(texts[i + 1] ? pdfDatesIn(texts[i + 1]) : [])].find(ok);
       if (d) return d;
     }
   }
   for (const t of texts.slice(0, 50)) {
-    if (/(geburt|geb\.|fällig|zahlbar bis|gültig|seit)/i.test(t)) continue;
+    if (/(birth|due date|payable by|valid until|since)/i.test(t)) continue;
     const d = pdfDatesIn(t).find(ok);
     if (d) return d;
   }
@@ -194,9 +194,9 @@ function pdfFindDate(lines) {
 }
 function pdfFindTotal(lines) {
   const texts = lines.map(l => l.text);
-  const strong = /(gesamtbetrag|rechnungsbetrag|endbetrag|zahlbetrag|zu zahlen|zahlungsbetrag|gesamtsumme|bruttobetrag|summe brutto|brutto ?summe|gesamt ?\(?brutto|gesamtpreis|rechnungssumme|endsumme|total)/i;
-  const weak = /\b(summe|gesamt|betrag|bar|ec-?karte|girocard|kartenzahlung)\b/i;
-  const bad = /(zwischensumme|netto|mwst|mehrwertsteuer|ust|umsatzsteuer|steuer|rabatt|versand|anzahlung|bereits bezahlt|gegeben|rückgeld|pfand)/i;
+  const strong = /(grand total|invoice total|final total|amount payable|total payable|payment amount|total amount|gross amount|total gross|total price|invoice sum|end total|total)/i;
+  const weak = /\b(sum|total|amount|cash|card payment)\b/i;
+  const bad = /(subtotal|net amount|vat|sales tax|tax|discount|shipping|down payment|already paid|tendered|change|deposit)/i;
   const pick = (re, avoidBad) => {
     let found = [];
     texts.forEach((t, i) => {
@@ -214,19 +214,19 @@ function pdfFindTotal(lines) {
 }
 function pdfFindProduct(lines) {
   const texts = lines.map(l => l.text);
-  const hi = texts.findIndex(t => /\b(artikel|bezeichnung|beschreibung|produkt|artikelbezeichnung|leistung|position)\b/i.test(t) && /(menge|anz|preis|betrag|stk|€|eur|summe|einzel)/i.test(t));
+  const hi = texts.findIndex(t => /\b(item|description|product|position|service)\b/i.test(t) && /(qty|quantity|price|amount|each|unit|€|eur|sum|total)/i.test(t));
   if (hi < 0) return '';
   for (const raw of texts.slice(hi + 1, hi + 6)) {
-    if (/(summe|gesamt|versand|mwst|ust|zwischensumme|rabatt|seite)/i.test(raw)) break;
+    if (/(sum|total|shipping|vat|tax|subtotal|discount|page)/i.test(raw)) break;
     const t = raw
       .replace(/-?\d{1,3}(?:\.\d{3})*,\d{2}\s*(€|eur)?/gi, ' ')
-      .replace(/\b\d+(?:[.,]\d+)?\s*(x|stk\.?|stück|st\.)(?=\s|$)/gi, ' ')
+      .replace(/\b\d+(?:[.,]\d+)?\s*(x|pcs?\.?|pieces?|st\.)(?=\s|$)/gi, ' ')
       .replace(/(^|\s)(pos\.?\s*)?\d{1,3}(?=\s)/gi, ' ')
       .replace(/\b[A-Z0-9-]*\d[A-Z0-9-]{4,}\b/g, ' ')
       .replace(/[€|]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    if (t.length >= 3 && /[a-zäöüß]{3}/i.test(t)) return t.slice(0, 70);
+    if (t.length >= 3 && /[a-z]{3}/i.test(t)) return t.slice(0, 70);
   }
   return '';
 }
@@ -239,7 +239,7 @@ function pdfParseInvoice(lines) {
   let typeAt = Infinity;
   const head = texts.slice(0, 30).join('\n').toLowerCase();
   PDF_DOC_TYPES.forEach(([pat, name]) => {
-    const m = new RegExp('(^|[^a-zäöüß])' + pat, 'i').exec(head);
+    const m = new RegExp('(^|[^a-z])' + pat, 'i').exec(head);
     if (m && m.index < typeAt) { typeAt = m.index; r.type = name; }
   });
   // Category
@@ -253,13 +253,13 @@ function pdfParseInvoice(lines) {
   r.issuer = pdfFindIssuer(lines);
   r.date = pdfFindDate(lines);
   r.total = pdfFindTotal(lines);
-  const no = /(?:rechnungs?[- ]?(?:nr|nummer)|beleg[- ]?(?:nr|nummer)|invoice\s*(?:no|number)|bestell[- ]?(?:nr|nummer)|auftrags[- ]?(?:nr|nummer))\.?\s*:?\s*#?\s*([A-Z0-9][A-Z0-9\-\/.]{2,30})/i.exec(all);
+  const no = /(?:invoice\s*(?:no|number)|receipt\s*(?:no|number)|order\s*(?:no|number))\.?\s*:?\s*#?\s*([A-Z0-9][A-Z0-9\-\/.]{2,30})/i.exec(all);
   if (no && /\d/.test(no[1])) r.invoiceNo = no[1].replace(/[.\-/]+$/, '');
-  const g = /(\d{1,2})\s*(?:jahre?|j\.)\s*(?:hersteller-?)?garantie/i.exec(all) || /garantie(?:zeit|dauer)?\s*:?\s*(\d{1,2})\s*jahr/i.exec(all);
+  const g = /(\d{1,2})\s*(?:years?|yrs?\.?)\s*(?:manufacturer-?)?warranty/i.exec(all) || /warranty(?: period| duration)?\s*:?\s*(\d{1,2})\s*year/i.exec(all);
   if (g) { const y = Number(g[1]); if (y >= 1 && y <= 10) r.guaranteeYears = y; }
   const gd = /garantie\s*bis\s*:?\s*([0-9.\-]+\s*\w*\s*\d{0,4})/i.exec(all);
   if (gd) r.guaranteeDate = pdfDatesIn(gd[1])[0] || '';
-  const vu = /(gültig\s*bis|ablaufdatum|läuft ab am|gültigkeit bis|nächste (?:hu|hauptuntersuchung))\s*:?\s*([^\n]{0,30})/i.exec(all);
+  const vu = /(valid\s*until|expiry date|expires on|validity until|next (?:roadworthiness|inspection) test)\s*:?\s*([^\n]{0,30})/i.exec(all);
   if (vu) r.validUntil = pdfDatesIn(vu[2])[0] || '';
   r.product = pdfFindProduct(lines);
   return r;
@@ -274,7 +274,7 @@ async function docAutofillFromPdf(file) {
   try { lines = await pinnPdfLines(file, 4); }
   catch (err) { if (docDraft) show(pinnPdfErrorText(err), true); return; }
   if (!docDraft) return;
-  if (lines.filter(l => /[a-zäöü]{3}/i.test(l.text)).length < 3) { show(tk('pdf.noText'), true); return; }
+  if (lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) { show(tk('pdf.noText'), true); return; }
   const r = pdfParseInvoice(lines);
   const filled = [];
   const set = (id, val) => { const el = document.getElementById(id); if (el && !el.value.trim() && val) { el.value = val; return true; } return false; };
@@ -301,7 +301,7 @@ async function docAutofillFromPdf(file) {
   const titleEl = document.getElementById('docTitleInput');
   if (docDraft.vehicleDocType) {
     // Uploaded on a vehicle: keep the vehicle title, append shop/garage or item
-    const add = (['invoice', 'rechnung'].includes(docDraft.vehicleDocType) && r.product) ? r.product : r.issuer;
+    const add = (['invoice', 'receipt'].includes(docDraft.vehicleDocType) && r.product) ? r.product : r.issuer;
     if (add && docDraft.fzTitle && titleEl.value === docDraft.fzTitle) { titleEl.value = (docDraft.fzTitle + ' · ' + add).slice(0, 200); filled.push(tk('pdf.field.title')); }
   } else {
     let title = '';
@@ -358,7 +358,7 @@ async function expenseAutofillFromPdf(file) {
   catch (err) { finShowToast(pinnPdfErrorText(err), true); return; }
   const modal = document.getElementById('expenseModal');
   if (!modal || modal.classList.contains('hidden') || amountEl.value.trim()) return;
-  if (lines.filter(l => /[a-zäöü]{3}/i.test(l.text)).length < 3) { finShowToast(tk('pdf.noTextReceipt'), true); return; }
+  if (lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) { finShowToast(tk('pdf.noTextReceipt'), true); return; }
   const r = pdfParseInvoice(lines);
   const filled = [];
   if (r.total > 0) {
@@ -367,7 +367,7 @@ async function expenseAutofillFromPdf(file) {
     filled.push(fmtEur(r.total));
   }
   const titleEl = document.getElementById('expenseTitleInput');
-  const title = r.product || (r.issuer ? (r.type && r.type !== 'Rechnung' && r.type !== 'Kassenbon' ? r.type + ' ' : '') + r.issuer : '');
+  const title = r.product || (r.issuer ? (r.type && r.type !== 'Invoice' && r.type !== 'Receipt' ? r.type + ' ' : '') + r.issuer : '');
   if (title && !titleEl.value.trim()) { titleEl.value = title.slice(0, 200); filled.push(tk('pdf.field.description')); }
   if (r.date) { document.getElementById('expenseDateInput').value = r.date; filled.push(tk('pdf.field.date')); }
   const storeEl = document.getElementById('expenseStoreInput');
@@ -378,45 +378,45 @@ async function expenseAutofillFromPdf(file) {
 }
 
 /* ---------- Recipes ---------- */
-const RECIPE_PDF_TIME = /(\d+(?:[.,]\d+)?)\s*(min(?:\.|uten?)?|std\.?|stunden?|h)\b/i;
+const RECIPE_PDF_TIME = /(\d+(?:[.,]\d+)?)\s*(min(?:\.|utes?)?|hours?|hrs?\.?|h)\b/i;
 function recipePdfMinutes(text) {
   const m = RECIPE_PDF_TIME.exec(text || '');
   if (!m) return 0;
   const v = parseFloat(m[1].replace(',', '.')) || 0;
-  return Math.round(/^(std|stunde|h)/i.test(m[2]) ? v * 60 : v);
+  return Math.round(/^(h|hr)/i.test(m[2]) ? v * 60 : v);
 }
 function recipeFromPdfLines(rawLines) {
-  const noise = /(https?:\/\/|www\.|©|copyright|alle rechte|^seite\s+\d+|^\d+\s*(\/|von)\s*\d+$|^\d+$|rezept drucken|^drucken$|^teilen$|jetzt bewerten|kommentare?\b|^\s*$)/i;
+  const noise = /(https?:\/\/|www\.|©|copyright|all rights|^page\s+\d+|^\d+\s*(\/|of)\s*\d+$|^\d+$|print recipe|^print$|^share$|rate now|comments?\b|^\s*$)/i;
   const lines = rawLines.filter(l => !noise.test(l.text) && !/^\d{1,2}\.\d{1,2}\.\d{2,4}(,?\s*\d{1,2}:\d{2})?$/.test(l.text));
   if (!lines.length) return null;
-  const ingHead = t => /^zutaten\b/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t);
-  const stepHead = t => /^(zubereitung|anleitung|so geht'?s|und so geht'?s|so wird'?s gemacht|arbeitsschritte|schritte|methode|zubereitungsschritte)\b\s*:?/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t);
-  const metaLine = t => /^(portionen|personen|schwierigkeit|kalorien|kcal|nährwerte|pro portion|brennwert|eiweiß|fett|kohlenhydrate|gesamtzeit|arbeitszeit|vorbereitung|vorbereitungszeit|zubereitungszeit|kochzeit|backzeit|garzeit|ruhezeit|wartezeit|koch-|back-)\b/i.test(t)
-    || (/(arbeitszeit|kochzeit|backzeit|zubereitungszeit|vorbereitungszeit|gesamtzeit|ruhezeit|garzeit)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
+  const ingHead = t => /^ingredients\b/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t);
+  const stepHead = t => /^(preparation|instructions|method|steps|directions)\b\s*:?/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t);
+  const metaLine = t => /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
+    || (/(prep time|cooking time|baking time|total time|rest time|cook time)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
   // Title: largest font high up on page 1
-  const top = lines.filter(l => l.page === 1).slice(0, 12).filter(l => /[a-zäöüß]{3}/i.test(l.text) && !ingHead(l.text) && !stepHead(l.text) && !metaLine(l.text));
+  const top = lines.filter(l => l.page === 1).slice(0, 12).filter(l => /[a-z]{3}/i.test(l.text) && !ingHead(l.text) && !stepHead(l.text) && !metaLine(l.text));
   let titleLine = top[0] || lines[0];
   top.forEach(l => { if (l.size > titleLine.size + 0.5) titleLine = l; });
-  const title = titleLine.text.replace(/\s*[-–|]\s*(chefkoch|rezept).*$/i, '').slice(0, 120);
+  const title = titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch).*$/i, '').slice(0, 120);
   const all = lines.map(l => l.text);
   const allText = all.join('\n');
 
   // Servings & times
   let servings = 0;
-  const sv = /(?:für|ergibt|reicht für|zutaten für)\s*(\d{1,2})\s*(?:personen|portionen|pers\.?|port\.?|stück|stk\.?)/i.exec(allText)
-    || /(\d{1,2})\s*(?:personen|portionen)\b/i.exec(allText)
-    || /(?:portionen|personen)\s*:?\s*(\d{1,2})\b/i.exec(allText);
+  const sv = /(?:serves|makes|enough for|ingredients for)\s*(\d{1,2})\s*(?:people|persons|servings|pieces)/i.exec(allText)
+    || /(\d{1,2})\s*(?:servings|serving|people|persons)\b/i.exec(allText)
+    || /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText);
   if (sv) servings = Math.max(1, Math.min(40, Number(sv[1]) || 0));
   let prep = 0, cook = 0;
   all.forEach(t => {
-    const parts = t.split(/(?=arbeitszeit|vorbereitung|zubereitungszeit|kochzeit|backzeit|garzeit|koch-\/backzeit|ruhezeit|gesamtzeit)/i);
+    const parts = t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time)/i);
     parts.forEach(p => {
-      if (!prep && /^(arbeitszeit|vorbereitung|vorbereitungszeit|zubereitungszeit|aktive zeit)/i.test(p)) prep = recipePdfMinutes(p);
-      else if (!cook && /^(kochzeit|backzeit|garzeit|koch-\/backzeit|koch-|back-)/i.test(p)) cook = recipePdfMinutes(p);
+      if (!prep && /^(prep time|preparation time|work time|active time)/i.test(p)) prep = recipePdfMinutes(p);
+      else if (!cook && /^(cooking time|cook time|baking time)/i.test(p)) cook = recipePdfMinutes(p);
     });
   });
 
-  const clean = t => t.replace(/^[-*•·▪►✓☐□]\s*/, '').replace(/^(schritt\s*)?\d+\s*[.):]\s*/i, '').trim();
+  const clean = t => t.replace(/^[-*•·▪►✓☐□]\s*/, '').replace(/^(step\s*)?\d+\s*[.):]\s*/i, '').trim();
   const iIdx = all.findIndex(ingHead);
   const sIdx = all.findIndex(stepHead);
   let ingLines = [];
@@ -443,12 +443,12 @@ function recipeFromPdfLines(rawLines) {
   // Steps: join wrapped lines together again
   const steps = [];
   stepLines.filter(t => !metaLine(t)).forEach(raw => {
-    const isNew = /^([-*•·▪►]|(schritt\s*)?\d+\s*[.):])/i.test(raw);
+    const isNew = /^([-*•·▪►]|(step\s*)?\d+\s*[.):])/i.test(raw);
     const t = clean(raw);
     if (!t) return;
     const prev = steps[steps.length - 1];
-    if (!prev || isNew || (/[.!?:]$/.test(prev) && /^[A-ZÄÖÜ]/.test(t))) steps.push(t);
-    else if (/-$/.test(prev) && /^[a-zäöüß]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
+    if (!prev || isNew || (/[.!?:]$/.test(prev) && /^[A-Z]/.test(t))) steps.push(t);
+    else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
     else steps[steps.length - 1] = prev + ' ' + t;
   });
   return { title, ingredients, steps, servings, prep, cook };
@@ -541,7 +541,7 @@ function recipeAiUpdateToggle() {
   const ta = document.getElementById('importText');
   if (ta && !ta.dataset.basePlaceholder) ta.dataset.basePlaceholder = ta.placeholder;
   if (ta) ta.placeholder = active && recipeAiWanted()
-    ? tk('recipe.import.pastePlaceholder') + '\nhttps://www.chefkoch.de/rezepte/…\n\n' + ta.dataset.basePlaceholder
+      ? tk('recipe.import.pastePlaceholder') + '\nhttps://www.example.com/recipe/…\n\n' + ta.dataset.basePlaceholder
     : ta.dataset.basePlaceholder;
 }
 (function initRecipeAiToggle() {
@@ -651,7 +651,7 @@ async function recipeAiImport(payload, label) {
   if (saveBtn) saveBtn.disabled = true;
   const steps = [tk('recipe.import.aiReadingRecipe'), tk('recipe.import.sortingIngredients'), tk('recipe.import.preparingMethod'), tk('recipe.import.almostDone')];
   let n = 0;
-  recipeAiShowInfo(label === 'Rezeptseite' ? tk('recipe.import.loadingRecipePage') : steps[0]);
+  recipeAiShowInfo(label === tk('recipe.ai.page') ? tk('recipe.import.loadingRecipePage') : steps[0]);
   const ticker = setInterval(() => { n = Math.min(n + 1, steps.length - 1); recipeAiShowInfo(steps[n]); }, 5000);
   try {
     const body = {
@@ -684,10 +684,10 @@ async function recipeAiImport(payload, label) {
   } catch (err) {
     const msg = err && err.name === 'AbortError' ? tk('school.aiTookTooLong') : (err && err.message ? err.message : tk('home.unknownError'));
     console.warn('AI import:', err);
-    recipeAiShowInfo(label === 'Rezeptseite'
+    recipeAiShowInfo(label === tk('recipe.ai.page')
       ? tk('recipe.import.linkFailed', { msg })
       : tk('recipe.import.aiUnavailable', { msg }), true);
-    if (label !== 'Rezeptseite') finShowToast(tk('recipe.import.aiUnavailableShort'), true);
+    if (label !== tk('recipe.ai.page')) finShowToast(tk('recipe.import.aiUnavailableShort'), true);
     return false;
   } finally {
     clearInterval(ticker);
@@ -714,7 +714,7 @@ async function importRecipeFromPdf(file) {
   let r = null;
   let allText = '';
   let scanned = false;
-  if (lines.filter(l => /[a-zäöü]{3}/i.test(l.text)).length < 3) {
+  if (lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) {
     // No text layer (scanned/photographed) -> text recognition as with photos
     scanned = true;
     let pages;
@@ -723,7 +723,7 @@ async function importRecipeFromPdf(file) {
     const res = recipeFromOcrPages(pages, { keepOrder: true });
     r = res.recipe;
     allText = res.lines.map(l => l.text).join('\n');
-    if (res.lines.filter(l => /[a-zäöü]{3}/i.test(l.text)).length < 3) { show(tk('recipe.import.noReadableTextWas'), true); return; }
+    if (res.lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) { show(tk('recipe.import.noReadableTextWas'), true); return; }
   } else {
     // Same evaluator as for photos (headings, subheadings, numbering, quantities);
     // for safety also the previous PDF evaluator - the better result wins.
@@ -910,7 +910,7 @@ function recipeOcrFixText(t) {
   return String(t)
     .replace(/\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.(?:de|com|at|ch|net|org|eu|info)(?:\/\S*)?\b/gi, ' ')
     .replace(/^[«»"'`„“]+\s*/, '')
-    .replace(/(\d)\s+9\b(?=\s+[A-ZÄÖÜ])/g, '$1 g')      // "250 9 Mehl" -> "250 g Mehl" (flour)
+    .replace(/(\d)\s+9\b(?=\s+[A-Z])/g, '$1 g')      // "250 9 flour" -> "250 g flour"
     .replace(/(\d)g\b/g, '$1 g')
     .replace(/(\d)\s*ml\b/gi, '$1 ml')
     .replace(/\s*[—–_=~-]{3,}\s*$/, '')                // Divider lines after headings
@@ -918,14 +918,14 @@ function recipeOcrFixText(t) {
     .trim();
 }
 
-const RECIPE_OCR_ING_HEAD = /^(zutaten(liste)?|einkaufsliste|du brauchst|das brauchst du|was du brauchst|ingredients)\b[\s:]*(f[üu]r\b.*)?$/i;
-const RECIPE_OCR_STEP_HEAD = /^(zubereitung|anleitung(en)?|so geht'?s|und so geht'?s|so wird'?s gemacht|arbeitsschritte|schritte|methode|zubereitungsschritte|instructions)\b[\s:]*$/i;
-const RECIPE_OCR_FOOTER = /^(gefällt dir|gefallt dir|speichere es|merkliste|merken\b|.*\bsterne\b.*:\)|keywords?\b|schlagw|kommentar|rezept drucken|drucken$|teilen$|jetzt bewerten|das könnte dir|das konnte dir|ähnliche rezepte|ahnliche rezepte|newsletter|werbung|anzeige)/i;
-const RECIPE_OCR_NOISE = /^(kleiner|normal|größer|grosser|groBer)(\s+(kleiner|normal|größer|grosser|groBer))*$/i;
+const RECIPE_OCR_ING_HEAD = /^(ingredients|ingredient list|shopping list|you need|what you need)\b[\s:]*(for\b.*)?$/i;
+const RECIPE_OCR_STEP_HEAD = /^(preparation|instructions|directions|method|steps|preparation steps)\b[\s:]*$/i;
+const RECIPE_OCR_FOOTER = /^(like this|save it|favorites|favorites list|save\b|.*\bstars\b.*:\)|keywords?\b|tags|comment|print recipe|print$|share$|rate now|you might also like|related recipes|newsletter|advertising|ad\b)/i;
+const RECIPE_OCR_NOISE = /^(smaller|normal|larger)(\s+(smaller|normal|larger))*$/i;
 
 // Comparison key and similarity (bigram Dice) - robust against single misread letters
 function recipeOcrKey(t) {
-  return String(t).toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'b').replace(/[^a-z0-9]/g, '');
+  return String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 function recipeOcrSimilar(a, b) {
   const x = recipeOcrKey(a), y = recipeOcrKey(b);
@@ -950,19 +950,19 @@ function recipeOcrCleanPage(lines) {
     ls = ls.filter(l => l === bar ? false : (l.y0 === null || l.y0 > limit));
   }
   // Only cut off the footer area if it really is at the bottom (after the steps or in the lower half)
-  const firstStep = ls.findIndex(l => /^(schritt\s*)?\d{1,2}\s*[.):]\s+[A-ZÄÖÜ]/.test(l.text) || RECIPE_OCR_STEP_HEAD.test(recipeOcrFixText(l.text)));
+  const firstStep = ls.findIndex(l => /^(step\s*)?\d{1,2}\s*[.):]\s+[A-Z]/.test(l.text) || RECIPE_OCR_STEP_HEAD.test(recipeOcrFixText(l.text)));
   const footIdx = ls.findIndex((l, i) => (i > ls.length * 0.4 || (firstStep >= 0 && i > firstStep)) && RECIPE_OCR_FOOTER.test(recipeOcrFixText(l.text)));
   if (footIdx >= 0) ls = ls.slice(0, footIdx);
   return ls
     .map(l => ({ ...l, text: recipeOcrFixText(l.text) }))
-    .filter(l => l.text && /[a-zäöüß]{2}|\d/i.test(l.text)
+    .filter(l => l.text && /[a-z]{2}|\d/i.test(l.text)
       && !RECIPE_OCR_NOISE.test(l.text)
       && !(l.conf !== null && l.conf < 45)
       && !(l.conf !== null && l.conf < 70 && l.text.length < 12));
 }
 
 // Join several photos/screenshots into one text:
-// 1. page with title/"Zutaten" (ingredients) first (no matter in which order they were selected)
+// 1. page with title/"Ingredients" first (no matter in which order they were selected)
 // 2. take overlapping areas (screenshots scroll on) only once
 function recipeOcrMergePages(pages, opts = {}) {
   const clean = pages.map(recipeOcrCleanPage).filter(p => p.length);
@@ -1018,8 +1018,8 @@ function recipeFromOcrPages(pages, opts = {}) {
   const allText = texts.join('\n');
   const isIngHead = t => RECIPE_OCR_ING_HEAD.test(t);
   const isStepHead = t => RECIPE_OCR_STEP_HEAD.test(t);
-  const metaLine = t => /^(portionen|personen|schwierigkeit|kalorien|kcal|nährwerte|pro portion|brennwert|eiweiß|fett|kohlenhydrate|gesamtzeit|arbeitszeit|vorbereitung|vorbereitungszeit|zubereitungszeit|kochzeit|backzeit|garzeit|ruhezeit|wartezeit)\b/i.test(t)
-    || (/(arbeitszeit|kochzeit|backzeit|zubereitungszeit|vorbereitungszeit|gesamtzeit|ruhezeit|garzeit)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
+  const metaLine = t => /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
+    || (/(prep time|cooking time|baking time|total time|rest time|cook time)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
 
   const iIdx = texts.findIndex(isIngHead);
   let sIdx = texts.findIndex((t, i) => isStepHead(t) && i > iIdx);
@@ -1027,22 +1027,22 @@ function recipeFromOcrPages(pages, opts = {}) {
 
   // Title: largest font before the ingredients (or in the first lines)
   const headEnd = iIdx > 0 ? iIdx : Math.min(lines.length, 8);
-  const titleCands = lines.slice(0, headEnd).filter(l => /[a-zäöüß]{3}/i.test(l.text) && !metaLine(l.text) && !/^\d+\s*[.)]/.test(l.text));
+  const titleCands = lines.slice(0, headEnd).filter(l => /[a-z]{3}/i.test(l.text) && !metaLine(l.text) && !/^\d+\s*[.)]/.test(l.text));
   let titleLine = titleCands[0] || null;
   titleCands.forEach(l => { if (l.size > titleLine.size * 1.15) titleLine = l; });
-  const title = titleLine ? titleLine.text.replace(/\s*[-–|]\s*(chefkoch|rezept).*$/i, '').slice(0, 120) : '';
+  const title = titleLine ? titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch).*$/i, '').slice(0, 120) : '';
 
   // Servings & times
   let servings = 0;
-  const sv = /(?:für|ergibt|reicht für|zutaten für)\s*(\d{1,2})\s*(?:personen|portionen|pers\.?|port\.?|stück|stk\.?)/i.exec(allText)
-    || /(\d{1,2})\s*(?:personen|portionen)\b/i.exec(allText)
-    || /(?:portionen|personen)\s*:?\s*(\d{1,2})\b/i.exec(allText);
+  const sv = /(?:serves|makes|enough for|ingredients for)\s*(\d{1,2})\s*(?:people|persons|servings|pieces)/i.exec(allText)
+    || /(\d{1,2})\s*(?:servings|serving|people|persons)\b/i.exec(allText)
+    || /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText);
   if (sv) servings = Math.max(1, Math.min(40, Number(sv[1]) || 0));
   let prep = 0, cook = 0;
   texts.forEach(t => {
-    t.split(/(?=arbeitszeit|vorbereitung|zubereitungszeit|kochzeit|backzeit|garzeit|ruhezeit|gesamtzeit)/i).forEach(p => {
-      if (!prep && /^(arbeitszeit|vorbereitung|vorbereitungszeit|zubereitungszeit|aktive zeit)/i.test(p)) prep = recipePdfMinutes(p);
-      else if (!cook && /^(kochzeit|backzeit|garzeit)/i.test(p)) cook = recipePdfMinutes(p);
+    t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time)/i).forEach(p => {
+      if (!prep && /^(prep time|preparation time|work time|active time)/i.test(p)) prep = recipePdfMinutes(p);
+      else if (!cook && /^(cooking time|cook time|baking time)/i.test(p)) cook = recipePdfMinutes(p);
     });
   });
 
@@ -1053,9 +1053,9 @@ function recipeFromOcrPages(pages, opts = {}) {
     if (iIdx < sIdx) { ingPart = lines.slice(iIdx + 1, sIdx); stepPart = after(sIdx); }
     else { stepPart = lines.slice(sIdx + 1, iIdx); ingPart = after(iIdx); }
   } else if (iIdx >= 0) {
-    // No "Zubereitung" (preparation) heading: ingredients end at the first numbered step / long sentence
+    // No preparation heading: ingredients end at the first numbered step / long sentence
     const r = after(iIdx);
-    const cut = r.findIndex(l => /^\d{1,2}\s*[.)]\s+[A-ZÄÖÜ]/.test(l.text) || (l.text.length > 60 && /[.!]$/.test(l.text)));
+    const cut = r.findIndex(l => /^\d{1,2}\s*[.)]\s+[A-Z]/.test(l.text) || (l.text.length > 60 && /[.!]$/.test(l.text)));
     ingPart = cut >= 0 ? r.slice(0, cut) : r;
     stepPart = cut >= 0 ? r.slice(cut) : [];
   } else if (sIdx >= 0) {
@@ -1067,8 +1067,8 @@ function recipeFromOcrPages(pages, opts = {}) {
   }
 
   // Ingredients: remove bullet characters (also misread as "e", "¢", "o"), skip subheadings
-  // ("Für die Brühe", "Für den Teig:" – for the broth, for the dough). Decimal quantities like "4.5-6" are left untouched.
-  const bullet = /^([-*•·▪►✓☐□°¢©®]|[eoc](?=\s+[\dA-ZÄÖÜ½¼¾]))\s*/;
+  // ("For the broth", "For the dough:"). Decimal quantities like "4.5-6" are left untouched.
+  const bullet = /^([-*•·▪►✓☐□°¢©®]|[eoc](?=\s+[\dA-Z½¼¾]))\s*/;
   const ingredients = [];
   const bulletX = ingPart.filter(l => bullet.test(l.text) && l.x0 !== null).map(l => l.x0);
   const ingX = bulletX.length ? Math.min(...bulletX) : null;
@@ -1078,17 +1078,17 @@ function recipeFromOcrPages(pages, opts = {}) {
     const hasBullet = bullet.test(raw);
     const t = raw.replace(bullet, '').trim();
     if (!t) return;
-    const isSub = !hasBullet && (/:$/.test(t) || /^f(ü|u|i)r\s+(die|den|das|dich|\d)?/i.test(t) || (ingX !== null && l.x0 !== null && l.x0 < ingX - 12 && !/\d/.test(t)));
+  const isSub = !hasBullet && (/:$/.test(t) || /^for\s+(the|a|an|\d)?/i.test(t) || (ingX !== null && l.x0 !== null && l.x0 < ingX - 12 && !/\d/.test(t)));
     if (isSub) return;
     // Line break within an ingredient (indented, without a bullet, starting in lower case)
     const prev = ingredients[ingredients.length - 1];
-    if (prev && !hasBullet && ingX !== null && l.x0 !== null && l.x0 > ingX + 12 && /^[a-zäöü(]/.test(t)) { ingredients[ingredients.length - 1] = prev + ' ' + t; return; }
+    if (prev && !hasBullet && ingX !== null && l.x0 !== null && l.x0 > ingX + 12 && /^[a-z(]/.test(t)) { ingredients[ingredients.length - 1] = prev + ' ' + t; return; }
     if (t.length <= 110) ingredients.push(t);
   });
 
   // Steps: with numbered instructions only split at the numbers; subheadings
-  // ("Dann das Frikassee kochen" – then cook the fricassee) are further left than the numbers and are skipped.
-  const numRe = /^(schritt\s*)?(\d{1,2})\s*[.):]\s+(?=\S)/i;
+  // (lines like "Then cook the fricassee") are further left than the numbers and are skipped.
+  const numRe = /^(step\s*)?(\d{1,2})\s*[.):]\s+(?=\S)/i;
   const numbered = stepPart.filter(l => numRe.test(l.text));
   const numX = numbered.filter(l => l.x0 !== null).map(l => l.x0);
   const minNumX = numX.length ? Math.min(...numX) : null;
@@ -1108,13 +1108,13 @@ function recipeFromOcrPages(pages, opts = {}) {
         if (leftOfNumbers || (!prev && headingLike) || (headingLike && /[.!?]$/.test(prev || '') && l.x0 === null)) return; // Subheading
       }
       if (isNum || !prev) steps.push(t);
-      else if (/-$/.test(prev) && /^[a-zäöüß]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
+      else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
       else steps[steps.length - 1] = prev + ' ' + t;
       return;
     }
     const isNew = isNum || /^[-*•·▪►]/.test(l.text);
-    if (!prev || isNew || (/[.!?:]$/.test(prev) && /^[A-ZÄÖÜ]/.test(t))) steps.push(t);
-    else if (/-$/.test(prev) && /^[a-zäöüß]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
+    if (!prev || isNew || (/[.!?:]$/.test(prev) && /^[A-Z]/.test(t))) steps.push(t);
+    else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
     else steps[steps.length - 1] = prev + ' ' + t;
   });
 
@@ -1170,7 +1170,7 @@ async function importRecipeFromPhotos(files) {
   recipeOcrScheduleIdle();
 
   const { lines, recipe: r } = recipeFromOcrPages(pages);
-  if (lines.filter(l => /[a-zäöü]{3}/i.test(l.text)).length < 3) {
+  if (lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) {
     show(tk('recipe.import.hardlyAnyTextCould'), true);
     return;
   }

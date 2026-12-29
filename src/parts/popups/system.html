@@ -1,7 +1,7 @@
   <div id="infoPopupModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-6">
     <div class="bg-paper rounded-2xl shadow-xl max-w-sm w-full p-5">
       <p id="infoPopupText" class="text-sm text-ink/80 leading-relaxed"></p>
-      <button data-tk="common.close" id="closeInfoPopupBtn" class="mt-4 px-3 py-1.5 rounded-lg border border-ink/15 text-sm hover:bg-ink/5 transition">Close</button>
+      <button data-tk="common.close" id="closeInfoPopupBtn" class="mt-4 px-3 py-1.5 rounded-lg border border-ink/15 text-sm hover:bg-ink/5 transition">关闭</button>
     </div>
   </div>
 
@@ -9,7 +9,7 @@
   <div id="sysMaintModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[400] grid place-items-center" role="dialog" aria-modal="true" aria-labelledby="sysMaintTitle" data-no-term>
     <div class="sm-box bg-paper rounded-2xl shadow-xl w-full fade-in">
       <div class="sm-head">
-        <h3 data-tk="maint.title" id="sysMaintTitle" class="font-head text-lg">Backups &amp; updates</h3>
+        <h3 data-tk="maint.title" id="sysMaintTitle" class="font-head text-lg">备份与更新</h3>
         <button id="sysMaintClose" type="button" class="sm-x" data-tk-attr="aria-label:common.close" aria-label="Close">×</button>
       </div>
       <div class="sm-scroll">
@@ -17,69 +17,69 @@
 
         <div id="sysMaintMain">
           <section class="sm-sec">
-            <div class="sm-sec-head"><span data-tk="settings.system.updates" class="sm-sec-title">Updates</span><span class="sm-mono" data-no-i18n>v<span id="sysMaintVersion"></span></span></div>
-            <div id="sysPreReleaseActive" class="set-hint sm-pre hidden"><span>🧪</span><span class="flex-1 min-w-0"><span id="sysPreReleaseActiveText" data-no-i18n></span> <span data-tk="maint.preReleaseReport">Noticed something? Please report it as a bug on GitHub.</span></span><a data-tk="maint.reportBug" id="sysPreReleaseActiveIssue" href="https://github.com/pinn-shost/pinn/issues/new" target="_blank" rel="noopener" class="set-hint-btn">Report a bug ↗</a></div>
+            <div class="sm-sec-head"><span data-tk="settings.system.updates" class="sm-sec-title">更新</span><span class="sm-mono" data-no-i18n>v<span id="sysMaintVersion"></span></span></div>
+            <div id="sysPreReleaseActive" class="set-hint sm-pre hidden"><span>🧪</span><span class="flex-1 min-w-0"><span id="sysPreReleaseActiveText" data-no-i18n></span> <span data-tk="maint.preReleaseReport">发现了什么？请在 GitHub 上作为错误报告。</span></span><a data-tk="maint.reportBug" id="sysPreReleaseActiveIssue" href="https://github.com/pinn-shost/pinn/issues/new" target="_blank" rel="noopener" class="set-hint-btn">报告错误 ↗</a></div>
             <p id="sysUpdState" class="text-sm text-ink/70 leading-snug" data-no-i18n></p>
             <div id="sysUpdRelease" class="sm-release hidden">
               <div class="sm-rel-head"><span id="sysUpdRelTitle" class="font-medium text-sm" data-no-i18n></span><span id="sysUpdRelDate" class="text-[11px] text-ink/45" data-no-i18n></span></div>
               <div id="sysUpdRelNotes" class="sm-notes" data-no-i18n></div>
-              <a data-tk="maint.viewOnGithub" id="sysUpdRelLink" href="https://github.com/pinn-shost/pinn/releases" target="_blank" rel="noopener" class="text-xs text-pine">View on GitHub ↗</a>
+              <a data-tk="maint.viewOnGithub" id="sysUpdRelLink" href="https://github.com/pinn-shost/pinn/releases" target="_blank" rel="noopener" class="text-xs text-pine">在 GitHub 上查看 ↗</a>
             </div>
             <div class="flex flex-wrap gap-2 mt-3">
-              <button data-tk="maint.checkUpdates" id="sysUpdCheckBtn" type="button" class="sm-btn">Check for updates</button>
-              <button data-tk="maint.installNow" id="sysUpdInstallBtn" type="button" class="sm-btn sm-primary hidden">Install now</button>
+              <button data-tk="maint.checkUpdates" id="sysUpdCheckBtn" type="button" class="sm-btn">检查更新</button>
+              <button data-tk="maint.installNow" id="sysUpdInstallBtn" type="button" class="sm-btn sm-primary hidden">立即安装</button>
             </div>
-            <p data-tk="maint.updateHint" class="text-[11px] text-ink/45 mt-2 leading-snug">pinn. automatically creates a backup before every update. pinn. is unavailable for a few minutes during the update.</p>
+            <p data-tk="maint.updateHint" class="text-[11px] text-ink/45 mt-2 leading-snug">每次更新前，pinn. 都会自动创建备份。更新期间，pinn. 会有几分钟不可用。</p>
 
             <!-- Automatic updates (since 1.138.0) -->
             <div id="sysAutoBox" class="sm-auto mt-4 pt-3 border-t border-ink/10">
-              <label class="sm-check"><input type="checkbox" id="sysAutoOn"><span data-tk="maint.auto.enable">Install new versions automatically</span></label>
+              <label class="sm-check"><input type="checkbox" id="sysAutoOn"><span data-tk="maint.auto.enable">自动安装新版本</span></label>
               <div id="sysAutoBody" class="hidden mt-2">
                 <div class="flex flex-wrap items-center gap-2 text-sm">
                   <select id="sysAutoRhythm" class="rounded-lg border border-ink/15 px-2 py-1.5 text-sm">
-                    <option data-tk="maint.auto.daily" value="daily">Every day</option>
-                    <option data-tk="maint.auto.weekly" value="weekly">Once a week</option>
+                    <option data-tk="maint.auto.daily" value="daily">每天</option>
+                    <option data-tk="maint.auto.weekly" value="weekly">每周一次</option>
                   </select>
                   <select id="sysAutoDay" class="hidden rounded-lg border border-ink/15 px-2 py-1.5 text-sm" data-no-i18n></select>
-                  <span data-tk="maint.auto.at">at</span>
+                  <span data-tk="maint.auto.at">时间</span>
                   <input id="sysAutoTime" type="time" class="rounded-lg border border-ink/15 px-2 py-1.5 text-sm" />
                 </div>
                 <p id="sysAutoZone" class="text-xs text-ink/60 mt-2 leading-snug" data-no-i18n></p>
                 <p id="sysAutoNext" class="text-xs text-ink/60 mt-1 leading-snug" data-no-i18n></p>
                 <p id="sysAutoLast" class="text-xs text-ink/60 mt-1 leading-snug" data-no-i18n></p>
-                <p data-tk="maint.auto.hint" class="text-[11px] text-ink/45 mt-2 leading-snug">At that time pinn. checks for a new version, creates a backup first and then installs the update. pinn. is unavailable for a few minutes meanwhile. Pre-releases are never installed automatically.</p>
+                <p data-tk="maint.auto.hint" class="text-[11px] text-ink/45 mt-2 leading-snug">到设定时间，pinn. 会检查是否有新版本，先创建备份，再安装更新。期间 pinn. 会有几分钟不可用。预发布版绝不会自动安装。</p>
               </div>
             </div>
           </section>
 
           <details id="sysDevBox" class="sm-sec sm-dev">
-            <summary><span data-tk="maint.dev.title" class="sm-dev-title">🧪 Developer: test pre-releases</span><span class="sm-dev-chev" aria-hidden="true">›</span></summary>
+            <summary><span data-tk="maint.dev.title" class="sm-dev-title">🧪 开发者：测试预发布版</span><span class="sm-dev-chev" aria-hidden="true">›</span></summary>
             <div class="sm-dev-body">
-              <p data-tk="maint.dev.intro" class="text-xs text-ink/60 leading-snug">Pre-releases (on GitHub) are test versions before the finished version. Normal updates never show them – here you can search for them on purpose.</p>
+              <p data-tk="maint.dev.intro" class="text-xs text-ink/60 leading-snug">预发布版（在 GitHub 上）是正式版之前的测试版本。普通更新绝不会显示它们——在这里你可以有意搜索它们。</p>
               <div class="set-hint mt-2"><span>⚠️</span><ul class="sm-dev-warn">
-                <li data-tk="maint.dev.warnBugs">Pre-releases may contain bugs. Features may still change, be unfinished or be removed again.</li>
-                <li data-tk="maint.dev.warnServer">The update applies to the whole server: all families and all devices will use the pre-release afterwards.</li>
-                <li data-tk="maint.dev.warnDaily">Not recommended if you rely on pinn. in everyday life – for example for appointments, reminders or emergency cards.</li>
-                <li data-tk="maint.dev.warnOffline">pinn. is unavailable for a few minutes during the installation.</li>
+                <li data-tk="maint.dev.warnBugs">预发布版可能包含错误。功能可能仍会更改、尚未完成或再次被移除。</li>
+                <li data-tk="maint.dev.warnServer">更新作用于整个服务器：之后所有家庭和所有设备都会使用这个预发布版。</li>
+                <li data-tk="maint.dev.warnDaily">如果你在日常生活中依赖 pinn.——例如用于约会、提醒或急救卡——不建议使用。</li>
+                <li data-tk="maint.dev.warnOffline">安装期间，pinn. 会有几分钟不可用。</li>
               </ul></div>
-              <div class="set-hint ok"><span>🛟</span><span data-tk="maint.dev.safe">Your data is not lost: before the installation pinn. automatically creates a backup (“Before an update”). With “Restore” → “Everything” you can go back to the previous state at any time. As soon as the finished version is out, it is offered as a normal update.</span></div>
-              <div class="set-hint ok"><span>🐞</span><span data-tk="maint.dev.report" class="flex-1 min-w-0">If you notice something, please report it on GitHub – with version, device and what you were doing. Notes from the error log help with that.</span><a data-tk="maint.reportBug" id="sysDevIssueLink" href="https://github.com/pinn-shost/pinn/issues/new" target="_blank" rel="noopener" class="set-hint-btn">Report a bug ↗</a></div>
+              <div class="set-hint ok"><span>🛟</span><span data-tk="maint.dev.safe">你的数据不会丢失：安装前 pinn. 会自动创建一份备份（“更新前”）。通过“恢复”→“全部”，你可以随时回到之前的状态。正式版发布后，它会作为普通更新提供。</span></div>
+              <div class="set-hint ok"><span>🐞</span><span data-tk="maint.dev.report" class="flex-1 min-w-0">如果发现问题，请在 GitHub 上报告——附上版本、设备以及你当时在做什么。错误日志中的记录对此有帮助。</span><a data-tk="maint.reportBug" id="sysDevIssueLink" href="https://github.com/pinn-shost/pinn/issues/new" target="_blank" rel="noopener" class="set-hint-btn">报告错误 ↗</a></div>
               <p id="sysDevState" class="text-sm text-ink/70 leading-snug mt-1" data-no-i18n></p>
               <div id="sysDevRelease" class="sm-release hidden">
                 <div class="sm-rel-head"><span id="sysDevRelTitle" class="font-medium text-sm" data-no-i18n></span><span id="sysDevRelDate" class="text-[11px] text-ink/45" data-no-i18n></span></div>
                 <div id="sysDevRelNotes" class="sm-notes" data-no-i18n></div>
-                <a data-tk="maint.viewOnGithub" id="sysDevRelLink" href="https://github.com/pinn-shost/pinn/releases" target="_blank" rel="noopener" class="text-xs text-pine">View on GitHub ↗</a>
+                <a data-tk="maint.viewOnGithub" id="sysDevRelLink" href="https://github.com/pinn-shost/pinn/releases" target="_blank" rel="noopener" class="text-xs text-pine">在 GitHub 上查看 ↗</a>
               </div>
-              <label id="sysDevConfirmRow" class="sm-check hidden"><input type="checkbox" id="sysDevConfirm"><span data-tk="maint.dev.confirm">I have read the notes and want to test the pre-release on this server.</span></label>
+              <label id="sysDevConfirmRow" class="sm-check hidden"><input type="checkbox" id="sysDevConfirm"><span data-tk="maint.dev.confirm">我已阅读这些说明，并想在这台服务器上测试预发布版。</span></label>
               <div class="flex flex-wrap gap-2 mt-3">
-                <button data-tk="maint.dev.check" id="sysDevCheckBtn" type="button" class="sm-btn">Search for a pre-release</button>
-                <button data-tk="maint.dev.installButton" id="sysDevInstallBtn" type="button" class="sm-btn sm-danger hidden" disabled>Install pre-release</button>
+                <button data-tk="maint.dev.check" id="sysDevCheckBtn" type="button" class="sm-btn">搜索预发布版</button>
+                <button data-tk="maint.dev.installButton" id="sysDevInstallBtn" type="button" class="sm-btn sm-danger hidden" disabled>安装预发布版</button>
               </div>
             </div>
           </details>
 
           <section class="sm-sec">
-            <div class="sm-sec-head"><span data-tk="settings.system.backups" class="sm-sec-title">Backups</span><button data-tk="maint.backupNow" id="sysBackupNowBtn" type="button" class="sm-btn sm-small">Back up now</button></div>
+            <div class="sm-sec-head"><span data-tk="settings.system.backups" class="sm-sec-title">备份</span><button data-tk="maint.backupNow" id="sysBackupNowBtn" type="button" class="sm-btn sm-small">立即备份</button></div>
             <p id="sysBackupInfo" class="text-xs text-ink/55 leading-snug mb-3"></p>
             <div id="sysBackupList" class="sm-list"></div>
             <button id="sysBackupMore" type="button" class="sm-more hidden"></button>
@@ -87,18 +87,18 @@
         </div>
 
         <div id="sysRestorePanel" class="hidden">
-          <button data-tk="maint.back" id="sysRestoreBack" type="button" class="text-xs text-ink/50 hover:text-pine transition mb-3">‹ Back</button>
+          <button data-tk="maint.back" id="sysRestoreBack" type="button" class="text-xs text-ink/50 hover:text-pine transition mb-3">‹ 返回</button>
           <section class="sm-sec">
-            <span data-tk="maint.restoreTitle" class="sm-sec-title">Restore backup</span>
+            <span data-tk="maint.restoreTitle" class="sm-sec-title">恢复备份</span>
             <p id="sysRestoreWhen" class="text-sm font-medium mt-1.5" data-no-i18n></p>
             <p id="sysRestoreMeta" class="text-[11px] text-ink/45 mb-3"></p>
-            <label class="sm-opt"><input type="radio" name="sysRestoreScope" value="data" checked><span><span class="sm-opt-title"><span data-tk="maint.scopeData">Data only</span><span data-tk="maint.recommended" class="sm-tag">recommended</span></span><small data-tk="maint.scopeDataHint">Events, lists, recipes, finance, documents, photos and profiles – the app stays at its current version.</small></span></label>
-            <label class="sm-opt"><input type="radio" name="sysRestoreScope" value="all"><span><span data-tk="maint.scopeAll" class="sm-opt-title">Everything</span><small data-tk="maint.scopeAllHint">Also app files and setup exactly as at the time of the backup – e.g. after a failed update.</small></span></label>
-            <div class="set-hint mt-2"><span>⚠️</span><span data-tk="maint.restoreWarning">Everything entered since this backup will be lost – for all families on this server. The current state is backed up automatically first, so you can always go back. pinn. is unavailable for about a minute.</span></div>
-            <label class="sm-check"><input type="checkbox" id="sysRestoreConfirm"><span data-tk="maint.restoreConfirm">Yes, I want to bring back this state.</span></label>
+            <label class="sm-opt"><input type="radio" name="sysRestoreScope" value="data" checked><span><span class="sm-opt-title"><span data-tk="maint.scopeData">仅数据</span><span data-tk="maint.recommended" class="sm-tag">推荐</span></span><small data-tk="maint.scopeDataHint">日程、清单、食谱、财务、文档、照片和个人资料——应用保持当前版本。</small></span></label>
+            <label class="sm-opt"><input type="radio" name="sysRestoreScope" value="all"><span><span data-tk="maint.scopeAll" class="sm-opt-title">全部</span><small data-tk="maint.scopeAllHint">同时恢复应用文件和设置，与备份时完全一致——例如更新失败之后。</small></span></label>
+            <div class="set-hint mt-2"><span>⚠️</span><span data-tk="maint.restoreWarning">自此备份之后录入的所有内容都会丢失——对此服务器上的所有家庭都是如此。当前状态会先自动备份，所以随时可以回退。pinn. 会有大约一分钟不可用。</span></div>
+            <label class="sm-check"><input type="checkbox" id="sysRestoreConfirm"><span data-tk="maint.restoreConfirm">是的，我想恢复到这个状态。</span></label>
             <div class="flex flex-wrap gap-2 mt-3">
-              <button data-tk="common.cancel" id="sysRestoreCancel" type="button" class="sm-btn">Cancel</button>
-              <button data-tk="maint.restore" id="sysRestoreGo" type="button" class="sm-btn sm-danger" disabled>Restore</button>
+              <button data-tk="common.cancel" id="sysRestoreCancel" type="button" class="sm-btn">取消</button>
+              <button data-tk="maint.restore" id="sysRestoreGo" type="button" class="sm-btn sm-danger" disabled>恢复</button>
             </div>
           </section>
         </div>
@@ -110,7 +110,7 @@
         <ol id="sysProgSteps" class="sm-steps"></ol>
         <p id="sysProgMsg" class="text-xs text-ink/55 text-center leading-snug"></p>
         <pre id="sysProgLog" class="sm-log hidden" data-no-i18n></pre>
-        <button data-tk="common.close" id="sysProgDone" type="button" class="sm-btn sm-primary hidden">Close</button>
+        <button data-tk="common.close" id="sysProgDone" type="button" class="sm-btn sm-primary hidden">关闭</button>
       </div>
     </div>
   </div>
@@ -120,21 +120,21 @@
     <div class="sm-box bg-paper rounded-2xl shadow-xl w-full fade-in">
       <div class="sm-head">
         <div class="min-w-0">
-          <h3 data-tk="devices.modalTitle" id="devModalTitle" class="font-head text-lg">Devices &amp; sign-in</h3>
+          <h3 data-tk="devices.modalTitle" id="devModalTitle" class="font-head text-lg">设备与登录</h3>
           <p id="devModalName" class="text-xs text-ink/50 truncate" data-no-i18n></p>
         </div>
         <button id="devModalClose" type="button" class="sm-x" data-tk-attr="aria-label:common.close" aria-label="Close">×</button>
       </div>
       <div class="sm-scroll">
-        <div id="devModalLock" class="set-hint hidden"><span>🔒</span><span id="devModalLockText" class="flex-1 min-w-0"></span><button data-tk="devices.unlock" id="devModalUnlockBtn" type="button" class="set-hint-btn hidden">Unlock</button></div>
+        <div id="devModalLock" class="set-hint hidden"><span>🔒</span><span id="devModalLockText" class="flex-1 min-w-0"></span><button data-tk="devices.unlock" id="devModalUnlockBtn" type="button" class="set-hint-btn hidden">解锁</button></div>
         <section class="sm-sec">
-          <div class="sm-sec-head"><span data-tk="devices.title" class="sm-sec-title">Signed-in devices</span><button data-tk="common.refresh" id="devModalReload" type="button" class="sm-btn sm-small">Refresh</button></div>
+          <div class="sm-sec-head"><span data-tk="devices.title" class="sm-sec-title">已登录的设备</span><button data-tk="common.refresh" id="devModalReload" type="button" class="sm-btn sm-small">刷新</button></div>
           <div id="devModalList" class="sm-list"></div>
           <div class="flex flex-wrap gap-2 mt-3">
-            <button data-tk="devices.logoutEverywhere" id="devModalAllBtn" type="button" class="sm-btn">Sign out everywhere</button>
+            <button data-tk="devices.logoutEverywhere" id="devModalAllBtn" type="button" class="sm-btn">退出所有设备</button>
           </div>
           <p id="devModalStatus" class="text-xs text-ink/55 mt-2"></p>
-          <p data-tk="devices.hint" class="text-[11px] text-ink/45 mt-2 leading-snug">A signed-out device loses access immediately, no longer receives notifications and deletes the pinn. data on the device the next time it is opened.</p>
+          <p data-tk="devices.hint" class="text-[11px] text-ink/45 mt-2 leading-snug">被退出登录的设备会立即失去访问权限，不再收到通知，并在下次打开时删除设备上的 pinn. 数据。</p>
         </section>
       </div>
     </div>
@@ -144,17 +144,17 @@
   <div id="errLogModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[400] grid place-items-center" role="dialog" aria-modal="true" aria-labelledby="errLogTitle">
     <div class="sm-box el-box bg-paper rounded-2xl shadow-xl w-full fade-in">
       <div class="sm-head">
-        <h3 data-tk="settings.system.errorLog" id="errLogTitle" class="font-head text-lg">Error log</h3>
+        <h3 data-tk="settings.system.errorLog" id="errLogTitle" class="font-head text-lg">错误日志</h3>
         <button id="errLogClose" type="button" class="sm-x" data-tk-attr="aria-label:common.close" aria-label="Close">×</button>
       </div>
       <div class="sm-scroll">
-        <p data-tk="errorLog.hint" class="text-[11px] text-ink/50 leading-snug mb-3">Errors from server tasks – calendar sync, push, waste calendar and sign-in. Identical messages are grouped; once it works again, “ok again” is shown. Entries are kept for 30 days.</p>
+        <p data-tk="errorLog.hint" class="text-[11px] text-ink/50 leading-snug mb-3">服务器任务的错误——日历同步、推送、垃圾回收日历和登录。相同的消息会合并；恢复正常后会显示“已恢复正常”。记录保留 30 天。</p>
         <div id="errLogFilter" class="el-filter"></div>
         <div id="errLogList" class="sm-list"></div>
         <div class="flex flex-wrap gap-2 mt-3">
-          <button data-tk="common.refresh" id="errLogReload" type="button" class="sm-btn sm-small">Refresh</button>
-          <button data-tk="errorLog.clearDone" id="errLogClearDone" type="button" class="sm-btn sm-small">Delete resolved</button>
-          <button data-tk="errorLog.clearAll" id="errLogClearAll" type="button" class="sm-btn sm-small">Delete all</button>
+          <button data-tk="common.refresh" id="errLogReload" type="button" class="sm-btn sm-small">刷新</button>
+          <button data-tk="errorLog.clearDone" id="errLogClearDone" type="button" class="sm-btn sm-small">删除已解决的</button>
+          <button data-tk="errorLog.clearAll" id="errLogClearAll" type="button" class="sm-btn sm-small">全部删除</button>
         </div>
         <p id="errLogStatus" class="text-xs text-ink/55 mt-2"></p>
       </div>

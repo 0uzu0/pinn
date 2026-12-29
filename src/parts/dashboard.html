@@ -4,7 +4,7 @@
   <div class="dash-inner">
     <div class="dash-head">
       <div class="min-w-0">
-        <h1 class="font-head text-3xl leading-tight"><span data-tk="dashboard.family">Family</span> <span id="dashFamilyName"></span></h1>
+        <h1 class="font-head text-3xl leading-tight"><span data-tk="dashboard.family">家庭</span> <span id="dashFamilyName"></span></h1>
         <p id="dashDate" class="text-sm text-ink/50 mt-1"></p>
       </div>
       <div id="dashClock" class="dash-clock"></div>
@@ -12,20 +12,20 @@
     <!-- Waste collection today / tomorrow (js/profilepicker.js renderDashWaste, since 1.186.0) -->
     <div id="dashWaste" class="dash-waste hidden" aria-live="polite"></div>
     <div class="dash-main">
-      <p data-tk="dashboard.whoIsStarting" id="dashQuestion" class="text-sm text-ink/50 mb-5 text-center">Who wants to get started? Tap your picture.</p>
+      <p data-tk="dashboard.whoIsStarting" id="dashQuestion" class="text-sm text-ink/50 mb-5 text-center">谁想开始？点按你的头像。</p>
       <div id="dashTiles" class="dash-grid"></div>
       <div id="dashStatusWrap" class="hidden flex flex-col items-center gap-3 mt-6 text-center">
         <p id="dashStatus" class="text-sm text-red-500"></p>
-        <button data-tk="dashboard.tryAgain" type="button" id="dashRetryBtn" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Try again</button>
+        <button data-tk="dashboard.tryAgain" type="button" id="dashRetryBtn" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">重试</button>
       </div>
     </div>
     <!-- Security bar: groups of Home Assistant devices (display only). Since 1.180.0 filled by the add-on "security" -->
     <div id="dashSecurity" class="sec-dash hidden" aria-live="polite" data-addon-only="security"></div>
     <div class="dash-footer">
-      <button data-tk="dashboard.logInWithPassword" type="button" id="dashPasswordLoginBtn" class="text-xs text-ink/40 hover:text-pine underline decoration-dotted">Log in with password</button>
+      <button data-tk="dashboard.logInWithPassword" type="button" id="dashPasswordLoginBtn" class="text-xs text-ink/40 hover:text-pine underline decoration-dotted">使用密码登录</button>
     </div>
   </div>
-  <div id="dashBusy" class="hidden dash-busy"><span data-tk="dashboard.opening" id="dashBusyText">Opening …</span></div>
+  <div id="dashBusy" class="hidden dash-busy"><span data-tk="dashboard.opening" id="dashBusyText">正在打开 …</span></div>
 </div>
 
 <!-- Password of a profile without a PIN (dashboard, since 1.118.4) - "fixed inset-0" so that js/keyboard.js
@@ -34,13 +34,13 @@
   <form id="dashPwForm" class="dash-pw-box" autocomplete="off" novalidate>
     <div id="dashPwAvatar"></div>
     <div id="dashPwName" class="pin-title"></div>
-    <p data-tk="dashboard.noPinYet" class="pin-sub">No PIN yet – please log in once with your password, then choose your PIN.</p>
+    <p data-tk="dashboard.noPinYet" class="pin-sub">还没有 PIN – 请先用你的密码登录一次，然后设置 PIN。</p>
     <input id="dashPwUser" type="text" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true" />
     <input data-tk-attr="placeholder:common.password" id="dashPwInput" type="password" autocomplete="current-password" class="dash-pw-input" placeholder="Password" />
     <div id="dashPwError" class="pin-error"></div>
     <div class="dash-pw-actions">
-      <button data-tk="common.cancel" type="button" id="dashPwCancel" class="dash-pw-btn plain">Cancel</button>
-      <button data-tk="common.next" type="submit" id="dashPwSubmit" class="dash-pw-btn">Next</button>
+      <button data-tk="common.cancel" type="button" id="dashPwCancel" class="dash-pw-btn plain">取消</button>
+      <button data-tk="common.next" type="submit" id="dashPwSubmit" class="dash-pw-btn">下一步</button>
     </div>
   </form>
 </div>
@@ -52,8 +52,8 @@
     <div id="pinPadTitle" class="pin-title"></div>
     <div id="pinPadSub" class="pin-sub"></div>
     <div id="pinPadLengths" class="pin-lengths hidden">
-      <button data-tk="dashboard.fourDigits" type="button" class="pin-len-btn" data-pin-len="4">4 digits</button>
-      <button data-tk="dashboard.sixDigits" type="button" class="pin-len-btn" data-pin-len="6">6 digits</button>
+      <button data-tk="dashboard.fourDigits" type="button" class="pin-len-btn" data-pin-len="4">4 位数</button>
+      <button data-tk="dashboard.sixDigits" type="button" class="pin-len-btn" data-pin-len="6">6 位数</button>
     </div>
     <div id="pinPadDots" class="pin-dots"></div>
     <div id="pinPadError" class="pin-error"></div>
@@ -67,9 +67,9 @@
       <button type="button" class="pin-key" data-pin-key="7"><span class="pin-digit">7</span><span class="pin-letters">PQRS</span></button>
       <button type="button" class="pin-key" data-pin-key="8"><span class="pin-digit">8</span><span class="pin-letters">TUV</span></button>
       <button type="button" class="pin-key" data-pin-key="9"><span class="pin-digit">9</span><span class="pin-letters">WXYZ</span></button>
-      <button data-tk="common.cancel" type="button" class="pin-key plain" id="pinPadCancel">Cancel</button>
+      <button data-tk="common.cancel" type="button" class="pin-key plain" id="pinPadCancel">取消</button>
       <button type="button" class="pin-key" data-pin-key="0"><span class="pin-digit">0</span><span class="pin-letters"></span></button>
-      <button data-tk="common.delete" type="button" class="pin-key plain" id="pinPadDelete" aria-label="Delete" data-tk-attr="aria-label:common.delete">Delete</button>
+      <button data-tk="common.delete" type="button" class="pin-key plain" id="pinPadDelete" aria-label="Delete" data-tk-attr="aria-label:common.delete">删除</button>
     </div>
   </div>
 </div>

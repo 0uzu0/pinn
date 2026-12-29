@@ -483,7 +483,7 @@ function fundsSetActive(id) {
   fundsApplyActive(true);
   fundsFlush();
 }
-// Push message „… hat dich zur Kasse hinzugefügt“ (added you to the fund): /?fund=<ID> (until 2.0.0 /?kasse=<ID>)
+// Push message "... hat dich zur Kasse hinzugef\u00fcgt" (added you to the fund): /?fund=<ID> (until 2.0.0 /?kasse=<ID>)
 function fundOpenFromUrl() {
   try {
     const params = new URLSearchParams(location.search);
@@ -682,7 +682,7 @@ function renderFundEdit() {
   document.getElementById('fundEditDeleteBtn').classList.toggle('hidden', !(k && k.kind !== 'family' && d.canManage));
   document.getElementById('fundEditLeaveBtn').classList.toggle('hidden', !(k && k.kind !== 'household' && k.kind !== 'family' && !d.canManage && k.owner !== me));
 }
-// Section „Gäste ohne Profil“ in the popup „Kasse einstellen“
+// Section "G\u00e4ste ohne Profil" in the popup "Kasse einstellen"
 function fundEditGuestsHtml(d, ro) {
   const list = (d.guests || []).map((g, i) => ({ g, i })).filter(x => !x.g.removed);
   if (ro && !list.length) return '';

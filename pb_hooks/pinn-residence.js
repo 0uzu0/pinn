@@ -51,9 +51,9 @@ const HOLIDAYS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 const HOLIDAYS_EMPTY_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 
 const COUNTRIES = {
-    BW: "Baden-Württemberg", BY: "Bayern", BE: "Berlin", BB: "Brandenburg", HB: "Bremen", HH: "Hamburg",
+    BW: "Baden-W\u00fcrttemberg", BY: "Bayern", BE: "Berlin", BB: "Brandenburg", HB: "Bremen", HH: "Hamburg",
     HE: "Hessen", MV: "Mecklenburg-Vorpommern", NI: "Niedersachsen", NW: "Nordrhein-Westfalen",
-    RP: "Rheinland-Pfalz", SL: "Saarland", SN: "Sachsen", ST: "Sachsen-Anhalt", SH: "Schleswig-Holstein", TH: "Thüringen",
+    RP: "Rheinland-Pfalz", SL: "Saarland", SN: "Sachsen", ST: "Sachsen-Anhalt", SH: "Schleswig-Holstein", TH: "Th\u00fcringen",
 };
 // further spellings (English, without umlauts) as Photon/Nominatim sometimes return them
 const COUNTRIES_ALIAS = {
@@ -126,8 +126,8 @@ function stateCode(name) {
     const n = raw.toLowerCase();
     const hit = Object.keys(COUNTRIES).find(k => COUNTRIES[k].toLowerCase() === n);
     if (hit) return hit;
-    const plain = n.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
-    const hit2 = Object.keys(COUNTRIES).find(k => COUNTRIES[k].toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue") === plain);
+    const plain = n.replace(/\u00e4/g, "ae").replace(/\u00f6/g, "oe").replace(/\u00fc/g, "ue").replace(/\u00df/g, "ss");
+    const hit2 = Object.keys(COUNTRIES).find(k => COUNTRIES[k].toLowerCase().replace(/\u00e4/g, "ae").replace(/\u00f6/g, "oe").replace(/\u00fc/g, "ue") === plain);
     if (hit2) return hit2;
     return COUNTRIES_ALIAS[n] || COUNTRIES_ALIAS[plain] || "";
 }

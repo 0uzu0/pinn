@@ -78,7 +78,7 @@ function writeKeys(lang, data) {
   const head = '/* pinn. – texts ' + (/[äöüÄÖÜß]/.test(lang.name) ? '"' + lang.name + '"' : lang.name) + ' (' + lang.code + '), key based – pb_public/i18n/' + lang.code + '.i18n.js\n' +
     '   One line per key, sorted. A text is a string or an object with plural forms (' + K.forms(lang.code).join(', ') + ').\n' +
     '   Placeholders {name} are filled by the app. "<key>#wg" = variant for a flat share.\n' +
-    '   English (en) is the reference. How to add or change texts: .github/CONTRIBUTING.md → "Texts". */\n';
+    '   Chinese (zh) is the reference. How to add or change texts: .github/CONTRIBUTING.md → "Texts". */\n';
   const body = 'window.PINN_I18N && window.PINN_I18N.keys(' + JSON.stringify(lang.code) + ', {\n' + lines.join('\n') + (lines.length ? '\n' : '') + '});\n';
   fs.mkdirSync(I18N_DIR, { recursive: true });
   fs.writeFileSync(keyFile(lang.code), head + body);
@@ -409,7 +409,7 @@ function wgEntry(code, entry) {
 /* ---------- the table of server messages (since 2.0.0) ----------
    The server writes its messages in English (pb_hooks/pinn-messages.js → msg('srv.<name>', { … })), the app finds the key
    again and shows the text in the language of the profile (js/servermessages.js, used by apiFetch in js/serveraccess.js).
-   Both files are the same and are written here from the English texts of every key srv.* of en.i18n.js – every
+   Both files are the same and are written here from the texts of every key srv.* of zh.i18n.js – every
    "put", "set", "remove" and "format" renews them. check-keys.js checks that they match. */
 const MSG_APP = path.join(ROOT, 'pb_public', 'js', 'servermessages.js');
 const MSG_HOOK = path.join(ROOT, 'pb_hooks', 'pinn-messages.js');
@@ -419,7 +419,7 @@ function serverMessagesSource(en) {
   return [
     '/* pinn. – messages of the server (since 2.0.0). Written by .github/scripts/i18n-keys.js – do not edit by hand.',
     '   This exact file exists twice: pb_public/js/servermessages.js (app) and pb_hooks/pinn-messages.js (server).',
-    '   The server writes every message for the app in English: msg(\'srv.<name>\', { name: … }) fills the English text of the key.',
+    '   The server writes every message for the app in the reference language (zh): msg(\'srv.<name>\', { name: … }) fills the text of the key.',
     '   The app recognises the text again (match → key and values) and shows it in the language of the profile – also when',
     '   the message comes back inside another one ("Could not save: {error}"). New message: add the key srv.<name> with all',
     '   languages (node .github/scripts/i18n-keys.js put <map.json>), then use msg() on the server. */',
@@ -429,7 +429,7 @@ function serverMessagesSource(en) {
     ...rows,
     '  };',
     '',
-    '  // English text of a key, placeholders {name} filled (plural object: "one" for n = 1, otherwise "other")',
+    '  // Text of a key in the reference language, placeholders {name} filled (plural object: "one" for n = 1, otherwise "other")',
     '  function msg(key, vals) {',
     '    var t = T[key];',
     '    if (t === undefined) return key;',
@@ -515,7 +515,7 @@ function main() {
   const langs = languages();
   const files = {};
   for (const l of langs) { const f = loadKeys(l.code); if (f) files[l.code] = f.data; }
-  const save = () => { for (const l of langs) if (files[l.code]) writeKeys(l, files[l.code]); if (files.en) writeServerMessages(files.en); };
+  const save = () => { for (const l of langs) if (files[l.code]) writeKeys(l, files[l.code]); if (files.zh) writeServerMessages(files.zh); };
   const keyOk = key => /^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+(#wg)?$/.test(key);
 
   if (cmd === 'put') {
@@ -545,7 +545,7 @@ function main() {
   } else if (cmd === 'todo') {
     const [, code, out, ...prefixes] = args;
     if (!code || !out || !langs.some(l => l.code === code)) return usage();
-    const en = files.en || {};
+    const en = files.zh || {};
     const have = files[code] || {};
     const todo = {};
     for (const key of Object.keys(en).sort(order)) {
@@ -561,16 +561,16 @@ function main() {
     const [, code, file] = args;
     const lang = langs.find(l => l.code === code);
     if (!lang || !file) return usage();
-    if (code === 'en') throw new Error('English is the reference – use put for new keys');
+    if (code === 'zh') throw new Error('Chinese is the reference – use put for new keys');
     const map = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'));
-    const en = files.en || {};
+    const en = files.zh || {};
     const names = e => { const s = new Set(); (typeof e === 'string' ? [e] : Object.values(e)).forEach(t => (String(t).match(/\{(\w+)\}/g) || []).forEach(n => s.add(n))); return [...s].sort().join(','); };
     const data = files[code] = files[code] || {};
     const errors = [];
     for (const [key, spec] of Object.entries(map)) {
       const plain = key.split('#')[0];
       if (!keyOk(key)) { errors.push(key + ': keys look like area.part.name (letters and digits, dots between)'); continue; }
-      if (!Object.prototype.hasOwnProperty.call(en, plain)) { errors.push(key + ': not in en.i18n.js'); continue; }
+      if (!Object.prototype.hasOwnProperty.call(en, plain)) { errors.push(key + ': not in zh.i18n.js'); continue; }
       if (spec === null) { delete data[key]; if (key === plain) delete data[key + '#wg']; continue; }
       try {
         const e = fit(code, key, spec);

@@ -12,7 +12,7 @@ onBootstrap((e) => {
     try { require(`${__hooks}/pinn-map.js`).ensureDir(); } catch (err) { console.log("[Karte] " + err.message); }
 });
 
-["/api/pinn/map/tile/{z}/{x}/{y}", "/api/pinn/ortung/kachel/{z}/{x}/{y}"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/map/tile/{z}/{x}/{y}", (e) => {
     let bytes = null;
     try {
         bytes = require(`${__hooks}/pinn-map.js`).tile(e.request.pathValue("z"), e.request.pathValue("x"), e.request.pathValue("y"));
@@ -22,9 +22,9 @@ onBootstrap((e) => {
     if (!bytes) return e.string(404, "");
     e.response.header().set("Cache-Control", "public, max-age=604800");
     return e.blob(200, "image/png", bytes);
-}));
+});
 
-["/api/pinn/map/search", "/api/pinn/ortung/suche"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/map/search", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.notAllowed") }));
     const q = e.request.url.query();
@@ -35,4 +35,4 @@ onBootstrap((e) => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { results: [], error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

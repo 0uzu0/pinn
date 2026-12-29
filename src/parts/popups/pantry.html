@@ -2,39 +2,39 @@
 <div id="pantrySettingsModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button data-tk-attr="aria-label:common.close" id="closePantrySettingsBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-    <h3 data-tk="pantry.placesCategories" class="font-head text-lg mb-4 pr-6">Storage locations &amp; categories</h3>
+    <h3 data-tk="pantry.placesCategories" class="font-head text-lg mb-4 pr-6">存放位置与分类</h3>
     <div class="mb-6">
       <div class="flex items-center justify-between gap-3 mb-2">
-        <h4 data-tk="pantry.settings.places" class="text-xs uppercase tracking-wide text-ink/40">Storage locations</h4>
-        <button data-tk="pantry.settings.addPlace" type="button" data-add="locations" class="pantry-add-btn px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">+ Storage location</button>
+        <h4 data-tk="pantry.settings.places" class="text-xs uppercase tracking-wide text-ink/40">存放位置</h4>
+        <button data-tk="pantry.settings.addPlace" type="button" data-add="locations" class="pantry-add-btn px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">+ 存放位置</button>
       </div>
       <div id="pantryLocationEditor" class="flex flex-col gap-2"></div>
     </div>
     <div class="mb-5">
       <div class="flex items-center justify-between gap-3 mb-2">
-        <h4 data-tk="pantry.settings.categories" class="text-xs uppercase tracking-wide text-ink/40">Categories</h4>
-        <button data-tk="pantry.settings.addCategory" type="button" data-add="categories" class="pantry-add-btn px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">+ Category</button>
+        <h4 data-tk="pantry.settings.categories" class="text-xs uppercase tracking-wide text-ink/40">分类</h4>
+        <button data-tk="pantry.settings.addCategory" type="button" data-add="categories" class="pantry-add-btn px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">+ 分类</button>
       </div>
       <div id="pantryCategoryEditor" class="flex flex-col gap-2"></div>
     </div>
     <div class="mb-5">
-      <h4 data-tk="pantry.settings.bestBefore" class="text-xs uppercase tracking-wide text-ink/40 mb-2">Best-before dates</h4>
+      <h4 data-tk="pantry.settings.bestBefore" class="text-xs uppercase tracking-wide text-ink/40 mb-2">保质期</h4>
       <label class="flex items-center justify-between gap-3 text-sm" for="pantryExpiryDaysSelect">
-        <span data-tk="pantry.settings.remind">Remind me before something expires</span>
+        <span data-tk="pantry.settings.remind">在东西过期前提醒我</span>
         <select id="pantryExpiryDaysSelect" class="rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white">
-          <option data-tk="pantry.settings.before1" value="1">1 day before</option>
-          <option data-tk="pantry.settings.before2" value="2">2 days before</option>
-          <option data-tk="pantry.settings.before3" value="3">3 days before</option>
-          <option data-tk="pantry.settings.before5" value="5">5 days before</option>
-          <option data-tk="pantry.settings.before7" value="7">7 days before</option>
-          <option data-tk="pantry.settings.before14" value="14">14 days before</option>
+          <option data-tk="pantry.settings.before1" value="1">提前 1 天</option>
+          <option data-tk="pantry.settings.before2" value="2">提前 2 天</option>
+          <option data-tk="pantry.settings.before3" value="3">提前 3 天</option>
+          <option data-tk="pantry.settings.before5" value="5">提前 5 天</option>
+          <option data-tk="pantry.settings.before7" value="7">提前 7 天</option>
+          <option data-tk="pantry.settings.before14" value="14">提前 14 天</option>
         </select>
       </label>
-      <p data-tk="pantry.settings.remindHint" class="text-[11px] text-ink/40 mt-1.5">Applies to the whole family. The push notification arrives in the morning for everyone who has turned on “Pantry expiring” under Settings → Notifications – once beforehand and once on the day itself.</p>
+      <p data-tk="pantry.settings.remindHint" class="text-[11px] text-ink/40 mt-1.5">适用于全家。推送通知会在早上发给所有在“设置 → 通知”中打开了“储藏即将过期”的人——提前一次，当天一次。</p>
     </div>
     <div class="flex justify-end gap-2">
-      <button data-tk="common.cancel" id="cancelPantrySettingsBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="common.save" id="savePantrySettingsBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save</button>
+      <button data-tk="common.cancel" id="cancelPantrySettingsBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="common.save" id="savePantrySettingsBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存</button>
     </div>
   </div>
 </div>
@@ -43,10 +43,10 @@
 <div id="pantryScanModal" class="hidden fixed inset-0 bg-ink/40 z-[320] grid place-items-center p-3 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-4 max-h-[94vh] overflow-y-auto fade-in">
     <button data-tk-attr="aria-label:common.close" id="pantryScanClose" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-    <h3 data-tk="pantry.scan.title" class="font-head text-lg mb-3 pr-6">Scan</h3>
+    <h3 data-tk="pantry.scan.title" class="font-head text-lg mb-3 pr-6">扫描</h3>
     <div data-tk-attr="aria-label:pantry.scan.mode" class="flex items-center gap-1 bg-ink/5 rounded-full p-1 text-xs w-full mb-3" role="tablist" aria-label="Scan mode">
-      <button data-tk="pantry.scan.putAway" type="button" data-scanmode="in" class="pscan-mode flex-1 px-3 py-1.5 rounded-full transition">📥 Put away</button>
-      <button data-tk="pantry.scan.useUp" type="button" data-scanmode="out" class="pscan-mode flex-1 px-3 py-1.5 rounded-full transition">📤 Use up</button>
+      <button data-tk="pantry.scan.putAway" type="button" data-scanmode="in" class="pscan-mode flex-1 px-3 py-1.5 rounded-full transition">📥 存放</button>
+      <button data-tk="pantry.scan.useUp" type="button" data-scanmode="out" class="pscan-mode flex-1 px-3 py-1.5 rounded-full transition">📤 用掉</button>
     </div>
     <div id="pantryScanStage" class="pscan-stage">
       <video id="pantryScanVideo" playsinline muted autoplay></video>
@@ -60,11 +60,11 @@
     <div id="pantryScanResult" class="hidden mt-3"></div>
     <div class="flex items-center gap-2 mt-3">
       <input data-tk-attr="placeholder:pantry.scan.manualPlaceholder" id="pantryScanCodeInput" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Type in barcode number" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-base" />
-      <button data-tk="pantry.scan.search" id="pantryScanCodeBtn" type="button" class="shrink-0 px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/70 hover:text-pine hover:border-pine transition">Search</button>
+      <button data-tk="pantry.scan.search" id="pantryScanCodeBtn" type="button" class="shrink-0 px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/70 hover:text-pine hover:border-pine transition">搜索</button>
     </div>
-    <p data-tk="pantry.scan.sourceHint" class="text-[10px] text-ink/40 mt-3 leading-snug">Product names come from the free databases Open Food Facts, Open Beauty Facts, Open Products Facts and Open Pet Food Facts – queried by your own NAS, using only the barcode number. If none of them knows a product, you name it once; pinn. remembers the barcode for the whole family.</p>
+    <p data-tk="pantry.scan.sourceHint" class="text-[10px] text-ink/40 mt-3 leading-snug">产品名称来自免费数据库 Open Food Facts、Open Beauty Facts、Open Products Facts 和 Open Pet Food Facts——由你自己的 NAS 查询，只使用条形码号码。如果它们都不认识某个产品，你命名一次即可；pinn. 会为全家记住这个条形码。</p>
     <div class="flex justify-end mt-3">
-      <button data-tk="common.done" id="pantryScanDone" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Done</button>
+      <button data-tk="common.done" id="pantryScanDone" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">完成</button>
     </div>
   </div>
 </div>
@@ -73,14 +73,14 @@
 <div id="pantryCookModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button data-tk-attr="aria-label:common.close" id="pantryCookClose" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-    <h3 data-tk="pantry.whatCanICook" class="font-head text-lg pr-6">What can I cook?</h3>
+    <h3 data-tk="pantry.whatCanICook" class="font-head text-lg pr-6">我能做什么菜？</h3>
     <p id="pantryCookSub" class="text-xs text-ink/45 mb-3"></p>
     <div class="flex gap-2 mb-4 flex-wrap">
-      <button data-tk="pantry.cook.expiring" id="pantryCookExpOnly" type="button" class="pantry-chip px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 transition whitespace-nowrap">⏳ Use up what’s expiring</button>
-      <button data-tk="pantry.cook.favourites" id="pantryCookFavOnly" type="button" class="pantry-chip px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 transition whitespace-nowrap">♡ Favourites</button>
-      <button data-tk="pantry.cook.quick" id="pantryCookQuickOnly" type="button" class="pantry-chip px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 transition whitespace-nowrap">⚡ Quick</button>
+      <button data-tk="pantry.cook.expiring" id="pantryCookExpOnly" type="button" class="pantry-chip px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 transition whitespace-nowrap">⏳ 用掉即将过期的</button>
+      <button data-tk="pantry.cook.favourites" id="pantryCookFavOnly" type="button" class="pantry-chip px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 transition whitespace-nowrap">♡ 收藏</button>
+      <button data-tk="pantry.cook.quick" id="pantryCookQuickOnly" type="button" class="pantry-chip px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 transition whitespace-nowrap">⚡ 快手</button>
     </div>
     <div id="pantryCookList" class="flex flex-col gap-5"></div>
-    <p data-tk="pantry.cook.hint" class="text-[11px] text-ink/40 mt-5">pinn. assumes salt, pepper and water; ingredients “to taste” don’t count. Matching works by name – “wheat flour” in the pantry fits “flour” in the recipe. Where units fit together (g, kg, ml, l, pieces), quantities are compared too.</p>
+    <p data-tk="pantry.cook.hint" class="text-[11px] text-ink/40 mt-5">pinn. 默认有盐、胡椒和水；“适量”的食材不计入。匹配按名称进行——储藏里的“小麦粉”匹配食谱里的“面粉”。单位对得上时（克、千克、毫升、升、个），数量也会比较。</p>
   </div>
 </div>

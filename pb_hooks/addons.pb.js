@@ -49,16 +49,16 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) { /* ignore */ }
 });
 
-["/api/pinn/addons/load", "/api/pinn/erweiterungen/laden"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/addons/load", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-addons.js`).loadList()));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { core: "", list: [], deleted: {}, error: err.message }));
     }
-}));
+});
 
-["/api/pinn/addons", "/api/pinn/erweiterungen"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/addons", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const rights = require(`${__hooks}/pinn-system.js`).rights(e);
@@ -71,9 +71,9 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(500, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/addons/switch", "/api/pinn/erweiterungen/schalten"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/switch", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
@@ -85,9 +85,9 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", list: err.pinnList || [] }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/addons/auto", "/api/pinn/erweiterungen/auto"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/auto", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
@@ -97,9 +97,9 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", list: err.pinnList || [] }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/addons/update", "/api/pinn/erweiterungen/aktualisieren"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/update", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
@@ -111,9 +111,9 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", list: err.pinnList || [] }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/addons/delete-data", "/api/pinn/erweiterungen/daten-loeschen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/delete-data", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
@@ -127,9 +127,9 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", list: err.pinnList || [] }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/addons/restore", "/api/pinn/erweiterungen/wiederherstellen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/restore", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
@@ -139,10 +139,10 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", list: err.pinnList || [] }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // ZIP check (since 1.192.1): what the ZIP would do – new, update, repair or an older version, with the number of files. Writes nothing.
-["/api/pinn/addons/private-check", "/api/pinn/erweiterungen/privat-pruefen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/private-check", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
@@ -154,10 +154,10 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", list: err.pinnList || [] }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Back to the version before an update (since 1.192.1): { id }
-["/api/pinn/addons/revert", "/api/pinn/erweiterungen/zurueck"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/revert", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
@@ -169,10 +169,10 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error" }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Add-on from a ZIP (since 1.192.0; update/repair since 1.192.1): the app unpacks it and sends { manifest, files: [{ path, text }], mit }
-["/api/pinn/addons/private", "/api/pinn/erweiterungen/privat"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/private", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
@@ -184,11 +184,11 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", list: err.pinnList || [] }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Error inside an add-on, reported by the app (since 1.192.0) -> error log, area "addons". At most 30 a profile per hour,
 // only for add-ons that are installed here.
-["/api/pinn/addons/error", "/api/pinn/erweiterungen/fehler"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/addons/error", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
@@ -213,4 +213,4 @@ cronAdd("pinnAddonsRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { ok: false }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

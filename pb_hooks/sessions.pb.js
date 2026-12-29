@@ -69,7 +69,7 @@ cronAdd("pinnSessionsCleanup", "52 3 * * *", () => {
     }
 });
 
-["/api/pinn/sessions", "/api/pinn/sitzungen"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/sessions", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         const id = require(`${__hooks}/pinn-params.js`).get(e, "user");
@@ -77,9 +77,9 @@ cronAdd("pinnSessionsCleanup", "52 3 * * *", () => {
     } catch (err) {
         return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/sessions/overview", "/api/pinn/sitzungen/uebersicht"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/sessions/overview", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         const fam = require(`${__hooks}/pinn-params.js`).get(e, "family");
@@ -87,18 +87,18 @@ cronAdd("pinnSessionsCleanup", "52 3 * * *", () => {
     } catch (err) {
         return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/sessions/logout", "/api/pinn/sitzungen/abmelden"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/sessions/logout", (e) => {
     const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-sessions.js`).logout(e, body.id)));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/sessions/logout-all", "/api/pinn/sitzungen/alle-abmelden"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/sessions/logout-all", (e) => {
     const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
     let r = null;
     try {
@@ -109,29 +109,29 @@ cronAdd("pinnSessionsCleanup", "52 3 * * *", () => {
     // Own profile: this device gets a new, valid sign-in (same session)
     if (r.own && r.rec) return $apis.recordAuthResponse(e, r.rec);
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true, signedOut: r.count }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // The app reports its device on every start (name, kind, device identifier; since 1.147.0)
-["/api/pinn/sessions/device", "/api/pinn/sitzungen/geraet"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/sessions/device", (e) => {
     const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-sessions.js`).reportDevice(e, body)));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Own name for a device (since 1.147.0)
-["/api/pinn/sessions/rename", "/api/pinn/sitzungen/umbenennen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/sessions/rename", (e) => {
     const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-sessions.js`).rename(e, body.id, body.name)));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/sessions/unlock", "/api/pinn/sitzungen/entsperren"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/sessions/unlock", (e) => {
     const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
     try {
         require(`${__hooks}/pinn-sessions.js`).unlock(e, body.user);
@@ -139,4 +139,4 @@ cronAdd("pinnSessionsCleanup", "52 3 * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

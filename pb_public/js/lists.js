@@ -1846,13 +1846,13 @@ const GS_MENU_KEYWORDS = {
   calendar: 'termine kalender woche monat',
   recipes: 'essen kochen gerichte',
   pantry: 'lebensmittel lager vorratskammer',
-  lists: 'einkauf einkaufsliste einkaufen laden listen packliste packen koffer urlaub geschenke wunschzettel wünsche checkliste ideen',
+lists: 'einkauf einkaufsliste einkaufen laden listen packliste packen koffer urlaub geschenke wunschzettel w\u00fcnsche checkliste ideen',
   tasks: 'todo erledigen',
-  household: 'putzen räume müll mülltonnen',
-  finance: 'ausgaben budget sparen depot etf verträge taschengeld geld',
+household: 'putzen r\u00e4ume m\u00fcll m\u00fclltonnen',
+finance: 'ausgaben budget sparen depot etf vertr\u00e4ge taschengeld geld',
   documents: 'unterlagen belege rechnungen',
-  fahrzeuge: 'auto fahrrad tanken tüv hu',
-  family: 'notfall notfallpass ortung standort karte live gps tracker hund katze haustiere tiere tierarzt impfung gassi füttern unterwegs heimweg zuhause blutgruppe allergien medikamente',
+fahrzeuge: 'auto fahrrad tanken t\u00fcv hu',
+family: 'notfall notfallpass ortung standort karte live gps tracker hund katze haustiere tiere tierarzt impfung gassi f\u00fcttern unterwegs heimweg zuhause blutgruppe allergien medikamente',
 };
 // Maximum number of hits per kind, so that one kind does not fill the list on its own
 const GS_TYPE_CAP = { menu: 4, settings: 4, account: 3, event: 6, task: 5, recipe: 6, precipe: 3, list: 4, item: 5, pantry: 5, pin: 4, doc: 5, contract: 4, recurring: 3, expense: 5, vehicle: 3, room: 3, member: 3, birthday: 3 };
@@ -1860,7 +1860,7 @@ const GS_TYPE_BIAS = { menu: 0, account: 1, settings: 2, member: 3, event: 4, ta
 const GS_MAX_RESULTS = 30;
 
 function gsNorm(str) {
-  return String(str == null ? '' : str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+return String(str == null ? '' : str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u00df/g, 'ss');
 }
 function gsWords(q) { return gsNorm(q).split(/\s+/).filter(Boolean); }
 

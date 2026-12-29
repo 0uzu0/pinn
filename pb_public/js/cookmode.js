@@ -23,7 +23,7 @@ let kmVoice = { on: false, rec: null, speaking: false, restartAt: 0 };
 
 /* ---------- Steps, ingredients, times ---------- */
 function kmPages(r) {
-  // group headings ("Für den Teig:") are shown above the step that follows them
+// group headings ("F\u00fcr den Teig:") are shown above the step that follows them
   const pages = [];
   let head = '';
   (r.steps || []).forEach(s => {
@@ -49,7 +49,7 @@ function kmStepIngredients(text, lines) {
 const KM_MIN = 'min|minute|minuten|minutes|mins|minuti|minutos|minut|minuty|minutę|минут|минуты|минуту|мин|dakika|dk|хвилин|хвилини|хвилину|хв|minuter|minutter|minuuttia|minuutti|perc|percet|perces|分钟|分|분';
 const KM_HOUR = 'h|std|stunde|stunden|hour|hours|hr|hrs|heure|heures|hora|horas|ora|ore|uur|godzin|godziny|godzinę|godzina|час|часа|часов|saat|година|години|годин|hodin|hodiny|hodinu|hodina|timme|timmar|timer|timen|tunti|tuntia|óra|órát|órás|小时|時間|시간';
 const KM_SEC = 'sek|sekunden|sec|secs|second|seconds|seconde|secondes|segundo|segundos|secondo|secondi|seconden|sekund|sekundy|sekunder|секунд|секунды|секунду|saniye|sn|sekuntia|sekunnin|másodperc|másodpercig|秒|초';
-// Latin/Cyrillic units must end the word ("3 Hähnchen" is no time); 分/秒/분/초 … stand right before other characters
+// Latin/Cyrillic units must end the word ("3 H\u00e4hnchen" is no time); 分/秒/분/초 … stand right before other characters
 const KM_TIME_RE = new RegExp(`(\\d+(?:[.,]\\d+)?)(?:\\s*(?:-|–|bis|to|à|a|до|ile|tot|till|til|–)\\s*(\\d+(?:[.,]\\d+)?))?\\s*(?:(分钟|小时|時間|시간|分|秒|분|초)|(${KM_HOUR}|${KM_MIN}|${KM_SEC})\\.?(?![\\p{L}]))`, 'giu');
 function kmDurations(text) {
   const out = [];
@@ -370,11 +370,11 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- Hands-free ---------- */
 const KM_CMD = {
-  next: ['weiter', 'nächster', 'nächste', 'next', 'suivant', 'siguiente', 'avanti', 'prossimo', 'próximo', 'seguinte', '下一步', '下一个', '次', '다음',
-    'volgende', 'verder', 'dalej', 'następny', 'дальше', 'далее', 'следующий', 'ileri', 'sonraki', 'далі', 'наступний', 'další', 'dál', 'nästa',
-    'næste', 'videre', 'neste', 'seuraava', 'eteenpäin', 'következő', 'tovább'],
-  back: ['zurück', 'back', 'previous', 'retour', 'précédent', 'atrás', 'anterior', 'indietro', 'voltar', '上一步', '戻る', '前', '이전', '뒤로',
-    'terug', 'vorige', 'wstecz', 'poprzedni', 'назад', 'предыдущий', 'geri', 'önceki', 'попередній', 'zpět', 'předchozí', 'tillbaka', 'tilbage',
+next: ['weiter', 'n\u00e4chster', 'n\u00e4chste', 'next', 'suivant', 'siguiente', 'avanti', 'prossimo', 'pr\u00f3ximo', 'seguinte', '下一步', '下一个', '次', '다음',
+'volgende', 'verder', 'dalej', 'nast\u0119pny', 'дальше', 'далее', 'следующий', 'ileri', 'sonraki', 'далі', 'наступний', 'dal\u0161\u00ed', 'd\u00e1l', 'n\u00e4sta',
+'n\u00e6ste', 'videre', 'neste', 'seuraava', 'eteenp\u00e4in', 'k\u00f6vetkez\u0151', 'tov\u00e1bb'],
+back: ['zur\u00fcck', 'back', 'previous', 'retour', 'pr\u00e9c\u00e9dent', 'atr\u00e1s', 'anterior', 'indietro', 'voltar', '上一步', '戻る', '前', '이전', '뒤로',
+'terug', 'vorige', 'wstecz', 'poprzedni', 'назад', 'предыдущий', 'geri', '\u00f6nceki', 'попередній', 'zp\u011bt', 'p\u0159edchoz\u00ed', 'tillbaka', 'tilbage',
     'tilbake', 'takaisin', 'edellinen', 'vissza', 'előző'],
   repeat: ['wiederholen', 'nochmal', 'repeat', 'again', 'répète', 'répéter', 'repite', 'repetir', 'ripeti', 'repete', '重复', '再说一遍', 'もう一度',
     '다시', 'herhaal', 'nog een keer', 'powtórz', 'повтори', 'tekrar', 'opakuj', 'znovu', 'upprepa', 'igen', 'gentag', 'gjenta', 'toista', 'ismét', 'ismételd'],

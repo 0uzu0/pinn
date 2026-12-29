@@ -8,10 +8,10 @@
    Every add-on lives in addons/<id>/ with its manifest addon.json and its files below pb_hooks/ and pb_public/ (the same paths
    they get on the server). The server (pb_hooks/pinn-addons.js) downloads addons/catalog.json from the branch main, then the
    manifest and every file of the tag addon-<id>-<version>, and compares the SHA-256 checksums - so the lists here must match the files
-   exactly. Checked: id = folder, version, minCore, names and texts in both languages (en, zh), allowed paths (the same rule as the server),
+    exactly. Checked: id = folder, version, minCore, names and texts (zh), allowed paths (the same rule as the server),
    every file listed with the right checksum and no file missing from the list, the files of the page (client.js/css) are part of the
    add-on, the catalogue entry matches the manifest (version, tag, checksum of addon.json). Private add-ons are never in the catalogue.
-   Since 1.172.0 (interface version 2) also: the text files of client.i18n exist for all 20 languages with exactly the keys of the English
+    Since 1.172.0 (interface version 2) also: the text files of client.i18n exist for the language of the app with exactly the keys of the Chinese
    file; every key the scripts of the add-on use (tk('…'), data-tk="…", data-tk-attr) is in the add-on's English file or in
    pb_public/i18n/en.i18n.js of pinn.; server.module is a file of the add-on; client.view.after names views ("a" or "a,b").
    Since 1.181.0 (menu bar at the bottom) also: an add-on with a page of its own (client.view) has an icon (client.view.icon or icon)
@@ -19,7 +19,7 @@
    Since 2.0.2 (stage G, English IDs): the catalogue is addons/catalog.json (versions of pinn. before 2.0.2 read addons/katalog.json –
    frozen, only checked to be valid). An add-on with an English ID (table "addon" of pb_hooks/pinn-vocab.js) names its former ID in
    "former": { "id", "collections" } and needs minCore 2.0.2 or newer; its catalogue entry carries "former".
-   Since 2.6.0: add-ons of the repository have no "author" (that marks a community add-on) and always all 20 languages; "regions" is
+    Since 2.6.0: add-ons of the repository have no "author" (that marks a community add-on) and always the language of the app; "regions" is
    allowed. The tool for community add-ons (addons/pinn-addon.js) carries a block DATA with the names pinn. uses itself (IDs, text areas,
    countries, icons …) – --write updates it, the check compares it and lets the tool build and check a few sample add-ons. */
 
@@ -42,7 +42,7 @@ function cmpVersion(a, b) {
   for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1; }
   return 0;
 }
-const LANGS = ['en', 'zh'];
+const LANGS = ['zh'];
 const VERSION_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
 const vm = require('vm');
 // Emoji that have a line symbol (keys of SYM_MAP in pb_public/js/symbols*.js), without the variation selector
@@ -66,7 +66,7 @@ function loadKeys(file) {
   try { vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window: { PINN_I18N: { keys: (c, d) => { out = d; }, addKeys: (c, d) => { out = d; } } } }); } catch (e) { return null; }
   return out;
 }
-const CORE_EN = loadKeys(path.join(ROOT, 'pb_public', 'i18n', 'en.i18n.js')) || {};
+const CORE_REF = loadKeys(path.join(ROOT, 'pb_public', 'i18n', 'zh.i18n.js')) || {};
 const placeholders = v => JSON.stringify(v).match(/\{[a-zA-Z0-9_]+\}/g) || [];
 const r = { error: (msg) => rep.fail('add-ons', msg), info: (msg) => rep.info(msg) };
 
@@ -99,11 +99,11 @@ function kitData() {
   const all = (text, re) => { const out = []; let m; while ((m = re.exec(text))) out.push(m[1]); return out; };
   const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i).sort();
   const addonIds = fs.readdirSync(DIR).filter(n => fs.statSync(path.join(DIR, n)).isDirectory()).sort();
-  const textPrefixes = uniq(Object.keys(CORE_EN).map(k => k.split('.')[0]));
+  const textPrefixes = uniq(Object.keys(CORE_REF).map(k => k.split('.')[0]));
   // IDs nobody else may take: add-ons (also the former IDs), pages, text areas and routes of pinn., texts of the add-ons
   const hooks = fs.readdirSync(path.join(ROOT, 'pb_hooks')).filter(f => f.endsWith('.js')).map(f => src('pb_hooks', f)).join('\n');
   const pages = src('pb_public', 'js', 'state.js').split('const ALL_MENU_TABS')[1].split('];')[0];
-  const addonTexts = addonIds.flatMap(id => { const d = path.join(DIR, id, 'pb_public', 'i18n'); return fs.existsSync(d) ? fs.readdirSync(d).filter(f => /\.en\.js$/.test(f)).flatMap(f => Object.keys(loadKeys(path.join(d, f)) || {}).map(k => k.split('.')[0])) : []; });
+  const addonTexts = addonIds.flatMap(id => { const d = path.join(DIR, id, 'pb_public', 'i18n'); return fs.existsSync(d) ? fs.readdirSync(d).filter(f => /\.i18n\.js$|^[a-z][a-z0-9-]*\.js$/.test(f)).flatMap(f => Object.keys(loadKeys(path.join(d, f)) || {}).map(k => k.split('.')[0])) : []; });
   const coreFiles = ['js', 'css'].flatMap(d => fs.readdirSync(path.join(ROOT, 'pb_public', d))).map(f => f.split('.')[0]);
   const reservedIds = uniq(addonIds.concat(Object.keys(ADDON_IDS), ['pinn', 'core', 'addon', 'addons', 'business', 'settings', 'account'], textPrefixes, addonTexts, coreFiles,
     all(pages, /id: '([a-z]+)'/g), all(hooks, /\/api\/pinn\/([a-z0-9]+)/g)).filter(x => /^[a-z][a-z0-9]{1,23}$/.test(x)));
@@ -170,7 +170,7 @@ ids.forEach(id => {
   langMap(man.name, 'name', where);
   langMap(man.text, 'text', where);
   if (man.author !== undefined) r.error(where + ': "author" is only for community add-ons (addons/README.md, section 10)');
-  if (man.languages !== undefined) r.error(where + ': "languages" is only for community add-ons, add-ons of the repository have all 20');
+  if (man.languages !== undefined) r.error(where + ': "languages" is only for community add-ons, add-ons of the repository have the language of the app');
   if (man.regions !== undefined && !(Array.isArray(man.regions) && man.regions.every(c => KIT_DATA.regions.includes(c)))) r.error(where + ': "regions" has to be a list of countries of js/region.js');
   // English IDs (since 2.0.2)
   if (ADDON_IDS[id]) notAdapted.push(id + ' → ' + ADDON_IDS[id]);
@@ -219,13 +219,13 @@ ids.forEach(id => {
     if (!/^pinn-[a-z0-9-]{1,40}\.js$/.test(String(man.server.module))) r.error(where + ': server.module "' + man.server.module + '" is not like pinn-<name>.js');
     else if (!list.some(f => f.path === 'pb_hooks/' + man.server.module)) r.error(where + ': server.module ' + man.server.module + ' is not a file of the add-on');
   }
-  // texts (client.i18n): every language, the keys of English, the same placeholders
+  // texts (client.i18n): the keys of the Chinese reference, the same placeholders
   const own = {};
   (c.i18n || []).forEach(name => {
     if (!/^[a-z][a-z0-9-]{1,30}$/.test(String(name))) { r.error(where + ': client.i18n "' + name + '" is not a valid name'); return; }
-    const enFile = path.join(base, 'pb_public', 'i18n', name + '.en.js');
-    const en = fs.existsSync(enFile) ? loadKeys(enFile) : null;
-    if (!en) { r.error(where + ': pb_public/i18n/' + name + '.en.js is missing or broken'); return; }
+    const refFile = path.join(base, 'pb_public', 'i18n', name + '.zh.js');
+    const en = fs.existsSync(refFile) ? loadKeys(refFile) : null;
+    if (!en) { r.error(where + ': pb_public/i18n/' + name + '.zh.js is missing or broken'); return; }
     Object.assign(own, en);
     LANGS.forEach(l => {
       const f = path.join(base, 'pb_public', 'i18n', name + '.' + l + '.js');
@@ -234,9 +234,9 @@ ids.forEach(id => {
       Object.keys(en).filter(k => !k.endsWith('#wg')).forEach(k => {
         if (t[k] === undefined) { r.error(where + ': ' + name + '.' + l + '.js has no text for "' + k + '"'); return; }
         const want = placeholders(en[k]).sort().join(), got = placeholders(t[k]).sort().join();
-        if (want !== got && typeof en[k] !== 'object') r.error(where + ': ' + name + '.' + l + '.js "' + k + '" has other placeholders than English');
+        if (want !== got && typeof en[k] !== 'object') r.error(where + ': ' + name + '.' + l + '.js "' + k + '" has other placeholders than the reference');
       });
-      Object.keys(t).filter(k => !k.endsWith('#wg')).forEach(k => { if (en[k] === undefined) r.error(where + ': ' + name + '.' + l + '.js has "' + k + '", English has not'); });
+      Object.keys(t).filter(k => !k.endsWith('#wg')).forEach(k => { if (en[k] === undefined) r.error(where + ': ' + name + '.' + l + '.js has "' + k + '", the reference has not'); });
     });
   });
   // every key the scripts use must exist (own texts or the texts of pinn.)
@@ -250,12 +250,20 @@ ids.forEach(id => {
     while ((m = reData.exec(code))) used.add(m[1]);
     const reAttr = /data-tk-attr="([^"]+)"/g;
     while ((m = reAttr.exec(code))) m[1].split(';').forEach(p => { const k = p.split(':')[1]; if (k) used.add(k.trim()); });
-    used.forEach(k => { if (own[k] === undefined && CORE_EN[k] === undefined) r.error(where + ': ' + f.path + ' uses the text key "' + k + '" - neither in the add-on nor in pinn.'); });
+    used.forEach(k => { if (own[k] === undefined && CORE_REF[k] === undefined) r.error(where + ': ' + f.path + ' uses the text key "' + k + '" - neither in the add-on nor in pinn.'); });
   });
-  // JavaScript must at least parse
+  // JavaScript must at least parse (Windows sandbox: a piped spawnSync with encoding can fail with EPERM –
+  // then fall back to reading the file and parsing it in this process)
   list.filter(f => f.path.endsWith('.js')).forEach(f => {
-    const res = spawnSync(process.execPath, ['--check', path.join(base, f.path)], { encoding: 'utf8' });
-    if (res.status !== 0) r.error(where + ': ' + f.path + ' has a syntax error: ' + String(res.stderr || '').split('\n').slice(0, 4).join(' '));
+    let res = null, err = '';
+    try { res = spawnSync(process.execPath, ['--check', path.join(base, f.path)], { encoding: 'utf8' }); } catch (e) { res = { status: null }; }
+    if (res.status !== 0) {
+      if (res.status === null) {
+        try { new (require('vm').Script)(fs.readFileSync(path.join(base, f.path), 'utf8'), { filename: f.path }); } catch (e) { err = e.message; }
+        if (!err) return;
+      } else err = String(res.stderr || '').split('\n').slice(0, 4).join(' ');
+      r.error(where + ': ' + f.path + ' has a syntax error: ' + err);
+    }
   });
   if (WRITE) fs.writeFileSync(manFile, JSON.stringify(man, null, 2) + '\n');
   if (!man.privat && !man.private) {

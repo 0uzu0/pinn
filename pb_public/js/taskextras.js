@@ -62,7 +62,7 @@ function taskRemindApplyOpen(match, remindAt) {
 }
 
 /* ---------- Tasks completed by an input (since 1.57) ----------
-   Some tasks are completed by entering something: „Zählerstände ablesen“ (Home) opens the
+Some tasks are completed by entering something: "Z\u00e4hlerst\u00e4nde ablesen" (Home) opens the
    meter-reading window directly, vehicle tasks (MOT, service, tyres …) the matching entry.
    After saving, the task checks itself off. The areas provide the action
    (through the add-on interface: Vehicles since 1.174.0, Health since 1.178.0, Home since 1.179.0 – before, js/zuhause.js → hsTaskAction).

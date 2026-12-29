@@ -1,47 +1,47 @@
   <div id="shoppingItemModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-6">
     <div class="relative bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 fade-in">
       <button data-tk-attr="aria-label:common.close" id="closeShoppingItemModalBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-      <h3 data-tk="shop.entry.onList" id="shoppingItemModalTitle" class="font-head text-lg mb-1 pr-6">To the list</h3>
-      <p data-tk="shop.entry.alreadyOnList" id="shoppingItemModalHint" class="hidden text-xs text-mustard mb-2">Already on the list – quantity and note are updated.</p>
+      <h3 data-tk="shop.entry.onList" id="shoppingItemModalTitle" class="font-head text-lg mb-1 pr-6">到清单</h3>
+      <p data-tk="shop.entry.alreadyOnList" id="shoppingItemModalHint" class="hidden text-xs text-mustard mb-2">已在清单上——数量和备注会更新。</p>
 
-      <label data-tk="shop.entry.item" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3">Items</label>
+      <label data-tk="shop.entry.item" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3">项目</label>
       <input id="shoppingItemNameInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3" />
 
-      <label data-tk="shop.entry.quantity" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Quantity</label>
+      <label data-tk="shop.entry.quantity" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">数量</label>
       <div class="flex items-center gap-2 mb-3">
         <button data-tk-attr="aria-label:shop.entry.less" id="shoppingQtyMinusBtn" type="button" class="shrink-0 w-10 h-10 rounded-lg border border-ink/15 text-xl leading-none grid place-items-center text-ink/70 hover:text-pine hover:border-pine transition select-none" aria-label="Less">−</button>
         <input data-tk-attr="placeholder:shop.entry.quantityPlaceholder" id="shoppingQtyInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="e.g. 2 or 500 g" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-base text-center" />
         <button data-tk-attr="aria-label:shop.entry.more" id="shoppingQtyPlusBtn" type="button" class="shrink-0 w-10 h-10 rounded-lg border border-ink/15 text-xl leading-none grid place-items-center text-ink/70 hover:text-pine hover:border-pine transition select-none" aria-label="More">+</button>
       </div>
 
-      <label data-tk="shop.entry.note" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Note</label>
+      <label data-tk="shop.entry.note" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">备注</label>
       <input data-tk-attr="placeholder:shop.entry.notePlaceholder" id="shoppingNoteInput" type="text" autocomplete="off" placeholder="e.g. organic, the big pack …" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3" />
 
       <label id="shoppingImportantRow" class="shop-imp-check flex items-start gap-2.5 rounded-xl border border-ink/10 px-3 py-2.5 mb-3 cursor-pointer select-none">
         <input id="shoppingImportantCheck" type="checkbox" class="shrink-0 w-4 h-4 mt-0.5" />
         <span class="min-w-0">
-          <span data-tk="shop.entry.important" class="block text-sm font-medium">Important</span>
-          <span data-tk="shop.entry.importantHint" class="block text-[11px] text-ink/45 leading-snug">Stands out in red on the list – a note appears at the top.</span>
+          <span data-tk="shop.entry.important" class="block text-sm font-medium">重要</span>
+          <span data-tk="shop.entry.importantHint" class="block text-[11px] text-ink/45 leading-snug">在清单上以红色突出显示，顶部会出现提示。</span>
         </span>
       </label>
 
       <div class="grid grid-cols-2 gap-3 mb-5">
         <div class="min-w-0">
-          <label data-tk="shop.entry.category" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="shoppingItemCategorySelect">Category</label>
+          <label data-tk="shop.entry.category" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="shoppingItemCategorySelect">分类</label>
           <select id="shoppingItemCategorySelect" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-base bg-white"></select>
         </div>
         <div class="min-w-0">
-          <label data-tk="shop.entry.list" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="shoppingItemListSelect">List</label>
+          <label data-tk="shop.entry.list" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="shoppingItemListSelect">清单</label>
           <select id="shoppingItemListSelect" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-base bg-white"></select>
         </div>
       </div>
 
 
       <div class="flex items-center gap-2">
-        <button data-tk="common.delete" id="deleteShoppingItemBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">Delete</button>
+        <button data-tk="common.delete" id="deleteShoppingItemBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">删除</button>
         <div class="flex-1"></div>
-        <button data-tk="common.cancel" id="cancelShoppingItemBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-        <button data-tk="common.add" id="confirmShoppingItemBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Add</button>
+        <button data-tk="common.cancel" id="cancelShoppingItemBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+        <button data-tk="common.add" id="confirmShoppingItemBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">添加</button>
       </div>
     </div>
   </div>
@@ -50,28 +50,28 @@
   <div id="shoppingListModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-6">
     <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
       <button data-tk-attr="aria-label:common.close" id="closeShoppingListModalBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-      <h3 data-tk="shop.list.newTitle" id="shoppingListModalTitle" class="font-head text-lg mb-3 pr-6">New shopping list</h3>
+      <h3 data-tk="shop.list.newTitle" id="shoppingListModalTitle" class="font-head text-lg mb-3 pr-6">新购物清单</h3>
 
-      <label data-tk="shop.list.shop" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Shop</label>
+      <label data-tk="shop.list.shop" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">店铺</label>
       <div id="shoppingStorePicker" class="grid grid-cols-4 sm:grid-cols-5 gap-2 mb-4"></div>
 
-      <label data-tk="shop.list.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Name of the list</label>
+      <label data-tk="shop.list.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">清单名称</label>
       <input data-tk-attr="placeholder:shop.list.namePlaceholder" id="shoppingListNameInput" type="text" autocomplete="off" placeholder="e.g. Tesco" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3" />
 
       <div id="shoppingListCustomLogoBlock">
-        <label data-tk="shop.list.logo" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Logo</label>
+        <label data-tk="shop.list.logo" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">标志</label>
         <div class="flex items-center gap-3 mb-2">
           <div id="shoppingListLogoPreview" class="shrink-0"></div>
           <div class="flex flex-wrap gap-2">
-            <button data-tk="shop.list.ownImage" id="uploadShoppingListLogoBtn" type="button" class="px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">Choose custom image</button>
-            <button data-tk="shop.list.removeImage" id="removeShoppingListLogoBtn" type="button" class="hidden px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-red-500 hover:border-red-300 transition">Remove image</button>
+            <button data-tk="shop.list.ownImage" id="uploadShoppingListLogoBtn" type="button" class="px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">选择自定义图片</button>
+            <button data-tk="shop.list.removeImage" id="removeShoppingListLogoBtn" type="button" class="hidden px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-red-500 hover:border-red-300 transition">移除图片</button>
           </div>
           <input id="shoppingListLogoFile" type="file" accept="image/*" class="hidden" />
         </div>
         <div id="shoppingListDomainBlock" class="hidden">
-          <label data-tk="shop.list.website" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3">Shop website (for the logo, optional)</label>
+          <label data-tk="shop.list.website" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3">店铺网站（用于标志，可选）</label>
           <input data-tk-attr="placeholder:shop.list.websitePlaceholder" id="shoppingListDomainInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="e.g. bakery-example.com" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-1" />
-          <p data-tk="shop.list.websiteHint" class="text-[11px] text-ink/40">The logo is loaded from the shop's website. A custom image takes priority.</p>
+          <p data-tk="shop.list.websiteHint" class="text-[11px] text-ink/40">标志从店铺网站加载。自定义图片优先。</p>
         </div>
         <div class="mb-4"></div>
       </div>
@@ -79,40 +79,40 @@
       <!-- Address of the shop: appears under Settings → Family → Location → Places, staying there checks off the planned shopping -->
       <div id="shoppingListAddrBlock" data-addon-only="location" class="rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-3 mb-4">
         <div class="flex items-center justify-between gap-2 mb-1">
-          <span data-tk="shop.list.addresses" class="text-sm font-medium">📍 Shop addresses</span>
-          <span data-tk="shop.list.optionalSmall" class="text-[11px] text-ink/40">optional</span>
+          <span data-tk="shop.list.addresses" class="text-sm font-medium">📍 店铺地址</span>
+          <span data-tk="shop.list.optionalSmall" class="text-[11px] text-ink/40">可选</span>
         </div>
-        <p data-tk="shop.list.addressesHint" class="text-[11px] text-ink/45 leading-snug mb-2">Appears under Settings → Family → Location → Places. If you stay there for a while, pinn. checks off the planned shopping – you then enter the expenses via the 🔔 at the top. If the shop exists more than once (e.g. two Rewe stores), add every branch – no matter which one you shop at.</p>
+        <p data-tk="shop.list.addressesHint" class="text-[11px] text-ink/45 leading-snug mb-2">显示在“设置 → 家庭 → 地点 → 地点”下。如果你在那里停留一段时间，pinn. 会勾选已计划的购物——之后你通过顶部的 🔔 录入支出。如果这家店有多个（例如两家超市），请添加每个分店——无论你在哪一家购物。</p>
         <div id="shoppingListAddrChosen" class="hidden flex flex-col gap-1.5 mb-2"></div>
-        <button data-tk="shop.list.addAddress" id="shoppingListAddrAdd" type="button" class="hidden w-full mb-1 px-3 py-2 rounded-lg border border-dashed border-ink/20 text-xs text-ink/60 hover:text-pine hover:border-pine transition">+ Additional address (branch)</button>
+        <button data-tk="shop.list.addAddress" id="shoppingListAddrAdd" type="button" class="hidden w-full mb-1 px-3 py-2 rounded-lg border border-dashed border-ink/20 text-xs text-ink/60 hover:text-pine hover:border-pine transition">+ 其他地址（分店）</button>
         <div id="shoppingListAddrSearchWrap">
           <input data-tk-attr="placeholder:shop.list.addressPlaceholder" id="shoppingListAddrInput" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="e.g. Tesco High Street Sampletown" class="fz-in" />
           <div id="shoppingListAddrResults" class="flex flex-col gap-1 mt-1.5"></div>
         </div>
         <div id="shoppingListAddrOpts" class="hidden mt-3">
-          <label data-tk="shop.list.checkOffAfter" class="fz-lbl" for="shoppingListAddrStay">Check off shopping after</label>
+          <label data-tk="shop.list.checkOffAfter" class="fz-lbl" for="shoppingListAddrStay">勾选购物，等待时间</label>
           <select id="shoppingListAddrStay" class="fz-in mb-3">
-            <option data-tk="shop.list.stay5" value="5">5 minutes on site</option>
-            <option data-tk="shop.list.stay10" value="10">10 minutes on site (default)</option>
-            <option data-tk="shop.list.stay15" value="15">15 minutes on site</option>
-            <option data-tk="shop.list.stay20" value="20">20 minutes on site</option>
-            <option data-tk="shop.list.stay30" value="30">30 minutes on site</option>
-            <option data-tk="shop.list.stay45" value="45">45 minutes on site</option>
-            <option data-tk="shop.list.stay60" value="60">60 minutes on site</option>
+            <option data-tk="shop.list.stay5" value="5">在现场 5 分钟</option>
+            <option data-tk="shop.list.stay10" value="10">在现场 10 分钟（默认）</option>
+            <option data-tk="shop.list.stay15" value="15">在现场 15 分钟</option>
+            <option data-tk="shop.list.stay20" value="20">在现场 20 分钟</option>
+            <option data-tk="shop.list.stay30" value="30">在现场 30 分钟</option>
+            <option data-tk="shop.list.stay45" value="45">在现场 45 分钟</option>
+            <option data-tk="shop.list.stay60" value="60">在现场 60 分钟</option>
           </select>
-          <label class="fz-check"><input type="checkbox" id="shoppingListAddrDone" /><span><span data-tk="shop.list.autoCheckOff">Automatically check off planned shopping</span><span data-tk="shop.list.autoCheckOffHint" class="block text-[11px] text-ink/45">With several shops, as soon as all have been visited – one branch per shop is enough.</span></span></label>
-          <label class="fz-check"><input type="checkbox" id="shoppingListAddrDonePush" /><span data-tk="shop.list.pushAmount">Push “Enter amount” when checked off</span></label>
-          <label class="fz-check"><input type="checkbox" id="shoppingListAddrRemind" /><span><span data-tk="shop.list.remindArrival">Remind me of the shopping list on arrival</span><span data-tk="shop.list.remindArrivalHint" class="block text-[11px] text-ink/45">Push “Going shopping?” and a notice at the top while you're here and something is on the list – even without a planned shopping trip.</span></span></label>
-          <label class="fz-check"><input type="checkbox" id="shoppingListAddrArrive" /><span data-tk="shop.list.notifyFamily">Notify family on arrival</span></label>
-          <p data-tk="shop.list.placesHint" class="text-[11px] text-ink/45 leading-snug">Radius, people and recipients can be set in more detail under Settings → Family → Location → 📍 Places. Works with location (Traccar Client) and shared location.</p>
+          <label class="fz-check"><input type="checkbox" id="shoppingListAddrDone" /><span><span data-tk="shop.list.autoCheckOff">自动勾选已计划的购物</span><span data-tk="shop.list.autoCheckOffHint" class="block text-[11px] text-ink/45">有多家店铺时，在全部逛完之后——每家店铺有一个分店即可。</span></span></label>
+          <label class="fz-check"><input type="checkbox" id="shoppingListAddrDonePush" /><span data-tk="shop.list.pushAmount">勾选时推送“输入金额”</span></label>
+          <label class="fz-check"><input type="checkbox" id="shoppingListAddrRemind" /><span><span data-tk="shop.list.remindArrival">到达时提醒我看购物清单</span><span data-tk="shop.list.remindArrivalHint" class="block text-[11px] text-ink/45">当你在这里且清单上有内容时，推送“要去购物吗？”并在顶部显示提示——即使没有计划购物。</span></span></label>
+          <label class="fz-check"><input type="checkbox" id="shoppingListAddrArrive" /><span data-tk="shop.list.notifyFamily">到达时通知家人</span></label>
+          <p data-tk="shop.list.placesHint" class="text-[11px] text-ink/45 leading-snug">半径、人员和接收人可以在“设置 → 家庭 → 地点 → 📍 地点”下更详细地设置。适用于定位（Traccar Client）和共享位置。</p>
         </div>
       </div>
 
       <!-- Kassen: which Kasse purchases from this list are booked to -->
       <div id="shoppingListFundBlock" class="hidden rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-3 mb-4">
-        <label data-tk="shop.list.fund" class="block text-sm font-medium mb-1.5" for="shoppingListFundSelect">💶 Fund for shopping</label>
+        <label data-tk="shop.list.fund" class="block text-sm font-medium mb-1.5" for="shoppingListFundSelect">💶 购物用的资金池</label>
         <select id="shoppingListFundSelect" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white mb-1.5"></select>
-        <p data-tk="shop.list.fundHint" class="text-[11px] text-ink/45 leading-snug">When completing a shopping trip, the amount goes into this fund. If “Split expenses” is on there (e.g. shared flat), it is distributed among the members – private items can be deducted.</p>
+        <p data-tk="shop.list.fundHint" class="text-[11px] text-ink/45 leading-snug">完成一次购物时，金额会记入这个资金池。如果其中开启了“分摊支出”（例如合租），金额会在成员之间分摊——私人物品可以扣除。</p>
       </div>
 
       <!-- Own order of the categories for this shop (since 2.2.0) -->
@@ -120,8 +120,8 @@
         <label class="flex items-start gap-2.5 cursor-pointer select-none">
           <input id="shoppingListOwnOrderCheck" type="checkbox" class="shrink-0 w-4 h-4 mt-0.5" />
           <span class="min-w-0">
-            <span data-tk="shop.list.ownOrder" class="block text-sm font-medium">Own order of the categories</span>
-            <span data-tk="shop.list.ownOrderHint" class="block text-[11px] text-ink/45 leading-snug">Sorts this list the way you walk through this shop. Without it, the order from the settings applies.</span>
+            <span data-tk="shop.list.ownOrder" class="block text-sm font-medium">单独的分类顺序</span>
+            <span data-tk="shop.list.ownOrderHint" class="block text-[11px] text-ink/45 leading-snug">按你在这家店的行走路线排列此清单。不勾选则使用设置中的顺序。</span>
           </span>
         </label>
         <div id="shoppingListOwnOrder" class="hidden flex flex-col gap-1.5 mt-3"></div>
@@ -132,8 +132,8 @@
         <label class="flex items-start gap-2.5 cursor-pointer select-none">
           <input id="shoppingListMainShopCheck" type="checkbox" class="shrink-0 w-4 h-4 mt-0.5" />
           <span class="min-w-0">
-            <span data-tk="shop.list.setMain" class="block text-sm font-medium">⭐ Set as main shop</span>
-            <span data-tk="shop.list.setMainHint" class="block text-[11px] text-ink/45 leading-snug">This is where you normally shop for the meal plan – the recipe ingredients can then automatically end up on this list.</span>
+            <span data-tk="shop.list.setMain" class="block text-sm font-medium">⭐ 设为主店铺</span>
+            <span data-tk="shop.list.setMainHint" class="block text-[11px] text-ink/45 leading-snug">你通常在这里为餐食计划购物——食谱的食材之后可以自动进入这个清单。</span>
           </span>
         </label>
         <div id="shoppingListMainShopModeBlock" class="hidden mt-3">
@@ -142,10 +142,10 @@
       </div>
 
       <div class="flex items-center gap-2 mt-2">
-        <button data-tk="shop.list.delete" id="deleteShoppingListBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">Delete list</button>
+        <button data-tk="shop.list.delete" id="deleteShoppingListBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">删除清单</button>
         <div class="flex-1"></div>
-        <button data-tk="common.cancel" id="cancelShoppingListBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-        <button data-tk="common.create" id="saveShoppingListBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Create</button>
+        <button data-tk="common.cancel" id="cancelShoppingListBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+        <button data-tk="common.create" id="saveShoppingListBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">创建</button>
       </div>
     </div>
   </div>
@@ -154,22 +154,22 @@
   <div id="shoppingMainShopModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-6">
     <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
       <button data-tk-attr="aria-label:common.close" id="closeShoppingMainShopModalBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-      <h3 data-tk="shop.main.title" class="font-head text-lg mb-1 pr-6">⭐ Main shop</h3>
-      <p data-tk="shop.main.hint" class="text-xs text-ink/50 mb-4">The shop where you normally shop for the meal plan. The ingredients of the planned recipes can then automatically end up on its list.</p>
+      <h3 data-tk="shop.main.title" class="font-head text-lg mb-1 pr-6">⭐ 主店铺</h3>
+      <p data-tk="shop.main.hint" class="text-xs text-ink/50 mb-4">你们通常为餐食计划购物的店铺。已计划食谱的食材之后可以自动进入它的清单。</p>
 
-      <label data-tk="shop.list.shop" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Shop</label>
+      <label data-tk="shop.list.shop" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">店铺</label>
       <div id="shoppingMainShopListPicker" class="grid grid-cols-3 gap-2 mb-4"></div>
-      <p id="shoppingMainShopNoLists" class="hidden text-sm text-ink/50 italic mb-4"><span data-tk="shop.main.noLists">There is no list for a shop yet.</span> <button data-tk="shop.main.createOne" type="button" id="shoppingMainShopNewListBtn" class="underline text-pine not-italic">Create one now</button></p>
+      <p id="shoppingMainShopNoLists" class="hidden text-sm text-ink/50 italic mb-4"><span data-tk="shop.main.noLists">还没有店铺的清单。</span> <button data-tk="shop.main.createOne" type="button" id="shoppingMainShopNewListBtn" class="underline text-pine not-italic">立即创建一个</button></p>
 
       <div id="shoppingMainShopModeWrap" class="hidden">
-        <label data-tk="shop.main.ingredients" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Meal plan ingredients</label>
+        <label data-tk="shop.main.ingredients" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">餐食计划的食材</label>
         <div id="shoppingMainShopModes" class="flex flex-col gap-1.5 mb-4"></div>
       </div>
 
       <div class="flex items-center gap-2 mt-2">
         <div class="flex-1"></div>
-        <button data-tk="common.cancel" id="cancelShoppingMainShopBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-        <button data-tk="common.save" id="saveShoppingMainShopBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save</button>
+        <button data-tk="common.cancel" id="cancelShoppingMainShopBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+        <button data-tk="common.save" id="saveShoppingMainShopBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存</button>
       </div>
     </div>
   </div>
@@ -178,7 +178,7 @@
   <div id="shoppingMoveModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-6">
     <div class="relative bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
       <button data-tk-attr="aria-label:common.close" id="closeShoppingMoveModalBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-      <h3 data-tk="shop.moveContent" class="font-head text-lg mb-1 pr-6">Move content</h3>
+      <h3 data-tk="shop.moveContent" class="font-head text-lg mb-1 pr-6">移动内容</h3>
       <p id="shoppingMoveInfo" class="text-xs text-ink/50 mb-4"></p>
       <div id="shoppingMoveTargets" class="flex flex-col gap-2"></div>
       <p id="shoppingMoveEmpty" class="hidden text-sm text-ink/50 italic"></p>
@@ -190,7 +190,7 @@
       <button data-tk-attr="aria-label:common.close" id="closeIngredientBreakdownBtn" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
       <h3 id="ingredientBreakdownTitle" class="font-head text-base font-bold mb-3 pr-6"></h3>
       <div id="ingredientBreakdownRows" class="font-mono text-sm"></div>
-      <label data-tk="shop.entry.category" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-4" for="ingredientCategorySelect">Category</label>
+      <label data-tk="shop.entry.category" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-4" for="ingredientCategorySelect">分类</label>
       <select id="ingredientCategorySelect" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-base bg-white"></select>
     </div>
   </div>
@@ -199,13 +199,13 @@
   <div id="shopPasteModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-4">
     <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 fade-in flex flex-col" style="max-height:calc(100dvh - 2rem)">
       <button data-tk-attr="aria-label:common.close" id="shopPasteCloseBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-      <h3 data-tk="shop.paste.title" class="font-head text-lg mb-1 pr-6">Recognised from your text</h3>
-      <p data-tk="shop.paste.hint" class="text-xs text-ink/50 mb-3">Untick what you don't need – name and quantity can still be changed.</p>
+      <h3 data-tk="shop.paste.title" class="font-head text-lg mb-1 pr-6">从文本中识别</h3>
+      <p data-tk="shop.paste.hint" class="text-xs text-ink/50 mb-3">取消勾选不需要的项目 – 名称和数量仍可修改。</p>
       <div id="shopPasteList" class="flex flex-col gap-2 overflow-y-auto min-h-0 -mx-1 px-1"></div>
-      <label data-tk="shop.paste.toList" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3" for="shopPasteListSelect">Onto the list</label>
+      <label data-tk="shop.paste.toList" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3" for="shopPasteListSelect">加入清单</label>
       <select id="shopPasteListSelect" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base bg-white" data-no-i18n></select>
       <div class="flex justify-end gap-2 mt-4">
-        <button data-tk="common.cancel" id="shopPasteCancelBtn" type="button" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:bg-ink/5">Cancel</button>
+        <button data-tk="common.cancel" id="shopPasteCancelBtn" type="button" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:bg-ink/5">取消</button>
         <button id="shopPasteAddBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90" data-no-i18n></button>
       </div>
     </div>

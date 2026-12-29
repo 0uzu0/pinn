@@ -772,7 +772,7 @@ document.getElementById('regenerateHouseholdTasksBtn_calendar').addEventListener
     statusEl.textContent = i18nT(p.label) ? i18nT(p.label) + '.' : 'Erledigt.';
   } catch (err) {
     clearInterval(pollId);
-    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk prüfen.';
+    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk pr\u00fcfen.';
   } finally {
     btn.disabled = false;
     btn.classList.remove('opacity-60', 'cursor-not-allowed');
@@ -781,7 +781,7 @@ document.getElementById('regenerateHouseholdTasksBtn_calendar').addEventListener
 });
 
 document.getElementById('deleteHouseholdTasksBtn_calendar').addEventListener('click', async () => {
-  if (!confirm('Wirklich alle automatisch erzeugten Haushalts-Aufgaben (Reinigung/Aufräumen/Mülleimer rausbringen) löschen? Normale, selbst angelegte Aufgaben bleiben erhalten.')) return;
+  if (!confirm('Wirklich alle automatisch erzeugten Haushalts-Aufgaben (Reinigung/Aufr\u00e4umen/M\u00fclleimer rausbringen) l\u00f6schen? Normale, selbst angelegte Aufgaben bleiben erhalten.')) return;
   const btn = document.getElementById('deleteHouseholdTasksBtn');
   const statusEl = document.getElementById('householdTasksMaintenanceStatus');
   const originalText = btn.textContent;
@@ -789,17 +789,17 @@ document.getElementById('deleteHouseholdTasksBtn_calendar').addEventListener('cl
   btn.classList.add('opacity-60', 'cursor-not-allowed');
   btn.textContent = 'Wird gestartet …';
   statusEl.textContent = '';
-  const pollId = pollHouseholdProgress(btn, statusEl, 'Wird gelöscht …');
+  const pollId = pollHouseholdProgress(btn, statusEl, 'Wird gel\u00f6scht \u2026');
   try {
     const res = await apiFetch('/api/delete-household-tasks', { method: 'POST' });
     const result = await res.json();
     clearInterval(pollId);
     if (result.error) { statusEl.textContent = 'Fehler: ' + result.error; return; }
-    statusEl.textContent = `${result.deletedCount} von ${result.deletedCount} gelöscht.`;
+    statusEl.textContent = `${result.deletedCount} von ${result.deletedCount} gel\u00f6scht.`;
     await syncAppleCalendarFile(false);
   } catch (err) {
     clearInterval(pollId);
-    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk prüfen.';
+    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk pr\u00fcfen.';
   } finally {
     btn.disabled = false;
     btn.classList.remove('opacity-60', 'cursor-not-allowed');

@@ -642,11 +642,11 @@ function loadHouseholdData(familyId) {
 function vocabValue(kind, v) { return require(`${__hooks}/pinn-vocab.js`).value(kind, v); }
 function wasteId(id) { return vocabValue("wasteKind", id); }
 const WASTE_TYPES = [
-    { id: 'general', icon: '\ud83d\uddd1\ufe0f', taskLabel: 'Restmüll', keywords: ['restmüll', 'restabfall', 'restmülltonne', 'hausmüll', 'graue tonne', 'schwarze tonne', 'rest-', '其他垃圾', '干垃圾', '其它垃圾'] },
-    { id: 'organic', icon: '\ud83c\udf42', taskLabel: 'Biomüll', keywords: ['biomüll', 'bioabfall', 'biotonne', 'bio-tonne', 'braune tonne', 'grünabfall', 'kompost', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
-    { id: 'paper', icon: '\ud83d\udce6', taskLabel: 'Papiermüll', keywords: ['papier', 'pappe', 'papiertonne', 'blaue tonne', 'altpapier', 'ppk', '废纸', '纸张', '纸板'] },
-    { id: 'recycling', icon: '\u267b\ufe0f', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'gelbe säcke', 'verpackung', 'wertstoff', 'leichtverpackung', 'lvp', '可回收物', '可回收垃圾', '回收物', '分类垃圾'] },
-    { id: 'glass', icon: '\ud83c\udf7e', taskLabel: 'Altglas', keywords: ['altglas', 'glas', '玻璃', '废玻璃'] },
+    { id: 'general', icon: '\ud83d\uddd1\ufe0f', taskLabel: 'General waste', keywords: ['restm\u00fcll', 'restabfall', 'restm\u00fclltonne', 'hausm\u00fcll', 'graue tonne', 'schwarze tonne', 'rest-', '其他垃圾', '干垃圾', '其它垃圾'] },
+    { id: 'organic', icon: '\ud83c\udf42', taskLabel: 'Organic waste', keywords: ['biom\u00fcll', 'bioabfall', 'biotonne', 'bio-tonne', 'braune tonne', 'gr\u00fcnabfall', 'kompost', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
+    { id: 'paper', icon: '\ud83d\udce6', taskLabel: 'Paper waste', keywords: ['papier', 'pappe', 'papiertonne', 'blaue tonne', 'altpapier', 'ppk', '废纸', '纸张', '纸板'] },
+    { id: 'recycling', icon: '\u267b\ufe0f', taskLabel: 'Recycling bag', keywords: ['gelber sack', 'gelbe tonne', 'gelbe s\u00e4cke', 'verpackung', 'wertstoff', 'leichtverpackung', 'lvp', '可回收物', '可回收垃圾', '回收物', '分类垃圾'] },
+    { id: 'glass', icon: '\ud83c\udf7e', taskLabel: 'Waste glass', keywords: ['altglas', 'glas', '玻璃', '废玻璃'] },
 ];
 const WEEKDAY_IDS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]; // index = getUTCDay() of the wall time (English since 2.0.0)
 
@@ -671,8 +671,8 @@ function buildAssignedNotes(ids, members, familyId) {
     return require(`${__hooks}/pinn-textcore.js`).assign.line(familyLang(familyId), labels);
 }
 function familyLang(familyId) {
-    if (!familyId) return "de";
-    try { return require(`${__hooks}/pinn-pushtext.js`).langOfFamily(familyId); } catch (e) { return "de"; }
+    if (!familyId) return "en";
+    try { return require(`${__hooks}/pinn-pushtext.js`).langOfFamily(familyId); } catch (e) { return "en"; }
 }
 // Titles of the automatic household tasks = keys of their rules (pinn-textcore.js taskTitle): English since 2.0.0,
 // tasks created before keep their German title – binKeys/cleaningKeys give every spelling, the English one first
@@ -700,7 +700,7 @@ function wasteTypesOf(title) {
     const t = String(title || "").toLowerCase();
     return WASTE_TYPES.filter(wt => wt.keywords.some(kw => t.indexOf(kw) !== -1)).map(wt => wt.id);
 }
-// Collections on a day: { types: { <waste type>: true }, names: ["Restmüll", ...] }
+// Collections on a day: { types: { <waste type>: true }, names: ["General waste", ...] }
 // Sources: the family's waste calendar (Settings → Calendar) and the calendar file (iCloud/Google).
 function pickupsFor(dateIso, familyId) {
     const out = { types: {}, names: [] };
@@ -955,7 +955,7 @@ function wasteInfo(familyId, data) {
         const b = byKey[r.getString("household")];
         if (!b) return;
         const wt = WASTE_TYPES.find(w => w.id === wasteId(b.wasteType));
-        out.tasks.push({ id: r.id, title: r.getString("title"), kind: wt ? wt.taskLabel : "Müll", notes: r.getString("notes"), done: r.getBool("done") });
+        out.tasks.push({ id: r.id, title: r.getString("title"), kind: wt ? wt.taskLabel : "Waste", notes: r.getString("notes"), done: r.getBool("done") });
     });
     return out;
 }
@@ -1177,7 +1177,6 @@ function statistics(familyId, daysValue) {
 // (all profiles of the family except the child themselves, children, parental controls and guests)
 // =============================================================================================
 const REWARD_TEXT = {
-    de: { t: "⭐ Belohnung angefragt", b: "{k} möchte „{w}“ für {n} Sterne eintauschen." },
     en: { t: "⭐ Reward requested", b: "{k} would like to trade {n} stars for “{w}”." },
     fr: { t: "⭐ Récompense demandée", b: "{k} aimerait échanger {n} étoiles contre « {w} »." },
     es: { t: "⭐ Recompensa solicitada", b: "{k} quiere canjear {n} estrellas por «{w}»." },
@@ -1188,15 +1187,11 @@ const REWARD_TEXT = {
     ko: { t: "⭐ 보상 요청", b: "{k}님이 별 {n}개를 “{w}”(으)로 바꾸고 싶어 해요." },
     ru: { t: "⭐ Запрос награды", b: "{k} хочет обменять {n} ⭐ на «{w}»." },
     nl: { t: "⭐ Beloning aangevraagd", b: "{k} wil {n} sterren inwisselen voor “{w}”." },
-    tr: { t: "⭐ Ödül istendi", b: "{k}, {n} yıldızı “{w}” ile takas etmek istiyor." },
     pl: { t: "⭐ Prośba o nagrodę", b: "{k} chce wymienić gwiazdki ({n}) na „{w}”." },
     uk: { t: "⭐ Запит нагороди", b: "{k} хоче обміняти зірки ({n}) на «{w}»." },
     cs: { t: "⭐ Žádost o odměnu", b: "{k} chce vyměnit hvězdičky ({n}) za „{w}“." },
-    sv: { t: "⭐ Önskemål om belöning", b: "{k} vill byta {n} stjärnor mot ”{w}”." },
     da: { t: "⭐ Ønske om belønning", b: "{k} vil bytte {n} stjerner til »{w}«." },
     nb: { t: "⭐ Ønske om belønning", b: "{k} vil bytte {n} stjerner mot «{w}»." },
-    fi: { t: "⭐ Palkintotoive", b: "{k} haluaa vaihtaa {n} tähteä palkintoon ”{w}”." },
-    hu: { t: "⭐ Jutalomkívánság", b: "{k} be szeretne váltani {n} csillagot erre: „{w}”." },
 };
 function notifyReward(familyId, actorUserId, body) {
     // former (German) keys are accepted as well (add-ons not adapted to 2.0 call this directly)
@@ -1222,9 +1217,9 @@ function notifyReward(familyId, actorUserId, body) {
         if (mid === kid.id) return;
         const m = members.find(x => x.id === mid);
         if (m && (push.isChildMember(m) || m.childLock) && role !== "admin") return;
-        let lang = "de";
-        try { if (pt && typeof pt.langOfUser === "function") lang = pt.langOfUser(u); } catch (e) { lang = "de"; }
-        const tx = REWARD_TEXT[lang] || REWARD_TEXT.de;
+        let lang = "en";
+        try { if (pt && typeof pt.langOfUser === "function") lang = pt.langOfUser(u); } catch (e) { lang = "en"; }
+        const tx = REWARD_TEXT[lang] || REWARD_TEXT.en;
         try {
             sent += push.notifyUser(u.id, {
                 title: tx.t,

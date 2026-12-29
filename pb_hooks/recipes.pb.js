@@ -24,7 +24,7 @@ onRecordDelete((e) => {
     e.next();
 }, "families");
 
-["/api/pinn/recipes/public", "/api/pinn/rezepte/oeffentlich"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/recipes/public", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         const list = require(`${__hooks}/pinn-recipes.js`).listPublic(e.auth.getString("family"));
@@ -32,4 +32,4 @@ onRecordDelete((e) => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { recipes: [], error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

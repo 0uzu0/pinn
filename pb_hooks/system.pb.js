@@ -57,7 +57,7 @@ routerAdd("GET", "/api/pinn/system/status", (e) => {
     }
 });
 
-["/api/pinn/system/backup", "/api/pinn/system/sichern"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/system/backup", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-system.js`);
@@ -68,9 +68,9 @@ routerAdd("GET", "/api/pinn/system/status", (e) => {
     } catch (err) {
         return e.json((err.pinnCode || "error") === "busy" ? 409 : 400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error" }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/system/restore", "/api/pinn/system/wiederherstellen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/system/restore", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-system.js`);
@@ -85,7 +85,7 @@ routerAdd("GET", "/api/pinn/system/status", (e) => {
     } catch (err) {
         return e.json((err.pinnCode || "error") === "busy" ? 409 : 400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error" }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 routerAdd("POST", "/api/pinn/system/update", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
@@ -104,7 +104,7 @@ routerAdd("POST", "/api/pinn/system/update", (e) => {
     }
 }, $apis.requireAuth("profiles"));
 
-["/api/pinn/system/permissions", "/api/pinn/system/rechte"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/system/permissions", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const b = require(`${__hooks}/pinn-users.js`);
@@ -117,7 +117,7 @@ routerAdd("POST", "/api/pinn/system/update", (e) => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 routerAdd("POST", "/api/pinn/system/auto", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;

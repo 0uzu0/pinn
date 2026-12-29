@@ -51,11 +51,11 @@
     },
     {
       "path": "pb_public/i18n/vehicles.en.js",
-      "sha256": "6ace26ce917c9b8d7946c10da5f822445240c16ba69c49abebe0cd87b0b4b6c0"
+      "sha256": "8085dc22c7be86371bb3dd27b50fa4cfb2f23962f5f9c4c95ee5b87b585fc1b3"
     },
     {
       "path": "pb_public/i18n/vehicles.zh.js",
-      "sha256": "876319640652393a066e034e21ae868914aa0f816d553eb4d43d5b179fd2881f"
+      "sha256": "7f1d5da3fc0f2c1bb29dd0e7820b599b44fa57133e8ec8da553c9e39952fb3a4"
     },
     {
       "path": "pb_public/js/plates.js",

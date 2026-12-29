@@ -131,55 +131,16 @@ function langOf(u) {
     const l = require(`${__hooks}/pinn-pushtext.js`).langOfUser(u);
     return LANGS.indexOf(l) >= 0 ? l : "en";
 }
-const T = {
-    de: { feeder: "Futterautomat auffüllen", refillToday: "heute auffüllen", refillLate: "seit {n} Tagen fällig", empty: "Futterautomat fast leer", emptyText: "Füllstand {v} – bitte auffüllen.", emptyText0: "Bitte auffüllen.", today: "heute fällig", in3: "in 3 Tagen fällig", overdue: "seit {n} Tagen überfällig", birthday: "{name} hat heute Geburtstag!", birthdayAge: "{name} wird heute {n} 🐾",
-          birthdayText: "Heute gibt's ein Leckerli extra 🦴", more: "🐾 Für eure Tiere steht etwas an", shortToday: "heute", shortIn3: "in 3 Tagen", shortOverdue: "überfällig" },
-    en: { feeder: "Refill the pet feeder", refillToday: "refill today", refillLate: "due for {n} days", empty: "Pet feeder almost empty", emptyText: "Fill level {v} – please refill.", emptyText0: "Please refill.", today: "due today", in3: "due in 3 days", overdue: "overdue for {n} days", birthday: "It's {name}'s birthday today!", birthdayAge: "{name} turns {n} today 🐾",
-          birthdayText: "Time for an extra treat 🦴", more: "🐾 Something's coming up for your pets", shortToday: "today", shortIn3: "in 3 days", shortOverdue: "overdue" },
-    fr: { feeder: "Remplir le distributeur", refillToday: "à remplir aujourd'hui", refillLate: "à faire depuis {n} jours", empty: "Distributeur presque vide", emptyText: "Niveau {v} – à remplir.", emptyText0: "À remplir.", today: "à faire aujourd'hui", in3: "à faire dans 3 jours", overdue: "en retard de {n} jours", birthday: "C'est l'anniversaire de {name} !", birthdayAge: "{name} a {n} ans aujourd'hui 🐾",
-          birthdayText: "Une friandise en plus aujourd'hui 🦴", more: "🐾 Quelque chose est prévu pour vos animaux", shortToday: "aujourd'hui", shortIn3: "dans 3 jours", shortOverdue: "en retard" },
-    es: { feeder: "Rellenar el comedero", refillToday: "rellenar hoy", refillLate: "pendiente desde hace {n} días", empty: "Comedero casi vacío", emptyText: "Nivel {v} – por favor, rellénalo.", emptyText0: "Por favor, rellénalo.", today: "toca hoy", in3: "toca en 3 días", overdue: "con {n} días de retraso", birthday: "¡Hoy es el cumpleaños de {name}!", birthdayAge: "{name} cumple {n} hoy 🐾",
-          birthdayText: "Hoy toca un premio extra 🦴", more: "🐾 Hay algo pendiente para vuestras mascotas", shortToday: "hoy", shortIn3: "en 3 días", shortOverdue: "con retraso" },
-    it: { feeder: "Riempi il distributore", refillToday: "da riempire oggi", refillLate: "da fare da {n} giorni", empty: "Distributore quasi vuoto", emptyText: "Livello {v} – riempilo, per favore.", emptyText0: "Riempilo, per favore.", today: "scade oggi", in3: "scade tra 3 giorni", overdue: "in ritardo di {n} giorni", birthday: "Oggi è il compleanno di {name}!", birthdayAge: "{name} compie {n} anni oggi 🐾",
-          birthdayText: "Oggi un premietto in più 🦴", more: "🐾 C’è qualcosa in programma per i vostri animali", shortToday: "oggi", shortIn3: "tra 3 giorni", shortOverdue: "in ritardo" },
-    pt: { feeder: "Reabastecer o comedouro", refillToday: "reabastecer hoje", refillLate: "pendente há {n} dias", empty: "Comedouro quase vazio", emptyText: "Nível {v} – reabasteça, por favor.", emptyText0: "Reabasteça, por favor.", today: "vence hoje", in3: "vence em 3 dias", overdue: "atrasado há {n} dias", birthday: "Hoje é aniversário de {name}!", birthdayAge: "{name} faz {n} anos hoje 🐾",
-          birthdayText: "Hoje tem petisco extra 🦴", more: "🐾 Há algo planejado para os seus animais", shortToday: "hoje", shortIn3: "em 3 dias", shortOverdue: "atrasado" },
-    zh: { feeder: "给喂食器补充食物", refillToday: "今天补充", refillLate: "已拖延 {n} 天", empty: "喂食器快空了", emptyText: "余量 {v}——请补充。", emptyText0: "请补充。", today: "今天到期", in3: "3 天后到期", overdue: "已逾期 {n} 天", birthday: "今天是 {name} 的生日！", birthdayAge: "{name} 今天 {n} 岁了 🐾",
-          birthdayText: "今天多给一份小零食 🦴", more: "🐾 你们的宠物有事项要处理", shortToday: "今天", shortIn3: "3 天后", shortOverdue: "已逾期" },
-    ja: { feeder: "給餌器を補充", refillToday: "今日補充", refillLate: "{n}日前から期限切れ", empty: "給餌器がほぼ空です", emptyText: "残量 {v} – 補充してください。", emptyText0: "補充してください。", today: "今日が期限", in3: "3日後が期限", overdue: "{n}日超過", birthday: "今日は{name}の誕生日です！", birthdayAge: "{name}は今日で{n}歳 🐾",
-          birthdayText: "今日はおやつを少し多めに 🦴", more: "🐾 ペットの予定があります", shortToday: "今日", shortIn3: "3日後", shortOverdue: "超過" },
-    ko: { feeder: "급식기 채우기", refillToday: "오늘 채우기", refillLate: "{n}일째 밀림", empty: "급식기가 거의 비었어요", emptyText: "남은 양 {v} – 채워 주세요.", emptyText0: "채워 주세요.", today: "오늘 마감", in3: "3일 후 마감", overdue: "{n}일 지남", birthday: "오늘은 {name}의 생일이에요!", birthdayAge: "{name}이(가) 오늘 {n}살이 돼요 🐾",
-          birthdayText: "오늘은 간식을 하나 더 🦴", more: "🐾 반려동물 일정이 있어요", shortToday: "오늘", shortIn3: "3일 후", shortOverdue: "지남" },
-    // Russian: numbers without inflection (word before the number), pet ages as ordinal ("5-й день рождения")
-    ru: { feeder: "Наполнить кормушку", refillToday: "наполнить сегодня", refillLate: "не наполнено дней: {n}", empty: "Кормушка почти пуста", emptyText: "Уровень {v} – пожалуйста, наполните.", emptyText0: "Пожалуйста, наполните.", today: "срок – сегодня", in3: "срок – через 3 дня", overdue: "просрочено дней: {n}", birthday: "Сегодня день рождения: {name}!", birthdayAge: "{name} отмечает {n}-й день рождения 🐾",
-          birthdayText: "Сегодня – дополнительное лакомство 🦴", more: "🐾 Для ваших питомцев есть дела", shortToday: "сегодня", shortIn3: "через 3 дня", shortOverdue: "просрочено" },
-    nl: { feeder: "Voerautomaat bijvullen", refillToday: "vandaag bijvullen", refillLate: "al {n} dagen aan de beurt", empty: "Voerautomaat bijna leeg", emptyText: "Vulniveau {v} – graag bijvullen.", emptyText0: "Graag bijvullen.", today: "vandaag aan de beurt", in3: "over 3 dagen aan de beurt", overdue: "{n} dagen te laat", birthday: "{name} is vandaag jarig!", birthdayAge: "{name} wordt vandaag {n} 🐾",
-          birthdayText: "Vandaag een extra snoepje 🦴", more: "🐾 Er staat iets op de planning voor jullie huisdieren", shortToday: "vandaag", shortIn3: "over 3 dagen", shortOverdue: "te laat" },
-    tr: { feeder: "Mama makinesini doldur", refillToday: "bugün doldur", refillLate: "{n} gündür bekliyor", empty: "Mama makinesi neredeyse boş", emptyText: "Doluluk {v} – lütfen doldur.", emptyText0: "Lütfen doldur.", today: "bugün vadesi geliyor", in3: "3 gün sonra vadesi geliyor", overdue: "{n} gün gecikmiş", birthday: "Bugün doğum günü: {name}!", birthdayAge: "{name} bugün {n} yaşına giriyor 🐾",
-          birthdayText: "Bugün fazladan bir ödül zamanı 🦴", more: "🐾 Evcil hayvanların için bir şeyler yaklaşıyor", shortToday: "bugün", shortIn3: "3 gün sonra", shortOverdue: "gecikmiş" },
-    // Polish: numbers without inflection ("dni: {n}"), pet ages as "wiek: {n}"
-    pl: { feeder: "Uzupełnij karmnik", refillToday: "uzupełnij dziś", refillLate: "zaległe (dni: {n})", empty: "Karmnik prawie pusty", emptyText: "Poziom {v} – uzupełnij, proszę.", emptyText0: "Uzupełnij, proszę.", today: "termin dzisiaj", in3: "termin za 3 dni", overdue: "zaległe (dni: {n})", birthday: "Dziś urodziny: {name}!", birthdayAge: "{name} – wiek: {n} 🐾",
-          birthdayText: "Dziś dodatkowy smakołyk 🦴", more: "🐾 Dla waszych zwierząt coś się zbliża", shortToday: "dzisiaj", shortIn3: "za 3 dni", shortOverdue: "zaległe" },
-    // Ukrainian: numbers without inflection (word before the number), pet ages as "вік: {n}"
-    uk: { feeder: "Наповнити годівницю", refillToday: "наповнити сьогодні", refillLate: "прострочено днів: {n}", empty: "Годівниця майже порожня", emptyText: "Рівень {v} – будь ласка, наповни.", emptyText0: "Будь ласка, наповни.", today: "термін – сьогодні", in3: "термін – через 3 дні", overdue: "прострочено днів: {n}", birthday: "Сьогодні день народження: {name}!", birthdayAge: "{name} – вік: {n} 🐾",
-          birthdayText: "Сьогодні – додаткові ласощі 🦴", more: "🐾 Для твоїх улюбленців є справи", shortToday: "сьогодні", shortIn3: "через 3 дні", shortOverdue: "прострочено" },
-    // Czech: numbers without inflection (word before the number), pet ages as "věk: {n}"
-    cs: { feeder: "Doplnit krmítko", refillToday: "doplnit dnes", refillLate: "po termínu (dnů: {n})", empty: "Krmítko je skoro prázdné", emptyText: "Úroveň {v} – doplň prosím.", emptyText0: "Doplň prosím.", today: "termín dnes", in3: "termín za 3 dny", overdue: "po termínu (dnů: {n})", birthday: "Dnes má narozeniny: {name}!", birthdayAge: "{name} – věk: {n} 🐾",
-          birthdayText: "Dnes extra pamlsek 🦴", more: "🐾 U tvých mazlíčků se něco blíží", shortToday: "dnes", shortIn3: "za 3 dny", shortOverdue: "po termínu" },
-    sv: { feeder: "Fyll på foderautomaten", refillToday: "fyll på i dag", refillLate: "försenad ({n} dagar)", empty: "Foderautomaten är nästan tom", emptyText: "Nivå {v} – fyll på.", emptyText0: "Fyll på.", today: "aktuellt i dag", in3: "aktuellt om 3 dagar", overdue: "försenad ({n} dagar)", birthday: "{name} fyller år i dag!", birthdayAge: "{name} – ålder: {n} 🐾",
-          birthdayText: "Extra godis i dag 🦴", more: "🐾 Något närmar sig hos dina husdjur", shortToday: "i dag", shortIn3: "om 3 dagar", shortOverdue: "försenad" },
-    da: { feeder: "Fyld foderautomaten op", refillToday: "fyld op i dag", refillLate: "forsinket ({n} dage)", empty: "Foderautomaten er næsten tom", emptyText: "Niveau {v} – fyld op.", emptyText0: "Fyld op.", today: "aktuelt i dag", in3: "aktuelt om 3 dage", overdue: "forsinket ({n} dage)", birthday: "{name} har fødselsdag i dag!", birthdayAge: "{name} – alder: {n} 🐾",
-          birthdayText: "Ekstra godbidder i dag 🦴", more: "🐾 Noget nærmer sig hos dine kæledyr", shortToday: "i dag", shortIn3: "om 3 dage", shortOverdue: "forsinket" },
-    nb: { feeder: "Fyll opp fôrautomaten", refillToday: "fyll opp i dag", refillLate: "forsinket ({n} dager)", empty: "Fôrautomaten er nesten tom", emptyText: "Nivå {v} – fyll opp.", emptyText0: "Fyll opp.", today: "aktuelt i dag", in3: "aktuelt om 3 dager", overdue: "forsinket ({n} dager)", birthday: "{name} har bursdag i dag!", birthdayAge: "{name} – alder: {n} 🐾",
-          birthdayText: "Ekstra godbiter i dag 🦴", more: "🐾 Noe nærmer seg hos kjæledyrene dine", shortToday: "i dag", shortIn3: "om 3 dager", shortOverdue: "forsinket" },
-    fi: { feeder: "Täytä lemmikin ruoka-automaatti", refillToday: "täytä tänään", refillLate: "myöhässä {n} päivää", empty: "Ruoka-automaatti melkein tyhjä", emptyText: "Täyttötaso {v} – täytä uudelleen.", emptyText0: "Täytä uudelleen.", today: "erääntyy tänään", in3: "erääntyy 3 päivän päästä", overdue: "myöhässä {n} päivää", birthday: "{name} täyttää tänään vuosia!", birthdayAge: "{name} täyttää tänään {n} vuotta 🐾",
-          birthdayText: "Aika lisäherkulle 🦴", more: "🐾 Lemmikeillesi on jotain tulossa", shortToday: "tänään", shortIn3: "3 päivän päästä", shortOverdue: "myöhässä" },
-    hu: { feeder: "Töltsd fel a kedvenc etetőjét", refillToday: "töltsd fel ma", refillLate: "{n} napja késik", empty: "Az etető majdnem üres", emptyText: "Töltöttség: {v} – töltsd újra.", emptyText0: "Töltsd újra.", today: "ma esedékes", in3: "3 nap múlva esedékes", overdue: "{n} napja késik", birthday: "{name} ma születésnapos!", birthdayAge: "{name} ma {n} éves 🐾",
-          birthdayText: "Ideje egy extra jutalomfalatnak 🦴", more: "🐾 Történik valami a kedvenceiddel", shortToday: "ma", shortIn3: "3 nap múlva", shortOverdue: "késésben" },
-};
+// English source texts with the keys push.pet.* of pinn. (pinn-pushtext.js): pinn. builds every
+// push message in English and translates it into the language of the receiving profile when sending.
 function tx(lang, k, vars) {
-    let s = (T[lang] || T.en)[k] || T.en[k] || k;
-    if (vars) s = s.replace(/\{(\w+)\}/g, (m, n) => (vars[n] != null ? String(vars[n]) : ""));
+    let s = null;
+    try { s = require(`${__hooks}/pinn-pushtext.js`).tk(lang, "push.pet." + k, vars || {}, false); } catch (e) { s = null; }
+    if (s === null || s === undefined) {
+        try { s = require(`${__hooks}/pinn-pushtext.js`).tk("zh", "push.pet." + k, vars || {}, false); } catch (e2) { s = null; }
+    }
+    if (s === null || s === undefined) s = "push.pet." + k;
+    if (vars) s = String(s).replace(/\{(\w+)\}/g, (m, n) => (vars[n] != null ? String(vars[n]) : ""));
     return s;
 }
 const CARE_ICON = { vaccination: "💉", deworming: "🪱", parasites: "🛡️", vet: "🩺", medication: "💊", teeth: "🦷", claws: "✂️", grooming: "🛁", cleaning: "🧽", other: "📌" };
@@ -285,7 +246,7 @@ function feederLow(st, below) {
     if (!v || v === "unknown" || v === "unavailable") return false;
     if (/^binary_sensor\./.test(st.entity)) return v === "on";
     if (/^-?\d+([.,]\d+)?$/.test(v)) return parseFloat(v.replace(",", ".")) <= (Number(below) > 0 ? Number(below) : 20);
-    return /(low|empty|leer|niedrig|insufficient|lack|shortage|vide|vac[ií]o)/i.test(v);
+    return /(low|empty|insufficient|lack|shortage|faible|bajo|vuoto|poco)/i.test(v);
 }
 function feedersOf(familyId, status) {
     const lib = require(`${__hooks}/pinn-users.js`);

@@ -29,7 +29,7 @@ cronAdd("pinnWasteCron", "15 5 * * 1", () => {
     }
 });
 
-["/api/pinn/waste", "/api/pinn/muell"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/waste", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
     const familyId = lib.familyOf(e);
@@ -43,9 +43,9 @@ cronAdd("pinnWasteCron", "15 5 * * 1", () => {
     } catch (err) {
         return e.json(200, out(Object.assign({ calendar: null, events: [], revision: 0, error: err.message }, extra)));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/waste/search", "/api/pinn/muell/suche"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/waste/search", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
@@ -56,9 +56,9 @@ cronAdd("pinnWasteCron", "15 5 * * 1", () => {
         try { require(`${__hooks}/pinn-errorlog.js`).warning("waste", "Waste calendar search failed: " + err.message, { family: e.auth.getString("family") }); } catch (e2) { /* ignore */ }
         return e.json(422, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/waste/apply", "/api/pinn/muell/uebernehmen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/waste/apply", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
     try {
@@ -69,9 +69,9 @@ cronAdd("pinnWasteCron", "15 5 * * 1", () => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/waste/file", "/api/pinn/muell/datei"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/waste/file", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
     try {
@@ -82,9 +82,9 @@ cronAdd("pinnWasteCron", "15 5 * * 1", () => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/waste/options", "/api/pinn/muell/optionen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/waste/options", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
     try {
@@ -95,9 +95,9 @@ cronAdd("pinnWasteCron", "15 5 * * 1", () => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/waste/refresh", "/api/pinn/muell/aktualisieren"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/waste/refresh", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
     try {
@@ -108,9 +108,9 @@ cronAdd("pinnWasteCron", "15 5 * * 1", () => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/waste/remove", "/api/pinn/muell/entfernen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/waste/remove", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
     try {
@@ -121,4 +121,4 @@ cronAdd("pinnWasteCron", "15 5 * * 1", () => {
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

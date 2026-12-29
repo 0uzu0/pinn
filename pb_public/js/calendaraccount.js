@@ -9,15 +9,15 @@
    see pb_public/i18n/ – names of German federal states via homeStateLabel() in js/holidays.js):
    - Settings → Home (Zuhause) – the family's address with suggestions, taking over the old weather
      location, own location on request, public holidays & school holidays (home…)
-   - Settings → Calendar → waste calendar (Müllkalender) – search by place/street, link or file,
+   - Settings → Calendar → waste calendar (M\u00fcllkalender) – search by place/street, link or file,
      waste types, refresh and remove (muell…)
    - Google Calendar (Android) – connect/remove, return from the Google sign-in (googleReturnFromUrl,
      called by bootApp in js/appstart.js)
    - Apple calendar account – Apple ID and app-specific password of the family, status of iCloud and
      Google, calendar selection with colours and the task calendar, full resync (appleCalendarModal,
      openCalendarModal, triggerFullCalendarResync)
-   - Settings → Calendar (add calendar) – own iCloud/Google accounts per profile, calendars „Für mich“
-     or „Familie“, calendars only on the pinn. server, the form „Kalender hinzufügen“ /
+   - Settings → Calendar (add calendar) – own iCloud/Google accounts per profile, calendars "F\u00fcr mich"
+     or "Familie", calendars only on the pinn. server, the form "Kalender hinzuf\u00fcgen" /
      „Kalender bearbeiten“ (pinnCal…, openPinnCalModal, pinnCalGoogleReturn)
    69 functions and 25 variables. index.html only calls these functions later (when the user acts or from
    bootApp), never while it is still loading – that is why this file may come after the inline script.
@@ -355,7 +355,7 @@ document.getElementById('homeRemoveBtn').addEventListener('click', async () => {
   }
 });
 
-/* ---------- Settings → Calendar → waste calendar (Müllkalender) ---------- */
+/* ---------- Settings → Calendar → waste calendar (M\u00fcllkalender) ---------- */
 var wasteManualMode = false;
 var wasteBusy = false;
 var wasteHits = [];
@@ -363,17 +363,17 @@ var wasteProgressTimer = null;
 
 // The server answers with German texts; show them in the app language (unknown texts stay as they are)
 var WASTE_ERR_MAP = [
-  [/^Das ist keine Kalenderdatei/, 'notIcs'], [/^Ungültiger oder nicht erlaubter Link/, 'badLink'],
+  [/^Das ist keine Kalenderdatei/, 'notIcs'], [/^Ung\u00fctiger oder nicht erlaubter Link/, 'badLink'],
   [/^Der Server des Entsorgers ist nicht erreichbar \((.*)\)\.?$/, 'unreachable', ['err']],
   [/^Unter diesem Link gibt es/, 'gone'], [/^Der Server des Entsorgers antwortet mit Status (\d+)/, 'status', ['code']],
-  [/^Die Datei war leer/, 'empty'], [/^Die Datei ist zu groß/, 'tooBig'], [/^In der Datei stehen keine aktuellen/, 'noDates'],
-  [/^Dein Profil gehört zu keiner Familie/, 'noFamily'], [/^Nur Admins der Familie/, 'adminOnly'],
-  [/^Es ist noch kein Müllkalender/, 'notSetUp'], [/^Dieser Müllkalender stammt aus einer Datei/, 'fromFile'],
+  [/^Die Datei war leer/, 'empty'], [/^Die Datei ist zu gro\u00df/, 'tooBig'], [/^In der Datei stehen keine aktuellen/, 'noDates'],
+  [/^Dein Profil geh\u00f6rt zu keiner Familie/, 'noFamily'], [/^Nur Admins der Familie/, 'adminOnly'],
+  [/^Es ist noch kein M\u00fcllkalender/, 'notSetUp'], [/^Dieser M\u00fcllkalender stammt aus einer Datei/, 'fromFile'],
   [/^Gerade erst aktualisiert/, 'justUpdated'], [/^Die KI ist auf dem Server nicht eingerichtet \(PINN/, 'aiMissing'],
-  [/^Die KI ist auf dem Server nicht eingerichtet/, 'aiOff'], [/^Der Gemini-Schlüssel/, 'aiKeyInvalid'],
-  [/^Das kostenlose Gemini-Kontingent/, 'quota'], [/^Google Gemini ist gerade überlastet/, 'busy'],
+  [/^Die KI ist auf dem Server nicht eingerichtet/, 'aiOff'], [/^Der Gemini-Schl\u00fcssel/, 'aiKeyInvalid'],
+  [/^Das kostenlose Gemini-Kontingent/, 'quota'], [/^Google Gemini ist gerade \u00fcberlastet/, 'busy'],
   [/^Die KI-Suche hat nicht geklappt \((.*)\)\.?$/, 'aiFailed', ['err']],
-  [/^Bitte mindestens den Ort oder die Postleitzahl/, 'needAddr'], [/^Die Suche läuft schon/, 'searchRunning'],
+  [/^Bitte mindestens den Ort oder die Postleitzahl/, 'needAddr'], [/^Die Suche l\u00e4uft schon/, 'searchRunning'],
   [/^Nicht erlaubt\.?$/, 'denied'],
 ];
 function wasteErrText(msg) {
@@ -1302,7 +1302,7 @@ document.getElementById('disconnectAppleCalendar').addEventListener('click', asy
 
 /* ---------- Settings → Calendar (add calendar) ----------
    Every profile (except guests) signs in with ITS OWN iCloud or Google account and ticks the
-   calendars from it in two columns: „Für mich“ (only the own profile sees them) or „Familie“
+   calendars from it in two columns: "F\u00fcr mich" (only the own profile sees them) or "Familie"
    (everyone in the family sees and uses them) or „Auswahl“ (only the ticked people, since 2.1.0). The other profiles see other people's family calendars only
    as a hint with a masked account (m**l@g***l.com). Without an account, a calendar can also live only
    on the pinn. server. Server: pinn-calendars.js + pinn-calendar-accounts.js (routes /api/pinn/calendar/…).

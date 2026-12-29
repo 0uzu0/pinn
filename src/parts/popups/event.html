@@ -4,106 +4,106 @@
     <h3 id="addEventModalTitle" class="font-head text-lg mb-4">New event</h3>
     <!-- since 1.185.1: switch "New event | Date poll" – the date polls of the add-on "polls" live in this window -->
     <div id="addEventSeg" data-addon-only="polls" class="ev-seg mb-4" role="tablist">
-      <button type="button" data-evseg="event" data-tk="event.new" class="ev-seg-btn is-on" role="tab">New event</button>
-      <button type="button" data-evseg="poll" class="ev-seg-btn" role="tab"><span data-tk="poll.title">Date poll</span><span id="addEventSegBadge" class="ev-seg-badge hidden"></span></button>
+      <button type="button" data-evseg="event" data-tk="event.new" class="ev-seg-btn is-on" role="tab">新日程</button>
+      <button type="button" data-evseg="poll" class="ev-seg-btn" role="tab"><span data-tk="poll.title">日期投票</span><span id="addEventSegBadge" class="ev-seg-badge hidden"></span></button>
     </div>
     <div id="addEventPollPane" data-addon-only="polls" data-snap-skip class="hidden"></div>
     <div id="addEventFormPane">
 
     <div id="eventQuick" class="qe-field hidden"></div>
-    <label data-tk="common.title" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Title</label>
+    <label data-tk="common.title" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">标题</label>
     <input id="eventTitleInput" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" data-tk-attr="placeholder:event.titlePlaceholder" placeholder="e.g. dentist" />
 
-    <label data-tk="event.concerns" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Concerns</label>
+    <label data-tk="event.concerns" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">涉及</label>
     <div id="eventAssigneeChips" class="flex items-center gap-2 flex-wrap mb-3"></div>
-    <p data-tk="event.assignHint" class="text-[11px] text-ink/40 mb-3">Written readably into the event's notes (e.g. &quot;Assigned: Mum, Dad&quot;) so that we can recognise the person(s) by colour when displaying.</p>
+    <p data-tk="event.assignHint" class="text-[11px] text-ink/40 mb-3">以易读的方式写进日程的备注（例如“分配给：妈妈、爸爸”），以便我们在显示时通过颜色认出相关的人。</p>
 
-    <label data-tk="event.calendar" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Calendar</label>
+    <label data-tk="event.calendar" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">日历</label>
     <select id="eventCalendarSelect" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3"></select>
-    <p data-tk="event.noCalendar" id="eventNoCalendarHint" class="hidden text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3">No calendar yet. Create your own calendar under Settings → Calendar or connect iCloud/Google.</p>
+    <p data-tk="event.noCalendar" id="eventNoCalendarHint" class="hidden text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3">还没有日历。请在“设置 → 日历”中创建自己的日历，或连接 iCloud/Google。</p>
 
     <label class="flex items-center gap-2 text-sm mb-3">
       <input id="eventAllDay" type="checkbox" class="w-4 h-4" />
-      <span data-tk="cal.allDay">All day</span>
+      <span data-tk="cal.allDay">全天</span>
     </label>
 
     <div class="grid grid-cols-[3fr_2fr] gap-4 mb-1">
       <div class="min-w-0">
-        <label data-tk="event.start" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Start</label>
+        <label data-tk="event.start" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">开始</label>
         <input id="eventStartDate" type="date" class="w-full rounded-lg border border-ink/15 px-2 py-2 text-sm" />
       </div>
       <div class="min-w-0">
-        <label data-tk="event.time" id="eventStartTimeLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Time</label>
+        <label data-tk="event.time" id="eventStartTimeLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">时间</label>
         <input id="eventStartTime" type="time" class="w-full rounded-lg border border-ink/15 px-2 py-2 text-sm" />
       </div>
     </div>
     <div class="grid grid-cols-[3fr_2fr] gap-4 mb-3">
       <div class="min-w-0">
-        <label data-tk="event.end" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">End</label>
+        <label data-tk="event.end" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">结束</label>
         <input id="eventEndDate" type="date" class="w-full rounded-lg border border-ink/15 px-2 py-2 text-sm" />
       </div>
       <div class="min-w-0">
-        <label data-tk="event.time" id="eventEndTimeLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Time</label>
+        <label data-tk="event.time" id="eventEndTimeLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">时间</label>
         <input id="eventEndTime" type="time" class="w-full rounded-lg border border-ink/15 px-2 py-2 text-sm" />
       </div>
     </div>
 
     <!-- since 2.9.0: who is busy already, and who brings and picks up a child (js/clashes.js) -->
     <div id="eventRideBox" class="ride-box hidden">
-      <label class="ride-sel"><span data-tk="ride.bring">Brings</span><select id="eventRideBring"></select></label>
-      <label class="ride-sel"><span data-tk="ride.pickup">Picks up</span><select id="eventRidePickup"></select></label>
+      <label class="ride-sel"><span data-tk="ride.bring">送</span><select id="eventRideBring"></select></label>
+      <label class="ride-sel"><span data-tk="ride.pickup">接</span><select id="eventRidePickup"></select></label>
     </div>
     <div id="eventClashBox" class="clash-box hidden" role="status"></div>
 
-    <label data-tk="event.location" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Place</label>
+    <label data-tk="event.location" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">地点</label>
     <input id="eventLocationInput" autocomplete="off" data-contact="place" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" data-tk-attr="placeholder:common.optional" placeholder="Optional" />
 
-    <label data-tk="event.notes" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Notes</label>
+    <label data-tk="event.notes" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">备注</label>
     <textarea id="eventNotesInput" rows="2" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3 resize-none"></textarea>
 
-    <label data-tk="event.url" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Link (URL)</label>
+    <label data-tk="event.url" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">链接（URL）</label>
     <input id="eventUrlInput" type="url" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" data-tk-attr="placeholder:common.optional" placeholder="Optional" />
 
-    <label data-tk="event.repeat" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Repeat</label>
+    <label data-tk="event.repeat" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">重复</label>
     <select id="eventRepeatSelect" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3">
-      <option data-tk="common.none" value="none">None</option>
-      <option data-tk="repeat.daily" value="daily">Daily</option>
-      <option data-tk="repeat.weekly" value="weekly">Weekly</option>
-      <option data-tk="repeat.monthly" value="monthly">Monthly</option>
-      <option data-tk="repeat.yearly" value="yearly">Yearly</option>
+      <option data-tk="common.none" value="none">无</option>
+      <option data-tk="repeat.daily" value="daily">每天</option>
+      <option data-tk="repeat.weekly" value="weekly">每周</option>
+      <option data-tk="repeat.monthly" value="monthly">每月</option>
+      <option data-tk="repeat.yearly" value="yearly">每年</option>
     </select>
 
     <div id="eventRepeatOptions" class="hidden mb-3 pl-3 border-l-2 border-ink/10 space-y-2">
       <div class="flex items-center gap-2 text-sm">
-        <span data-tk="repeat.every" class="text-ink/60">Every</span>
+        <span data-tk="repeat.every" class="text-ink/60">每</span>
         <input id="eventRepeatInterval" type="number" min="1" value="1" class="w-16 rounded-lg border border-ink/15 px-2 py-1 text-sm" />
-        <span data-tk="repeat.unit.weeks" id="eventRepeatUnitLabel" class="text-ink/60">weeks</span>
+        <span data-tk="repeat.unit.weeks" id="eventRepeatUnitLabel" class="text-ink/60">周</span>
       </div>
-      <label class="flex items-center gap-2 text-sm"><input type="radio" name="repeatEnd" value="never" checked /> <span data-tk="event.endsNever">Never ends</span></label>
+      <label class="flex items-center gap-2 text-sm"><input type="radio" name="repeatEnd" value="never" checked /> <span data-tk="event.endsNever">永不结束</span></label>
       <label class="flex items-center gap-2 text-sm">
-        <input type="radio" name="repeatEnd" value="count" /> <span data-tk="event.endsAfter">Ends after</span>
-        <input id="eventRepeatCount" type="number" min="1" value="10" class="w-16 rounded-lg border border-ink/15 px-2 py-1 text-sm" /> <span data-tk="event.times">times</span>
+        <input type="radio" name="repeatEnd" value="count" /> <span data-tk="event.endsAfter">结束于之后</span>
+        <input id="eventRepeatCount" type="number" min="1" value="10" class="w-16 rounded-lg border border-ink/15 px-2 py-1 text-sm" /> <span data-tk="event.times">次</span>
       </label>
       <label class="flex items-center gap-2 text-sm">
-        <input type="radio" name="repeatEnd" value="until" /> <span data-tk="event.endsOn">Ends on</span>
+        <input type="radio" name="repeatEnd" value="until" /> <span data-tk="event.endsOn">结束于</span>
         <input id="eventRepeatUntil" type="date" class="rounded-lg border border-ink/15 px-2 py-1 text-sm" />
       </label>
     </div>
 
-    <label data-tk="event.reminder" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Reminder</label>
+    <label data-tk="event.reminder" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">提醒</label>
     <select id="eventAlertSelect" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-5">
-      <option data-tk="common.none" value="none">None</option>
-      <option data-tk="event.alertAtStart" value="0">At the time of the event</option>
-      <option data-tk="event.alert5" value="5">5 minutes before</option>
-      <option data-tk="event.alert15" value="15">15 minutes before</option>
-      <option data-tk="event.alert30" value="30">30 minutes before</option>
-      <option data-tk="event.alert60" value="60">1 hour before</option>
-      <option data-tk="event.alert1440" value="1440">1 day before</option>
+      <option data-tk="common.none" value="none">无</option>
+      <option data-tk="event.alertAtStart" value="0">在日程发生时</option>
+      <option data-tk="event.alert5" value="5">提前 5 分钟</option>
+      <option data-tk="event.alert15" value="15">提前 15 分钟</option>
+      <option data-tk="event.alert30" value="30">提前 30 分钟</option>
+      <option data-tk="event.alert60" value="60">提前 1 小时</option>
+      <option data-tk="event.alert1440" value="1440">提前 1 天</option>
     </select>
 
     <p id="addEventStatus" class="text-xs text-ink/40 mb-2"></p>
     <div class="flex justify-end gap-2">
-      <button data-tk="common.cancel" id="cancelAddEvent" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">Cancel</button>
+      <button data-tk="common.cancel" id="cancelAddEvent" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">取消</button>
       <button id="saveAddEvent" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90">Create in calendar</button>
     </div>
     </div>
@@ -119,10 +119,10 @@
   <div id="eventDetailCalName" class="text-xs text-ink/50 mb-1"></div>
   <div id="eventDetailDescription" class="text-xs text-ink/70 whitespace-pre-line mb-2"></div>
   <div id="eventDetailLinks" class="hidden flex flex-wrap gap-1.5 mb-2"></div>
-  <a data-tk="event.showInCalendarApp" id="eventDetailCalendarLink" href="#" class="inline-block text-xs text-pine hover:underline font-medium">📅 Show in calendar app</a>
+  <a data-tk="event.showInCalendarApp" id="eventDetailCalendarLink" href="#" class="inline-block text-xs text-pine hover:underline font-medium">📅 在日历应用中显示</a>
   <div class="mt-2 pt-2 border-t border-ink/10 flex items-center gap-3">
-    <button data-tk="common.edit" id="eventDetailEditBtn" class="text-xs text-pine hover:underline font-medium">Edit</button>
-    <button data-tk="event.delete" id="eventDetailDeleteBtn" class="text-xs text-red-500 hover:underline font-medium">Delete event</button>
+    <button data-tk="common.edit" id="eventDetailEditBtn" class="text-xs text-pine hover:underline font-medium">编辑</button>
+    <button data-tk="event.delete" id="eventDetailDeleteBtn" class="text-xs text-red-500 hover:underline font-medium">删除日程</button>
   </div>
   <p id="eventDetailDeleteStatus" class="text-xs text-ink/40 mt-1"></p>
 </div>

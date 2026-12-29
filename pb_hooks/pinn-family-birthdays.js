@@ -121,14 +121,13 @@ function langOf(u) {
 }
 function joinNames(lang, names) {
     if (names.length <= 1) return names[0] || "";
-    const and = { de: " und ", en: " and ", fr: " et ", es: " y ", it: " e ", pt: " e ", zh: "和", ja: "と", ko: ", ", ru: " и ", nl: " en ", tr: " ve ", pl: " i ", uk: " і ", cs: " a ", sv: " och ", da: " og ", nb: " og ", fi: " ja ", hu: " és " }[lang] || " and ";
+    const and = { en: " and ", fr: " et ", es: " y ", it: " e ", pt: " e ", zh: "和", ja: "と", ko: ", ", ru: " и ", nl: " en ", tr: " ve ", pl: " i ", uk: " і ", cs: " a ", sv: " och ", da: " og ", nb: " og ", fi: " ja ", hu: " és " }[lang] || " and ";
     return names.slice(0, -1).join(", ") + and + names[names.length - 1];
 }
 function message(lang, list) {
     if (list.length === 1) {
         const b = list[0];
         const n = b.name;
-        if (lang === "de") return { title: "🎂 " + n + " hat heute Geburtstag!", text: (b.alter ? n + " wird heute " + b.alter + ". " : "") + "Vergesst nicht zu gratulieren 🎉" };
         if (lang === "fr") return { title: "🎂 C'est l'anniversaire de " + n + " !", text: (b.alter ? n + " a " + b.alter + " ans aujourd'hui. " : "") + "N'oubliez pas de le souhaiter 🎉" };
         if (lang === "es") return { title: "🎂 ¡Hoy es el cumpleaños de " + n + "!", text: (b.alter ? n + " cumple " + b.alter + " años. " : "") + "No olvidéis felicitarle 🎉" };
         if (lang === "it") return { title: "🎂 Oggi è il compleanno di " + n + "!", text: (b.alter ? n + " compie " + b.alter + " anni oggi. " : "") + "Non dimenticate di fare gli auguri 🎉" };
@@ -139,22 +138,17 @@ function message(lang, list) {
         // Russian: names are never declined, ages are written as an ordinal ("25-й день рождения") to avoid the plural of "год/года/лет"
         if (lang === "ru") return { title: "🎂 Сегодня день рождения: " + n + "!", text: (b.alter ? "Отмечает " + b.alter + "-й день рождения. " : "") + "Не забудьте поздравить 🎉" };
         if (lang === "nl") return { title: "🎂 " + n + " is vandaag jarig!", text: (b.alter ? n + " wordt vandaag " + b.alter + ". " : "") + "Vergeet niet te feliciteren 🎉" };
-        if (lang === "tr") return { title: "🎂 Bugün doğum günü: " + n + "!", text: (b.alter ? n + " bugün " + b.alter + " yaşına giriyor. " : "") + "Kutlamayı unutma 🎉" };
         // Polish: names are never declined, the age is written as a number after "wiek" (no "rok/lata/lat" plural)
         if (lang === "pl") return { title: "🎂 Dziś urodziny: " + n + "!", text: (b.alter ? "Wiek: " + b.alter + ". " : "") + "Nie zapomnijcie złożyć życzeń 🎉" };
         // Ukrainian: names are never declined, the age is written as a number after "Вік" (no "рік/роки/років" plural)
         if (lang === "uk") return { title: "🎂 Сьогодні день народження: " + n + "!", text: (b.alter ? "Вік: " + b.alter + ". " : "") + "Не забудьте привітати 🎉" };
         // Czech: names are not declined, the age is written as a number after "věk"
         if (lang === "cs") return { title: "🎂 Dnes má narozeniny: " + n + "!", text: (b.alter ? "Věk: " + b.alter + ". " : "") + "Nezapomeňte popřát 🎉" };
-        if (lang === "sv") return { title: "🎂 " + n + " fyller år i dag!", text: (b.alter ? n + " fyller " + b.alter + " i dag. " : "") + "Glöm inte att gratulera 🎉" };
         if (lang === "da") return { title: "🎂 " + n + " har fødselsdag i dag!", text: (b.alter ? n + " fylder " + b.alter + " i dag. " : "") + "Glem ikke at ønske tillykke 🎉" };
         if (lang === "nb") return { title: "🎂 " + n + " har bursdag i dag!", text: (b.alter ? n + " fyller " + b.alter + " i dag. " : "") + "Ikke glem å gratulere 🎉" };
-        if (lang === "fi") return { title: "🎂 " + n + " täyttää tänään vuosia!", text: (b.alter ? n + " täyttää tänään " + b.alter + " vuotta. " : "") + "Älä unohda onnitella 🎉" };
-        if (lang === "hu") return { title: "🎂 " + n + " ma születésnapos!", text: (b.alter ? n + " ma " + b.alter + " éves. " : "") + "Ne felejtsd el felköszönteni 🎉" };
         return { title: "🎂 It's " + n + "'s birthday today!", text: (b.alter ? n + " turns " + b.alter + " today. " : "") + "Don't forget to say happy birthday 🎉" };
     }
     const names = joinNames(lang, list.map(b => b.name));
-    if (lang === "de") return { title: "🎂 Heute haben Geburtstag: " + names, text: "Vergesst nicht zu gratulieren 🎉" };
     if (lang === "fr") return { title: "🎂 Anniversaires aujourd'hui : " + names, text: "N'oubliez pas de les souhaiter 🎉" };
     if (lang === "es") return { title: "🎂 Hoy cumplen años: " + names, text: "No olvidéis felicitarles 🎉" };
     if (lang === "it") return { title: "🎂 Oggi compiono gli anni: " + names, text: "Non dimenticate di fare gli auguri 🎉" };
@@ -164,15 +158,11 @@ function message(lang, list) {
     if (lang === "ko") return { title: "🎂 오늘 생일인 사람: " + names, text: "축하 인사 잊지 마세요 🎉" };
     if (lang === "ru") return { title: "🎂 Сегодня день рождения: " + names, text: "Не забудьте поздравить 🎉" };
     if (lang === "nl") return { title: "🎂 Vandaag jarig: " + names, text: "Vergeet niet te feliciteren 🎉" };
-    if (lang === "tr") return { title: "🎂 Bugün doğum günü olanlar: " + names, text: "Kutlamayı unutma 🎉" };
     if (lang === "pl") return { title: "🎂 Dziś urodziny mają: " + names, text: "Nie zapomnijcie złożyć życzeń 🎉" };
     if (lang === "uk") return { title: "🎂 Сьогодні день народження: " + names, text: "Не забудьте привітати 🎉" };
     if (lang === "cs") return { title: "🎂 Dnes mají narozeniny: " + names, text: "Nezapomeňte popřát 🎉" };
-    if (lang === "sv") return { title: "🎂 Födelsedagar i dag: " + names, text: "Glöm inte att gratulera 🎉" };
     if (lang === "da") return { title: "🎂 Fødselsdage i dag: " + names, text: "Glem ikke at ønske tillykke 🎉" };
     if (lang === "nb") return { title: "🎂 Bursdager i dag: " + names, text: "Ikke glem å gratulere 🎉" };
-    if (lang === "fi") return { title: "🎂 Tänään syntymäpäivää viettävät: " + names, text: "Älä unohda onnitella 🎉" };
-    if (lang === "hu") return { title: "🎂 Ma születésnaposok: " + names, text: "Ne felejtsd el felköszönteni 🎉" };
     return { title: "🎂 Birthdays today: " + names, text: "Don't forget to say happy birthday 🎉" };
 }
 

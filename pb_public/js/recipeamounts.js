@@ -36,19 +36,19 @@ const RECIPE_UNITS = [
   { unit: 'l', w: ['l', 'L', 'ltr', 'liter', 'litre', 'litres', 'liters', 'litro', 'litros', 'litri', 'litr', 'litry', 'litrów', 'литр', 'литра', 'литров', 'л', 'літр', 'літра', 'litrů', 'litraa', 'litra', '升', '公升', 'リットル', '리터'] },
   { unit: 'ml', to: 10, w: ['cl', 'centiliter', 'centilitre', 'cL', 'сл'] },
   { unit: 'ml', to: 100, w: ['dl', 'dL', 'deciliter', 'decilitre', 'децилитр', 'дл'] },
-  { unit: 'ml', to: 15, w: ['EL', 'Esslöffel', 'Essl.', 'tbsp', 'tbs', 'tblsp', 'tablespoon', 'tablespoons', 'c. à s.', 'c.à.s.', 'càs', 'cuillère à soupe', 'cuillères à soupe',
+  { unit: 'ml', to: 15, w: ['EL', 'Essl\u00f6ffel', 'Essl.', 'tbsp', 'tbs', 'tblsp', 'tablespoon', 'tablespoons', 'c. à s.', 'c.à.s.', 'càs', 'cuillère à soupe', 'cuillères à soupe',
     'cuil. à soupe', 'cucharada', 'cucharadas', 'cda', 'cdas', 'cucchiaio', 'cucchiai', 'colher de sopa', 'colheres de sopa', 'c. de sopa', 'eetlepel', 'eetlepels', 'el',
     'łyżka', 'łyżki', 'łyżek', 'ст. л.', 'ст.л.', 'ст л', 'столовая ложка', 'столовые ложки', 'столовых ложек', 'yemek kaşığı', 'yk', 'столова ложка', 'столові ложки',
     'lžíce', 'lžíci', 'msk', 'matsked', 'matskedar', 'spsk', 'spiseskefuld', 'spiseskefulde', 'ss', 'spiseskje', 'spiseskjeer', 'rkl', 'ruokalusikka', 'ruokalusikallista',
     'ek', 'evőkanál', 'evőkanálnyi', '大さじ', '大匙', '汤匙', '大勺', '큰술', '큰스푼', '밥숟가락'], cs: ['T', 'Tbsp', 'Tbs', 'EL', 'El'] },
-  { unit: 'ml', to: 5, w: ['TL', 'Teelöffel', 'Teel.', 'tsp', 'teaspoon', 'teaspoons', 'c. à c.', 'c.à.c.', 'càc', 'cuillère à café', 'cuillères à café', 'cuil. à café',
+  { unit: 'ml', to: 5, w: ['TL', 'Teel\u00f6ffel', 'Teel.', 'tsp', 'teaspoon', 'teaspoons', 'c. à c.', 'c.à.c.', 'càc', 'cuillère à café', 'cuillères à café', 'cuil. à café',
     'cucharadita', 'cucharaditas', 'cdta', 'cdtas', 'cucchiaino', 'cucchiaini', 'colher de chá', 'colheres de chá', 'c. de chá', 'theelepel', 'theelepels', 'tl',
     'łyżeczka', 'łyżeczki', 'łyżeczek', 'ч. л.', 'ч.л.', 'ч л', 'чайная ложка', 'чайные ложки', 'чайных ложек', 'çay kaşığı', 'çk', 'чайна ложка', 'чайні ложки',
     'lžička', 'lžičky', 'lžiček', 'tsk', 'tesked', 'teskedar', 'teskefuld', 'teskefulde', 'ts', 'teskje', 'teskjeer', 'tl', 'teelusikka', 'teelusikallista',
     'kk', 'kávéskanál', 'kávéskanálnyi', 'mk', 'mokkáskanál', '小さじ', '小匙', '茶匙', '小勺', '작은술', '작은스푼', '티스푼'], cs: ['t', 'TL', 'Tl'] },
   { unit: 'ml', to: 240, w: ['cup', 'cups', 'Tasse', 'Tassen', 'tasse', 'tasses', 'taza', 'tazas', 'tazza', 'tazze', 'xícara', 'xícaras', 'chávena', 'chávenas', 'kopje', 'kopjes',
     'szklanka', 'szklanki', 'szklanek', 'стакан', 'стакана', 'стаканов', 'su bardağı', 'sb', 'склянка', 'склянки', 'hrnek', 'hrnky', 'hrnku', 'kopp', 'koppar', 'kop',
-    'kopper', 'kuppi', 'kupillinen', 'bögre', 'bögrényi', '杯'] },
+    'kopper', 'kuppi', 'kupillinen', 'b\u00f6gre', 'b\u00f6gr\u00e9nyi', '杯'] },
   { unit: 'ml', to: 200, w: ['カップ', '컵'] },
   { unit: 'ml', to: 29.57, w: ['fl oz', 'fl. oz.', 'fl.oz.', 'floz', 'fluid ounce', 'fluid ounces'] },
   { unit: 'ml', to: 568, w: ['pint', 'pints', 'pt'] },
@@ -58,37 +58,37 @@ const RECIPE_UNITS = [
     'pizzico', 'pizzichi', 'pitada', 'pitadas', 'snufje', 'snufjes', 'mespuntje', 'szczypta', 'szczypty', 'щепотка', 'щепотки', 'щепоть', 'tutam', 'дрібка', 'дрібки',
     'špetka', 'špetky', 'nypa', 'nypor', 'knivsudd', 'knivspids', 'knivspidser', 'klype', 'knivsodd', 'ripaus', 'hyppysellinen', 'csipet', 'csipetnyi', 'késhegynyi',
     'ひとつまみ', '一撮', '꼬집'] },
-  { unit: 'pc', w: ['Stück', 'Stk', 'Stk.', 'St.', 'piece', 'pieces', 'pc', 'pcs', 'pièce', 'pièces', 'pieza', 'piezas', 'pezzo', 'pezzi', 'peça', 'peças', 'stuk', 'stuks',
+  { unit: 'pc', w: ['St\u00fcck', 'Stk', 'Stk.', 'St.', 'piece', 'pieces', 'pc', 'pcs', 'pièce', 'pièces', 'pieza', 'piezas', 'pezzo', 'pezzi', 'peça', 'peças', 'stuk', 'stuks',
     'sztuka', 'sztuki', 'sztuk', 'szt', 'szt.', 'штука', 'штуки', 'штук', 'шт', 'шт.', 'adet', 'ad.', 'kus', 'kusy', 'kusů', 'ks', 'styck', 'st', 'stk', 'stykke', 'stykker',
     'kpl', 'kappale', 'kappaletta', 'db', 'darab', '個', '个', '只', '颗', '枚', '本', '개', '알'] },
   { unit: 'pc', w: ['Dose', 'Dosen', 'can', 'cans', 'tin', 'tins', 'boîte', 'boîtes', 'lata', 'latas', 'lattina', 'barattolo', 'blik', 'blikken', 'puszka', 'puszki',
-    'банка', 'банки', 'kutu', 'konserve', 'plechovka', 'plechovky', 'burk', 'burkar', 'dåse', 'dåser', 'boks', 'bokser', 'tölkki', 'purkki', 'doboz', 'konzerv', '罐', '缶', '캔'] },
-  { unit: 'pc', w: ['Pck', 'Pck.', 'Pkg', 'Päckchen', 'Packung', 'Packungen', 'Beutel', 'pack', 'packs', 'packet', 'packets', 'package', 'sachet', 'sachets', 'paquet',
+    'банка', 'банки', 'kutu', 'konserve', 'plechovka', 'plechovky', 'burk', 'burkar', 'd\u00e5se', 'd\u00e5ser', 'boks', 'bokser', 't\u00f6lkki', 'purkki', 'doboz', 'konzerv', '罐', '缶', '캔'] },
+  { unit: 'pc', w: ['Pck', 'Pck.', 'Pkg', 'P\u00e4ckchen', 'Packung', 'Packungen', 'Beutel', 'pack', 'packs', 'packet', 'packets', 'package', 'sachet', 'sachets', 'paquet',
     'paquets', 'sobre', 'sobres', 'paquete', 'paquetes', 'bustina', 'bustine', 'confezione', 'pacote', 'pacotes', 'saqueta', 'zakje', 'zakjes', 'pak', 'pakje', 'opakowanie',
-    'torebka', 'paczka', 'пакет', 'пакетик', 'пакета', 'упаковка', 'paket', 'пакетика', 'balení', 'sáček', 'sáčky', 'balíček', 'förpackning', 'påse', 'pakke', 'pakker',
+    'torebka', 'paczka', 'пакет', 'пакетик', 'пакета', 'упаковка', 'paket', 'пакетика', 'balení', 's\u00e1\u010dek', 's\u00e1\u010dky', 'bal\u00ed\u010dek', 'f\u00f6rpackning', 'p\u00e5se', 'pakke', 'pakker',
     'brev', 'pose', 'pakkaus', 'pussi', 'pussia', 'csomag', 'tasak', '袋', '包', 'パック', '봉지', '팩'] },
   { unit: 'pc', w: ['Bund', 'bunch', 'bunches', 'botte', 'bottes', 'manojo', 'manojos', 'mazzo', 'mazzetto', 'maço', 'maços', 'bos', 'bosje', 'pęczek', 'pęczki', 'пучок',
     'пучка', 'demet', 'svazek', 'svazky', 'knippe', 'bundt', 'bunt', 'nippu', 'csokor', '把', '束', '단'] },
   { unit: 'pc', w: ['Zehe', 'Zehen', 'clove', 'cloves', 'gousse', 'gousses', 'diente', 'dientes', 'spicchio', 'spicchi', 'dente', 'dentes', 'teen', 'teentje', 'teentjes',
-    'ząbek', 'ząbki', 'ząbków', 'зубчик', 'зубчика', 'зубчиков', 'diş', 'зубчики', 'stroužek', 'stroužky', 'klyfta', 'klyftor', 'fed', 'båt', 'fedd', 'kynsi', 'kynttä',
+    'z\u0105bek', 'z\u0105bki', 'z\u0105bk\u00f3w', 'зубчик', 'зубчика', 'зубчиков', 'di\u015f', 'зубчики', 'strou\u017eek', 'strou\u017eky', 'klyfta', 'klyftor', 'fed', 'b\u00e5t', 'fedd', 'kynsi', 'kyntt\u00e4',
     'gerezd', 'gerezdet', '瓣', '片', '쪽'] },
   { unit: 'pc', w: ['Scheibe', 'Scheiben', 'slice', 'slices', 'tranche', 'tranches', 'rebanada', 'rebanadas', 'loncha', 'lonchas', 'fetta', 'fette', 'fatia', 'fatias',
     'plak', 'plakje', 'plakjes', 'plaster', 'plastry', 'plasterek', 'plasterki', 'ломтик', 'ломтика', 'ломтиков', 'dilim', 'скибка', 'скибки', 'plátek', 'plátky',
     'skiva', 'skivor', 'skive', 'skiver', 'viipale', 'viipaletta', 'szelet', '장'] },
-  { unit: 'pc', w: ['Stange', 'Stangen', 'Stängel', 'Stiel', 'Stiele', 'Zweig', 'Zweige', 'stalk', 'stalks', 'stick', 'sticks', 'sprig', 'sprigs', 'branche', 'branches',
+  { unit: 'pc', w: ['Stange', 'Stangen', 'St\u00e4ngel', 'Stiel', 'Stiele', 'Zweig', 'Zweige', 'stalk', 'stalks', 'stick', 'sticks', 'sprig', 'sprigs', 'branche', 'branches',
     'brin', 'brins', 'rama', 'ramas', 'ramita', 'ramitas', 'tallo', 'tallos', 'gambo', 'gambi', 'rametto', 'rametti', 'talo', 'talos', 'raminho', 'stengel', 'stengels',
     'takje', 'takjes', 'łodyga', 'łodygi', 'gałązka', 'gałązki', 'стебель', 'стебля', 'веточка', 'веточки', 'sap', 'dal', 'стебло', 'гілочка', 'stonek', 'snítka',
-    'snítky', 'stjälk', 'stjälkar', 'kvist', 'kvistar', 'stilk', 'stilke', 'kvister', 'varsi', 'vartta', 'oksa', 'oksaa', 'szár', 'ágacska', '根', '대', '줄기'] },
+    'sn\u00edtky', 'stj\u00e4lk', 'stj\u00e4lkar', 'kvist', 'kvistar', 'stilk', 'stilke', 'kvister', 'varsi', 'vartta', 'oksa', 'oksaa', 'sz\u00e1r', '\u00e1gacska', '根', '대', '줄기'] },
   { unit: 'pc', w: ['Handvoll', 'handful', 'handfuls', 'poignée', 'poignées', 'puñado', 'puñados', 'manciata', 'manciate', 'punhado', 'punhados', 'handvol', 'garść',
-    'garście', 'горсть', 'горсти', 'avuç', 'жменя', 'жмені', 'hrst', 'hrsti', 'näve', 'nävar', 'håndfuld', 'neve', 'kourallinen', 'kourallista', 'marék', 'maréknyi', '一握り', '줌'] },
-  { unit: 'pc', w: ['Glas', 'Gläser', 'Becher', 'Flasche', 'Flaschen', 'Tropfen', 'Schuss', 'Spritzer', 'Würfel', 'Blatt', 'Blätter', 'Kopf', 'Köpfe', 'Knolle', 'Knollen',
-    'Tüte', 'Tüten', 'jar', 'jars', 'bottle', 'bottles', 'drop', 'drops', 'leaf', 'leaves', 'head', 'heads', 'cube', 'cubes', 'pot', 'bocal', 'bouteille', 'goutte', 'gouttes',
+    'gar\u015bcie', 'горсть', 'горсти', 'avu\u00e7', 'жменя', 'жмені', 'hrst', 'hrsti', 'n\u00e4ve', 'n\u00e4var', 'h\u00e5ndfuld', 'neve', 'kourallinen', 'kourallista', 'mar\u00e9k', 'mar\u00e9knyi', '一握り', '줌'] },
+  { unit: 'pc', w: ['Glas', 'Gl\u00e4ser', 'Becher', 'Flasche', 'Flaschen', 'Tropfen', 'Schuss', 'Spritzer', 'W\u00fcrfel', 'Blatt', 'Bl\u00e4tter', 'Kopf', 'K\u00f6pfe', 'Knolle', 'Knollen',
+    'T\u00fcte', 'T\u00fcten', 'jar', 'jars', 'bottle', 'bottles', 'drop', 'drops', 'leaf', 'leaves', 'head', 'heads', 'cube', 'cubes', 'pot', 'bocal', 'bouteille', 'goutte', 'gouttes',
     'feuille', 'feuilles', 'tête', 'cube', 'frasco', 'botella', 'gota', 'gotas', 'hoja', 'hojas', 'cabeza', 'vasetto', 'bottiglia', 'goccia', 'gocce', 'foglia', 'foglie',
     'testa', 'cespo', 'frasco', 'garrafa', 'folha', 'folhas', 'cabeça', 'pot', 'potje', 'fles', 'druppel', 'druppels', 'blad', 'blaadjes', 'krop', 'słoik', 'butelka',
     'kropla', 'krople', 'liść', 'liście', 'główka', 'kostka', 'банка', 'бутылка', 'капля', 'капли', 'лист', 'листа', 'листья', 'кочан', 'головка', 'кубик', 'kavanoz',
-    'şişe', 'damla', 'yaprak', 'baş', 'küp', 'пляшка', 'крапля', 'краплі', 'листок', 'головка', 'kubík', 'sklenice', 'láhev', 'kapka', 'kapky', 'list', 'listy', 'hlávka',
+    '\u015fi\u015fe', 'damla', 'yaprak', 'ba\u015f', 'k\u00fcp', 'пляшка', 'крапля', 'краплі', 'листок', 'головка', 'kub\u00edk', 'sklenice', 'l\u00e1hev', 'kapka', 'kapky', 'list', 'listy', 'hl\u00e1vka',
     'burk', 'flaska', 'droppe', 'droppar', 'blad', 'huvud', 'glas', 'flaske', 'dråbe', 'dråber', 'hoved', 'flaske', 'dråpe', 'dråper', 'hode', 'lasi', 'pullo', 'tippa',
-    'tippaa', 'lehti', 'lehteä', 'kerä', 'üveg', 'csepp', 'levél', 'fej', 'kocka', '瓶', '滴', '叶', '頭', '玉', '병', '방울', '잎', '포기'] },
+    'tippaa', 'lehti', 'lehte\u00e4', 'ker\u00e4', '\u00fcveg', 'csepp', 'lev\u00e9l', 'fej', 'kocka', '瓶', '滴', '叶', '頭', '玉', '병', '방울', '잎', '포기'] },
 ];
 
 // Unit index: every spelling once, longest first ("cuillère à soupe" before "c"), built on first use
@@ -153,7 +153,7 @@ function applyUnitConversion(min, max, rest) {
 // the number as written, so scaling keeps the original unit ("2 EL" -> "3 EL", "砂糖 大さじ1" -> "砂糖 大さじ1.5").
 // Also recognises mixed numbers ("2 1/2"), fractions ("1/2", "½"), decimals (point or comma), a leading "oder"/"or"/"ou" …
 // (alternative ingredient), a pinch in all app languages, and quantities after the name – usual in Chinese, Japanese and
-// Korean recipes ("鸡蛋 2个"), elsewhere only together with a unit ("Hähnchenbrust 500 g").
+// Korean recipes ("鸡蛋 2个"), elsewhere only together with a unit ("H\u00e4hnchenbrust 500 g").
 const RECIPE_OR = /^(?:oder|or|ou|o|of|lub|albo|или|veya|ya da|або|nebo|eller|tai|vagy|或|または|또는)\s+/i;
 const RECIPE_RANGE = '(?:-|~|〜|～|bis|to|à|a|tot|till|til|do|до|ile|až)';
 const RECIPE_ARTICLE = '(?:eine|ein|einer|a|an|one|une|un|una|uma|um|een|ett|en|et|egy|bir|jedna|jeden|одна|одну|одна)';
@@ -219,7 +219,7 @@ function parseLeadingQuantity(rawLine) {
     const value = num(m[1]);
     if (!isNaN(value)) return done(value, value, m[3], '', m[2] + m[3]);
   }
-  // Quantity after the name: "鸡蛋 2个", "砂糖 大さじ1", "설탕 1큰술", "牛乳 200ml", "Hähnchenbrust 500 g"
+// Quantity after the name: "鸡蛋 2个", "砂糖 大さじ1", "설탕 1큰술", "牛乳 200ml", "H\u00e4hnchenbrust 500 g"
   m = line.match(new RegExp(`^(.*?\\S)([\\s:：]*)(\\d+(?:[.,]\\d+)?(?:\\/\\d+)?)(?:\\s*${RECIPE_RANGE}\\s*(\\d+(?:[.,]\\d+)?))?(\\s*)([^\\d]*?)\\s*$`, 'iu'));
   if (m && /\p{L}/u.test(m[1])) {
     const cjk = RECIPE_CJK.test(line);
@@ -253,16 +253,16 @@ function formatScaledNumber(n) {
 // a quantity-based detection would wrongly mark almost every ingredient as a heading.
 // Also (since 1.170.0, all app languages): "For the dough", "Pour la sauce", "Hamur için", "A tésztához" without a number,
 // and headings in brackets or with a marker as in Japanese/Korean/Chinese recipes ("【タレ】", "[양념]", "■ソース").
-const RECIPE_HEAD_FOR = /^(?:für|for|pour|para|per|voor|na|do|для|till|til|för|kohteeseen)\s+(?:den|die|das|der|einen|eine|ein|the|a|le|la|les|l'|l’|el|los|las|il|lo|i|gli|o|os|as|de|het|den|det)?\s*\S+(?:\s+\S+){0,3}$/i;
-const RECIPE_HEAD_SUFFIX = /^\S+(?:\s+\S+){0,3}\s+(?:için|üçün)$|^a\s+\S+(?:hoz|hez|höz)$/i;
+const RECIPE_HEAD_FOR = /^(?:f\u00fcr|for|pour|para|per|voor|na|do|для|till|til|f\u00f6r|kohteeseen)\s+(?:den|die|das|der|einen|eine|ein|the|a|le|la|les|l'|l’|el|los|las|il|lo|i|gli|o|os|as|de|het|den|det)?\s*\S+(?:\s+\S+){0,3}$/i;
+const RECIPE_HEAD_SUFFIX = /^\S+(?:\s+\S+){0,3}\s+(?:i\u00e7in|\u00fc\u00e7\u00fcn)$|^a\s+\S+(?:hoz|hez|h\u00f6z)$/i;
 const RECIPE_HEAD_MARK = /^(?:[【\[［〔〈《「『<＜(（][^\]］】〕〉》」』>＞)）]{1,30}[\]］】〕〉》」』>＞)）]|[■□◆◇●○★☆▼▽▶▷※♦]\s*\S.{0,30})$/;
 function isLikelyGroupHeader(line) {
   const t = String(line || '').trim();
   if (!t) return false;
   if (/[:：]\s*$/.test(t) && t.split(/\s+/).length <= 6) return true;
   if (RECIPE_HEAD_MARK.test(t) && !/\d/.test(t)) return true;
-  // Sub-heading without a colon in the style of Chefkoch & co.: "Für die Marinade",
-  // "Für den Teig" - short, starts with "Für der/die/das/den" and contains no quantity.
+  // Sub-heading without a colon in the style of Chefkoch & co. (German recipe sites):
+  // short, starts with "for" + article in any app language and contains no quantity.
   return (RECIPE_HEAD_FOR.test(t) || RECIPE_HEAD_SUFFIX.test(t)) && !/\d/.test(t);
 }
 

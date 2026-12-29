@@ -48,14 +48,14 @@ let pantryDraft = null;
    ending). Weights and measures (g, kg, ml, l, EL …) never change. German package units are shown in the
    app language (stdUnit, js/standardnames.js). */
 const UNIT_FORMS = [
-  ['Stück', 'Stück'], ['Dose', 'Dosen'], ['Packung', 'Packungen'], ['Flasche', 'Flaschen'], ['Kiste', 'Kisten'], ['Rolle', 'Rollen'],
-  ['Tube', 'Tuben'], ['Glas', 'Gläser'], ['Tüte', 'Tüten'], ['Tafel', 'Tafeln'], ['Schachtel', 'Schachteln'], ['Beutel', 'Beutel'],
-  ['Becher', 'Becher'], ['Spray', 'Sprays'], ['Sprühflasche', 'Sprühflaschen'], ['Paket', 'Pakete'], ['Karton', 'Kartons'],
-  ['Sack', 'Säcke'], ['Netz', 'Netze'], ['Bund', 'Bund'], ['Kopf', 'Köpfe'], ['Zehe', 'Zehen'], ['Scheibe', 'Scheiben'],
+  ['St\u00fcck', 'St\u00fcck'], ['Dose', 'Dosen'], ['Packung', 'Packungen'], ['Flasche', 'Flaschen'], ['Kiste', 'Kisten'], ['Rolle', 'Rollen'],
+  ['Tube', 'Tuben'], ['Glas', 'Gl\u00e4ser'], ['T\u00fcte', 'T\u00fcten'], ['Tafel', 'Tafeln'], ['Schachtel', 'Schachteln'], ['Beutel', 'Beutel'],
+  ['Becher', 'Becher'], ['Spray', 'Sprays'], ['Spr\u00fchflasche', 'Spr\u00fchflaschen'], ['Paket', 'Pakete'], ['Karton', 'Kartons'],
+  ['Sack', 'S\u00e4cke'], ['Netz', 'Netze'], ['Bund', 'Bund'], ['Kopf', 'K\u00f6pfe'], ['Zehe', 'Zehen'], ['Scheibe', 'Scheiben'],
   ['Stange', 'Stangen'], ['Kanister', 'Kanister'], ['Eimer', 'Eimer'], ['Riegel', 'Riegel'], ['Kapsel', 'Kapseln'],
-  ['Tablette', 'Tabletten'], ['Portion', 'Portionen'], ['Pad', 'Pads'], ['Tab', 'Tabs'], ['Kasten', 'Kästen'], ['Box', 'Boxen'],
-  ['Topf', 'Töpfe'], ['Schale', 'Schalen'], ['Laib', 'Laibe'], ['Brot', 'Brote'], ['Sixpack', 'Sixpacks'], ['Träger', 'Träger'],
-  ['Fläschchen', 'Fläschchen'], ['Päckchen', 'Päckchen'], ['Döschen', 'Döschen'], ['Pck', 'Pck'], ['Pkg', 'Pkg'], ['Fl.', 'Fl.'], ['Stk', 'Stk'], ['Stk.', 'Stk.'],
+  ['Tablette', 'Tabletten'], ['Portion', 'Portionen'], ['Pad', 'Pads'], ['Tab', 'Tabs'], ['Kasten', 'K\u00e4sten'], ['Box', 'Boxen'],
+  ['Topf', 'T\u00f6pfe'], ['Schale', 'Schalen'], ['Laib', 'Laibe'], ['Brot', 'Brote'], ['Sixpack', 'Sixpacks'], ['Tr\u00e4ger', 'Tr\u00e4ger'],
+  ['Fl\u00e4schchen', 'Fl\u00e4schchen'], ['P\u00e4ckchen', 'P\u00e4ckchen'], ['D\u00f6schen', 'D\u00f6schen'], ['Pck', 'Pck'], ['Pkg', 'Pkg'], ['Fl.', 'Fl.'], ['Stk', 'Stk'], ['Stk.', 'Stk.'],
   ['can', 'cans'], ['tin', 'tins'], ['pack', 'packs'], ['package', 'packages'], ['packet', 'packets'], ['bottle', 'bottles'], ['jar', 'jars'],
   ['box', 'boxes'], ['bag', 'bags'], ['roll', 'rolls'], ['tube', 'tubes'], ['piece', 'pieces'], ['carton', 'cartons'], ['crate', 'crates'],
   ['loaf', 'loaves'], ['bar', 'bars'], ['bunch', 'bunches'], ['head', 'heads'], ['clove', 'cloves'], ['tub', 'tubs'], ['pot', 'pots'],
@@ -84,7 +84,7 @@ function unitForCount(unit, n) {
   const raw = String(unit || '').trim();
   if (!raw || unitIsMeasure(raw)) return raw;
   const one = Number(n) === 1;
-  const paren = raw.match(/^(.*?)\s*\(([a-zäöüé]{1,3})\)$/i);
+  const paren = raw.match(/^(.*?)\s*\(([a-z\u00e4\u00f6\u00fc\u00e9]{1,3})\)$/i);
   if (paren) {
     const f = UNIT_SG.get(paren[1].trim().toLowerCase());
     if (f) return stdUnit(f[0], n) || keepCase(raw, one ? f[0] : f[1]);
@@ -94,8 +94,8 @@ function unitForCount(unit, n) {
   const f = UNIT_SG.get(low) || UNIT_PL.get(low);
   // Known German unit in another app language: translated (js/standardnames.js), the data stays German
   if (f) return stdUnit(f[0], n) || keepCase(raw, one ? f[0] : f[1]);
-  // Unknown German noun: "Pipette" -> "Pipetten", "Füllung" -> "Füllungen"
-  if (!one && /^[A-ZÄÖÜ][a-zäöüß]+$/.test(raw)) {
+  // Unknown German noun: "Pipette" -> "Pipetten" (umlauts written escaped in the source)
+  if (!one && /^[A-Z\u00c4\u00d6\u00dc][a-z\u00e4\u00f6\u00fc\u00df]+$/.test(raw)) {
     if (/e$/.test(raw)) return raw + 'n';
     if (/(ung|heit|keit)$/.test(raw)) return raw + 'en';
   }
@@ -331,7 +331,7 @@ function renderPantry() {
   } else if (pantryGroupMode === 'alpha') {
     const map = new Map();
     items.forEach(p => {
-      const letter = (p.name || '#').trim().charAt(0).toUpperCase().replace(/[ÄÖÜ]/, m => ({ 'Ä': 'A', 'Ö': 'O', 'Ü': 'U' })[m]) || '#';
+      const letter = (p.name || '#').trim().charAt(0).toUpperCase().replace(/[\u00c4\u00d6\u00dc]/, m => ({ '\u00c4': 'A', '\u00d6': 'O', '\u00dc': 'U' })[m]) || '#';
       const key = /[A-Z]/.test(letter) ? letter : '#';
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(p);

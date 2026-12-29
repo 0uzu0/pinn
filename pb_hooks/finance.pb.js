@@ -10,7 +10,7 @@
 // No schedule - something only runs when someone books or views an expense in the app.
 // Guest accounts (role "gast") have no access to the finances.
 
-["/api/pinn/finance", "/api/pinn/finanzen"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/finance", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.guestNoFinance") }));
@@ -19,9 +19,9 @@
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { expenses: [], error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/finance/save", "/api/pinn/finanzen/speichern"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/finance/save", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.guestNoFinance") }));
     try {
@@ -30,9 +30,9 @@
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/finance/delete", "/api/pinn/finanzen/loeschen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/finance/delete", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.guestNoFinance") }));
     const body = require(`${__hooks}/pinn-routes.js`).input(e);
@@ -42,4 +42,4 @@
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

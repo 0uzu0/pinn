@@ -5,46 +5,46 @@
     <div class="flex flex-col items-center mb-6">
       <span class="pinn-logo-wrap mb-3"><img src="pinn-symbol.png?v=2.5.0" alt="" class="pinn-logo-light w-14 h-14 rounded-2xl" /><img src="pinn-symbol-dark.png?v=2.5.0" alt="" class="pinn-logo-dark w-14 h-14 rounded-2xl" /></span>
       <h1 class="font-head text-2xl">pinn.</h1>
-      <p data-tk="login.pleaseLogIn" id="loginSubtitle" class="text-xs text-ink/40 mt-1">Please log in</p>
+      <p data-tk="login.pleaseLogIn" id="loginSubtitle" class="text-xs text-ink/40 mt-1">请登录</p>
     </div>
 
   <!-- Step 1: family -->
   <form id="loginFamilyForm" class="w-full" autocomplete="off">
-    <label data-tk="login.family" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginFamilyInput">Family</label>
+    <label data-tk="login.family" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginFamilyInput">家庭</label>
     <div id="loginFamilySelectWrap" class="hidden flex items-center gap-2 mb-3">
       <select id="loginFamilySelect" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-sm bg-white"></select>
-      <button data-tk="common.remove" type="button" id="loginFamilyForgetBtn" class="shrink-0 px-2.5 py-2 rounded-lg border border-ink/15 text-xs text-ink/50 hover:text-red-500 hover:border-red-500 transition" title="Remove saved family from this device" data-tk-attr="title:login.removeSavedFamily">Remove</button>
+      <button data-tk="common.remove" type="button" id="loginFamilyForgetBtn" class="shrink-0 px-2.5 py-2 rounded-lg border border-ink/15 text-xs text-ink/50 hover:text-red-500 hover:border-red-500 transition" title="Remove saved family from this device" data-tk-attr="title:login.removeSavedFamily">移除</button>
     </div>
     <input id="loginFamilyInput" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" placeholder="Name of the family" data-tk-attr="placeholder:login.familyName" />
     <label id="loginFamilySaveWrap" class="flex items-center gap-2 text-sm mb-4 cursor-pointer select-none">
       <input id="loginFamilySave" type="checkbox" class="w-4 h-4" checked />
-      <span data-tk="login.rememberFamilyDevice">Remember family on this device</span>
+      <span data-tk="login.rememberFamilyDevice">在此设备上记住家庭</span>
     </label>
     <p id="loginFamilyError" class="hidden text-xs text-red-500 mb-3"></p>
-    <button data-tk="common.next" id="loginFamilySubmit" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Next</button>
+    <button data-tk="common.next" id="loginFamilySubmit" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">下一步</button>
   </form>
 
   <!-- Step 2: profile + password (or only the password for the main admin sign-in) -->
   <form id="loginForm" class="hidden w-full" autocomplete="on">
     <div id="loginFamilyBar" class="flex items-center justify-between gap-2 mb-4 rounded-lg border border-ink/10 px-3 py-2">
-      <p class="text-sm min-w-0 truncate"><span data-tk="login.family" id="loginFamilyLabel" class="text-ink/40">Family</span> <span id="loginFamilyName" class="font-medium"></span></p>
-      <button data-tk="login.changeFamily" type="button" id="loginFamilyChangeBtn" class="shrink-0 text-xs text-pine underline decoration-dotted">change</button>
+      <p class="text-sm min-w-0 truncate"><span data-tk="login.family" id="loginFamilyLabel" class="text-ink/40">家庭</span> <span id="loginFamilyName" class="font-medium"></span></p>
+      <button data-tk="login.changeFamily" type="button" id="loginFamilyChangeBtn" class="shrink-0 text-xs text-pine underline decoration-dotted">更改</button>
     </div>
     <div id="loginProfileWrap">
-      <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginProfileSelect">Name</label>
+      <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginProfileSelect">名称</label>
       <select id="loginProfileSelect" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3 bg-white"></select>
     </div>
-    <label data-tk="common.password" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginPassword">Password</label>
+    <label data-tk="common.password" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginPassword">密码</label>
     <input id="loginPassword" type="password" autocomplete="current-password" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" />
     <label id="loginRememberWrap" class="flex items-center gap-2 text-sm mb-4 cursor-pointer select-none">
       <input id="loginRemember" type="checkbox" class="w-4 h-4" checked />
-      <span data-tk="login.stayLoggedIn">Stay logged in</span>
+      <span data-tk="login.stayLoggedIn">保持登录</span>
     </label>
     <p id="loginError" class="hidden text-xs text-red-500 mb-3"></p>
-    <button data-tk="common.logIn" id="loginSubmit" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Log in</button>
+    <button data-tk="common.logIn" id="loginSubmit" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">登录</button>
   </form>
-  <button data-tk="login.createNewAccount" id="loginToggleCreateBtn" type="button" class="hidden w-full mt-4 text-xs text-ink/40 hover:text-pine underline decoration-dotted text-center">Create new account</button>
-  <button data-tk="login.asMainAdmin" id="loginMainAdminBtn" type="button" class="w-full mt-4 text-xs text-ink/40 hover:text-pine underline decoration-dotted text-center">Log in as main admin</button>
+  <button data-tk="login.createNewAccount" id="loginToggleCreateBtn" type="button" class="hidden w-full mt-4 text-xs text-ink/40 hover:text-pine underline decoration-dotted text-center">创建新账号</button>
+  <button data-tk="login.asMainAdmin" id="loginMainAdminBtn" type="button" class="w-full mt-4 text-xs text-ink/40 hover:text-pine underline decoration-dotted text-center">以主管理员身份登录</button>
   <!-- First setup: only on a new installation (setup open, no family yet) -->
   <div id="loginSetupHint" class="hidden w-full mt-4 rounded-xl border border-ink/10 p-4 bg-pine/5" data-no-i18n data-no-term>
     <p id="loginSetupHintText" class="text-sm"></p>
@@ -54,22 +54,22 @@
   <!-- Create a new account: only appears after signing in above as an admin of the family -->
   <div id="loginCreateAccountSection" class="hidden w-full">
     <div class="flex flex-col items-center mb-4">
-      <h2 data-tk="login.createNewAccount" class="font-head text-lg">Create new account</h2>
+      <h2 data-tk="login.createNewAccount" class="font-head text-lg">创建新账号</h2>
       <p class="text-xs text-ink/40 mt-1 text-center"><span id="loginCreateAdminName" data-no-i18n></span></p>
     </div>
-    <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginNewUsername">Name</label>
+    <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginNewUsername">名称</label>
     <input id="loginNewUsername" type="text" autocomplete="off" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" />
-    <label data-tk="login.startPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginNewPassword">Start password (min. 8 characters)</label>
+    <label data-tk="login.startPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginNewPassword">初始密码（至少 8 个字符）</label>
     <input id="loginNewPassword" type="password" autocomplete="new-password" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" />
-    <label data-tk="login.role" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginNewRole">Role</label>
+    <label data-tk="login.role" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginNewRole">角色</label>
     <select id="loginNewRole" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3 bg-white">
-      <option data-tk="common.member" value="member" selected>Member</option>
-      <option data-tk="common.admin" value="admin">Admin</option>
+      <option data-tk="common.member" value="member" selected>成员</option>
+      <option data-tk="common.admin" value="admin">管理员</option>
     </select>
     <p id="loginCreateError" class="hidden text-xs text-red-500 mb-3"></p>
     <p id="loginCreateSuccess" class="hidden text-xs text-pine mb-3"></p>
-    <button data-tk="login.createAccount" id="loginCreateSubmit" type="button" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition mb-2">Create account</button>
-    <button data-tk="login.doneBackToLogin" id="loginCreateDone" type="button" class="w-full px-4 py-2 rounded-lg border border-ink/15 text-sm hover:border-pine transition">Done, to login</button>
+    <button data-tk="login.createAccount" id="loginCreateSubmit" type="button" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition mb-2">创建账号</button>
+    <button data-tk="login.doneBackToLogin" id="loginCreateDone" type="button" class="w-full px-4 py-2 rounded-lg border border-ink/15 text-sm hover:border-pine transition">完成，去登录</button>
   </div>
  </div>
  </div>
@@ -82,15 +82,15 @@
     <h2 id="inviteHello" data-no-i18n class="font-head text-xl mb-1"></h2>
     <p id="inviteFamily" data-no-i18n class="text-sm text-ink/60 mb-4"></p>
     <form id="inviteForm" class="hidden">
-      <label data-tk="login.newPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="invitePassword">New password</label>
+      <label data-tk="login.newPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="invitePassword">新密码</label>
       <input id="invitePassword" type="password" autocomplete="new-password" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" />
-      <label data-tk="login.repeatNewPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="invitePasswordRepeat">Repeat new password</label>
+      <label data-tk="login.repeatNewPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="invitePasswordRepeat">重复新密码</label>
       <input id="invitePasswordRepeat" type="password" autocomplete="new-password" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" />
-      <button data-tk="login.saveContinue" id="inviteSubmit" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save and continue</button>
-      <p data-tk="invite.homeScreen" class="text-xs text-ink/50 mt-3">Tip: afterwards add pinn. to the home screen and sign in there once with your name and this password.</p>
+      <button data-tk="login.saveContinue" id="inviteSubmit" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存并继续</button>
+      <p data-tk="invite.homeScreen" class="text-xs text-ink/50 mt-3">提示：之后把 pinn. 添加到主屏幕，并在那里用你的名字和这个密码登录一次。</p>
     </form>
     <p id="inviteError" class="hidden text-sm text-red-500 mt-3"></p>
-    <button data-tk="common.logIn" id="inviteToLoginBtn" type="button" class="w-full px-4 py-2 mt-3 text-sm text-ink/60 hover:text-pine">Log in</button>
+    <button data-tk="common.logIn" id="inviteToLoginBtn" type="button" class="w-full px-4 py-2 mt-3 text-sm text-ink/60 hover:text-pine">登录</button>
   </div>
  </div>
 </div>
@@ -99,18 +99,18 @@
 <div id="forcePasswordScreen" class="hidden pinn-auth-screen z-[410] bg-paper">
  <div class="pinn-auth-inner">
   <form id="forcePasswordForm" class="w-full max-w-xs">
-    <h2 data-tk="login.setNewPassword" class="font-head text-xl mb-1">Set new password</h2>
-    <p data-tk="login.forcePasswordHint" class="text-xs text-ink/50 mb-4">For security reasons you must set your own password before first use (at least 8 characters).</p>
+    <h2 data-tk="login.setNewPassword" class="font-head text-xl mb-1">设置新密码</h2>
+    <p data-tk="login.forcePasswordHint" class="text-xs text-ink/50 mb-4">出于安全考虑，首次使用前必须设置你自己的密码（至少 8 个字符）。</p>
     <div id="forcePasswordOldWrap">
-      <label data-tk="login.currentPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="forcePasswordOld">Current password</label>
+      <label data-tk="login.currentPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="forcePasswordOld">当前密码</label>
       <input id="forcePasswordOld" type="password" autocomplete="current-password" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" />
     </div>
-    <label data-tk="login.newPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="forcePasswordNew">New password</label>
+    <label data-tk="login.newPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="forcePasswordNew">新密码</label>
     <input id="forcePasswordNew" type="password" autocomplete="new-password" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" />
-    <label data-tk="login.repeatNewPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="forcePasswordRepeat">Repeat new password</label>
+    <label data-tk="login.repeatNewPassword" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="forcePasswordRepeat">重复新密码</label>
     <input id="forcePasswordRepeat" type="password" autocomplete="new-password" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" />
     <p id="forcePasswordError" class="hidden text-xs text-red-500 mb-3"></p>
-    <button data-tk="login.saveContinue" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save and continue</button>
+    <button data-tk="login.saveContinue" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存并继续</button>
   </form>
  </div>
 </div>

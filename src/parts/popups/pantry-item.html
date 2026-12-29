@@ -2,14 +2,14 @@
 <div id="pantryItemModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button data-tk-attr="aria-label:common.close" id="closePantryItemBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close">×</button>
-    <h3 data-tk="pantry.item.newTitle" id="pantryItemModalTitle" class="font-head text-lg mb-4 pr-6">New pantry item</h3>
+    <h3 data-tk="pantry.item.newTitle" id="pantryItemModalTitle" class="font-head text-lg mb-4 pr-6">新储藏物品</h3>
 
-    <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryNameInput">Name</label>
+    <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryNameInput">名称</label>
     <input data-tk-attr="placeholder:pantry.item.namePlaceholder" id="pantryNameInput" type="text" autocomplete="off" maxlength="80" placeholder="e.g. pasta" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3" />
 
     <div class="grid grid-cols-2 gap-3 mb-1">
       <div class="min-w-0">
-        <label data-tk="pantry.item.stock" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryQtyInput">Stock</label>
+        <label data-tk="pantry.item.stock" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryQtyInput">库存</label>
         <div class="flex items-stretch rounded-lg border border-ink/15 overflow-hidden">
           <button type="button" data-step="-1" data-target="pantryQtyInput" class="pantry-step shrink-0 w-9 text-lg text-ink/60 hover:bg-ink/5">−</button>
           <input id="pantryQtyInput" type="text" inputmode="decimal" autocomplete="off" placeholder="0" class="w-full min-w-0 border-0 px-1 py-2 text-base text-center" />
@@ -17,54 +17,54 @@
         </div>
       </div>
       <div class="min-w-0">
-        <label data-tk="pantry.item.unit" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryUnitInput">Unit</label>
+        <label data-tk="pantry.item.unit" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryUnitInput">单位</label>
         <input data-tk-attr="placeholder:pantry.item.unitPlaceholder" id="pantryUnitInput" type="text" autocomplete="off" maxlength="20" list="pantryUnitList" placeholder="Pieces" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base" />
         <datalist id="pantryUnitList"><option value="Stück"></option><option value="Pck"></option><option value="Dose"></option><option value="Glas"></option><option value="Flasche"></option><option value="Kiste"></option><option value="g"></option><option value="kg"></option><option value="ml"></option><option value="l"></option><option value="Rolle"></option><option value="Tube"></option></datalist>
       </div>
     </div>
     <div class="min-w-0 mt-3">
-      <label data-tk="pantry.item.bestBefore" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryBestBeforeInput">Best before</label>
+      <label data-tk="pantry.item.bestBefore" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryBestBeforeInput">保质期</label>
       <div class="flex items-stretch gap-2">
         <input id="pantryBestBeforeInput" type="date" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-base bg-white" />
         <button data-tk-attr="title:pantry.item.removeBestBefore;aria-label:pantry.item.removeBestBefore" id="pantryBestBeforeClear" type="button" class="shrink-0 w-10 rounded-lg border border-ink/15 text-ink/40 hover:text-red-500 hover:border-red-300 text-lg leading-none" aria-label="Remove best-before date" title="Remove best-before date">×</button>
       </div>
-      <p data-tk="pantry.item.bestBeforeHint" class="text-[11px] text-ink/40 mt-1">Optional. With several packs, use the earliest date – pinn. reminds you in time by push.</p>
+      <p data-tk="pantry.item.bestBeforeHint" class="text-[11px] text-ink/40 mt-1">可选。有多个包装时，请使用最早的日期——pinn. 会及时通过推送提醒你。</p>
     </div>
     <div class="min-w-0 mt-3 mb-1">
-      <label data-tk="pantry.item.minStock" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryMinInput">Minimum stock</label>
+      <label data-tk="pantry.item.minStock" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryMinInput">最低库存</label>
       <div class="flex items-stretch rounded-lg border border-ink/15 overflow-hidden">
         <button type="button" data-step="-1" data-target="pantryMinInput" class="pantry-step shrink-0 w-9 text-lg text-ink/60 hover:bg-ink/5">−</button>
         <input data-tk-attr="placeholder:pantry.item.minStockPlaceholder" id="pantryMinInput" type="text" inputmode="decimal" autocomplete="off" placeholder="no minimum stock" class="w-full min-w-0 border-0 px-1 py-2 text-base text-center" />
         <button type="button" data-step="1" data-target="pantryMinInput" class="pantry-step shrink-0 w-9 text-lg text-ink/60 hover:bg-ink/5">+</button>
       </div>
     </div>
-    <p data-tk="pantry.item.minStockHint" class="text-[11px] text-ink/40 mb-3">If stock falls below the minimum stock, the item automatically ends up on the selected shopping lists.</p>
+    <p data-tk="pantry.item.minStockHint" class="text-[11px] text-ink/40 mb-3">如果库存低于最低库存，该商品会自动进入所选的购物清单。</p>
 
-    <label data-tk="pantry.item.category" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Category</label>
+    <label data-tk="pantry.item.category" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">分类</label>
     <div id="pantryCategoryPicker" class="flex flex-wrap gap-1.5 mb-3"></div>
 
-    <label data-tk="pantry.item.place" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Storage location</label>
+    <label data-tk="pantry.item.place" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">存放位置</label>
     <div id="pantryLocationPicker" class="flex flex-wrap gap-1.5 mb-3"></div>
 
-    <label data-tk="pantry.item.buyAt" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Buy at</label>
+    <label data-tk="pantry.item.buyAt" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">购买地点</label>
     <div id="pantryStorePicker" class="grid grid-cols-3 gap-2 mb-1.5"></div>
-    <p data-tk="pantry.item.buyAtHint" class="text-[11px] text-ink/40 mb-3">Several shops possible – the item then appears on each of these lists. If it is checked off on one list, it disappears from the others. Without selection: list “Meal plan” – or the main shop if the meal plan goes there directly.</p>
+    <p data-tk="pantry.item.buyAtHint" class="text-[11px] text-ink/40 mb-3">可选多家店铺——该商品会出现在每个清单上。在一个清单上勾选后，它会从其他清单上消失。不选择时：使用“餐食计划”清单——或者当餐食计划直接进入主店铺时，使用主店铺。</p>
 
-    <label data-tk="pantry.item.note" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryNoteInput">Note</label>
+    <label data-tk="pantry.item.note" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="pantryNoteInput">备注</label>
     <input data-tk-attr="placeholder:pantry.item.notePlaceholder" id="pantryNoteInput" type="text" autocomplete="off" maxlength="120" placeholder="optional, e.g. brand" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3" />
 
     <div id="pantryBarcodeWrap" class="hidden mb-3">
-      <label data-tk="pantry.item.barcodes" class="block text-xs uppercase tracking-wide text-ink/40 mb-1.5">Linked barcodes</label>
+      <label data-tk="pantry.item.barcodes" class="block text-xs uppercase tracking-wide text-ink/40 mb-1.5">已关联的条形码</label>
       <div id="pantryBarcodeList" class="flex flex-wrap gap-1.5"></div>
-      <p data-tk="pantry.item.barcodesHint" class="text-[11px] text-ink/40 mt-1.5">When one of these barcodes is scanned, it goes to this item.</p>
+      <p data-tk="pantry.item.barcodesHint" class="text-[11px] text-ink/40 mt-1.5">扫描到其中某个条形码时，会归到此物品。</p>
     </div>
 
     <p id="pantryItemError" class="hidden text-xs text-red-500 mb-3"></p>
     <div class="flex items-center gap-2 mt-1">
-      <button data-tk="common.delete" id="deletePantryItemBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">Delete</button>
+      <button data-tk="common.delete" id="deletePantryItemBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">删除</button>
       <div class="flex-1"></div>
-      <button data-tk="common.cancel" id="cancelPantryItemBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="common.save" id="savePantryItemBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save</button>
+      <button data-tk="common.cancel" id="cancelPantryItemBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="common.save" id="savePantryItemBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存</button>
     </div>
   </div>
 </div>

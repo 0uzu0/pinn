@@ -41,16 +41,16 @@ cronAdd("pinnSetupRestart", "* * * * *", () => {
 // Error response: is directly in every handler (helper functions at file level are not visible in
 // PocketBase's isolated handlers).
 
-["/api/pinn/setup/open", "/api/pinn/einrichtung/offen"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/setup/open", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-setupwizard.js`).open()));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { open: false, finished: false }));
     }
-}));
+});
 
-["/api/pinn/setup", "/api/pinn/einrichtung"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/setup", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-users.js`).isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminSetup") }));
@@ -61,9 +61,9 @@ cronAdd("pinnSetupRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(500, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/setup/save", "/api/pinn/einrichtung/speichern"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/setup/save", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-users.js`).isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminSetup") }));
@@ -77,9 +77,9 @@ cronAdd("pinnSetupRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", field: err.pinnField || "" }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/setup/test", "/api/pinn/einrichtung/test"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/setup/test", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-users.js`).isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminSetup") }));
@@ -89,9 +89,9 @@ cronAdd("pinnSetupRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { ok: false, code: "network", details: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/setup/finish", "/api/pinn/einrichtung/abschliessen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/setup/finish", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-users.js`).isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminSetup") }));
@@ -111,12 +111,12 @@ cronAdd("pinnSetupRestart", "* * * * *", () => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", field: err.pinnField || "" }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/setup/restart", "/api/pinn/einrichtung/neustart"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/setup/restart", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (!require(`${__hooks}/pinn-users.js`).isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminRestart") }));
     const ok = require(`${__hooks}/pinn-setupwizard.js`).restart();
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { restart: true, now: ok }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

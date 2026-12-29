@@ -68,11 +68,11 @@
   "files": [
     {
       "path": "pb_hooks/pinn-sleep.js",
-      "sha256": "30333e2b35cbe67684e722a43651d86bd9603be74f01ae78e7d60d288d9c60cf"
+      "sha256": "460c4f7b62c4b9957769b581818542be1ef736d9949b3f322ee797dfe6324d0d"
     },
     {
       "path": "pb_hooks/pinn-sleepmsg.js",
-      "sha256": "9f6204ac66d403cedf4d98960fe77fd481b1e160a0358e4ac3b17c5e69a627af"
+      "sha256": "887787f5eb852b1c9a90f7f5631f571b8586d0e9c474ac6445fb1eba078b0095"
     },
     {
       "path": "pb_hooks/sleep.pb.js",

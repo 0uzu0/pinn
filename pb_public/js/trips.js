@@ -42,10 +42,10 @@ function refreshTripCalendar() { try { rebuildEvents(); renderCalendar(); } catc
 function calTravelKind(title) {
   const t = ' ' + String(title || '').toLowerCase() + ' ';
   if (/(bank holiday|public holiday|feiertag|urlaubsantrag|urlaubsplanung)/.test(t)) return '';
-  if (/(dienstreise|geschäftsreise|geschaeftsreise|business trip|viaje de negocios|déplacement|deplacement|voyage d'affaires)/.test(t)) return 'business';
-  const words = t.match(/[a-zäöüßéèêàâçñáíóúû]+/g) || [];
-  const not = ['preise', 'preisen', 'kreise', 'kreisen', 'greise', 'reisebüro', 'reisekosten', 'reisekostenabrechnung'];
-  const travel = ['kurztrip', 'städtetrip', 'staedtetrip', 'wochenendtrip', 'klassenfahrt', 'kreuzfahrt', 'roadtrip', 'vacation', 'vacations', 'holiday', 'holidays', 'trip', 'travel', 'journey', 'cruise', 'vacances', 'voyage', 'séjour', 'sejour', 'congés', 'conges', 'croisière', 'croisiere', 'vacaciones', 'viaje', 'escapada', 'crucero'];
+if (/(dienstreise|gesch\u00e4ftsreise|geschaeftsreise|business trip|viaje de negocios|d\u00e9placement|deplacement|voyage d'affaires)/.test(t)) return 'business';
+const words = t.match(/[a-z\u00e4\u00f6\u00fc\u00df\u00e9\u00e8\u00ea\u00e0\u00e2\u00e7\u00f1\u00e1\u00ed\u00f3\u00fa\u00fb]+/g) || [];
+const not = ['preise', 'preisen', 'kreise', 'kreisen', 'greise', 'reiseb\u00fcro', 'reisekosten', 'reisekostenabrechnung'];
+const travel = ['kurztrip', 'st\u00e4dtetrip', 'staedtetrip', 'wochenendtrip', 'klassenfahrt', 'kreuzfahrt', 'roadtrip', 'vacation', 'vacations', 'holiday', 'holidays', 'trip', 'travel', 'journey', 'cruise', 'vacances', 'voyage', 's\u00e9jour', 'sejour', 'cong\u00e9s', 'conges', 'croisi\u00e8re', 'croisiere', 'vacaciones', 'viaje', 'escapada', 'crucero'];
   const hit = words.some(w => !not.includes(w) && (w.includes('urlaub') || /reisen?$/.test(w) || travel.includes(w)));
   return hit || /ferien (in|auf|am|an|bei|im)\b/.test(t) ? 'holiday' : '';
 }

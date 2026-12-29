@@ -1,4 +1,4 @@
-/* pinn. – text core: plural rules and filling of key-based texts
+﻿/* pinn. – text core: plural rules and filling of key-based texts
    This exact file exists twice and both copies must stay byte-identical (.github/scripts/check-lang.js checks it):
      pb_public/js/textcore.js     in the app, loaded with <script src> right before js/languages.js
      pb_hooks/pinn-textcore.js    on the server, require(`${__hooks}/pinn-textcore.js`) – no *.pb.js, so
@@ -143,16 +143,16 @@
   // Titles of automatic household tasks. The title is also the key of the rule ("household" field of the task).
   // Since 2.0.0 they are written in English; tasks created before keep their German title, so everything that looks a
   // task up by its title uses both spellings (both / variants), and the app translates both for display.
-  //   waste bin:    "<icon> Take out <waste type>: <room>"     former: "<icon> <Müllart> rausbringen: <room>"
+  //   waste bin:    "<icon> Take out <waste type>: <room>"     former: "<icon> <waste type> rausbringen: <room>"
   //   cleaning:     "<category>: <room>"                       (only the stand-ins for a missing category/room differ)
   // [former German, English] per waste type ID (the IDs are those of WASTE_TYPES in the app and on the server; English
   // since 2.0.0 stage F2 – the former IDs are still understood, see vocab.js wasteKind)
   var WASTE_LABELS = {
-    general: ['Restmüll', 'General waste'], organic: ['Biomüll', 'Organic waste'], paper: ['Papiermüll', 'Paper waste'],
+    general: ['Restm\u00fcll', 'General waste'], organic: ['Biom\u00fcll', 'Organic waste'], paper: ['Papierm\u00fcll', 'Paper waste'],
     recycling: ['Gelber Sack', 'Recycling bag'], glass: ['Altglas', 'Waste glass']
   };
   var FORMER_WASTE_IDS = { restmuell: 'general', biomuell: 'organic', papier: 'paper', gelbersack: 'recycling', glas: 'glass' };
-  var TASK_WORDS = { waste: ['Müll', 'Waste'], unknown: ['Unbekannt', 'Unknown'], cleaning: ['Reinigung', 'Cleaning'] };
+  var TASK_WORDS = { waste: ['M\u00fcll', 'Waste'], unknown: ['Unbekannt', 'Unknown'], cleaning: ['Reinigung', 'Cleaning'] };
   var TAKE_OUT_EN = /^(\S+) Take out (.+?): (.+)$/;
   var TAKE_OUT_DE = /^(\S+) (.+?) rausbringen: (.+)$/;
   function wasteLabel(typeId, i) {

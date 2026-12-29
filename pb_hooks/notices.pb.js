@@ -17,14 +17,14 @@
 //
 // No schedule - old notices are cleaned up when new notices are created.
 
-["/api/pinn/notices", "/api/pinn/hinweise"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/notices", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { notices: require(`${__hooks}/pinn-notices.js`).listFor(e.auth.getString("family"), e.auth.id, { former: require(`${__hooks}/pinn-routes.js`).former(e) }) }));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { notices: [], error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // New document: notice for everyone who may see it (only AFTER it was saved successfully)
 onRecordCreateRequest((e) => {

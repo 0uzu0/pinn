@@ -29,7 +29,7 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 /* ---------- Own calendars (pb_hooks/calendars.pb.js + pinn-calendars.js) ----------
-   Every profile can create any number of own calendars – „Nur für mich“ (private), „Ganze Familie“
+Every profile can create any number of own calendars – "Nur f\u00fcr mich" (private), "Ganze Familie"
    (shared) or for selected people. The appointments are stored on the pinn. server. The server appends them to the calendar file
    (/api/pinn/calendar) – only those the profile may see – and delivers the calendar list as
    X-PINN-KALENDER lines at the same time (so also offline from the cached file).

@@ -13,192 +13,192 @@
 <div id="contractModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[320] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button id="closeContractModalBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close" data-tk-attr="aria-label:common.close">×</button>
-    <h3 data-tk="contract.newContract" id="contractModalTitle" class="font-head text-lg mb-3 pr-6">New contract</h3>
+    <h3 data-tk="contract.newContract" id="contractModalTitle" class="font-head text-lg mb-3 pr-6">新合同</h3>
     <div id="cfFundWrap" class="hidden mb-3">
-      <label data-tk="contract.fund" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfFund">🔒 Fund</label>
+      <label data-tk="contract.fund" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfFund">🔒 资金池</label>
       <select id="cfFund" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
       <p id="cfFundInfo" class="text-[11px] text-ink/45 mt-1"></p>
     </div>
 
-    <label data-tk="contract.docType.doc" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfName">Contract</label>
+    <label data-tk="contract.docType.doc" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfName">合同</label>
     <input id="cfName" type="text" autocomplete="off" maxlength="120" placeholder="e.g. liability insurance, electricity, Netflix" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3"  data-tk-attr="placeholder:contract.eGLiabilityInsurance"/>
-    <label data-tk="contract.provider" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfProvider">Provider</label>
+    <label data-tk="contract.provider" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfProvider">服务商</label>
     <input id="cfProvider" type="text" autocomplete="off" maxlength="120" placeholder="optional, e.g. insurer name" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3"  data-tk-attr="placeholder:contract.optionalEGInsurer"/>
-    <span data-tk="account.manage.category" class="block text-xs uppercase tracking-wide text-ink/40 mb-1.5">Category</span>
+    <span data-tk="account.manage.category" class="block text-xs uppercase tracking-wide text-ink/40 mb-1.5">分类</span>
     <div id="cfCategoryPicker" class="flex flex-wrap gap-1.5 mb-1"></div>
 
-    <h4 data-tk="contract.costs2" class="vt-form-h">💶 Costs</h4>
+    <h4 data-tk="contract.costs2" class="vt-form-h">💶 成本</h4>
     <div id="cfLinkRecWrap" class="hidden mb-3">
-      <label data-tk="contract.takeOverExistingRecurring" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfLinkRec">Take over an existing recurring expense</label>
+      <label data-tk="contract.takeOverExistingRecurring" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfLinkRec">沿用一项已有的周期性支出</label>
       <select id="cfLinkRec" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
     </div>
     <div class="grid grid-cols-2 gap-3 mb-3">
       <div class="min-w-0">
-        <label data-tk="depot.amount" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfAmount">Amount</label>
+        <label data-tk="depot.amount" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfAmount">金额</label>
         <div class="fin-amount-field vt-amount flex items-center rounded-lg border border-ink/15 px-2.5 py-2">
           <input id="cfAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="None" class="w-full min-w-0 bg-transparent border-0 p-0 text-base text-right"  data-tk-attr="placeholder:depot.none2"/>
           <span class="cur-sym text-sm text-ink/40 ml-1">€</span>
         </div>
       </div>
       <div class="min-w-0">
-        <label data-tk="depot.rhythm" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfInterval">Rhythm</label>
+        <label data-tk="depot.rhythm" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfInterval">频率</label>
         <select id="cfInterval" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white">
-          <option data-tk="fin.interval.weekly" value="weekly">weekly</option>
-          <option data-tk="fin.interval.biweekly" value="biweekly">Every 2 weeks</option>
-          <option data-tk="fin.interval.monthly" value="monthly">Monthly</option>
-          <option data-tk="fin.interval.quarterly" value="quarterly">Quarterly</option>
-          <option data-tk="fin.interval.yearly" value="yearly">Yearly</option>
+          <option data-tk="fin.interval.weekly" value="weekly">每周</option>
+          <option data-tk="fin.interval.biweekly" value="biweekly">每 2 周</option>
+          <option data-tk="fin.interval.monthly" value="monthly">每月</option>
+          <option data-tk="fin.interval.quarterly" value="quarterly">每季度</option>
+          <option data-tk="fin.interval.yearly" value="yearly">每年</option>
         </select>
       </div>
     </div>
     <div class="grid grid-cols-2 gap-3 mb-3">
       <div class="min-w-0">
-        <label data-tk="contract.debitFrom" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfCostStart">Debit from</label>
+        <label data-tk="contract.debitFrom" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfCostStart">扣款起始</label>
         <input id="cfCostStart" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
       </div>
       <div class="fin-paidby-wrap min-w-0">
-        <label data-tk="fin.csv.paidBy" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfPaidBy">Paid by</label>
+        <label data-tk="fin.csv.paidBy" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfPaidBy">付款人</label>
         <select id="cfPaidBy" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
       </div>
     </div>
-    <label data-tk="contract.expensesUnder" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfFinCat">In the expenses under</label>
+    <label data-tk="contract.expensesUnder" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfFinCat">在支出中，位于</label>
     <select id="cfFinCat" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white mb-2"></select>
     <p id="cfCostInfo" class="text-xs text-ink/50"></p>
 
-    <h4 data-tk="contract.termCancellation" class="vt-form-h">📅 Term &amp; cancellation</h4>
+    <h4 data-tk="contract.termCancellation" class="vt-form-h">📅 期限与解约</h4>
     <div class="grid grid-cols-2 gap-3 mb-3">
       <div class="min-w-0">
-        <label data-tk="contract.kind" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfTermType">Type</label>
+        <label data-tk="contract.kind" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfTermType">类型</label>
         <select id="cfTermType" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white">
-          <option data-tk="contract.withTermRenews" value="fixed">With term (renews)</option>
-          <option data-tk="contract.indefiniteCanCancelledAt" value="open">Indefinite (can be cancelled at any time)</option>
-          <option data-tk="contract.fixedTermEndsAutomatically" value="once">Fixed term (ends automatically)</option>
+          <option data-tk="contract.withTermRenews" value="fixed">有期限（自动续期）</option>
+          <option data-tk="contract.indefiniteCanCancelledAt" value="open">不定期（可随时取消）</option>
+          <option data-tk="contract.fixedTermEndsAutomatically" value="once">固定期限（自动结束）</option>
         </select>
       </div>
       <div class="min-w-0">
-        <label data-tk="contract.contractStart" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfStart">Contract start</label>
+        <label data-tk="contract.contractStart" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfStart">合同开始</label>
         <input id="cfStart" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
       </div>
     </div>
     <div class="grid grid-cols-2 gap-3 mb-3">
       <div id="cfMinTermWrap" class="min-w-0">
-        <label data-tk="contract.minimumTerm" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfMinTerm">Minimum term</label>
+        <label data-tk="contract.minimumTerm" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfMinTerm">最短期限</label>
         <select id="cfMinTerm" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white">
-          <option data-tk="depot.none2" value="">None</option>
-          <option data-tk="contract.1Month" value="1">1 month</option>
-          <option data-tk="contract.3Months" value="3">3 months</option>
-          <option data-tk="contract.6Months" value="6">6 months</option>
-          <option data-tk="contract.12Months" value="12">12 months</option>
-          <option data-tk="contract.24Months" value="24">24 months</option>
-          <option data-tk="contract.36Months" value="36">36 months</option>
-          <option data-tk="contract.customEndDate" value="x">custom end date</option>
+          <option data-tk="depot.none2" value="">无</option>
+          <option data-tk="contract.1Month" value="1">1 个月</option>
+          <option data-tk="contract.3Months" value="3">3 个月</option>
+          <option data-tk="contract.6Months" value="6">6 个月</option>
+          <option data-tk="contract.12Months" value="12">12 个月</option>
+          <option data-tk="contract.24Months" value="24">24 个月</option>
+          <option data-tk="contract.36Months" value="36">36 个月</option>
+          <option data-tk="contract.customEndDate" value="x">自定义结束日期</option>
         </select>
       </div>
       <div id="cfFirstEndWrap" class="min-w-0">
-        <label data-tk="contract.termEnds" id="cfFirstEndLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfFirstEnd">Term ends on</label>
+        <label data-tk="contract.termEnds" id="cfFirstEndLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfFirstEnd">期限结束于</label>
         <input id="cfFirstEnd" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
       </div>
     </div>
     <div id="cfRenewWrap" class="mb-3">
-      <label data-tk="contract.thenExtensionBy" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfRenew">Then extension by</label>
+      <label data-tk="contract.thenExtensionBy" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfRenew">然后续期</label>
       <select id="cfRenew" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white">
-        <option data-tk="contract.1Month" value="1">1 month</option>
-        <option data-tk="contract.3Months" value="3">3 months</option>
-        <option data-tk="contract.6Months" value="6">6 months</option>
-        <option data-tk="contract.12Months" value="12">12 months</option>
-        <option data-tk="contract.24Months" value="24">24 months</option>
-        <option data-tk="contract.36Months" value="36">36 months</option>
+        <option data-tk="contract.1Month" value="1">1 个月</option>
+        <option data-tk="contract.3Months" value="3">3 个月</option>
+        <option data-tk="contract.6Months" value="6">6 个月</option>
+        <option data-tk="contract.12Months" value="12">12 个月</option>
+        <option data-tk="contract.24Months" value="24">24 个月</option>
+        <option data-tk="contract.36Months" value="36">36 个月</option>
       </select>
     </div>
     <div id="cfNoticeWrap" class="mb-3">
-      <label data-tk="contract.noticePeriod" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfNoticeValue">Notice period</label>
+      <label data-tk="contract.noticePeriod" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfNoticeValue">通知期</label>
       <div class="flex items-center gap-2">
         <input id="cfNoticeValue" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="w-16 shrink-0 rounded-lg border border-ink/15 px-2.5 py-2 text-base text-center" />
         <select id="cfNoticeUnit" class="shrink-0 rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white">
-          <option data-tk="repeat.unit.days" value="days">days</option>
-          <option data-tk="repeat.unit.weeks" value="weeks">weeks</option>
-          <option data-tk="repeat.unit.months" value="months">months</option>
+          <option data-tk="repeat.unit.days" value="days">天</option>
+          <option data-tk="repeat.unit.weeks" value="weeks">周</option>
+          <option data-tk="repeat.unit.months" value="months">个月</option>
         </select>
-        <span data-tk="contract.atEndTerm" id="cfNoticeSuffix" class="text-xs text-ink/50 min-w-0">at the end of term</span>
+        <span data-tk="contract.atEndTerm" id="cfNoticeSuffix" class="text-xs text-ink/50 min-w-0">在期限结束时</span>
       </div>
       <label id="cfNoticeMonthEndWrap" class="hidden flex items-center gap-2 mt-2 text-sm normal-case tracking-normal">
-        <input id="cfNoticeMonthEnd" type="checkbox" class="vt-check" /> <span data-tk="contract.toMonthEnd">at the end of the month</span>
+        <input id="cfNoticeMonthEnd" type="checkbox" class="vt-check" /> <span data-tk="contract.toMonthEnd">在月底</span>
       </label>
     </div>
     <p id="cfTermInfo" class="vt-info mb-3"></p>
 
     <label class="vt-toggle flex items-center gap-2 text-sm mb-2">
       <input id="cfRemindOn" type="checkbox" class="vt-check" />
-      <span data-tk="contract.remindGoodTimeBefore2" id="cfRemindOnLabel">Remind in good time before the notice period</span>
+      <span data-tk="contract.remindGoodTimeBefore2" id="cfRemindOnLabel">通知期前及时提醒</span>
     </label>
     <div id="cfRemindBlock" class="rounded-xl border border-ink/10 p-3 mb-3">
       <div class="flex items-center gap-2 flex-wrap mb-2">
         <select id="cfRemindDays" class="rounded-lg border border-ink/15 px-2.5 py-1.5 text-sm bg-white" aria-label="How early to remind" data-tk-attr="aria-label:contract.howEarlyRemind">
-          <option data-tk="pantry.settings.before7" value="7">7 days before</option>
-          <option data-tk="pantry.settings.before14" value="14">14 days before</option>
-          <option data-tk="contract.30DaysBefore" value="30">30 days before</option>
-          <option data-tk="contract.60DaysBefore" value="60">60 days before</option>
-          <option data-tk="contract.90DaysBefore" value="90">90 days before</option>
+          <option data-tk="pantry.settings.before7" value="7">提前 7 天</option>
+          <option data-tk="pantry.settings.before14" value="14">提前 14 天</option>
+          <option data-tk="contract.30DaysBefore" value="30">提前 30 天</option>
+          <option data-tk="contract.60DaysBefore" value="60">提前 60 天</option>
+          <option data-tk="contract.90DaysBefore" value="90">提前 90 天</option>
         </select>
         <label id="cfRemindLastWrap" class="flex items-center gap-2 text-sm">
-          <input id="cfRemindLast" type="checkbox" class="vt-check" /> <span data-tk="contract.remindAgain3">+ 3 days before again</span>
+          <input id="cfRemindLast" type="checkbox" class="vt-check" /> <span data-tk="contract.remindAgain3">+ 提前 3 天再提醒一次</span>
         </label>
       </div>
-      <span data-tk="contract.push" class="block text-xs uppercase tracking-wide text-ink/40 mb-1.5">Push to</span>
+      <span data-tk="contract.push" class="block text-xs uppercase tracking-wide text-ink/40 mb-1.5">推送给</span>
       <div id="cfRemindTo" class="flex flex-wrap gap-1.5"></div>
-      <p data-tk="contract.nobodySelectedContractHolder" class="text-[11px] text-ink/45 mt-1.5">Nobody selected = contract holder, otherwise all adults.</p>
+      <p data-tk="contract.nobodySelectedContractHolder" class="text-[11px] text-ink/45 mt-1.5">未选择任何人 = 合同持有人，否则为所有成年人。</p>
     </div>
-    <span data-tk="contract.ownReminder" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Custom reminder</span>
+    <span data-tk="contract.ownReminder" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">自定义提醒</span>
     <div class="flex items-center gap-2 mb-1">
       <input id="cfExtraDate" type="date" class="shrink-0 rounded-lg border border-ink/15 px-2.5 py-2 text-sm" aria-label="Reminder date"  data-tk-attr="aria-label:contract.reminderDate"/>
       <input id="cfExtraText" type="text" autocomplete="off" maxlength="200" placeholder="e.g. compare tariffs" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-base" aria-label="Reminder text"  data-tk-attr="placeholder:contract.eGCompareTariffs;aria-label:contract.reminderText"/>
     </div>
 
     <div id="cfVehicleWrap" class="hidden mt-4">
-      <label data-tk="contract.vehicle" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfVehicle">🚗 Vehicle</label>
+      <label data-tk="contract.vehicle" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfVehicle">🚗 车辆</label>
       <select id="cfVehicle" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
     </div>
     <details id="cfMoreBlock" class="vt-more mt-4 rounded-xl border border-ink/10 px-3 py-2">
-      <summary data-tk="contract.contractDetailsContact" class="text-sm cursor-pointer select-none">👤 Contract details &amp; contact</summary>
+      <summary data-tk="contract.contractDetailsContact" class="text-sm cursor-pointer select-none">👤 合同详情与联系人</summary>
       <div class="pt-3">
         <div class="grid grid-cols-2 gap-3 mb-3">
           <div class="min-w-0">
-            <label data-tk="contract.holder" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfHolder">Holder</label>
+            <label data-tk="contract.holder" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfHolder">持有人</label>
             <select id="cfHolder" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
           </div>
           <div class="min-w-0">
-            <label data-tk="contract.phone" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfPhone">Phone</label>
+            <label data-tk="contract.phone" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfPhone">电话</label>
             <input id="cfPhone" type="tel" autocomplete="off" maxlength="60" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-base" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3 mb-3">
           <div class="min-w-0">
-            <label data-tk="contract.customerNumber" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfCustomerNo">Customer number</label>
+            <label data-tk="contract.customerNumber" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfCustomerNo">客户编号</label>
             <input id="cfCustomerNo" type="text" autocomplete="off" maxlength="80" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-base" />
           </div>
           <div class="min-w-0">
-            <label data-tk="contract.contractNumber" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfContractNo">Contract number</label>
+            <label data-tk="contract.contractNumber" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfContractNo">合同编号</label>
             <input id="cfContractNo" type="text" autocomplete="off" maxlength="80" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-base" />
           </div>
         </div>
-        <label data-tk="contract.email" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfEmail">Email</label>
+        <label data-tk="contract.email" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfEmail">电子邮件</label>
         <input id="cfEmail" type="email" autocomplete="off" maxlength="120" placeholder="e.g. cancellation@provider.com" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3"  data-tk-attr="placeholder:contract.eGCancellationProvider"/>
-        <label data-tk="contract.customerPortal2" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfWeb">Customer portal</label>
+        <label data-tk="contract.customerPortal2" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfWeb">客户门户</label>
         <input id="cfWeb" type="url" autocomplete="off" maxlength="300" placeholder="e.g. provider.com/login" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3"  data-tk-attr="placeholder:contract.eGProviderCom"/>
-        <label data-tk="contract.postalAddressCancellationLetter" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfAddress">Postal address (for the cancellation letter)</label>
+        <label data-tk="contract.postalAddressCancellationLetter" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="cfAddress">邮寄地址（用于解约信）</label>
         <textarea id="cfAddress" rows="3" maxlength="500" placeholder="Street, postcode town" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-1" data-tk-attr="placeholder:contract.streetPostcodeTown"></textarea>
       </div>
     </details>
 
-    <label data-tk="fin.csv.note" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-4" for="cfNote">Note</label>
+    <label data-tk="fin.csv.note" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-4" for="cfNote">备注</label>
     <textarea id="cfNote" rows="2" maxlength="2000" placeholder="optional, e.g. tariff, benefits, excess" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3" data-tk-attr="placeholder:contract.optionalEGTariff"></textarea>
 
     <p id="contractModalError" class="hidden text-xs text-red-500 mb-3"></p>
     <div class="flex items-center gap-2 flex-wrap">
-      <button data-tk="common.delete" id="deleteContractBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">Delete</button>
+      <button data-tk="common.delete" id="deleteContractBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">删除</button>
       <div class="flex-1"></div>
-      <button data-tk="common.cancel" id="cancelContractBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="common.save" id="saveContractBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save</button>
+      <button data-tk="common.cancel" id="cancelContractBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="common.save" id="saveContractBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存</button>
     </div>
   </div>
 </div>
@@ -207,37 +207,37 @@
 <div id="contractCancelModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[320] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button id="closeContractCancelBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close" data-tk-attr="aria-label:common.close">×</button>
-    <h3 data-tk="contract.cancelContract" id="contractCancelTitle" class="font-head text-lg mb-3 pr-6">Cancel contract</h3>
+    <h3 data-tk="contract.cancelContract" id="contractCancelTitle" class="font-head text-lg mb-3 pr-6">解除合同</h3>
     <div class="grid grid-cols-2 gap-3 mb-2">
       <div class="min-w-0">
-        <label data-tk="contract.cancelledOn" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="ccSent">Cancelled on</label>
+        <label data-tk="contract.cancelledOn" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="ccSent">取消于</label>
         <input id="ccSent" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
       </div>
       <div class="min-w-0">
-        <label data-tk="contract.effectiveAs" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="ccEffective">Effective as of</label>
+        <label data-tk="contract.effectiveAs" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="ccEffective">生效日期</label>
         <input id="ccEffective" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
       </div>
     </div>
     <p id="ccInfo" class="vt-info mb-3"></p>
     <label class="flex items-center gap-2 text-sm mb-4">
-      <input id="ccConfirmed" type="checkbox" class="vt-check" /> <span data-tk="contract.cancelConfirmReceived">Cancellation confirmation received</span>
+      <input id="ccConfirmed" type="checkbox" class="vt-check" /> <span data-tk="contract.cancelConfirmReceived">已收到解约确认</span>
     </label>
 
     <div class="flex items-center justify-between gap-2 mb-1.5">
-      <span data-tk="contract.cancellationLetter" class="block text-xs uppercase tracking-wide text-ink/40">Cancellation letter</span>
+      <span data-tk="contract.cancellationLetter" class="block text-xs uppercase tracking-wide text-ink/40">解约信</span>
       <div class="flex items-center gap-1.5">
-        <button data-tk="contract.copy" id="ccCopyBtn" type="button" class="px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">⧉ Copy</button>
-        <button data-tk="contract.byEmail" id="ccMailBtn" type="button" class="hidden px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">✉️ By email</button>
+        <button data-tk="contract.copy" id="ccCopyBtn" type="button" class="px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">⧉ 复制</button>
+        <button data-tk="contract.byEmail" id="ccMailBtn" type="button" class="hidden px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">✉️ 通过邮件</button>
       </div>
     </div>
     <textarea id="ccLetter" rows="12" class="vt-letter w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-1"></textarea>
-    <p data-tk="contract.templateAdjustIfNecessary" class="text-[11px] text-ink/45 mb-4">Template – adjust if necessary. Best file the cancellation and confirmation afterwards as a document on the contract.</p>
+    <p data-tk="contract.templateAdjustIfNecessary" class="text-[11px] text-ink/45 mb-4">模板——如有需要请调整。解约信和确认函最好之后作为文档归档到合同下。</p>
 
     <div class="flex items-center gap-2 flex-wrap">
-      <button data-tk="contract.withdraw" id="ccRevokeBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">Withdraw</button>
+      <button data-tk="contract.withdraw" id="ccRevokeBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">撤回</button>
       <div class="flex-1"></div>
-      <button data-tk="common.cancel" id="ccCancelBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="contract.saveAsCancelled" id="ccSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save as cancelled</button>
+      <button data-tk="common.cancel" id="ccCancelBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="contract.saveAsCancelled" id="ccSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存为已取消</button>
     </div>
   </div>
 </div>
@@ -246,13 +246,13 @@
 <div id="contractCategoryModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[300] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button id="closeContractCategoryBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close" data-tk-attr="aria-label:common.close">×</button>
-    <h3 data-tk="fin.settings.contractCats" class="font-head text-lg mb-1 pr-6">Contract categories</h3>
-    <p data-tk="contract.iconNameWhichExpense" class="text-xs text-ink/50 mb-3">Icon, name and in which expense category new contracts are booked by default.</p>
+    <h3 data-tk="fin.settings.contractCats" class="font-head text-lg mb-1 pr-6">合同分类</h3>
+    <p data-tk="contract.iconNameWhichExpense" class="text-xs text-ink/50 mb-3">图标、名称，以及新合同默认记入哪个支出分类。</p>
     <div id="contractCategoryEditor" class="flex flex-col gap-2 mb-3"></div>
-    <button data-tk="cat.addCategory" id="addContractCategoryBtn" type="button" class="w-full px-3 py-2 rounded-lg border border-dashed border-ink/25 text-sm text-ink/60 hover:text-pine hover:border-pine transition mb-4">+ Category</button>
+    <button data-tk="cat.addCategory" id="addContractCategoryBtn" type="button" class="w-full px-3 py-2 rounded-lg border border-dashed border-ink/25 text-sm text-ink/60 hover:text-pine hover:border-pine transition mb-4">+ 分类</button>
     <div class="flex items-center justify-end gap-2">
-      <button data-tk="common.cancel" id="cancelContractCategoryBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="common.save" id="saveContractCategoryBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save</button>
+      <button data-tk="common.cancel" id="cancelContractCategoryBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="common.save" id="saveContractCategoryBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存</button>
     </div>
   </div>
 </div>

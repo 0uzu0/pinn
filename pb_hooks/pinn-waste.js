@@ -17,7 +17,7 @@
 //
 // Data per family: collection "waste_calendars" (locked, only via the routes in waste.pb.js), field "data":
 //   { source: { kind: "link"|"file", url, provider, title, address, fileName },
-//     events: [{ d: "2026-10-05", t: "Restmüll" }], hidden: [name], show: true, revision, checked, error, by }
+//     events: [{ d: "2026-10-05", t: "General waste" }], hidden: [name], show: true, revision, checked, error, by }
 // (until 2.0.0 with the former keys quelle { art "link"|"datei", anbieter, titel, adresse, dateiname }, termine, arten
 // [{ name, farbe, anzahl }], ausgeblendet, anzeigen, stand, geprueft, fehler, von – readData still reads them)
 // Answers (since 2.0.0, stage E2b) have English keys; waste.pb.js adds the former ones for former addresses (FORMER_KEYS).
@@ -141,10 +141,10 @@ function absoluteUrl(base, rel) {
 // Waste types: colour by keyword (like the bins in Germany)
 // ---------------------------------------------------------------------------------------------
 const COLORS = [
-    [/schadstoff|sondermüll|problemabfall|giftmobil|umweltmobil/i, "#C0392B"],
+    [/schadstoff|sondermuell|problemabfall|giftmobil|umweltmobil/i, "#C0392B"],
     [/sperr/i, "#8E44AD"],
     [/weihnachtsb|tannenb|christb/i, "#1E7A46"],
-    [/grün|gruen|garten|baum|strauch|laub|grünschnitt/i, "#4F8A3C"],
+    [/gruen|green|garten|baum|strauch|laub|gruenchnitt|greens/i, "#4F8A3C"],
     [/bio|kompost|organ/i, "#8B5A2B"],
     [/gelb|wertstoff|verpackung|lvp|leichtverp|plastik|kunststoff/i, "#D9A400"],
     [/papier|pappe|ppk|karton|blau/i, "#2F6FB5"],
@@ -416,7 +416,7 @@ function forFormer(out) {
     return r;
 }
 
-// Collections on a day (YYYY-MM-DD) -> ["Restmüll", "Gelber Sack"]; hidden waste types do not count.
+// Collections on a day (YYYY-MM-DD) -> ["General waste", "Recycling bag"]; hidden waste types do not count.
 // For the household tasks on the day before (pinn-tasks.js) and the reminder (pinn-push.js).
 function eventsOn(familyId, iso) {
     const d = readData(loadRec(familyId));
@@ -614,15 +614,15 @@ function suchPrompt(address, lang) {
         "",
         "How to proceed:",
         "1. Find out which waste disposal company is responsible for the place and which system it uses",
-        "   (e.g. its own website, AbfallPlus/abfall.io, AbfallNavi/regioit, Awido, C-Trace, MyMüll, Abfall-App).",
-        "2. Look for the ICS/iCal/webcal link (often labelled \"Kalender exportieren\", \"iCal\", \"In Kalender übernehmen\", \".ics\").",
+        "   (e.g. its own website, AbfallPlus/abfall.io, AbfallNavi/regioit, Awido, C-Trace Abfall-App).",
+        "2. Look for the ICS/iCal/webcal link (often labelled \"Export calendar\", \"iCal\", \"Add to calendar\", \".ics\").",
         "   If the link depends on the street and you know the pattern of the address for sure, build it for this street.",
         "3. Also name the page(s) of the waste company where the calendar for the street can be fetched by hand.",
         "",
         "Important: only give links that you saw in the search results or whose structure you know for sure.",
         "Answer ONLY with a JSON object (no other text) in this format:",
-        "{\"company\": \"name of the waste company\", \"ics\": [{\"url\": \"https://…\", \"description\": \"short, e.g. Abfuhrkalender 2026 Musterstraße\"}],",
-        " \"pages\": [{\"url\": \"https://…\", \"title\": \"short\"}], \"note\": \"one sentence in " + (lang || "German") + " on how to get to the ICS file on the page\"}",
+        "{\"company\": \"name of the waste company\", \"ics\": [{\"url\": \"https://…\", \"description\": \"short, e.g. Collection calendar 2026 Example Street\"}],",
+        " \"pages\": [{\"url\": \"https://…\", \"title\": \"short\"}], \"note\": \"one sentence in " + (lang || "English") + " on how to get to the ICS file on the page\"}",
         "At most 6 ICS links and 4 pages. If there is nothing, empty lists.",
     ].join("\n");
 }
@@ -729,7 +729,7 @@ function search(e, body) {
             if (z) address = [z.title, [z.postcode, z.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
         } catch (err) { address = ""; }
     }
-    if (address.length < 3 || !/[a-zäöüß]{2}|\d{5}/i.test(address)) throw new Error(srvMsg("srv.wasteNeedAddr"));
+    if (address.length < 3 || !/[a-z]{2}|\d{5}/i.test(address)) throw new Error(srvMsg("srv.wasteNeedAddr"));
     // not several times at once / too often
     const lockKey = "pinnWasteSearch:" + familyId;
     try {

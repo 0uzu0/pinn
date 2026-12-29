@@ -163,65 +163,32 @@ function cleanupChild(childId) {
 // Reminders: a push shortly before the next sleep window opens. The app works the window out and stores it in
 // next_at; this runs every few minutes and only compares times, so it costs almost nothing.
 // ---------------------------------------------------------------------------------------------
-// Push texts in the 20 languages of pinn. (the language of the person who switched the reminder on)
-const TEXTS = {
-    de: { napT: "😴 {name}: Schlaffenster", napX: "Das nächste Nickerchen passt gegen {label}.", bedT: "🌙 {name}: bald Schlafenszeit", bedX: "Schlafenszeit gegen {label}.",
-        feedT: "🍼 {name}: bald Hunger", feedX: "Die nächste Mahlzeit ist etwa {label} dran.", wakeT: "☀️ {name} wacht bald auf", wakeX: "Voraussichtlich gegen {label}." },
-    en: { napT: "😴 {name}: sleep window", napX: "The next nap fits around {label}.", bedT: "🌙 {name}: bedtime soon", bedX: "Bedtime around {label}.",
-        feedT: "🍼 {name}: hungry soon", feedX: "The next feed is due about {label}.", wakeT: "☀️ {name} will wake up soon", wakeX: "Probably around {label}." },
-    fr: { napT: "😴 {name} : fenêtre de sieste", napX: "La prochaine sieste convient vers {label}.", bedT: "🌙 {name} : bientôt l’heure du coucher", bedX: "Coucher vers {label}.",
-        feedT: "🍼 {name} : bientôt faim", feedX: "Le prochain repas est prévu vers {label}.", wakeT: "☀️ {name} va bientôt se réveiller", wakeX: "Probablement vers {label}." },
-    es: { napT: "😴 {name}: ventana de siesta", napX: "La próxima siesta encaja hacia las {label}.", bedT: "🌙 {name}: pronto a dormir", bedX: "Hora de dormir hacia las {label}.",
-        feedT: "🍼 {name}: pronto tendrá hambre", feedX: "La próxima toma toca hacia las {label}.", wakeT: "☀️ {name} se despertará pronto", wakeX: "Probablemente hacia las {label}." },
-    it: { napT: "😴 {name}: finestra del pisolino", napX: "Il prossimo pisolino va bene verso le {label}.", bedT: "🌙 {name}: presto a nanna", bedX: "A letto verso le {label}.",
-        feedT: "🍼 {name}: presto fame", feedX: "La prossima poppata è prevista verso le {label}.", wakeT: "☀️ {name} si sveglia presto", wakeX: "Probabilmente verso le {label}." },
-    pt: { napT: "😴 {name}: janela de soneca", napX: "A próxima soneca cabe por volta das {label}.", bedT: "🌙 {name}: hora de dormir em breve", bedX: "Hora de dormir por volta das {label}.",
-        feedT: "🍼 {name}: fome em breve", feedX: "A próxima mamada é por volta das {label}.", wakeT: "☀️ {name} vai acordar em breve", wakeX: "Provavelmente por volta das {label}." },
-    zh: { napT: "😴 {name}：小睡时间", napX: "下一次小睡大约在 {label}。", bedT: "🌙 {name}：快到睡觉时间了", bedX: "大约 {label} 睡觉。",
-        feedT: "🍼 {name}：快饿了", feedX: "下一次喂奶大约在 {label}。", wakeT: "☀️ {name} 快醒了", wakeX: "预计在 {label} 左右。" },
-    ja: { napT: "😴 {name}：お昼寝の時間", napX: "次のお昼寝は {label} ごろがちょうどいいです。", bedT: "🌙 {name}：もうすぐ寝る時間", bedX: "寝る時間は {label} ごろです。",
-        feedT: "🍼 {name}：もうすぐおなかがすく頃", feedX: "次の授乳・食事は {label} ごろです。", wakeT: "☀️ {name} がもうすぐ起きます", wakeX: "{label} ごろの見込みです。" },
-    ko: { napT: "😴 {name}: 낮잠 시간", napX: "다음 낮잠은 {label}쯤이 좋아요.", bedT: "🌙 {name}: 곧 잘 시간", bedX: "{label}쯤 잘 시간이에요.",
-        feedT: "🍼 {name}: 곧 배고플 시간", feedX: "다음 수유는 {label}쯤이에요.", wakeT: "☀️ {name}이(가) 곧 깨요", wakeX: "{label}쯤 깰 것 같아요." },
-    ru: { napT: "😴 {name}: окно для сна", napX: "Следующий дневной сон — около {label}.", bedT: "🌙 {name}: скоро спать", bedX: "Отбой около {label}.",
-        feedT: "🍼 {name}: скоро проголодается", feedX: "Следующее кормление — около {label}.", wakeT: "☀️ {name} скоро проснётся", wakeX: "Примерно в {label}." },
-    nl: { napT: "😴 {name}: slaapvenster", napX: "Het volgende dutje past rond {label}.", bedT: "🌙 {name}: bijna bedtijd", bedX: "Bedtijd rond {label}.",
-        feedT: "🍼 {name}: bijna honger", feedX: "De volgende voeding is rond {label}.", wakeT: "☀️ {name} wordt zo wakker", wakeX: "Waarschijnlijk rond {label}." },
-    tr: { napT: "😴 {name}: uyku penceresi", napX: "Bir sonraki şekerleme yaklaşık {label} için uygun.", bedT: "🌙 {name}: yakında uyku vakti", bedX: "Uyku vakti yaklaşık {label}.",
-        feedT: "🍼 {name}: yakında acıkacak", feedX: "Bir sonraki beslenme yaklaşık {label}.", wakeT: "☀️ {name} yakında uyanacak", wakeX: "Muhtemelen {label} civarında." },
-    pl: { napT: "😴 {name}: okno drzemki", napX: "Następna drzemka pasuje około {label}.", bedT: "🌙 {name}: wkrótce pora spania", bedX: "Pora spania około {label}.",
-        feedT: "🍼 {name}: wkrótce głodne", feedX: "Następne karmienie około {label}.", wakeT: "☀️ {name} wkrótce się obudzi", wakeX: "Prawdopodobnie około {label}." },
-    uk: { napT: "😴 {name}: вікно для сну", napX: "Наступний денний сон — близько {label}.", bedT: "🌙 {name}: скоро спати", bedX: "Час спати близько {label}.",
-        feedT: "🍼 {name}: скоро зголодніє", feedX: "Наступне годування — близько {label}.", wakeT: "☀️ {name} скоро прокинеться", wakeX: "Імовірно, близько {label}." },
-    cs: { napT: "😴 {name}: okno na zdřímnutí", napX: "Další zdřímnutí se hodí kolem {label}.", bedT: "🌙 {name}: brzy spát", bedX: "Do postele kolem {label}.",
-        feedT: "🍼 {name}: brzy hlad", feedX: "Další krmení přijde na řadu kolem {label}.", wakeT: "☀️ {name} se brzy probudí", wakeX: "Nejspíš kolem {label}." },
-    sv: { napT: "😴 {name}: sovfönster", napX: "Nästa tupplur passar runt {label}.", bedT: "🌙 {name}: snart läggdags", bedX: "Läggdags runt {label}.",
-        feedT: "🍼 {name}: snart hungrig", feedX: "Nästa mål är runt {label}.", wakeT: "☀️ {name} vaknar snart", wakeX: "Troligen runt {label}." },
-    da: { napT: "😴 {name}: søvnvindue", napX: "Næste lur passer omkring {label}.", bedT: "🌙 {name}: snart sengetid", bedX: "Sengetid omkring {label}.",
-        feedT: "🍼 {name}: snart sulten", feedX: "Næste måltid er omkring {label}.", wakeT: "☀️ {name} vågner snart", wakeX: "Sandsynligvis omkring {label}." },
-    nb: { napT: "😴 {name}: sovevindu", napX: "Neste lur passer rundt {label}.", bedT: "🌙 {name}: snart leggetid", bedX: "Leggetid rundt {label}.",
-        feedT: "🍼 {name}: snart sulten", feedX: "Neste måltid er rundt {label}.", wakeT: "☀️ {name} våkner snart", wakeX: "Trolig rundt {label}." },
-    fi: { napT: "😴 {name}: uni-ikkuna", napX: "Seuraavat päiväunet sopivat noin klo {label}.", bedT: "🌙 {name}: pian nukkumaan", bedX: "Nukkumaanmeno noin klo {label}.",
-        feedT: "🍼 {name}: pian nälkä", feedX: "Seuraava syöttö on noin klo {label}.", wakeT: "☀️ {name} herää pian", wakeX: "Todennäköisesti noin klo {label}." },
-    hu: { napT: "😴 {name}: alvásablak", napX: "A következő szundi {label} körül esedékes.", bedT: "🌙 {name}: hamarosan lefekvés", bedX: "Lefekvés {label} körül.",
-        feedT: "🍼 {name}: hamarosan éhes lesz", feedX: "A következő etetés {label} körül esedékes.", wakeT: "☀️ {name} hamarosan felébred", wakeX: "Valószínűleg {label} körül." },
-};
+// Push texts via pinn-pushtext.js (keys push.baby.sleep.* in the i18n of pinn., zh is the reference):
+// every push message is translated into the language of each receiving profile when sending.
+function tx(lang, k, vars) {
+    let s = null;
+    try { s = require(`${__hooks}/pinn-pushtext.js`).tk(lang, "push.baby.sleep." + k, vars || {}, false); } catch (e) { s = null; }
+    if (s === null || s === undefined) {
+        try { s = require(`${__hooks}/pinn-pushtext.js`).tk("zh", "push.baby.sleep." + k, vars || {}, false); } catch (e2) { s = null; }
+    }
+    if (s === null || s === undefined) s = "push.baby.sleep." + k;
+    return s;
+}
 function fill(s, vars) { Object.keys(vars).forEach(k => { s = s.split("{" + k + "}").join(vars[k]); }); return s; }
 function jsonOf(raw, empty) { try { const v = JSON.parse(raw || ""); return v && typeof v === "object" ? v : empty; } catch (e) { return empty; } }
 
 function message(kid, lang, what) {
-    const t = TEXTS[lang] || TEXTS.en;
     if (what === "wake") {
         const v = { name: kid.getString("name") || "?", label: kid.getString("wake_label") || "" };
-        return { title: fill(t.wakeT, v), text: fill(t.wakeX, v), url: "/?pinnsleep=" + kid.id + "&pinntab=sleep", tag: "sleep-wake-" + kid.id };
+        return { title: fill(tx(lang, "wakeT"), v), text: fill(tx(lang, "wakeX"), v), url: "/?pinnsleep=" + kid.id + "&pinntab=sleep", tag: "sleep-wake-" + kid.id };
     }
     if (what === "feed") {
         const v = { name: kid.getString("name") || "?", label: kid.getString("feed_next_label") || "" };
-        return { title: fill(t.feedT, v), text: fill(t.feedX, v), url: "/?pinnsleep=" + kid.id + "&pinntab=feed", tag: "sleep-feed-" + kid.id };
+        return { title: fill(tx(lang, "feedT"), v), text: fill(tx(lang, "feedX"), v), url: "/?pinnsleep=" + kid.id + "&pinntab=feed", tag: "sleep-feed-" + kid.id };
     }
     const bed = kid.getString("next_kind") === "bed";
     const vars = { name: kid.getString("name") || "?", label: kid.getString("next_label") || "" };
-    return { title: fill(bed ? t.bedT : t.napT, vars), text: fill(bed ? t.bedX : t.napX, vars), url: "/?pinnsleep=" + kid.id, tag: "sleep-" + kid.id };
+    return { title: fill(tx(lang, bed ? "bedT" : "napT"), vars), text: fill(tx(lang, bed ? "bedX" : "napX"), vars), url: "/?pinnsleep=" + kid.id, tag: "sleep-" + kid.id };
 }
 
 function running(col, kidId, extra) {
@@ -281,4 +248,4 @@ function runNotices(nowMs) {
     return sent;
 }
 
-module.exports = { ensureSchema, cleanupChild, runNotices, message, addonOn, TEXTS, KIDS, LOGS, ENTRIES, ADDON_ID, ADDON_VERSION };
+module.exports = { ensureSchema, cleanupChild, runNotices, message, addonOn, KIDS, LOGS, ENTRIES, ADDON_ID, ADDON_VERSION };

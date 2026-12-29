@@ -28,14 +28,14 @@
 
   /* DATA-START */
   const DATA = {
-    languages: {"en":{"name":"English","en":"English"},"zh":{"name":"中文","en":"Chinese"}},
-    forms: {"en":["one","other"],"zh":["other"]},
+    languages: {"zh":{"name":"中文","en":"Chinese"}},
+    forms: {"zh":["other"]},
     regions: ["DE","AT","CH","LI","LU","BE","NL","FR","MC","ES","AD","PT","IT","MT","GB","IE","DK","NO","SE","FI","IS","PL","CZ","SK","HU","SI","HR","BA","RO","BG","GR","CY","TR","EE","LV","LT","UA","RU","US","CA","MX","BR","AR","CL","CO","PE","AU","NZ","ZA","IL","AE","SA","EG","MA","IN","CN","JP","KR","TW","HK","SG","TH","PH","ID","MY","VN"],
     permissions: ["tasks","calendar","shopping","push","smarthome","location","network"],
     icons: ["⏰","❔","❗","❓","🍅","🍊","🍋","🍌","🍎","🗄","🍼","🎒","⚽","🎾","🏀","🛝","🪀","🎈","🩹","🏛","🏦","📊","🔢","🧺","🚿","🛁","⛱","🏖","🏝","🛏","🛌","🍺","🔔","🔕","🚲","🚴","⚡","📖","📚","📜","🔖","🍾","🍝","🥗","🥣","📦","📮","🍞","🥖","🧱","🧹","🫧","🪣","🏗","🏙","🏢","🏪","🏬","🏰","💡","🚌","🍰","🎂","📅","📆","🗓","☎","📞","📷","📸","🥫","🧂","🚐","🚓","🚕","🚗","🚙","💳","🥕","🥦","🛒","💬","🗣","☑","✅","✔","🧀","🍫","🍬","⛪","💒","📎","📋","⌚","🕐","🕒","🕓","☁","☕","🍵","💰","💵","💶","💸","🪙","🔘","🎚","🧭","❌","🥛","🥤","🧁","🍽","📄","📰","🚪","🟢","🟩","🔴","🟡","💦","💧","🚰","🏋","🥚","🧯","👀","👁","🔭","🍿","🎞","🎥","🎬","♨","🔥","🏁","🚩","❄","🧪","🌷","🌸","🌺","🌻","🌼","💐","🌫","📁","🗂","⛽","🎮","🎲","⚙","🎀","🎁","🛍","👓","🌍","🌐","⛏","🔨","✋","👋","🙋","🙏","🤝","🎧","♥","❤","💓","💖","💚","💛","💜","🏘","🏚","🏠","🏡","🏥","⌛","⏳","🧊","🍦","🍨","🪪","🧥","🔑","🗝","🪜","💻","🖥","🍁","🍂","🛟","🔗","🔐","🔒","✉","📨","🍖","🥩","🦴","📟","🎙","🌙","💤","😴","🏍","🛵","⛰","⛷","🏔","🎡","🎵","🎶","🎸","🔇","⛔","🚫","📝","🎨","🍳","🅿","⛅","🌤","🎉","🎊","🥳","🐾","✍","✏","📱","📲","📴","🖼","🐷","💊","📍","🗺","🎄","🎅","🍕","✈","🛰","🌵","🌾","🪴","🔌","➕","🔋","🪫","🖨","📌","🧷","🧩","🌦","🌧","🌈","🧾","♻","🔁","🔄","💍","🤖","📏","📐","⚖","🎓","🏫","✂","🛴","🔍","🔎","🛡","⛵","🚢","👔","👕","👖","👗","👚","👜","👟","🧦","🩳","📡","🆘","🚑","🚒","🚨","😂","😊","😎","😮","🙂","🤗","🧼","🛋","🪑","🎤","🔊","✨","🆕","🧽","🌱","🌿","🍃","⭐","🌟","🩺","⛈","💼","🧳","☀","🌞","🌅","🌇","🧴","🏊","💉","🩸","🏷","🎯","⛺","🏕","🌡","🤒","👍","💪","🙌","🎟","🎫","🚽","🦷","🪥","🧸","🧻","🚆","🚉","🚊","🗑","⬇","📥","⬆","📤","🌳","🌴","🪵","📉","📈","🏅","🏆","🚚","🚛","📺","🛞","↩","🕷","😐","🙁","☔","🔓","👤","👥","📇","🕶","🏃","🚶","🥾","👛","⚠","🌊","〰","📶","🛜","🌀","🌬","💨","🪟","🛤","🎛","🍷","👷","🔧","🛠","🌹","🪻","🌲","🍀","🍄","🍓","🌽","🌶","🚘","🛻","🏎","🚜","🛖","🧑","🧒","👦","👧","👨","👩","👴","👵","👶","👨‍👩‍👧","👨‍👩‍👦","👨‍👩‍👧‍👦","👪","🧑‍🤝‍🧑","👫","💑","🧑‍🍼","💇","💇‍♀","💇‍♂","🐶","🐕","🦮","🐩","🐕‍🦺","🐱","🐈","🐈‍⬛","🐰","🐇","🐹","🐭","🐁","🐿","🦔","🐦","🦜","🦉","🐓","🐤","🐣","🐥","🐠","🐟","🐡","🐴","🐎","🐢","🐍","🦎"],
     addonIds: ["baby","board","chat","cnfest","contacts","health","home","homeassistant","kids","lending","location","pets","polls","review","school","security","shifts","vehicles","voice"],
     textPrefixes: ["account","addon","admin","app","avatar","bday","bell","bimp","bw","cal","calForm","calLink","cat","chat","clash","common","contract","cook","dashBg","dashboard","dashc","dashw","depot","devices","doc","emergency","errorLog","event","famTile","family","fin","fund","gh","guests","help","holiday","home","household","invite","kb","kid","lists","loc","lock","lockc","login","mainAdmin","maint","meal","member","mlock","nav","navbar","offline","outlook","overview","pantry","pdf","pet","pocket","poll","push","qdone","quick","quiet","recipe","refresh","repeat","ride","rotation","rp","school","search","security","setm","settings","shop","shortcut","smart","sos","sr","srv","stars","state","std","sys","tasks","trash","undo","unit","vehicle","waste","weather","weekday","wx","zr"],
-    reservedIds: ["abstimmung","account","addon","addons","admin","ai","alerts","apikeys","app","appbadge","apple","appstart","areas","aufgaben","ausblick","ausleihe","autodark","avatar","baby","backups","bankimport","banner","bannerpicker","base","basics","bday","bell","bereiche","bimp","birthday","birthdayparty","birthdays","board","business","bw","cal","calendar","calendaraccount","calendarfile","calendarlanes","calendarservice","calendarsources","calendartouch","calendarview","cat","celebrations","chat","clash","clashes","cnfest","comfort","common","connection","contacts","contract","contracts","cook","cooking","cookmode","core","darkcolors","dashboard","dashboardaccount","dashboardbackground","dashboardsession","dashc","dashw","depot","design","devices","dienstplan","doc","documents","dokumente","dp","einrichtung","emergency","errorlog","erweiterungen","event","eventdetails","events","export","extensionapi","extensioncard","extensions","fahrzeuge","familie","familien","families","family","familyadmin","familysync","familytile","fin","finance","finanzen","formwindow","fund","funds","garten","geburtstag","geburtstage","gesundheit","gh","google","guests","haustiere","health","help","hinweise","holiday","holidays","home","homeassistant","household","icsparser","idlemode","invite","invites","kalender","kassen","kb","keyboard","ki","kid","kids","kidsdata","kinder","kurse","langsettings","languages","lending","lists","loan","loc","location","lock","lockc","login","loginscreen","mainadmin","maint","map","meal","mealplan","member","members","menubar","menulock","merge","mlock","mobile","muell","nav","navbar","network","netz","notices","offline","oldnames","ortung","outlook","overview","overviewsettings","pantry","pantry2","password","pdf","pdfreader","persist","pet","pets","pinentry","pinn","pinnwand","pocket","poll","polls","popups","powersave","profilepicker","profilepicture","profiles","protokoll","pullrefresh","push","qdone","qrcode","quick","quickentry","quickwindows","quiet","quotes","receipts","recipe","recipeactions","recipeamounts","recipedialog","recipeframe","recipeimages","recipeparser","recipeplus","recipes","refresh","region","repeat","residence","resume","returnkey","review","rezepte","ride","rotation","rp","rueckblick","save","savings","scenes","school","schule","search","security","serveraccess","servermessages","sessions","setm","settings","settingsmenu","setup","setupstart","shifts","shop","shopping","shoppinginput","shoppinglists","shortcut","shortcuts","sicherheit","sidebar","sitzungen","smart","smarthome","sos","sprache","sr","srv","standardnames","stars","state","std","storagemove","streaks","supplement","symbolcolors","symbolpicker","symbols","symbols2","symbols3","sys","system","tabarrows","taskdata","taskextras","tasks","tasksteps","terminal","textcore","time","timelayout","timewheel","timezone","trash","trips","uistate","undo","unit","unlock","user","users","vehicle","vehicles","versioncheck","versionlog","vertraege","views","vocab","voice","vorrat","waste","wastecalendar","wb","weather","weathericons","weathertile","weekday","winterlook","wx","zeit","zr","zuhause"],
+    reservedIds: ["abstimmung","account","addon","addons","admin","ai","alerts","apikeys","app","appbadge","apple","appstart","areas","ausleihe","autodark","avatar","baby","backups","bankimport","banner","bannerpicker","base","basics","bday","bell","bereiche","bimp","birthday","birthdayparty","birthdays","board","business","bw","cal","calendar","calendaraccount","calendarfile","calendarlanes","calendarservice","calendarsources","calendartouch","calendarview","cat","celebrations","chat","clash","clashes","cnfest","comfort","common","connection","contacts","contract","contracts","cook","cooking","cookmode","core","darkcolors","dashboard","dashboardaccount","dashboardbackground","dashboardsession","dashc","dashw","depot","design","devices","dienstplan","doc","documents","emergency","errorlog","event","eventdetails","events","export","extensionapi","extensioncard","extensions","fahrzeuge","families","family","familyadmin","familysync","familytile","fin","finance","formwindow","fund","funds","garten","gesundheit","gh","google","guests","haustiere","health","help","holiday","holidays","home","homeassistant","household","icsparser","idlemode","invite","invites","kb","keyboard","ki","kid","kids","kidsdata","kinder","langsettings","languages","lending","lists","loc","location","lock","lockc","login","loginscreen","mainadmin","maint","map","meal","mealplan","member","members","menubar","menulock","merge","mlock","mobile","muell","nav","navbar","network","notices","offline","oldnames","ortung","outlook","overview","overviewsettings","pantry","pantry2","password","pdf","pdfreader","persist","pet","pets","pinentry","pinn","pinnwand","pocket","poll","polls","popups","powersave","profilepicker","profilepicture","profiles","pullrefresh","push","qdone","qrcode","quick","quickentry","quickwindows","quiet","quotes","receipts","recipe","recipeactions","recipeamounts","recipedialog","recipeframe","recipeimages","recipeparser","recipeplus","recipes","refresh","region","repeat","residence","resume","returnkey","review","ride","rotation","rp","rueckblick","save","savings","scenes","school","schule","search","security","serveraccess","servermessages","sessions","setm","settings","settingsmenu","setup","setupstart","shifts","shop","shopping","shoppinginput","shoppinglists","shortcut","shortcuts","sicherheit","sidebar","smart","smarthome","sos","sprache","sr","srv","standardnames","stars","state","std","storagemove","streaks","supplement","symbolcolors","symbolpicker","symbols","symbols2","symbols3","sys","system","tabarrows","taskdata","taskextras","tasks","tasksteps","terminal","textcore","time","timelayout","timewheel","timezone","trash","trips","uistate","undo","unit","unlock","user","users","vehicle","vehicles","versioncheck","versionlog","views","vocab","voice","waste","wastecalendar","weather","weathericons","weathertile","weekday","winterlook","wx","zr","zuhause"],
   };
   /* DATA-END */
 
@@ -64,7 +64,7 @@
   function forms(lang) { return DATA.forms[lang] || ['one', 'other']; }
   // "Garden by Blacky25 1.0.0" – the name an add-on has everywhere outside the menu
   function label(man) {
-    const name = (man.name && man.name.en) || man.id, a = man.author && man.author.name;
+    const name = (man.name && man.name.zh) || man.id, a = man.author && man.author.name;
     return name + (a ? ' by ' + a : '') + (man.version ? ' ' + man.version : '');
   }
   function idProblem(id) {
@@ -320,17 +320,6 @@ Community add-on for [pinn.](${REPO}), not made by pinn. itself.
 - **Permissions:** {{permissions}}
 
 What changed: [CHANGELOG.md](CHANGELOG.md). What it uses from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-{{german}}`;
-  const T_README_DE = `
----
-
-## Deutsch
-
-Community-Add-on für [pinn.](${REPO}), nicht von pinn. selbst.
-
-{{textDe}}
-
-**Einrichten:** Einstellungen → Add-ons → „Add-on als ZIP hochladen“ (Admins), Datei \`{{id}}-<version>.zip\`. Braucht pinn. {{minCore}} oder neuer.
 `;
   const T_COMPAT = `# {{label}} – what it uses from pinn.
 
@@ -364,28 +353,26 @@ This file stays with you, it is not part of the ZIP. You can also give it to an 
 
 Guide: ${REPO}/blob/main/addons/README.md
 `;
-  // Texts of the skeleton
+  // Texts of the skeleton (Chinese is the reference language of pinn.)
   const TEXTS = {
-    en: { intro: 'This is the page of your add-on.', empty: 'Nothing here yet.', add: 'Add', placeholder: 'New entry', remove: 'Remove', error: 'That did not work. Please try again.',
-      quick: 'Open the add-on in the menu.', detail: 'What is it for?::Describe your add-on here.' },
-    de: { intro: 'Das ist die Seite deines Add-ons.', empty: 'Hier ist noch nichts.', add: 'Hinzufügen', placeholder: 'Neuer Eintrag', remove: 'Entfernen', error: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
-      quick: 'Öffne das Add-on im Menü.', detail: 'Wofür ist es da?::Beschreibe hier dein Add-on.' },
+    zh: { intro: '这是你的插件页面。', empty: '这里还没有内容。', add: '添加', placeholder: '新条目', remove: '移除', error: '没有成功，请重试。',
+      quick: '在菜单中打开插件。', detail: '它是做什么的？::在这里描述你的插件。' },
   };
 
   /* ---------- create ---------- */
-  // Options: id, name { en, … }, text { en, … }, author, github, languages ['en', …], regions ['DE', …] ([] = everywhere), icon,
+  // Options: id, name { zh, … }, text { zh, … }, author, github, languages ['zh'], regions ['CN', …] ([] = everywhere), icon,
   // page, tile, server, push (true/false), guests, kids (may they open the page), link
   function normalize(o) {
     o = o || {};
     const out = {
       id: String(o.id || '').trim(), name: Object.assign({}, o.name), text: Object.assign({}, o.text), author: String(o.author || '').trim(), github: String(o.github || '').trim().replace(/^@/, ''),
-      languages: uniq(['en'].concat(o.languages || [])), regions: uniq((o.regions || []).map(x => String(x).toUpperCase())), icon: cleanIcon(o.icon) || '🧩', link: String(o.link || ''),
+      languages: uniq(['zh'].concat(o.languages || [])), regions: uniq((o.regions || []).map(x => String(x).toUpperCase())), icon: cleanIcon(o.icon) || '🧩', link: String(o.link || ''),
       page: o.page !== false, tile: !!o.tile, server: !!(o.server || o.push), push: !!o.push, guests: !!o.guests, kids: !!o.kids,
     };
     const bad = [idProblem(out.id), authorProblem(out.author)];
     if (out.github && !GITHUB_RE.test(out.github)) bad.push('The GitHub name is not valid.');
-    if (!String(out.name.en || '').trim()) bad.push('The English name is missing.');
-    if (!String(out.text.en || '').trim()) bad.push('The English description is missing.');
+    if (!String(out.name.zh || '').trim()) bad.push('The Chinese name is missing.');
+    if (!String(out.text.zh || '').trim()) bad.push('The Chinese description is missing.');
     out.languages.forEach(l => { if (!DATA.languages[l]) bad.push('pinn. does not know the language "' + l + '".'); });
     out.regions.forEach(r => { if (!DATA.regions.includes(r)) bad.push('pinn. does not know the country "' + r + '".'); });
     if (!DATA.icons.includes(out.icon)) bad.push('pinn. has no symbol for ' + out.icon + '. Please choose another icon.');
@@ -397,7 +384,7 @@ Guide: ${REPO}/blob/main/addons/README.md
   function create(options) {
     const o = normalize(options);
     const id = o.id, langs = Object.keys(DATA.languages).filter(l => o.languages.includes(l));
-    const pick = (map, l) => String(map[l] || map.en).trim();
+    const pick = (map, l) => String(map[l] || map.zh).trim();
     const man = {
       id: id, version: '1.0.0', minCore: MIN_CORE, icon: o.icon,
       author: o.github ? { name: o.author, github: o.github } : { name: o.author },
@@ -414,7 +401,7 @@ Guide: ${REPO}/blob/main/addons/README.md
     man.data = { collections: o.server ? [id + '_items'] : [], localStorage: ['pinn.' + id + '.'] };
     man.permissions = o.push ? ['push'] : [];
 
-    const v = { id: id, Name: man.name.en, label: label({ name: man.name, id: id, author: man.author }), icon: o.icon, minCore: MIN_CORE, text: man.text.en, textDe: man.text.de || '' };
+    const v = { id: id, Name: man.name.zh, label: label({ name: man.name, id: id, author: man.author }), icon: o.icon, minCore: MIN_CORE, text: man.text.zh };
     const body = [fill(o.server ? JS_SERVER : JS_LOCAL, { id: id, drawCalls: [o.page && '    drawPage();', o.tile && '    drawTile();'].filter(Boolean).join('\n') })];
     if (o.page) body.push(fill(o.server ? JS_PAGE_SERVER : JS_PAGE_LOCAL, v));
     if (o.tile) body.push(fill(JS_TILE, { tileHtml: 'listHtml()' }));
@@ -435,14 +422,14 @@ Guide: ${REPO}/blob/main/addons/README.md
       { path: 'README.md', text: fill(T_README, Object.assign({}, v, {
         languages: langs.map(l => DATA.languages[l].en).join(', '), regions: o.regions.length ? o.regions.join(', ') : 'every country',
         data: o.server ? 'own collection `' + id + '_items` on your server' : 'none on the server', permissions: man.permissions.join(', ') || 'none',
-        german: man.text.de ? fill(T_README_DE, v) : '' })) },
+        })) },
       { path: 'COMPATIBILITY.md', text: fill(T_COMPAT, Object.assign({}, v, { server: o.server ? '- Server: `pinn-addonapi.js` (`forAddon("' + id + '")`), `pinn-schema.js` (`ensureCurrent`), collections `families` and `profiles`\n' : '' })) },
       { path: 'pb_public/css/' + id + '.css', text: fill(T_CSS, v) },
       { path: 'pb_public/js/' + id + '.js', text: fill(T_JS, Object.assign({}, v, { contents: [o.page && 'the page', o.tile && 'the tile of the overview'].filter(Boolean).join(', '),
         body: body.join(''), register: reg.join('\n') })) },
     ];
     langs.forEach(l => {
-      const t = TEXTS[l] || TEXTS.en, k = {};
+      const t = TEXTS[l] || TEXTS.zh, k = {};
       k[id + '.title'] = man.name[l];
       if (o.page) k[id + '.intro'] = t.intro;
       k[id + '.empty'] = t.empty;
@@ -460,7 +447,7 @@ Guide: ${REPO}/blob/main/addons/README.md
     return files.sort((a, b) => (a.path < b.path ? -1 : 1));
   }
   function textFile(name, id, lang, keys) {
-    return '/* pinn. community add-on "' + id + '": ' + name + ' (i18n/' + id + '.' + lang + '.js), ' + DATA.languages[lang].en + ' */\n'
+    return '/* pinn. community add-on "' + id + '": ' + name + ' (i18n/' + id + '.' + lang + '.js), ' + (DATA.languages[lang] || {}).zh + ' */\n'
       + "window.PINN_I18N && window.PINN_I18N.addKeys('" + lang + "', " + JSON.stringify(keys, null, 2) + ');\n';
   }
 
@@ -502,16 +489,16 @@ Guide: ${REPO}/blob/main/addons/README.md
     if (man.link !== undefined && man.link !== '' && !/^https:\/\/github\.com\/[A-Za-z0-9_.\/-]{1,200}(#[A-Za-z0-9_-]{1,60})?$/.test(String(man.link))) bad('addon.json: link has to be a page on github.com, best your discussion.');
 
     // languages and countries
-    if (!Array.isArray(man.languages) || !man.languages.length) bad('addon.json: languages is missing, e.g. ["en", "zh"].');
+    if (!Array.isArray(man.languages) || !man.languages.length) bad('addon.json: languages is missing, e.g. ["zh"].');
     const langs = uniq(strings(man.languages));
-    if (langs.length && !langs.includes('en')) bad('addon.json: English ("en") has to be in languages.');
+    if (langs.length && !langs.includes('zh')) bad('addon.json: Chinese ("zh") has to be in languages.');
     langs.forEach(l => { if (!DATA.languages[l]) bad('addon.json: pinn. does not know the language "' + l + '".'); });
-    if (man.regions !== undefined && !Array.isArray(man.regions)) bad('addon.json: regions has to be a list, e.g. ["DE", "AT"], or [] for every country.');
-    strings(man.regions).forEach(r => { if (!DATA.regions.includes(r)) bad('addon.json: pinn. does not know the country "' + r + '" (two capital letters, e.g. "DE").'); });
+    if (man.regions !== undefined && !Array.isArray(man.regions)) bad('addon.json: regions has to be a list, e.g. ["CN"], or [] for every country.');
+    strings(man.regions).forEach(r => { if (!DATA.regions.includes(r)) bad('addon.json: pinn. does not know the country "' + r + '" (two capital letters, e.g. "CN").'); });
     [['name', 60], ['text', 300]].forEach(([f, max]) => {
       const m = man[f] && typeof man[f] === 'object' ? man[f] : {};
-      uniq(['en'].concat(langs)).forEach(l => { if (typeof m[l] !== 'string' || !m[l].trim()) bad('addon.json: ' + f + ' has no text for "' + l + '".'); else if (m[l].length > max) bad('addon.json: ' + f + ' for "' + l + '" is longer than ' + max + ' characters.'); });
-      langs.forEach(l => { if (l !== 'en' && f === 'text' && m[l] && m[l] === m.en) hint('addon.json: text for "' + l + '" is still English.'); });
+      uniq(['zh'].concat(langs)).forEach(l => { if (typeof m[l] !== 'string' || !m[l].trim()) bad('addon.json: ' + f + ' has no text for "' + l + '".'); else if (m[l].length > max) bad('addon.json: ' + f + ' for "' + l + '" is longer than ' + max + ' characters.'); });
+      langs.forEach(l => { if (l !== 'zh' && f === 'text' && m[l] && m[l] === m.zh) hint('addon.json: text for "' + l + '" is still Chinese.'); });
       Object.keys(m).forEach(l => { if (!langs.includes(l)) bad('addon.json: ' + f + ' has "' + l + '", but languages has not.'); });
     });
 
@@ -553,8 +540,8 @@ Guide: ${REPO}/blob/main/addons/README.md
     if (man.server && man.server.module && !byPath(files, 'pb_hooks/' + man.server.module)) bad('addon.json: the server module ' + man.server.module + ' is missing.');
     Object.keys(man.requires || {}).forEach(d => { if (!DATA.addonIds.includes(d)) bad('addon.json: requires can only name add-ons of pinn., not "' + d + '".'); });
 
-    // texts: one file per language with the keys of English, keys start with the ID
-    const names = strings(c.i18n), english = {};
+    // texts: one file per language with the keys of the Chinese reference, keys start with the ID
+    const names = strings(c.i18n), chinese = {};
     if (!names.length) bad('addon.json: client.i18n is missing, every visible text comes from a text file.');
     names.forEach(n => {
       const read = (l) => {
@@ -565,20 +552,20 @@ Guide: ${REPO}/blob/main/addons/README.md
         if (t.lang !== l) bad(p + ' says addKeys(\'' + t.lang + '\', …), it has to be \'' + l + '\'.');
         return t.keys;
       };
-      const en = read('en');
+      const en = read('zh');
       if (!en) return;
-      Object.assign(english, en);
+      Object.assign(chinese, en);
       Object.keys(en).forEach(k => {
         if (k.indexOf(id + '.') !== 0) bad('Text key "' + k + '" has to start with "' + id + '.".');
         const val = en[k];
-        if (val && typeof val === 'object' ? !val.one || !val.other : typeof val !== 'string') bad('English text "' + k + '" has to be a text or { "one": …, "other": … }.');
+        if (val && typeof val === 'object' ? !val.one || !val.other : typeof val !== 'string') bad('Text "' + k + '" has to be a text or { "one": …, "other": … }.');
       });
-      langs.filter(l => l !== 'en' && DATA.languages[l]).forEach(l => {
+      langs.filter(l => l !== 'zh' && DATA.languages[l]).forEach(l => {
         const t = read(l);
         if (!t) return;
         const missing = Object.keys(en).filter(k => t[k] === undefined), extra = Object.keys(t).filter(k => en[k] === undefined);
         if (missing.length) bad(n + '.' + l + '.js: missing ' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? ' and ' + (missing.length - 5) + ' more' : '') + '.');
-        if (extra.length) bad(n + '.' + l + '.js: not in English: ' + extra.slice(0, 5).join(', ') + '.');
+        if (extra.length) bad(n + '.' + l + '.js: not in Chinese: ' + extra.slice(0, 5).join(', ') + '.');
         let same = 0;
         Object.keys(en).filter(k => t[k] !== undefined).forEach(k => {
           if (en[k] && typeof en[k] === 'object') {
@@ -586,11 +573,11 @@ Guide: ${REPO}/blob/main/addons/README.md
             if (f.length) bad(n + '.' + l + '.js: "' + k + '" needs the plural forms ' + forms(l).join(', ') + '.');
           } else if (typeof t[k] !== 'string') bad(n + '.' + l + '.js: "' + k + '" has to be a text.');
           else {
-            if (placeholders(en[k]) !== placeholders(t[k])) bad(n + '.' + l + '.js: "' + k + '" has other placeholders than English.');
+            if (placeholders(en[k]) !== placeholders(t[k])) bad(n + '.' + l + '.js: "' + k + '" has other placeholders than Chinese.');
             if (en[k].length > 12 && en[k] === t[k]) same++;
           }
         });
-        if (same) hint(n + '.' + l + '.js: ' + same + ' text(s) are still English.');
+        if (same) hint(n + '.' + l + '.js: ' + same + ' text(s) are still Chinese.');
       });
     });
     code.filter(f => /^pb_public\/i18n\//.test(f.path)).forEach(f => {
@@ -612,11 +599,11 @@ Guide: ${REPO}/blob/main/addons/README.md
       if (/\bfetch\(\s*['"]https?:\/\//.test(src)) need.network = f.path;
     });
     used.forEach(k => {
-      if (k.indexOf(id + '.') === 0) { if (english[k] === undefined) bad('The text "' + k + '" is used, but missing in the English file.'); }
+      if (k.indexOf(id + '.') === 0) { if (chinese[k] === undefined) bad('The text "' + k + '" is used, but missing in the Chinese file.'); }
       else if (!DATA.textPrefixes.includes(k.split('.')[0])) bad('The text "' + k + '" is neither yours nor one of pinn.');
     });
     const all = code.filter(f => !/^pb_public\/i18n\//.test(f.path)).map(f => f.text).join('\n');
-    const unused = Object.keys(english).filter(k => all.indexOf(k) < 0);
+    const unused = Object.keys(chinese).filter(k => all.indexOf(k) < 0);
     if (unused.length) hint('Texts nobody uses: ' + unused.slice(0, 5).join(', ') + (unused.length > 5 ? ' …' : ''));
 
     // server
@@ -659,13 +646,12 @@ Guide: ${REPO}/blob/main/addons/README.md
   function post(files) {
     const man = JSON.parse(byPath(files, 'addon.json').text), log = byPath(files, 'CHANGELOG.md');
     const zipName = man.id + '-' + man.version + '.zip';
-    const langs = (man.languages || []).map(l => DATA.languages[l].en).join(', ');
-    const body = [man.text.en, '',
+    const langs = (man.languages || []).map(l => (DATA.languages[l] || {}).zh || l).join(', ');
+    const body = [man.text.zh, '',
       '| | |', '|---|---|', '| ID | `' + man.id + '` |', '| Version | ' + man.version + ' |', '| Needs | pinn. ' + man.minCore + ' or newer |', '| Languages | ' + langs + ' |',
       '| Made for | ' + ((man.regions || []).join(', ') || 'every country') + ' |', '| Permissions | ' + ((man.permissions || []).join(', ') || 'none') + ' |', '',
       '**What is new in ' + man.version + '**', '', (log && notesOf(log.text, man.version)) || '-', '',
       '**Install:** download `' + zipName + '`, then in pinn. Settings → Add-ons → "Upload an add-on as a ZIP" (admins).'];
-    if (man.text.de) body.push('', '---', '', '**Deutsch:** ' + man.text.de, '', '**Einrichten:** `' + zipName + '` herunterladen, dann in pinn. Einstellungen → Add-ons → „Add-on als ZIP hochladen“ (Admins).');
     return { title: label(man), body: body.join('\n') + '\n' };
   }
 
@@ -760,7 +746,7 @@ Guide: ${REPO}/blob/main/addons/README.md
       const m = /^--([a-z]+)(?:\.([a-z]{2}))?$/.exec(args[i]);
       if (!m) fail('Unknown option: ' + args[i]);
       const next = args[i + 1] !== undefined && args[i + 1].indexOf('--') !== 0 ? args[++i] : true;
-      if (m[1] === 'name' || m[1] === 'text') { o[m[1]] = o[m[1]] || {}; o[m[1]][m[2] || 'en'] = next; }
+      if (m[1] === 'name' || m[1] === 'text') { o[m[1]] = o[m[1]] || {}; o[m[1]][m[2] || 'zh'] = next; }
       else if (m[1] === 'languages' || m[1] === 'regions') o[m[1]] = String(next === true ? '' : next).split(/[\s,]+/).filter(Boolean);
       else if (m[1] === 'no' && next !== true) o[next] = false;
       else o[m[1]] = next;
@@ -774,17 +760,17 @@ Guide: ${REPO}/blob/main/addons/README.md
     const yes = async (text, def) => { const a = (await q(text + (def ? ' [Y/n]' : ' [y/N]'))).toLowerCase(); return a ? a[0] === 'y' || a[0] === 'j' : def; };
     const list = (a) => a.split(/[\s,]+/).filter(Boolean);
     const o = { name: {}, text: {} };
-    console.log('\nNew add-on for pinn. – English first, the other languages follow.\n');
+    console.log('\nNew add-on for pinn. – Chinese first, other languages follow.\n');
     o.id = await until('ID (lower case, e.g. garden):', idProblem);
-    o.name.en = await until('Name in English (e.g. Garden):', a => (a ? '' : 'Please enter a name.'));
-    o.text.en = await until('What does it do? One sentence in English:', a => (a ? '' : 'Please describe it.'));
-    o.author = await until('Your name, shown as "' + o.name.en + ' by …":', authorProblem);
+    o.name.zh = await until('Name in Chinese (e.g. 花园):', a => (a ? '' : 'Please enter a name.'));
+    o.text.zh = await until('What does it do? One sentence in Chinese:', a => (a ? '' : 'Please describe it.'));
+    o.author = await until('Your name, shown as "' + o.name.zh + ' by …":', authorProblem);
     o.github = await until('Your GitHub name (empty = none):', a => (!a || GITHUB_RE.test(a) ? '' : 'This is not a GitHub name.'));
     console.log('Languages: ' + Object.keys(DATA.languages).join(' '));
-    o.languages = list(await until('Languages next to English (e.g. de fr, empty = only English):', a => list(a).filter(l => !DATA.languages[l]).map(l => 'Unknown language: ' + l).join(' ')));
-    for (const l of o.languages.filter(x => x !== 'en')) {
-      o.name[l] = await q('Name in ' + DATA.languages[l].en + ' (empty = later):');
-      o.text[l] = await q('Description in ' + DATA.languages[l].en + ' (empty = later):');
+    o.languages = list(await until('Languages next to Chinese (empty = only Chinese):', a => list(a).filter(l => !DATA.languages[l]).map(l => 'Unknown language: ' + l).join(' ')));
+    for (const l of o.languages.filter(x => x !== 'zh')) {
+      o.name[l] = await q('Name in ' + ((DATA.languages[l] || {}).zh || l) + ' (empty = later):');
+      o.text[l] = await q('Description in ' + ((DATA.languages[l] || {}).zh || l) + ' (empty = later):');
     }
     o.regions = list((await until('Only for certain countries? (e.g. DE AT CH, empty = everywhere):', a => list(a.toUpperCase()).filter(r => !DATA.regions.includes(r)).map(r => 'Unknown country: ' + r).join(' '))).toUpperCase());
     o.icon = await until('Icon, one emoji (empty = 🧩):', a => (DATA.icons.includes(cleanIcon(a)) ? '' : 'pinn. has no symbol for it. Some that work: ' + DATA.icons.slice(0, 40).join(' ')), '🧩');
@@ -825,8 +811,8 @@ Guide: ${REPO}/blob/main/addons/README.md
       console.log('  Title: ' + p.title);
     } else {
       console.log(['pinn. – tool for community add-ons', '', '  node pinn-addon.js new                        with questions', '  node pinn-addon.js check <folder | zip>', '  node pinn-addon.js version <folder> <x.y.z>',
-        '  node pinn-addon.js pack <folder>', '', 'Without questions:', '  node pinn-addon.js new --id garden --name "Garden" --name.zh "花园" --text "Beds and harvest." --text.zh "花坛和收获。"',
-        '    --author Blacky25 --github Blacky25 --languages en,zh --regions CN --icon 🌱 --server --tile [--push] [--guests] [--kids] [--no page]', '',
+        '  node pinn-addon.js pack <folder>', '', 'Without questions:', '  node pinn-addon.js new --id garden --name.zh "花园" --text.zh "花坛和收获。"',
+        '    --author Blacky25 --github Blacky25 --regions CN --icon 🌱 --server --tile [--push] [--guests] [--kids] [--no page]', '',
         'Languages: ' + Object.keys(DATA.languages).join(' '), 'Countries: ' + DATA.regions.join(' ')].join('\n'));
       if (cmd && cmd !== 'help' && cmd !== '--help') process.exit(1);
     }

@@ -4,16 +4,14 @@
 // command/widgetData/widgetTick answer with 403.
 //
 // Voice control (Settings -> Voice control & widgets): every profile can create a personal, secret link. A Siri shortcut
-// (on Android "HTTP Shortcuts") sends the spoken sentence there; pinn. understands it (German, English, French, Spanish,
-// Russian, Dutch, Italian, Portuguese, Chinese, Japanese, Korean, Turkish, Polish, Ukrainian) and answers with one
-// sentence to be read aloud - in the language of the profile (Russian since 1.121.0, nl/it/pt/zh/ja/ko since 1.128.0,
-// Turkish, Polish and Ukrainian since 1.137.0).
+// (on Android "HTTP Shortcuts") sends the spoken sentence there; pinn. understands it (Chinese, localized build) and
+// answers with one sentence to be read aloud - in Chinese.
 //
-// Commands (kind of the intent: shop, list, task, day, help - until add-on 2.0.0 kaufen, liste, aufgabe, tag, hilfe):
-//   - add to the shopping list:  "Milch und zwei Packungen Eier auf die Einkaufsliste (bei Rewe)"
-//   - read the shopping list:    "Was steht auf der Einkaufsliste?"
-//   - create a task:             "Erinnere mich morgen an den Müll" - "Aufgabe: Fenster putzen am Samstag"
-//   - daily overview:            "Was steht heute an?" - "Was steht morgen an?" (events + open tasks)
+// Commands (kind of the intent: shop, list, task, day, help):
+//   - add to the shopping list:  "把牛奶和两盒鸡蛋加到购物清单（在 Rewe）"
+//   - read the shopping list:    "购物清单上有什么？"
+//   - create a task:             "提醒我明天倒垃圾" - "任务：周六擦窗"
+//   - daily overview:            "今天有什么安排？" - "明天有什么安排？" (events + open tasks)
 //   - widget data (since 1.140.0): overview for iPhone widgets and the Apple Watch (widgetData); since 1.141.0 with
 //     separate tasks / household tasks / shopping lists and ticking off from the widget (widgetTick); since 1.147.0 the
 //     tasks of the maintenance plan (Home -> house & garden) are a group of their own (house: true)
@@ -83,12 +81,12 @@ function recOfToken(token) {
 // ---------------------------------------------------------------------------------------------
 // Profile: language, guest, child lock
 // ---------------------------------------------------------------------------------------------
-// language of the answers: the language of the profile (pinn-pushtext.js); one without its own texts here answers in English
-const LANGS = ["de", "en", "fr", "es", "ru", "nl", "it", "pt", "zh", "ja", "ko", "tr", "pl", "uk"];
+// language of the answers: Chinese only (localized build); profiles without zh fall back to zh
+const LANGS = ["zh"];
 function langOf(u) {
-    let lang = "en";
-    try { lang = String(require(`${__hooks}/pinn-pushtext.js`).langOfUser(u) || "en"); } catch (e) { lang = "en"; }
-    return LANGS.indexOf(lang) >= 0 ? lang : "en";
+    let lang = "zh";
+    try { lang = String(require(`${__hooks}/pinn-pushtext.js`).langOfUser(u) || "zh"); } catch (e) { lang = "zh"; }
+    return LANGS.indexOf(lang) >= 0 ? lang : "zh";
 }
 function isChildLocked(u, data) {
     const r = u.getString("role");
@@ -112,9 +110,9 @@ function statusFor(auth) {
 }
 // create the personal link (renew = new secret link)
 function setup(auth, renew) {
-    if (auth.getString("role") === "guest") throw fail("guest", "Not available for guest accounts.");
-    if (!auth.getString("family")) throw fail("no_family", "No family.");
-    if (!ensureSchema()) throw fail("no_collection", "The data of the add-on is not set up yet - please try again in a minute.");
+    if (auth.getString("role") === "guest") throw fail("guest", "\u6e38\u5ba2\u8d26\u53f7\u65e0\u6cd5\u4f7f\u7528\u8bed\u97f3\u63a7\u5236\u3002");
+    if (!auth.getString("family")) throw fail("no_family", "\u6ca1\u6709\u5bb6\u5ead\u3002");
+    if (!ensureSchema()) throw fail("no_collection", "\u63d2\u4ef6\u6570\u636e\u5c1a\u672a\u8bbe\u7f6e\u597d\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5\u3002");
     let rec = recOfUser(auth.id);
     if (!rec) {
         rec = new Record(findCol(COL));
@@ -139,108 +137,6 @@ function cleanupUser(userId) {
 // Texts (answers)
 // ---------------------------------------------------------------------------------------------
 const T = {
-    de: {
-        help: "Ich kann Sachen auf die Einkaufsliste setzen, die Liste vorlesen, Aufgaben anlegen und sagen, was heute ansteht. Sag zum Beispiel: Milch und Eier auf die Einkaufsliste.",
-        added: "Auf {l}: {i}.", already: "{i} steht schon auf {l}.", addedSome: "Auf {l}: {i}. Schon drauf war: {d}.",
-        listEmpty: "{l} ist leer.", listHas: "Auf {l}: {i}.", more: "und {n} weitere",
-        task: "Aufgabe angelegt: {t}{d}.", due: ", fällig {d}",
-        today: "heute", tomorrow: "morgen", dayLead: { 0: "Heute", 1: "Morgen" },
-        nothing: "{w} steht nichts an.", events: "Termine: {e}.", tasks: "Offene Aufgaben: {t}.", allday: "ganztägig",
-        childLock: "Mit Kindersicherung kann ich nur vorlesen, was ansteht.", noItems: "Ich habe nicht verstanden, was auf die Liste soll.",
-        noTask: "Ich habe nicht verstanden, welche Aufgabe ich anlegen soll.", error: "Das hat leider nicht geklappt: {m}",
-        listName: "der Einkaufsliste", listNamed: "der Liste {n}", and: "und",
-        days: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
-    },
-    en: {
-        help: "I can add things to the shopping list, read the list, create tasks and tell you what's on today. For example, say: add milk and eggs to the shopping list.",
-        added: "Added to {l}: {i}.", already: "{i} is already on {l}.", addedSome: "Added to {l}: {i}. Already on it: {d}.",
-        listEmpty: "{l} is empty.", listHas: "On {l}: {i}.", more: "and {n} more",
-        task: "Task created: {t}{d}.", due: ", due {d}",
-        today: "today", tomorrow: "tomorrow", dayLead: { 0: "Today", 1: "Tomorrow" },
-        nothing: "{w} there's nothing on.", events: "Events: {e}.", tasks: "Open tasks: {t}.", allday: "all day",
-        childLock: "With child lock I can only read out what's on.", noItems: "I didn't catch what should go on the list.",
-        noTask: "I didn't catch which task to create.", error: "Sorry, that didn't work: {m}",
-        listName: "the shopping list", listNamed: "the {n} list", and: "and",
-        days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-    },
-    fr: {
-        help: "Je peux ajouter des articles à la liste de courses, lire la liste, créer des tâches et dire ce qui est prévu aujourd'hui. Dites par exemple : ajoute du lait et des œufs à la liste.",
-        added: "Ajouté à {l} : {i}.", already: "{i} est déjà sur {l}.", addedSome: "Ajouté à {l} : {i}. Déjà dessus : {d}.",
-        listEmpty: "{l} est vide.", listHas: "Sur {l} : {i}.", more: "et {n} autres",
-        task: "Tâche créée : {t}{d}.", due: ", pour {d}",
-        today: "aujourd'hui", tomorrow: "demain", dayLead: { 0: "Aujourd'hui", 1: "Demain" },
-        nothing: "{w}, rien de prévu.", events: "Rendez-vous : {e}.", tasks: "Tâches ouvertes : {t}.", allday: "toute la journée",
-        childLock: "Avec le contrôle parental, je peux seulement lire ce qui est prévu.", noItems: "Je n'ai pas compris quoi ajouter à la liste.",
-        noTask: "Je n'ai pas compris quelle tâche créer.", error: "Désolé, ça n'a pas marché : {m}",
-        listName: "la liste de courses", listNamed: "la liste {n}", and: "et",
-        days: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
-    },
-    es: {
-        help: "Puedo añadir cosas a la lista de la compra, leer la lista, crear tareas y decirte qué hay hoy. Di por ejemplo: añade leche y huevos a la lista.",
-        added: "Añadido a {l}: {i}.", already: "{i} ya está en {l}.", addedSome: "Añadido a {l}: {i}. Ya estaba: {d}.",
-        listEmpty: "{l} está vacía.", listHas: "En {l}: {i}.", more: "y {n} más",
-        task: "Tarea creada: {t}{d}.", due: ", para {d}",
-        today: "hoy", tomorrow: "mañana", dayLead: { 0: "Hoy", 1: "Mañana" },
-        nothing: "{w} no hay nada.", events: "Citas: {e}.", tasks: "Tareas pendientes: {t}.", allday: "todo el día",
-        childLock: "Con el control parental solo puedo leer lo que hay.", noItems: "No he entendido qué añadir a la lista.",
-        noTask: "No he entendido qué tarea crear.", error: "Lo siento, no ha funcionado: {m}",
-        listName: "la lista de la compra", listNamed: "la lista {n}", and: "y",
-        days: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
-    },
-    ru: {
-        help: "Я могу добавлять товары в список покупок, зачитывать список, создавать задачи и говорить, что запланировано на сегодня. Скажите, например: добавь молоко и яйца в список покупок.",
-        added: "{l}, добавлено: {i}.", already: "{l}: уже есть – {i}.", addedSome: "{l}, добавлено: {i}. Уже было: {d}.",
-        listEmpty: "{l} пуст.", listHas: "{l}: {i}.", more: "и ещё {n}",
-        task: "Задача создана: {t}{d}.", due: " {d}",
-        today: "на сегодня", tomorrow: "на завтра", dayLead: { 0: "Сегодня", 1: "Завтра" },
-        nothing: "{w} ничего не запланировано.", events: "События: {e}.", tasks: "Открытые задачи: {t}.", allday: "весь день",
-        childLock: "В детском режиме я могу только зачитывать, что запланировано.", noItems: "Не удалось понять, что добавить в список.",
-        noTask: "Не удалось понять, какую задачу создать.", error: "К сожалению, не получилось: {m}",
-        listName: "Список покупок", listNamed: "Список {n}", and: "и",
-        days: ["на воскресенье", "на понедельник", "на вторник", "на среду", "на четверг", "на пятницу", "на субботу"],
-    },
-    // Optional per-language settings: lc = keep the list name lower case in the middle of a sentence, sep / lastSep = list
-    // separators (default ", " and " <and> "), colon / glue = joiner of the daily overview (default ":" and " "),
-    // listNameN / listNamedN / listNameP / listNamedP = list name as subject ({N}) and after "on/in" ({P}) for languages with
-    // cases (default: the same as listName / listNamed = {l}), tr = Turkish capital letters (i -> İ)
-    nl: {
-        help: "Ik kan dingen op het boodschappenlijstje zetten, het lijstje voorlezen, taken aanmaken en vertellen wat er vandaag op het programma staat. Zeg bijvoorbeeld: zet melk en eieren op het boodschappenlijstje.",
-        added: "Toegevoegd aan {l}: {i}.", already: "{i} staat al op {l}.", addedSome: "Toegevoegd aan {l}: {i}. Stond er al op: {d}.",
-        listEmpty: "{l} is leeg.", listHas: "Op {l}: {i}.", more: "en nog {n}",
-        task: "Taak aangemaakt: {t}{d}.", due: ", voor {d}",
-        today: "vandaag", tomorrow: "morgen", dayLead: { 0: "Vandaag", 1: "Morgen" },
-        nothing: "{w} staat er niets op het programma.", events: "Afspraken: {e}.", tasks: "Openstaande taken: {t}.", allday: "hele dag",
-        childLock: "Met kinderslot kan ik alleen voorlezen wat er op het programma staat.", noItems: "Ik heb niet begrepen wat er op het lijstje moet.",
-        noTask: "Ik heb niet begrepen welke taak ik moet aanmaken.", error: "Helaas, dat is niet gelukt: {m}",
-        listName: "het boodschappenlijstje", listNamed: "de lijst {n}", and: "en",
-        days: ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"],
-    },
-    it: {
-        lc: true,
-        help: "Posso aggiungere cose alla lista della spesa, leggere la lista, creare attività e dirti cosa c'è in programma oggi. Di' per esempio: aggiungi latte e uova alla lista della spesa.",
-        added: "Aggiunto alla {l}: {i}.", already: "{i} è già nella {l}.", addedSome: "Aggiunto alla {l}: {i}. Erano già presenti: {d}.",
-        listEmpty: "La {l} è vuota.", listHas: "Nella {l}: {i}.", more: "e altri {n}",
-        task: "Attività creata: {t}{d}.", due: ", per {d}",
-        today: "oggi", tomorrow: "domani", dayLead: { 0: "Oggi", 1: "Domani" },
-        nothing: "{w} non c'è niente in programma.", events: "Appuntamenti: {e}.", tasks: "Attività aperte: {t}.", allday: "tutto il giorno",
-        childLock: "Con il blocco bambini posso solo leggere cosa c'è in programma.", noItems: "Non ho capito cosa aggiungere alla lista.",
-        noTask: "Non ho capito quale attività creare.", error: "Mi dispiace, non ha funzionato: {m}",
-        listName: "lista della spesa", listNamed: "lista {n}", and: "e",
-        days: ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"],
-    },
-    pt: {
-        lc: true,
-        help: "Posso adicionar itens à lista de compras, ler a lista, criar tarefas e dizer o que tem para hoje. Diga, por exemplo: adicione leite e ovos à lista de compras.",
-        added: "Adicionado à {l}: {i}.", already: "{i} já está na {l}.", addedSome: "Adicionado à {l}: {i}. Já estava: {d}.",
-        listEmpty: "A {l} está vazia.", listHas: "Na {l}: {i}.", more: "e mais {n}",
-        task: "Tarefa criada: {t}{d}.", due: ", para {d}",
-        today: "hoje", tomorrow: "amanhã", dayLead: { 0: "Hoje", 1: "Amanhã" },
-        nothing: "{w} não há nada.", events: "Compromissos: {e}.", tasks: "Tarefas em aberto: {t}.", allday: "o dia todo",
-        childLock: "Com o controle parental, só posso ler o que está na agenda.", noItems: "Não entendi o que colocar na lista.",
-        noTask: "Não entendi qual tarefa criar.", error: "Desculpe, não deu certo: {m}",
-        listName: "lista de compras", listNamed: "lista {n}", and: "e",
-        days: ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"],
-    },
     zh: {
         lc: true, sep: "、", lastSep: "和", colon: "", glue: "",
         help: "我可以把东西加到购物清单、朗读清单、创建任务，并告诉你今天有什么安排。比如说：把牛奶和鸡蛋加到购物清单。",
@@ -253,71 +149,6 @@ const T = {
         noTask: "我没听懂要创建什么任务。", error: "抱歉，没成功：{m}",
         listName: "购物清单", listNamed: "{n}清单", and: "和",
         days: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
-    },
-    ja: {
-        lc: true, sep: "、", lastSep: "と", colon: "の", glue: "",
-        help: "買い物リストへの追加、リストの読み上げ、タスクの作成、今日の予定の確認ができます。たとえば「買い物リストに牛乳と卵を追加して」と言ってください。",
-        added: "{l}に追加しました：{i}。", already: "{i}はすでに{l}にあります。", addedSome: "{l}に追加しました：{i}。すでにあった項目：{d}。",
-        listEmpty: "{l}は空です。", listHas: "{l}：{i}。", more: "ほか{n}件",
-        task: "タスクを作成しました：{t}{d}。", due: "（期限：{d}）",
-        today: "今日", tomorrow: "明日", dayLead: { 0: "今日", 1: "明日" },
-        nothing: "{w}の予定はありません。", events: "予定：{e}。", tasks: "未完了のタスク：{t}。", allday: "終日",
-        childLock: "チャイルドロックがかかっているため、予定の読み上げのみ可能です。", noItems: "リストに追加する内容を聞き取れませんでした。",
-        noTask: "作成するタスクを聞き取れませんでした。", error: "すみません、うまくいきませんでした：{m}",
-        listName: "買い物リスト", listNamed: "{n}のリスト", and: "と",
-        days: ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"],
-    },
-    ko: {
-        lc: true, lastSep: " 그리고 ", colon: "의", glue: " ",
-        help: "장보기 목록에 항목을 추가하고, 목록을 읽어 주고, 할 일을 만들고, 오늘 일정을 알려 드릴 수 있어요. 예를 들어 이렇게 말해 보세요: 장보기 목록에 우유랑 달걀 추가해 줘.",
-        added: "{l}에 추가했어요: {i}.", already: "{l}에 이미 있어요: {i}.", addedSome: "{l}에 추가했어요: {i}. 이미 있던 항목: {d}.",
-        listEmpty: "{l}은 비어 있어요.", listHas: "{l}: {i}.", more: "그 외 {n}개",
-        task: "할 일을 만들었어요: {t}{d}.", due: " (기한: {d})",
-        today: "오늘", tomorrow: "내일", dayLead: { 0: "오늘", 1: "내일" },
-        nothing: "{w}은 일정이 없어요.", events: "일정: {e}.", tasks: "남은 할 일: {t}.", allday: "종일",
-        childLock: "아이 보호 잠금이 켜져 있어서 일정만 읽어 드릴 수 있어요.", noItems: "목록에 무엇을 추가할지 알아듣지 못했어요.",
-        noTask: "어떤 할 일을 만들지 알아듣지 못했어요.", error: "죄송해요, 잘 안 됐어요: {m}",
-        listName: "장보기 목록", listNamed: "{n} 목록", and: "그리고",
-        days: ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"],
-    },
-    tr: {
-        tr: true,
-        help: "Alışveriş listesine ürün ekleyebilir, listeyi sesli okuyabilir, görev oluşturabilir ve bugün neler olduğunu söyleyebilirim. Örneğin şunu söyle: alışveriş listesine süt ve yumurta ekle.",
-        added: "{l}ne eklendi: {i}.", already: "{i} zaten {l}nde var.", addedSome: "{l}ne eklendi: {i}. Zaten vardı: {d}.",
-        listEmpty: "{l} boş.", listHas: "{l}nde: {i}.", more: "ve {n} tane daha",
-        task: "Görev oluşturuldu: {t}{d}.", due: ", son tarih {d}",
-        today: "bugün", tomorrow: "yarın", dayLead: { 0: "Bugün", 1: "Yarın" },
-        nothing: "{w} için planlanmış bir şey yok.", events: "Randevular: {e}.", tasks: "Açık görevler: {t}.", allday: "tüm gün",
-        childLock: "Çocuk kilidi açıkken yalnızca programı sesli okuyabilirim.", noItems: "Listeye neyin ekleneceğini anlayamadım.",
-        noTask: "Hangi görevin oluşturulacağını anlayamadım.", error: "Maalesef olmadı: {m}",
-        listName: "alışveriş listesi", listNamed: "{n} listesi", and: "ve",
-        days: ["pazar", "pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi"],
-    },
-    pl: {
-        help: "Mogę dodawać produkty do listy zakupów, odczytywać listę, tworzyć zadania i mówić, co jest dziś w planie. Powiedz na przykład: dodaj mleko i jajka do listy zakupów.",
-        added: "Dodano do {l}: {i}.", already: "Na {P} już jest: {i}.", addedSome: "Dodano do {l}: {i}. Już było: {d}.",
-        listEmpty: "{N} jest pusta.", listHas: "Na {P}: {i}.", more: "i jeszcze {n}",
-        task: "Dodano zadanie: {t}{d}.", due: ", termin: {d}",
-        today: "dzisiaj", tomorrow: "jutro", dayLead: { 0: "Na dziś", 1: "Na jutro" },
-        nothing: "{w} nic nie zaplanowano.", events: "Spotkania: {e}.", tasks: "Otwarte zadania: {t}.", allday: "cały dzień",
-        childLock: "Przy włączonej blokadzie dziecięcej mogę tylko odczytać, co jest w planie.", noItems: "Nie udało mi się zrozumieć, co dodać do listy.",
-        noTask: "Nie udało mi się zrozumieć, jakie zadanie utworzyć.", error: "Niestety to się nie udało: {m}",
-        listName: "listy zakupów", listNamed: "listy {n}", and: "i",
-        listNameN: "lista zakupów", listNamedN: "lista {n}", listNameP: "liście zakupów", listNamedP: "liście {n}",
-        days: ["w niedzielę", "w poniedziałek", "we wtorek", "w środę", "w czwartek", "w piątek", "w sobotę"],
-    },
-    uk: {
-        help: "Я можу додавати товари до списку покупок, зачитувати список, створювати завдання й розповідати, що заплановано на сьогодні. Скажіть, наприклад: додай молоко і яйця до списку покупок.",
-        added: "До {l} додано: {i}.", already: "У {l} уже є: {i}.", addedSome: "До {l} додано: {i}. Уже було: {d}.",
-        listEmpty: "{N} порожній.", listHas: "У {P}: {i}.", more: "і ще {n}",
-        task: "Завдання створено: {t}{d}.", due: ", термін: {d}",
-        today: "сьогодні", tomorrow: "завтра", dayLead: { 0: "Сьогодні", 1: "Завтра" },
-        nothing: "{w} нічого не заплановано.", events: "Події: {e}.", tasks: "Відкриті завдання: {t}.", allday: "увесь день",
-        childLock: "У дитячому режимі я можу лише зачитувати, що заплановано.", noItems: "Не вдалося зрозуміти, що додати до списку.",
-        noTask: "Не вдалося зрозуміти, яке завдання створити.", error: "На жаль, не вийшло: {m}",
-        listName: "списку покупок", listNamed: "списку {n}", and: "і",
-        listNameN: "список покупок", listNamedN: "список {n}", listNameP: "списку покупок", listNamedP: "списку {n}",
-        days: ["у неділю", "у понеділок", "у вівторок", "у середу", "у четвер", "у п’ятницю", "у суботу"],
     },
 };
 function fill(s, v) { return String(s).replace(/\{(\w)\}/g, (m, k) => (v[k] != null ? v[k] : "")); }
@@ -1146,20 +977,7 @@ function dayOverview(familyId, auth, intent, L) {
 // Shortcuts widget and the Apple Watch (a shortcut). Texts in the language of the profile.
 // ---------------------------------------------------------------------------------------------
 const WIDGET_T = {
-    de: { shop: "Einkauf", events: "Termine", tasks: "Aufgaben", none: "Nichts geplant", empty: "Liste leer", more: "+{n} weitere", household: "Haushalt", finish: "Einkauf abschließen", house: "Haus & Garten" },
-    en: { shop: "Shopping", events: "Events", tasks: "Tasks", none: "Nothing planned", empty: "List empty", more: "+{n} more", household: "Household", finish: "Finish shopping", house: "House & garden" },
-    fr: { shop: "Courses", events: "Rendez-vous", tasks: "Tâches", none: "Rien de prévu", empty: "Liste vide", more: "+{n} autres", household: "Ménage", finish: "Terminer les courses", house: "Maison & jardin" },
-    es: { shop: "Compra", events: "Citas", tasks: "Tareas", none: "Nada previsto", empty: "Lista vacía", more: "+{n} más", household: "Hogar", finish: "Terminar la compra", house: "Casa y jardín" },
-    ru: { shop: "Покупки", events: "События", tasks: "Задачи", none: "Ничего не запланировано", empty: "Список пуст", more: "+ещё {n}", household: "Дом", finish: "Завершить покупки", house: "Дом и сад" },
-    nl: { shop: "Boodschappen", events: "Afspraken", tasks: "Taken", none: "Niets gepland", empty: "Lijst leeg", more: "+{n} meer", household: "Huishouden", finish: "Boodschappen afronden", house: "Huis & tuin" },
-    it: { shop: "Spesa", events: "Appuntamenti", tasks: "Attività", none: "Niente in programma", empty: "Lista vuota", more: "+{n} altri", household: "Casa", finish: "Concludi la spesa", house: "Casa e giardino" },
-    pt: { shop: "Compras", events: "Compromissos", tasks: "Tarefas", none: "Nada planeado", empty: "Lista vazia", more: "+{n} mais", household: "Casa", finish: "Concluir as compras", house: "Casa e jardim" },
     zh: { shop: "购物", events: "日程", tasks: "任务", none: "暂无安排", empty: "清单为空", more: "另有 {n} 项", household: "家务", finish: "完成购物", house: "房屋与花园" },
-    ja: { shop: "買い物", events: "予定", tasks: "タスク", none: "予定なし", empty: "リストは空です", more: "ほか {n} 件", household: "家事", finish: "買い物を完了", house: "家と庭" },
-    ko: { shop: "장보기", events: "일정", tasks: "할 일", none: "예정된 일 없음", empty: "목록이 비었습니다", more: "외 {n}개", household: "집안일", finish: "장보기 완료", house: "집과 정원" },
-    tr: { shop: "Alışveriş", events: "Randevular", tasks: "Görevler", none: "Planlanmış bir şey yok", empty: "Liste boş", more: "+{n} tane daha", household: "Ev işleri", finish: "Alışverişi bitir", house: "Ev ve bahçe" },
-    pl: { shop: "Zakupy", events: "Terminy", tasks: "Zadania", none: "Nic nie zaplanowano", empty: "Lista pusta", more: "+{n} więcej", household: "Dom", finish: "Zakończ zakupy", house: "Dom i ogród" },
-    uk: { shop: "Покупки", events: "Події", tasks: "Завдання", none: "Нічого не заплановано", empty: "Список порожній", more: "+ще {n}", household: "Дім", finish: "Завершити покупки", house: "Дім і сад" },
 };
 function widgetDay(familyId, user, offset, W, L) {
     const day = addDays(todayIso(), offset);
@@ -1176,9 +994,8 @@ function widgetDay(familyId, user, offset, W, L) {
 }
 // Link check shared by the widget reading and ticking: the profile behind the secret link, its family and language,
 // and the common flood protection (30 requests per minute and link, shared with the voice commands)
-const INVALID_LINK = "This link is not valid (any more) - please set it up again in pinn. under Settings → Voice control & widgets. / " +
-    "Dieser Link ist nicht (mehr) gültig – bitte in pinn. unter Einstellungen → Sprachsteuerung neu einrichten.";
-const NO_VOICE = "This profile has no voice control. / Dieses Profil hat keine Sprachsteuerung.";
+const INVALID_LINK = "\u8be5\u94fe\u63a5\u65e0\u6548\uff08\u6216\u5df2\u5931\u6548\uff09\uff0c\u8bf7\u5728 pinn. \u7684\u201c\u8bbe\u7f6e \u2192 \u8bed\u97f3\u63a7\u5236\u4e0e\u5c0f\u7ec4\u4ef6\u201d\u4e2d\u91cd\u65b0\u8bbe\u7f6e\u3002";
+const NO_VOICE = "\u8be5\u914d\u7f6e\u672a\u5f00\u542f\u8bed\u97f3\u63a7\u5236\u3002";
 function userOfLink(rec) {
     let user = null;
     try { user = $app.findRecordById(USERS, rec.getString("profile")); } catch (e) { user = null; }
@@ -1199,8 +1016,8 @@ function widgetAccess(token) {
     const user = userOfLink(rec);
     if (!user) return { fail: { ok: false, status: 403, error: NO_VOICE, code: "no_voice" } };
     const lang = langOf(user);
-    const L = T[lang] || T.en;
-    const W = WIDGET_T[lang] || WIDGET_T.en;
+    const L = T[lang] || T.zh;
+    const W = WIDGET_T[lang] || WIDGET_T.zh;
     if (!floodCheck(rec)) return { fail: { ok: false, status: 429, error: "429", code: "too_many" } };
     useClockOf(user);
     return { rec: rec, user: user, familyId: user.getString("family"), lang: lang, L: L, W: W };
@@ -1400,7 +1217,7 @@ function command(token, text) {
     const familyId = user.getString("family");
     useClockOf(user);
     const lang = langOf(user);
-    const L = T[lang] || T.en;
+    const L = T[lang] || T.zh;
     // Protection against flooding: 30 commands per minute and link
     if (!floodCheck(rec)) return { ok: false, status: 429, answer: fill(L.error, { m: "429" }) };
 
@@ -1419,7 +1236,7 @@ function command(token, text) {
         else if (intent.kind === "task") r = createTask(familyId, user, intent, L);
         else if (intent.kind === "day") r = dayOverview(familyId, user, intent, L);
         else r = { answer: L.help };
-        if (L.tr && r && r.answer) r.answer = cap(r.answer, true); // Turkish: first letter İ / I, not i
+        if (L.tr && r && r.answer) r.answer = cap(r.answer, true); // Turkish capital İ (kept for lang data; zh has no tr flag)
         return Object.assign({ ok: true, kind: intent.kind }, r);
     } catch (err) {
         logError("", err);

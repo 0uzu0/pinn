@@ -18,7 +18,7 @@ cronAdd("pinnPantry", "41 * * * *", () => {
     }
 });
 
-["/api/pinn/pantry/barcode", "/api/pinn/vorrat/barcode"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/pantry/barcode", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -36,9 +36,9 @@ cronAdd("pinnPantry", "41 * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { found: false, network: true, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/pantry/check", "/api/pinn/vorrat/pruefen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/pantry/check", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (lib.isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.notForGuests") }));
@@ -50,4 +50,4 @@ cronAdd("pinnPantry", "41 * * * *", () => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: false, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

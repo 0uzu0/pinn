@@ -338,17 +338,17 @@ function submitShoppingAddInput() {
    separators (lines, commas, „und“, bullets) and quantities in front of or behind the name („2x Butter“,
    „Milch 2 l“, „ein Brot“). */
 const SHOP_PASTE_NUMWORDS = {
-  ein: 1, eine: 1, einen: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, zwölf: 12, paar: 2,
+  ein: 1, eine: 1, einen: 1, einem: 1, zwei: 2, drei: 3, vier: 4, f\u00fcnf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, zw\u00f6lf: 12, paar: 2,
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10, dozen: 12,
   un: 1, une: 1, deux: 2, trois: 3, uno: 1, una: 1, dos: 2, tres: 3, due: 2, tre: 3, um: 1, uma: 1, dois: 2, duas: 2, três: 3,
 };
-const SHOP_PASTE_UNITS = 'g|gr|gramm|kg|kilo|mg|ml|cl|l|liter|litre|stk|stück|st|pck|pkg|packung|packungen|packs?|päckchen|dose|dosen|can|cans|flasche|flaschen|bottles?|glas|gläser|becher|bund|bunch|tüte|tüten|beutel|bags?|kiste|kisten|netz|rolle|rollen|tafel|tafeln|scheiben|kopf|köpfe|x';
+const SHOP_PASTE_UNITS = 'g|gr|gramm|kg|kilo|mg|ml|cl|l|liter|litre|stk|st\u00fcck|st|pck|pkg|packung|packungen|packs?|p\u00e4ckchen|dose|dosen|can|cans|flasche|flaschen|bottles?|glas|gl\u00e4ser|becher|bund|bunch|t\u00fcte|t\u00fcten|beutel|bags?|kiste|kisten|netz|rolle|rollen|tafel|tafeln|scheiben|kopf|k\u00f6pfe|x';
 const SHOP_PASTE_FILLER = [
   /\b(kauf|kaufe|kaufst|besorg|besorge|besorgst|hol|hole|holst|bring|bringe|bringst)\b(\s+(du|mir|uns))?(\s+(?:bitte|noch|auch|mal))*\b/gi,
-  /\b(kannst du|könntest du|wir brauchen|ich brauche|es fehlt|es fehlen|fehlt|fehlen|brauchen noch|wir haben kein(e|en)?)\b/gi,
+/\b(kannst du|k\u00f6nntest du|wir brauchen|ich brauche|es fehlt|es fehlen|fehlt|fehlen|brauchen noch|wir haben kein(e|en)?)\b/gi,
   /\b(mitbringen|mitnehmen|einkaufen|besorgen|kaufen|holen)\b/gi,
   /\b(mit|ein|mal)\s*$/gi,
-  /\b(bitte|noch|auch|danke|dankeschön|lg|liebe grüße|bussi|kuss)\b/gi,
+/\b(bitte|noch|auch|danke|dankesch\u00f6n|lg|liebe gr\u00fc\u00dfe|bussi|kuss)\b/gi,
   /\b(please|could you|can you|pick up|get us|grab|buy|we need|we're out of|thanks|thank you)\b/gi,
   /\b(s'il te plaît|stp|peux-tu|achète|achète-moi|merci|il faut|por favor|compra|puedes comprar|gracias|per favore|compra|grazie|por favor|compre|obrigad[oa])\b/gi,
 ];
@@ -379,7 +379,7 @@ function shopPasteParsePiece(raw) {
   t = t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ');
   SHOP_PASTE_FILLER.forEach(re => { t = t.replace(re, ' '); });
   t = t.replace(/[!?.…]+\s*$/g, '').replace(/^[\s,.;:–-]+|[\s,;:–-]+$/g, '').replace(/\s+/g, ' ').trim();
-  if (!t || !/[A-Za-zÄÖÜäöüßÀ-ÿ\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(t)) return null;
+if (!t || !/[A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\u00c0-\u00ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(t)) return null;
   let qty = '';
   const U = SHOP_PASTE_UNITS;
   let m = new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*(' + U + ')?\\.?\\s+(.+)$', 'i').exec(t)
@@ -398,7 +398,7 @@ function shopPasteParsePiece(raw) {
     qty = u ? n + ' ' + u[1] : (n > 1 ? String(n) : '');
     t = u ? u[2] : m[2];
   }
-  t = t.replace(/^(x|stück|stk|of|de|d'|di|da|do)\s+/i, '').replace(/\s+(x)$/i, '').trim();
+t = t.replace(/^(x|st\u00fcck|stk|of|de|d'|di|da|do)\s+/i, '').replace(/\s+(x)$/i, '').trim();
   if (!t || t.length < 2) return null;
   const name = t.length > 60 ? t.slice(0, 60).trim() : t;
   return { name: name.charAt(0).toUpperCase() + name.slice(1), qty };

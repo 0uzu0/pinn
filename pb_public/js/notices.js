@@ -127,9 +127,9 @@ function ntCmpVer(a, b) {
 // Shorten a Nominatim address: without country, state and district
 function ntShortAddr(name) {
   const parts = String(name || '').split(',').map(x => x.trim()).filter(Boolean)
-    .filter(x => !/^(Deutschland|Germany|Österreich|Schweiz)$/i.test(x))
+.filter(x => !/^(Deutschland|Germany|\u00d6sterreich|Schweiz)$/i.test(x))
     .filter(x => !/^(Landkreis|Kreis|Regierungsbezirk|Verwaltungsgemeinschaft)\b/i.test(x))
-    .filter(x => !/^(Baden-Württemberg|Bayern|Berlin|Brandenburg|Bremen|Hamburg|Hessen|Mecklenburg-Vorpommern|Niedersachsen|Nordrhein-Westfalen|Rheinland-Pfalz|Saarland|Sachsen|Sachsen-Anhalt|Schleswig-Holstein|Thüringen)$/i.test(x));
+.filter(x => !/^(Baden-W\u00fcrttemberg|Bayern|Berlin|Brandenburg|Bremen|Hamburg|Hessen|Mecklenburg-Vorpommern|Niedersachsen|Nordrhein-Westfalen|Rheinland-Pfalz|Saarland|Sachsen|Sachsen-Anhalt|Schleswig-Holstein|Th\u00fcringen)$/i.test(x));
   return parts.slice(0, 5).join(', ').slice(0, 200);
 }
 function ntWhen(iso) {

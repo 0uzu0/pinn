@@ -131,7 +131,7 @@ function applyFamilyData(data) {
   // since 1.55.1: the former default categories disappear if no cleaning task uses them (used ones stay)
   (function () {
     const usedIds = new Set(roomSchedules.map(x => x.category));
-    const oldDefaults = { reinigung: 'Reinigung', aufraeumen: 'Aufräumen' };
+const oldDefaults = { reinigung: 'Reinigung', aufraeumen: 'Aufr\u00e4umen' };
     cleaningCategories = cleaningCategories.filter(c => !(oldDefaults[c.id] === c.label && !usedIds.has(c.id)));
   })();
   kitchenTools = (data.kitchenTools && data.kitchenTools.length) ? data.kitchenTools : defaultFamilyData().kitchenTools;

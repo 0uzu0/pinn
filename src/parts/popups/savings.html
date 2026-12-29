@@ -2,17 +2,17 @@
 <div id="finGoalModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[320] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button id="closeFinGoalBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close" data-tk-attr="aria-label:common.close">×</button>
-    <h3 data-tk="depot.newPosition2" id="finGoalTitle" class="font-head text-lg mb-4 pr-6">New position</h3>
+    <h3 data-tk="depot.newPosition2" id="finGoalTitle" class="font-head text-lg mb-4 pr-6">新持仓</h3>
 
     <div id="finGoalDepotWrap" class="mb-3">
-      <label data-tk="depot.mainName" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalDepot">Depot</label>
+      <label data-tk="depot.mainName" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalDepot">投资账户</label>
       <select id="finGoalDepot" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
     </div>
 
-    <label data-tk="contract.kind" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalKind">Type</label>
+    <label data-tk="contract.kind" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalKind">类型</label>
     <select id="finGoalKind" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white mb-3"></select>
 
-    <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalName">Name</label>
+    <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalName">名称</label>
     <div class="flex items-center gap-2 mb-2">
       <input id="finGoalIcon" type="hidden" value="🎯"/>
       <input id="finGoalColor" type="color" value="#2F9E5B" class="w-9 h-9 shrink-0 rounded-lg border border-ink/15 p-0.5 bg-white cursor-pointer" aria-label="Colour"  data-tk-attr="aria-label:account.dashBg.color"/>
@@ -22,24 +22,24 @@
 
     <!-- Security (ETF, share, fund, derivative …): the value is calculated with current prices -->
     <div class="rounded-xl border border-ink/10 p-3 mb-4">
-      <p data-tk="depot.depositsAreConvertedInto2" id="finGoalKindHint" class="text-xs text-ink/45">Deposits are converted into shares at the price of the respective day – so you see the current value including gain or loss.</p>
+      <p data-tk="depot.depositsAreConvertedInto2" id="finGoalKindHint" class="text-xs text-ink/45">存款会按当天的价格折算成份额——这样你就能看到包含盈亏的当前价值。</p>
       <div id="finGoalEtfOpts" class="hidden mt-3">
         <label class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalIsin">ISIN</label>
         <div class="flex items-center gap-2">
           <input id="finGoalIsin" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. IE00B4L5Y983" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-2.5 py-1.5 text-base font-mono uppercase tracking-wide"  data-tk-attr="placeholder:depot.eGIe00b4l5y983"/>
-          <button data-tk="depot.checkPrice" id="finGoalIsinCheck" type="button" class="shrink-0 px-3 py-2 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">Check price</button>
+          <button data-tk="depot.checkPrice" id="finGoalIsinCheck" type="button" class="shrink-0 px-3 py-2 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">核对价格</button>
         </div>
         <p id="finGoalIsinInfo" class="hidden text-xs mt-1.5"></p>
         <div id="finGoalImportBox" class="hidden mt-3 rounded-lg bg-ink/5 px-3 py-2">
           <p id="finGoalImportInfo" class="text-xs text-ink/60"></p>
-          <button data-tk="depot.removeImportedTransactions" id="finGoalImportClear" type="button" class="mt-1.5 text-xs text-red-500">Remove imported transactions</button>
+          <button data-tk="depot.removeImportedTransactions" id="finGoalImportClear" type="button" class="mt-1.5 text-xs text-red-500">移除已导入的账目</button>
         </div>
-        <label data-tk="depot.sharesAlreadyDepot" id="finGoalSharesLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3" for="finGoalShares">Shares already in the depot</label>
+        <label data-tk="depot.sharesAlreadyDepot" id="finGoalSharesLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3" for="finGoalShares">投资账户中已有的份额</label>
         <input id="finGoalShares" type="text" inputmode="decimal" autocomplete="off" placeholder="optional, e.g. 12.345" class="w-full rounded-lg border border-ink/15 px-2.5 py-1.5 text-base"  data-tk-attr="placeholder:depot.optionalEG12"/>
       </div>
     </div>
 
-    <label data-tk="depot.targetAmount" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalTarget">Target amount</label>
+    <label data-tk="depot.targetAmount" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalTarget">目标金额</label>
     <div class="fin-amount-field flex items-baseline gap-2 rounded-xl border border-ink/15 px-4 py-2.5 mb-3">
       <input id="finGoalTarget" type="text" inputmode="decimal" autocomplete="off" placeholder="optional" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-2xl font-semibold tracking-tight"  data-tk-attr="placeholder:lists.item.notePlaceholder"/>
       <span class="cur-sym text-xl text-ink/40">€</span>
@@ -47,56 +47,56 @@
 
     <div class="grid grid-cols-2 gap-3 mb-1">
       <div class="min-w-0">
-        <label data-tk="depot.reachBy" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalDate">Reach by</label>
+        <label data-tk="depot.reachBy" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalDate">在此之前完成</label>
         <input id="finGoalDate" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
       </div>
       <div class="min-w-0">
-        <label data-tk="depot.alreadySaved" id="finGoalStartLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalStart">Already saved</label>
+        <label data-tk="depot.alreadySaved" id="finGoalStartLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalStart">已存</label>
         <div class="fin-amount-field flex items-center rounded-lg border border-ink/15 px-2.5 py-2">
           <input id="finGoalStart" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" data-cur-zero class="w-full min-w-0 bg-transparent border-0 p-0 text-sm text-right" />
           <span class="cur-sym text-xs text-ink/40 ml-1">€</span>
         </div>
       </div>
     </div>
-    <p data-tk="depot.alreadySavedMoneyThat" id="finGoalStartHint" class="text-xs text-ink/45 mb-4">“Already saved” is money that was already put aside for this goal before pinn. You book everything else via “Deposit” or in the expenses under the category “Savings”.</p>
+    <p data-tk="depot.alreadySavedMoneyThat" id="finGoalStartHint" class="text-xs text-ink/45 mb-4">“已存金额”是在使用 pinn. 之前就已为这个目标预留的钱。其他一切你通过“存款”或在支出的“储蓄”分类下记账。</p>
 
     <!-- Savings plan of this position: credited to the depot on the execution day and debited in the expenses (category "Sparen") -->
     <div class="rounded-xl border border-ink/10 p-3 mb-4">
       <div class="flex items-center justify-between gap-2 mb-2">
-        <span data-tk="depot.savingsPlan" class="text-xs uppercase tracking-wide text-ink/40">🔁 Savings plan</span>
+        <span data-tk="depot.savingsPlan" class="text-xs uppercase tracking-wide text-ink/40">🔁 储蓄计划</span>
         <span id="finGoalRateState" class="text-xs text-ink/45"></span>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div class="min-w-0">
-          <label data-tk="depot.amount" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalRateAmount">Amount</label>
+          <label data-tk="depot.amount" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalRateAmount">金额</label>
           <div class="fin-amount-field flex items-center rounded-lg border border-ink/15 px-2.5 py-2">
             <input id="finGoalRateAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="None" class="w-full min-w-0 bg-transparent border-0 p-0 text-sm text-right"  data-tk-attr="placeholder:depot.none2"/>
             <span class="cur-sym text-xs text-ink/40 ml-1">€</span>
           </div>
         </div>
         <div class="min-w-0">
-          <label data-tk="depot.rhythm" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalRateInterval">Rhythm</label>
+          <label data-tk="depot.rhythm" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finGoalRateInterval">频率</label>
           <select id="finGoalRateInterval" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white">
-            <option data-tk="fin.interval.weekly" value="weekly">weekly</option>
-            <option data-tk="fin.interval.biweekly" value="biweekly">Every 2 weeks</option>
-            <option data-tk="fin.interval.monthly" value="monthly">Monthly</option>
-            <option data-tk="fin.interval.quarterly" value="quarterly">Quarterly</option>
-            <option data-tk="fin.interval.yearly" value="yearly">Yearly</option>
+            <option data-tk="fin.interval.weekly" value="weekly">每周</option>
+            <option data-tk="fin.interval.biweekly" value="biweekly">每 2 周</option>
+            <option data-tk="fin.interval.monthly" value="monthly">每月</option>
+            <option data-tk="fin.interval.quarterly" value="quarterly">每季度</option>
+            <option data-tk="fin.interval.yearly" value="yearly">每年</option>
           </select>
         </div>
       </div>
-      <label data-tk="depot.firstExecution" id="finGoalRateStartLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3" for="finGoalRateStart">First execution on</label>
+      <label data-tk="depot.firstExecution" id="finGoalRateStartLabel" class="block text-xs uppercase tracking-wide text-ink/40 mb-1 mt-3" for="finGoalRateStart">首次执行于</label>
       <input id="finGoalRateStart" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
       <p id="finGoalRateInfo" class="text-xs text-ink/45 mt-1.5"></p>
     </div>
 
     <p id="finGoalError" class="hidden text-xs text-red-500 mb-3"></p>
     <div class="flex items-center gap-2 flex-wrap">
-      <button data-tk="common.delete" id="deleteFinGoalBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">Delete</button>
-      <button data-tk="chat.discuss" id="chatFinGoalBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">Chat</button>
+      <button data-tk="common.delete" id="deleteFinGoalBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">删除</button>
+      <button data-tk="chat.discuss" id="chatFinGoalBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">聊天</button>
       <div class="flex-1"></div>
-      <button data-tk="common.cancel" id="cancelFinGoalBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="common.save" id="saveFinGoalBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save</button>
+      <button data-tk="common.cancel" id="cancelFinGoalBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="common.save" id="saveFinGoalBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存</button>
     </div>
   </div>
 </div>
@@ -105,19 +105,19 @@
 <div id="finDepotModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[320] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button id="closeFinDepotBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close" data-tk-attr="aria-label:common.close">×</button>
-    <h3 data-tk="depot.newDepot" id="finDepotTitle" class="font-head text-lg mb-4 pr-6">New depot</h3>
+    <h3 data-tk="depot.newDepot" id="finDepotTitle" class="font-head text-lg mb-4 pr-6">新投资账户</h3>
 
     <div class="flex items-center gap-1 bg-ink/5 rounded-full p-1 text-xs mb-4 w-full" role="tablist" aria-label="Type of depot" data-tk-attr="aria-label:depot.typeDepot">
-      <button data-tk="depot.mainName" type="button" data-depot-type="depot" class="fin-depot-type-btn flex-1 px-4 py-1.5 rounded-full border border-transparent transition" role="tab">Depot</button>
-      <button data-tk="depot.juniorDepot" type="button" id="finDepotTypeJuniorBtn" data-depot-type="junior" class="fin-depot-type-btn flex-1 px-4 py-1.5 rounded-full border border-transparent transition" role="tab">Junior depot</button>
+      <button data-tk="depot.mainName" type="button" data-depot-type="depot" class="fin-depot-type-btn flex-1 px-4 py-1.5 rounded-full border border-transparent transition" role="tab">投资账户</button>
+      <button data-tk="depot.juniorDepot" type="button" id="finDepotTypeJuniorBtn" data-depot-type="junior" class="fin-depot-type-btn flex-1 px-4 py-1.5 rounded-full border border-transparent transition" role="tab">青少年投资账户</button>
     </div>
 
     <div id="finDepotKidWrap" class="hidden mb-3">
-      <label data-tk="depot.text" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finDepotKid">for</label>
+      <label data-tk="depot.text" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finDepotKid">给</label>
       <select id="finDepotKid" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
     </div>
 
-    <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finDepotName">Name</label>
+    <label data-tk="common.name" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finDepotName">名称</label>
     <div class="flex items-center gap-2 mb-2">
       <input id="finDepotIcon" type="hidden" value="💼"/>
       <input id="finDepotColor" type="color" value="#3D5A80" class="w-9 h-9 shrink-0 rounded-lg border border-ink/15 p-0.5 bg-white cursor-pointer" aria-label="Colour"  data-tk-attr="aria-label:account.dashBg.color"/>
@@ -125,21 +125,21 @@
     </div>
     <div id="finDepotIconPicker" class="flex flex-wrap gap-1 mb-4"></div>
 
-    <label data-tk="depot.bankBroker" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finDepotBank">Bank / broker</label>
+    <label data-tk="depot.bankBroker" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finDepotBank">银行 / 券商</label>
     <input id="finDepotBank" type="text" maxlength="40" autocomplete="off" placeholder="optional, e.g. Trade Republic, ING" class="w-full rounded-lg border border-ink/15 px-2.5 py-1.5 text-base mb-4"  data-tk-attr="placeholder:depot.optionalEGTrade"/>
 
     <label class="flex items-start gap-2 text-sm cursor-pointer select-none mb-1">
       <input id="finDepotIncluded" type="checkbox" class="w-4 h-4 mt-0.5 shrink-0" />
-      <span data-tk="depot.countMyTotalOverview">Count in my total overview</span>
+      <span data-tk="depot.countMyTotalOverview">计入我的总览</span>
     </label>
-    <p data-tk="depot.appliesOnlyYourProfile2" class="text-xs text-ink/45 mb-4">Applies only to your profile – each family member decides which depots are included in their total overview.</p>
+    <p data-tk="depot.appliesOnlyYourProfile2" class="text-xs text-ink/45 mb-4">仅适用于你的个人资料——每位家庭成员自行决定哪些投资账户计入自己的总览。</p>
 
     <p id="finDepotError" class="hidden text-xs text-red-500 mb-3"></p>
     <div class="flex items-center gap-2 flex-wrap">
-      <button data-tk="common.delete" id="deleteFinDepotBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">Delete</button>
+      <button data-tk="common.delete" id="deleteFinDepotBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">删除</button>
       <div class="flex-1"></div>
-      <button data-tk="common.cancel" id="cancelFinDepotBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="common.save" id="saveFinDepotBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save</button>
+      <button data-tk="common.cancel" id="cancelFinDepotBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="common.save" id="saveFinDepotBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存</button>
     </div>
   </div>
 </div>
@@ -148,21 +148,21 @@
 <div id="finImportModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[320] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-2xl w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button id="closeFinImportBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close" data-tk-attr="aria-label:common.close">×</button>
-    <h3 data-tk="depot.importDepotTransactions" class="font-head text-lg mb-1 pr-6">Import depot transactions</h3>
-    <p data-tk="depot.csvExportYourPurchases" class="text-xs text-ink/50 mb-4">CSV export of your purchases, savings plan executions and sales – e.g. from Trade Republic or Portfolio Performance – or ING's depot transactions as PDF. Several ETFs in one file are no problem. Rows without ISIN (such as deposits to the account) are skipped; pinn. recognises transactions already imported and doesn't create them twice.</p>
+    <h3 data-tk="depot.importDepotTransactions" class="font-head text-lg mb-1 pr-6">导入投资账户明细</h3>
+    <p data-tk="depot.csvExportYourPurchases" class="text-xs text-ink/50 mb-4">导出你的买入、储蓄计划执行和卖出的 CSV——例如来自 Trade Republic 或 Portfolio Performance——或 ING 的投资账户明细 PDF。一个文件里有多只 ETF 也没问题。没有 ISIN 的行（如向账户存款）会被跳过；pinn. 能识别已导入的明细，不会重复创建。</p>
     <div id="finImportDepotWrap" class="hidden mb-3">
-      <label data-tk="depot.depot2" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finImportDepot">In depot</label>
+      <label data-tk="depot.depot2" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finImportDepot">在投资账户中</label>
       <select id="finImportDepot" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
     </div>
     <label class="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-ink/20 px-4 py-5 text-sm text-ink/60 hover:border-pine hover:text-pine transition cursor-pointer">
       <input id="finImportFile" type="file" accept=".csv,.txt,.tsv,.pdf,text/csv,text/plain,text/comma-separated-values,application/pdf" class="hidden" />
-      <span aria-hidden="true">📄</span><span data-tk="depot.selectCsvPdfFile" id="finImportFileLabel" class="truncate">Select CSV or PDF file</span>
+      <span aria-hidden="true">📄</span><span data-tk="depot.selectCsvPdfFile" id="finImportFileLabel" class="truncate">选择 CSV 或 PDF 文件</span>
     </label>
     <p id="finImportError" class="hidden text-xs text-red-500 mt-3"></p>
     <div id="finImportBody" class="hidden mt-4"></div>
     <div class="flex items-center justify-end gap-2 mt-5 pt-4 border-t border-ink/10">
-      <button data-tk="common.cancel" id="cancelFinImportBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="depot.import" id="saveFinImportBtn" type="button" disabled class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition disabled:opacity-40">Import</button>
+      <button data-tk="common.cancel" id="cancelFinImportBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="depot.import" id="saveFinImportBtn" type="button" disabled class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition disabled:opacity-40">导入</button>
     </div>
   </div>
 </div>
@@ -171,14 +171,14 @@
 <div id="finAllowanceModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[320] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button id="closeFinAllowanceBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close" data-tk-attr="aria-label:common.close">×</button>
-    <h3 data-tk="depot.pocketMoney" id="finAllowanceTitle" class="font-head text-lg mb-4 pr-6">Pocket money</h3>
+    <h3 data-tk="depot.pocketMoney" id="finAllowanceTitle" class="font-head text-lg mb-4 pr-6">零花钱</h3>
 
     <div id="finAllowanceKidWrap" class="mb-3">
-      <label data-tk="depot.text" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceKidSelect">for</label>
+      <label data-tk="depot.text" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceKidSelect">给</label>
       <select id="finAllowanceKidSelect" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
     </div>
 
-    <label data-tk="depot.amount" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceAmount">Amount</label>
+    <label data-tk="depot.amount" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceAmount">金额</label>
     <div class="fin-amount-field flex items-baseline gap-2 rounded-xl border border-ink/15 px-4 py-2.5 mb-3">
       <input id="finAllowanceAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" data-cur-zero class="flex-1 min-w-0 bg-transparent border-0 p-0 text-3xl font-semibold tracking-tight" />
       <span class="cur-sym text-2xl text-ink/40">€</span>
@@ -186,40 +186,40 @@
 
     <div class="grid grid-cols-2 gap-3 mb-2">
       <div class="min-w-0">
-        <label data-tk="depot.rhythm" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceInterval">Rhythm</label>
+        <label data-tk="depot.rhythm" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceInterval">频率</label>
         <select id="finAllowanceInterval" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white">
-          <option data-tk="fin.interval.weekly" value="weekly">weekly</option>
-          <option data-tk="fin.interval.biweekly" value="biweekly">Every 2 weeks</option>
-          <option data-tk="fin.interval.monthly" value="monthly">Monthly</option>
-          <option data-tk="fin.interval.quarterly" value="quarterly">Quarterly</option>
-          <option data-tk="fin.interval.yearly" value="yearly">Yearly</option>
+          <option data-tk="fin.interval.weekly" value="weekly">每周</option>
+          <option data-tk="fin.interval.biweekly" value="biweekly">每 2 周</option>
+          <option data-tk="fin.interval.monthly" value="monthly">每月</option>
+          <option data-tk="fin.interval.quarterly" value="quarterly">每季度</option>
+          <option data-tk="fin.interval.yearly" value="yearly">每年</option>
         </select>
       </div>
       <div class="min-w-0">
-        <label data-tk="depot.firstPayout" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceStart">First payout</label>
+        <label data-tk="depot.firstPayout" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceStart">首次支付</label>
         <input id="finAllowanceStart" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
       </div>
     </div>
     <p id="finAllowanceInfo" class="text-xs text-pine mb-3"></p>
 
     <div class="fin-paidby-wrap mb-3">
-      <label data-tk="depot.pays" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowancePaidBy">Pays</label>
+      <label data-tk="depot.pays" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowancePaidBy">付款</label>
       <select id="finAllowancePaidBy" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm bg-white"></select>
     </div>
 
     <div class="rounded-xl border border-ink/10 p-3 mb-3">
       <label class="flex items-center gap-2 text-sm cursor-pointer select-none">
         <input id="finAllowanceTrack" type="checkbox" class="w-4 h-4" />
-        <span data-tk="depot.trackBalance">Track balance 👛</span>
+        <span data-tk="depot.trackBalance">记录余额 👛</span>
       </label>
-      <p data-tk="depot.pinnAddsEveryPayout" class="text-xs text-ink/45 mt-1">pinn. adds every payout automatically. What the child spends or receives as a gift, you enter on the pocket money page via “Spent” or “Received”.</p>
+      <p data-tk="depot.pinnAddsEveryPayout" class="text-xs text-ink/45 mt-1">pinn. 会自动累计每一笔发放的零花钱。孩子花掉的或收到的礼物金额，请在零花钱页面通过“已花费”或“已收到”录入。</p>
       <div id="finAllowanceTrackOpts" class="hidden grid grid-cols-2 gap-3 mt-3">
         <div class="min-w-0">
-          <label data-tk="depot.as" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceTrackStart">As of</label>
+          <label data-tk="depot.as" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceTrackStart">截至</label>
           <input id="finAllowanceTrackStart" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm" />
         </div>
         <div class="min-w-0">
-          <label data-tk="depot.balance2" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceTrackBalance">Balance</label>
+          <label data-tk="depot.balance2" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finAllowanceTrackBalance">余额</label>
           <div class="fin-amount-field flex items-center rounded-lg border border-ink/15 px-2.5 py-2">
             <input id="finAllowanceTrackBalance" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" data-cur-zero class="w-full min-w-0 bg-transparent border-0 p-0 text-sm text-right" />
             <span class="cur-sym text-xs text-ink/40 ml-1">€</span>
@@ -231,18 +231,18 @@
     <div class="rounded-xl border border-ink/10 p-3 mb-4">
       <label id="finAllowanceShowWrap" class="flex items-center gap-2 text-sm cursor-pointer select-none">
         <input id="finAllowanceShowKid" type="checkbox" class="w-4 h-4" />
-        <span data-tk="depot.showKidsPage">Show on the kids' page 🐷</span>
+        <span data-tk="depot.showKidsPage">在儿童页面上显示 🐷</span>
       </label>
       <p id="finAllowanceShowHint" class="text-xs text-ink/45 mt-1"></p>
     </div>
 
     <p id="finAllowanceError" class="hidden text-xs text-red-500 mb-3"></p>
     <div class="flex items-center gap-2 flex-wrap">
-      <button data-tk="common.delete" id="deleteFinAllowanceBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">Delete</button>
-      <button data-tk="fin.end" id="endFinAllowanceBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">End</button>
+      <button data-tk="common.delete" id="deleteFinAllowanceBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-red-300 text-sm text-red-500 hover:bg-red-50 transition">删除</button>
+      <button data-tk="fin.end" id="endFinAllowanceBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">结束</button>
       <div class="flex-1"></div>
-      <button data-tk="common.cancel" id="cancelFinAllowanceBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="common.save" id="saveFinAllowanceBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Save</button>
+      <button data-tk="common.cancel" id="cancelFinAllowanceBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="common.save" id="saveFinAllowanceBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">保存</button>
     </div>
   </div>
 </div>
@@ -251,27 +251,27 @@
 <div id="finPocketModal" class="hidden fixed inset-0 bg-ink/30 backdrop-blur-sm z-[330] grid place-items-center p-4 sm:p-6">
   <div class="relative bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 max-h-[90vh] overflow-y-auto fade-in">
     <button id="closeFinPocketBtn" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5 transition grid place-items-center text-lg leading-none select-none" aria-label="Close" data-tk-attr="aria-label:common.close">×</button>
-    <h3 data-tk="depot.balance2" id="finPocketTitle" class="font-head text-lg mb-3 pr-6">Balance</h3>
+    <h3 data-tk="depot.balance2" id="finPocketTitle" class="font-head text-lg mb-3 pr-6">余额</h3>
     <div class="flex items-center gap-1 bg-ink/5 rounded-full p-1 text-xs w-fit mb-4">
-      <button data-tk="fin.stat.spent" type="button" data-kind="out" class="fin-pocket-kind-btn px-4 py-1.5 rounded-full transition">Spent</button>
-      <button data-tk="depot.received" type="button" data-kind="in" class="fin-pocket-kind-btn px-4 py-1.5 rounded-full transition">Received</button>
+      <button data-tk="fin.stat.spent" type="button" data-kind="out" class="fin-pocket-kind-btn px-4 py-1.5 rounded-full transition">已花费</button>
+      <button data-tk="depot.received" type="button" data-kind="in" class="fin-pocket-kind-btn px-4 py-1.5 rounded-full transition">已收到</button>
     </div>
     <div class="fin-amount-field flex items-baseline gap-2 rounded-xl border border-ink/15 px-4 py-2.5 mb-3">
       <input id="finPocketAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" data-cur-zero class="flex-1 min-w-0 bg-transparent border-0 p-0 text-3xl font-semibold tracking-tight" />
       <span class="cur-sym text-2xl text-ink/40">€</span>
     </div>
-    <label data-tk="depot.whatFromWhom" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finPocketNote">For what / from whom</label>
+    <label data-tk="depot.whatFromWhom" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finPocketNote">为了什么 / 来自谁</label>
     <input id="finPocketNote" type="text" maxlength="120" autocomplete="off" placeholder="e.g. ice cream, birthday money from Grandma" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-3"  data-tk-attr="placeholder:depot.eGIceCream"/>
-    <label data-tk="fin.csv.date" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finPocketDate">Date</label>
+    <label data-tk="fin.csv.date" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="finPocketDate">日期</label>
     <input id="finPocketDate" type="date" class="w-full rounded-lg border border-ink/15 px-2.5 py-2 text-sm mb-3" />
     <label id="finPocketBookWrap" class="hidden flex items-start gap-2 text-sm cursor-pointer select-none mb-3">
       <input id="finPocketBook" type="checkbox" class="w-4 h-4 mt-0.5" />
-      <span data-tk="depot.paidByUsAdditionally">Paid by us – additionally book as an expense under “Children” (e.g. extra pocket money)</span>
+      <span data-tk="depot.paidByUsAdditionally">由我们支付——另外在“孩子”下记为支出（例如额外零花钱）</span>
     </label>
     <p id="finPocketError" class="hidden text-xs text-red-500 mb-3"></p>
     <div class="flex items-center justify-end gap-2">
-      <button data-tk="common.cancel" id="cancelFinPocketBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">Cancel</button>
-      <button data-tk="fund.enter" id="saveFinPocketBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">Enter</button>
+      <button data-tk="common.cancel" id="cancelFinPocketBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:bg-ink/5 transition">取消</button>
+      <button data-tk="fund.enter" id="saveFinPocketBtn" type="button" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">输入</button>
     </div>
   </div>
 </div>

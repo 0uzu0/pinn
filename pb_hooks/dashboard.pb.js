@@ -46,7 +46,7 @@ onBootstrap((e) => {
 // ---------------------------------------------------------------------------------------------
 // Dashboard device (without login)
 // ---------------------------------------------------------------------------------------------
-["/api/pinn/dashboard/profiles", "/api/pinn/dashboard/profile"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/dashboard/profiles", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const dash = require(`${__hooks}/pinn-dashboard.js`);
@@ -78,10 +78,10 @@ onBootstrap((e) => {
         // the former address still gets it)
         waste: dash.wasteFor(fam.id),
     }));
-}));
+});
 
 // Background picture for the dashboard device (only if the stamp changed - the app remembers it)
-["/api/pinn/dashboard/background-image", "/api/pinn/dashboard/hintergrund-bild"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/dashboard/background-image", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const dash = require(`${__hooks}/pinn-dashboard.js`);
     e.response.header().set("Cache-Control", "no-store");
@@ -94,7 +94,7 @@ onBootstrap((e) => {
     }
     const bg = dash.backgroundFull(dev.getString("family"));
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { revision: bg.revision, style: require(`${__hooks}/pinn-routes.js`).data(e, "background", bg.style), image: bg.image }));
-}));
+});
 
 routerAdd("POST", "/api/pinn/dashboard/login", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
@@ -162,7 +162,7 @@ routerAdd("POST", "/api/pinn/dashboard/login", (e) => {
 // ---------------------------------------------------------------------------------------------
 // Setting up and managing (logged in)
 // ---------------------------------------------------------------------------------------------
-["/api/pinn/dashboard/activate", "/api/pinn/dashboard/aktivieren"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/dashboard/activate", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const dash = require(`${__hooks}/pinn-dashboard.js`);
@@ -187,7 +187,7 @@ routerAdd("POST", "/api/pinn/dashboard/login", (e) => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.dashboardSetupFailed", { error: err.message }) }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 routerAdd("GET", "/api/pinn/dashboard/pins", (e) => {
     const lib = require(`${__hooks}/pinn-users.js`);
@@ -232,7 +232,7 @@ routerAdd("POST", "/api/pinn/dashboard/pin", (e) => {
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true, pin: dash.pinLength(rec) }));
 }, $apis.requireAuth("profiles"));
 
-["/api/pinn/dashboard/pin-check", "/api/pinn/dashboard/pin-pruefen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/dashboard/pin-check", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const dash = require(`${__hooks}/pinn-dashboard.js`);
@@ -257,9 +257,9 @@ routerAdd("POST", "/api/pinn/dashboard/pin", (e) => {
     }
     dash.clearFails(rec.id);
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { ok: true, pin: dash.pinLength(rec) }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/dashboard/pin-remove", "/api/pinn/dashboard/pin-entfernen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/dashboard/pin-remove", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const dash = require(`${__hooks}/pinn-dashboard.js`);
@@ -272,9 +272,9 @@ routerAdd("POST", "/api/pinn/dashboard/pin", (e) => {
     $app.save(rec);
     dash.clearFails(rec.id);
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/dashboard/devices", "/api/pinn/dashboard/geraete"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/dashboard/devices", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const dash = require(`${__hooks}/pinn-dashboard.js`);
@@ -282,9 +282,9 @@ routerAdd("POST", "/api/pinn/dashboard/pin", (e) => {
     const familyId = lib.familyOf(e);
     if (!lib.isAdmin(e) || !familyId) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.familyAdminsSeeDashboards") }));
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { devices: dash.listDevices(familyId) }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/dashboard/device-remove", "/api/pinn/dashboard/geraet-entfernen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/dashboard/device-remove", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const dash = require(`${__hooks}/pinn-dashboard.js`);
@@ -297,12 +297,12 @@ routerAdd("POST", "/api/pinn/dashboard/pin", (e) => {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message }));
     }
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // ---------------------------------------------------------------------------------------------
 // Background of the dashboard (per family)
 // ---------------------------------------------------------------------------------------------
-["/api/pinn/dashboard/background", "/api/pinn/dashboard/hintergrund"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/dashboard/background", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const dash = require(`${__hooks}/pinn-dashboard.js`);
@@ -311,9 +311,9 @@ routerAdd("POST", "/api/pinn/dashboard/pin", (e) => {
     if (!familyId) return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.profileNoFamily") }));
     const bg = dash.backgroundFull(familyId);
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { revision: bg.revision, style: require(`${__hooks}/pinn-routes.js`).data(e, "background", bg.style), image: bg.image }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/dashboard/background", "/api/pinn/dashboard/hintergrund"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/dashboard/background", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const dash = require(`${__hooks}/pinn-dashboard.js`);
@@ -328,4 +328,4 @@ routerAdd("POST", "/api/pinn/dashboard/pin", (e) => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.backgroundSaveFailed", { error: err.message }) }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

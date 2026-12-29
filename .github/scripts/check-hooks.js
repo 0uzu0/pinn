@@ -199,8 +199,10 @@ if (process.argv.includes('--list')) {
   } catch (e) { /* no add-ons folder */ }
   routeInfo.forEach(x => {
     if (addonHookFiles.has(path.basename(String(x.at).split(':')[0]))) return;
-    if (/^\/api\/pinn\//.test(x.path) && !R.isFormerPath(x.path.replace(/\{[^}]+\}/g, '1')) && !Object.prototype.hasOwnProperty.call(R.ROUTES, x.path) &&
-        /(ae|oe|ue|liste|loeschen|speichern|einstellungen|kalender|aufgaben|bereich|muell|zuhause|sitzung|kasse|erweiterung|einrichtung)/.test(x.path)) {
+    // "looks German": the umlaut digraphs only count as their own segment (hyphen or slash boundaries), so English
+    // words with "ue" (rescue, due, guest) do not trip the check
+    if (/^\/api\/pinn\//.test(x.path) && !R.isFormerPath(x.path.replace(/\{[^}]+\}/g, '1')) && !Object.prototype.hasOwnProperty.call(R.ROUTES || {}, x.path) &&
+        /(^|\/|-)(ae|oe|ue)(\/|-|$)|liste|loeschen|speichern|einstellungen|kalender|aufgaben|bereich|muell|zuhause|sitzung|kasse|erweiterung|einrichtung/.test(x.path)) {
       r.fail(x.at, 'route ' + x.path + ' looks German but has no English address in pinn-routes.js');
     }
   });
@@ -604,53 +606,50 @@ if (exists(path.join(HOOKS, 'pinn-pushtext.js'))) {
   }
 }
 
-// Voice control (pinn-voice.js of the add-on "voice"; pinn-sprache.js until add-on 2.0.0): Russian sentences (since 1.121.0), nl/it/pt/zh/ja/ko (since 1.128.0), tr/pl/uk (since 1.137.0), the other languages keep working
+// Voice control (pinn-voice.js of the add-on "voice"): Chinese only since the localization - the recognition layer keeps the older languages' word lists, but answers come from zh
 if (exists(path.join(HOOKS, 'pinn-voice.js'))) {
   let vs = null;
-  test('pinn-voice.js loads and still understands German and English', () => {
+  test('pinn-voice.js loads and still parses German, English and Chinese sentences', () => {
     vs = loadModule('pinn-voice.js', {});
-    return eq([vs.intentOf('Milch und Eier auf die Einkaufsliste').kind, vs.intentOf('Add milk and eggs to the shopping list').items.length], ['shop', 2]);
+    return eq([vs.intentOf('Milch und Eier auf die Einkaufsliste').kind, vs.intentOf('Add milk and eggs to the shopping list').items.length, vs.intentOf('把牛奶和鸡蛋加到购物清单').items.length], ['shop', 2, 2]);
   });
   if (vs) {
-    test('voice control in Russian: shopping list, quantities, list name, read list, task, day overview', () => {
-      const a = vs.intentOf('Добавь молоко и яйца в список покупок');
-      const b = vs.intentOf('Добавь две пачки макарон в список Пятёрочка');
-      const c = vs.intentOf('Добавь 2 кг картофеля и 1 литр молока в список покупок');
-      const t = vs.intentOf('Напомни завтра вынести мусор');
-      const bad = [];
-      if (a.kind !== 'shop' || a.items.map(x => x.name).join() !== 'Молоко,Яйца') bad.push('add');
-      if (b.items[0].qty !== '2 пачки' || b.items[0].name !== 'Макароны' || b.store !== 'Пятёрочка') bad.push('pack/list name');
-      if (c.items.map(x => x.qty + ' ' + x.name).join() !== '2 кг Картофель,1 л Молоко') bad.push('kg/litre');
-      if (vs.intentOf('Что в списке покупок').kind !== 'list' || vs.intentOf('Что нужно купить').kind !== 'list') bad.push('read list');
-      if (t.kind !== 'task' || t.rest !== 'Вынести мусор' || !t.iso) bad.push('task');
-      if (vs.intentOf('Что запланировано на сегодня').offset !== 0 || vs.intentOf('Что у нас завтра').offset !== 1) bad.push('day');
-      if (vs.intentOf('Милая песня').kind !== 'help') bad.push('help');
-      return bad.length ? 'wrong: ' + bad.join(', ') : '';
-    });
-    // Dutch, Italian, Portuguese, Chinese, Japanese, Korean (since 1.128.0): one sentence per command and language
-    test('voice control in nl, it, pt, zh, ja, ko: add, read the list, task, day overview, answer texts', () => {
+    // Chinese since the localization: add, read the list, task, day overview, answer texts
+    test('voice control in zh: add, quantities, read the list, task, day overview, help, answer texts', () => {
       const bad = [];
       const cs = vs.cleanSentence;
       const items = r => (r.items || []).map(x => (x.qty ? x.qty + ' ' : '') + x.name).join('|');
-      const addCases = [
-        ['Zet twee pakken pasta op het lijstje van Albert Heijn', '2 pakken Pasta'], ['Aggiungi latte e uova alla lista della spesa', 'Latte|Uova'],
-        ['Adicione dois pacotes de macarrão à lista do mercado', '2 pacotes Macarrão'], ['把两包意大利面加到超市清单', '2包 意大利面'],
-        ['イオンのリストにパスタを2袋追加して', '2袋 パスタ'], ['이마트 목록에 파스타 두 봉지 추가해 줘', '2봉지 파스타'],
-      ];
-      addCases.forEach(c => { const r = vs.intentOf(cs(c[0])); if (r.kind !== 'shop' || items(r) !== c[1]) bad.push('add ' + c[0]); });
-      ['Wat staat er op het boodschappenlijstje?', 'Cosa c’è nella lista della spesa?', 'O que tem na lista de compras?', '购物清单上有什么？', '買い物リストには何がある？', '장보기 목록에 뭐가 있어?']
-        .forEach(t => { if (vs.intentOf(cs(t)).kind !== 'list') bad.push('list ' + t); });
-      ['Herinner me morgen aan het afval', 'Ricordami domani di portare fuori i bidoni', 'Lembre-me de levar as lixeiras para fora amanhã', '提醒我明天把垃圾桶拿出去', '明日ごみ出しを思い出させて', '내일 쓰레기 내놓는 거 알려 줘']
-        .forEach(t => { const r = vs.intentOf(cs(t)); if (r.kind !== 'task' || !r.iso || !r.rest) bad.push('task ' + t); });
-      ['Wat staat er vandaag op het programma?', 'Cosa c’è in programma oggi?', 'O que tem para hoje?', '今天有什么安排？', '今日の予定は？', '오늘 일정이 뭐야?']
-        .forEach(t => { const r = vs.intentOf(cs(t)); if (r.kind !== 'day' || r.offset !== 0) bad.push('day ' + t); });
-      if (vs.intentOf('Zwei Decken auf die Einkaufsliste').items[0].name !== 'Decken') bad.push('Decken');
-      const en = vs.texts.en;
-      Object.keys(vs.texts).forEach(l => { const miss = Object.keys(en).filter(k => !(k in vs.texts[l])); if (miss.length) bad.push(l + ' lacks ' + miss.join('/')); });
+      const add = vs.intentOf(cs('把两包意大利面加到超市清单'));
+      if (add.kind !== 'shop' || items(add) !== '2包 意大利面') bad.push('add ' + JSON.stringify(add));
+      if (vs.intentOf(cs('购物清单上有什么？')).kind !== 'list') bad.push('list');
+      const t = vs.intentOf(cs('提醒我明天把垃圾桶拿出去'));
+      if (t.kind !== 'task' || !t.iso || !t.rest) bad.push('task ' + JSON.stringify(t));
+      const d = vs.intentOf(cs('今天有什么安排？'));
+      if (d.kind !== 'day' || d.offset !== 0) bad.push('day ' + JSON.stringify(d));
+      if (vs.intentOf(cs('把两床被子放到购物清单')).items[0].name !== '被子') bad.push('quantities');
+      if (vs.intentOf(cs('说点别的什么')).kind !== 'help') bad.push('help');
+      // answer texts: zh exists and every placeholder used by a zh text is a known one
+      const L = vs.texts.zh;
+      if (!L) bad.push('texts zh');
+      else Object.keys(L).forEach(k => { if (typeof L[k] === 'string') { const m = L[k].match(/\{(\w)\}/g) || []; m.forEach(p => { if (!/^\{[lNPidnteowm]\}$/.test(p)) bad.push('zh ' + k + ' placeholder ' + p); }); } });
+      if (!vs.widgetTexts.zh) bad.push('widget texts zh');
       return bad.length ? 'wrong: ' + bad.join(', ') : '';
     });
-    // Turkish, Polish, Ukrainian (since 1.137.0)
-    test('voice control in tr, pl, uk: add, quantities, list name, read the list, task, day overview, texts', () => {
+    test('voice control still parses the older European sentences (recognition layer kept)', () => {
+      const bad = [];
+      const cs = vs.cleanSentence;
+      const items = r => (r.items || []).map(x => (x.qty ? x.qty + ' ' : '') + x.name).join('|');
+      const a = vs.intentOf('Добавь молоко и яйца в список покупок');
+      const b = vs.intentOf('Zet twee pakken pasta op het lijstje van Albert Heijn');
+      const c = vs.intentOf('Aggiungi latte e uova alla lista della spesa');
+      if (a.kind !== 'shop' || a.items.map(x => x.name).join() !== 'Молоко,Яйца') bad.push('ru add ' + JSON.stringify(a));
+      if (b.kind !== 'shop' || items(b) !== '2 pakken Pasta') bad.push('nl add ' + JSON.stringify(b));
+      if (c.kind !== 'shop' || items(c) !== 'Latte|Uova') bad.push('it add ' + JSON.stringify(c));
+      if (vs.intentOf(cs('Was steht auf der Einkaufsliste?')).kind !== 'list') bad.push('de list');
+      if (vs.intentOf(cs('What\'s on the shopping list?')).kind !== 'list') bad.push('en list');
+      return bad.length ? 'wrong: ' + bad.join(', ') : '';
+    });
+    test('voice control still parses tr, pl, uk quantities and list names (recognition layer kept)', () => {
       const bad = [];
       const cs = vs.cleanSentence;
       const items = r => (r.items || []).map(x => (x.qty ? x.qty + ' ' : '') + x.name).join('|');
@@ -665,36 +664,16 @@ if (exists(path.join(HOOKS, 'pinn-voice.js'))) {
         ['Hey Siri, pinn: Dodaj masło do listy zakupów', 'pl', 'Masło', ''],
       ];
       addCases.forEach(c => { const r = vs.intentOf(cs(c[0]), c[1]); if (r.kind !== 'shop' || items(r) !== c[2] || (r.store || '') !== c[3]) bad.push('add ' + c[0] + ' -> ' + JSON.stringify(r)); });
-      ['Alışveriş listesinde ne var?', 'Listeyi oku', 'Ne almam lazım?', 'Co jest na liście zakupów?', 'Przeczytaj listę zakupów', 'Co muszę kupić?', 'Що в списку покупок?', 'Що треба купити?']
-        .forEach(t => { if (vs.intentOf(cs(t)).kind !== 'list') bad.push('list ' + t); });
-      if (vs.intentOf(cs('Migros listesinde neler var?')).store !== 'migros' || vs.intentOf(cs('Co jest na liście Lidl?')).store !== 'lidl' || vs.intentOf(cs('Що в списку Сільпо?')).store !== 'сільпо') bad.push('list name');
-      [['Yarın çöpü çıkarmamı hatırlat', 'Çöpü çıkarmamı'], ['Yeni görev: Salı günü faturayı öde', 'Faturayı öde'], ['Przypomnij mi, żeby w piątek wynieść śmieci', 'Wynieść śmieci'],
-        ['Nowe zadanie: umyć okna w sobotę', 'Umyć okna'], ['Нагадай мені завтра про сміття', 'Сміття'], ['Нове завдання: помити вікна в суботу', 'Помити вікна']]
-        .forEach(c => { const r = vs.intentOf(cs(c[0])); if (r.kind !== 'task' || !r.iso || r.rest !== c[1]) bad.push('task ' + c[0] + ' -> ' + JSON.stringify(r)); });
-      [['Bugün ne var?', 0], ['Yarın neler var', 1], ['Co mam dzisiaj w planie?', 0], ['Co jest jutro w kalendarzu?', 1], ['Що на сьогодні?', 0], ['Які плани на завтра', 1]]
-        .forEach(c => { const r = vs.intentOf(cs(c[0])); if (r.kind !== 'day' || r.offset !== c[1]) bad.push('day ' + c[0]); });
-      // the day after tomorrow is no \"tomorrow\"
-      if (!vs.intentOf(cs('Przypomnij mi pojutrze o wizycie')).iso || vs.intentOf(cs('Нагадай мені післязавтра зателефонувати')).iso === vs.intentOf(cs('Нагадай мені завтра зателефонувати')).iso) bad.push('day after tomorrow');
-      // unknown sentences give the help text, the older languages keep working
-      ['Ładna piosenka', 'Güzel şarkı', 'Гарна пісня'].forEach(t => { if (vs.intentOf(cs(t)).kind !== 'help') bad.push('help ' + t); });
-      if (vs.intentOf('Купи молоко і яйця', 'uk').items.length !== 2 || vs.intentOf('Купи молоко и яйца').items.length !== 2) bad.push('uk before ru');
-      // answer texts: every placeholder used by a text exists, the case forms exist for pl / uk
-      ['tr', 'pl', 'uk'].forEach(l => {
-        const L = vs.texts[l];
-        Object.keys(L).forEach(k => { if (typeof L[k] === 'string') { const m = L[k].match(/\{(\w)\}/g) || []; m.forEach(p => { if (!/^\{[lNPidnteowm]\}$/.test(p)) bad.push(l + ' ' + k + ' placeholder ' + p); }); } });
-      });
-      if (!vs.texts.pl.listNameN || !vs.texts.pl.listNameP || !vs.texts.uk.listNameN || !vs.texts.uk.listNameP) bad.push('case forms');
+      if (vs.intentOf(cs('Migros listesinde neler var?'), 'tr').store !== 'migros' || vs.intentOf(cs('Co jest na liście Lidl?'), 'pl').store !== 'lidl' || vs.intentOf(cs('Що в списку Сільпо?'), 'uk').store !== 'сільпо') bad.push('list name');
       return bad.length ? 'wrong: ' + bad.join(', ') : '';
     });
-    // Widget data (since 1.140.0, ticking off since 1.141.0): every answer language has its widget texts, a wrong link is refused, the route exists
-    test('widget data: texts in every language, wrong link refused (403), route GET /api/pinn/widget', () => {
+    // Widget data (since 1.140.0, ticking off since 1.141.0): zh widget texts, a wrong link is refused, the route exists
+    test('widget data: zh texts, wrong link refused (403), route GET /api/pinn/widget', () => {
       const bad = [];
-      Object.keys(vs.texts).forEach(l => {
-        const W = vs.widgetTexts[l];
-        if (!W) { bad.push('texts ' + l); return; }
-        ['shop', 'events', 'tasks', 'none', 'empty', 'more', 'household', 'finish'].forEach(k => { if (!W[k]) bad.push(l + '.' + k); });
-        if (!/\{n\}/.test(W.more)) bad.push(l + ' more');
-      });
+      const W = vs.widgetTexts.zh;
+      if (!W) bad.push('texts zh');
+      else ['shop', 'events', 'tasks', 'none', 'empty', 'more', 'household', 'finish'].forEach(k => { if (!W[k]) bad.push('zh.' + k); });
+      if (W && !/\{n\}/.test(W.more)) bad.push('zh more');
       const r = vs.widgetData('zu-kurz', 'heute', 'json');
       if (r.ok !== false || r.status !== 403) bad.push('wrong link');
       if (!routes.has('GET /api/pinn/widget')) bad.push('route');

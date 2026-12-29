@@ -67,11 +67,11 @@ const VAC_FAN_DEFAULT = ["balanced", "standard", "medium", "turbo", "quiet"];
 function vocabValue(kind, v) { return require(`${__hooks}/pinn-vocab.js`).value(kind, v); }
 function wasteId(id) { return vocabValue("wasteKind", id); }
 const WASTE_TYPES = [
-    { id: "general", icon: "\ud83d\uddd1\ufe0f", taskLabel: "Restmüll" },
-    { id: "organic", icon: "\ud83c\udf42", taskLabel: "Biomüll" },
-    { id: "paper", icon: "\ud83d\udce6", taskLabel: "Papiermüll" },
-    { id: "recycling", icon: "\u267b\ufe0f", taskLabel: "Gelber Sack" },
-    { id: "glass", icon: "\ud83c\udf7e", taskLabel: "Altglas" },
+    { id: "general", icon: "\ud83d\uddd1\ufe0f", taskLabel: "General waste" },
+    { id: "organic", icon: "\ud83c\udf42", taskLabel: "Organic waste" },
+    { id: "paper", icon: "\ud83d\udce6", taskLabel: "Paper waste" },
+    { id: "recycling", icon: "\u267b\ufe0f", taskLabel: "Recycling bag" },
+    { id: "glass", icon: "\ud83c\udf7e", taskLabel: "Waste glass" },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -501,7 +501,7 @@ function haRooms(ha, vac) {
 }
 function normRoom(v) {
     return String(v || "").toLowerCase()
-        .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+        .replace(/[\u00e4]/g, "ae").replace(/[\u00f6]/g, "oe").replace(/[\u00fc]/g, "ue").replace(/[\u00df]/g, "ss")
         .replace(/[^a-z0-9]/g, "");
 }
 // Find the room name of the task among the rooms of the map (exact, else contained)

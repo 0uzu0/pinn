@@ -5,42 +5,33 @@
    The text file of the chosen language (i18n/<code>.i18n.js) is added with document.write right behind this
    script, so its texts are there before any other app file runs.
    Contents: PINN_LANGUAGES (list of languages with flag and locale) and window.PINN_I18N (current language,
-   language, stored, find, available, switchTo, livingType, setLivingType (former: wohnform, setWohnform), tk, has, famIcon, apply, keys, addKeys, keysFail), plus the
-   global tk(). Everything else sits in one IIFE – the only global names are PINN_LANGUAGES, PINN_I18N and tk.
+   language, stored, find, available, switchTo, livingType, setLivingType, tk, has, famIcon, apply, keys, addKeys,
+   keysFail), plus the global tk(). Everything else sits in one IIFE – the only global names are PINN_LANGUAGES,
+   PINN_I18N and tk.
    Needs js/textcore.js (plural rules, placeholders), which index.html loads right before this file.
-   Since 1.119.3 there is no dictionary any more: every text of the app comes from a key (roadmap step 6 is done).
-   The old German → translation dictionaries (pb_public/lang/), the MutationObserver that translated the screen,
-   the alert/confirm/prompt and date wrappers and the flat share term rules are gone. Stored standard names
-   (categories, places, units …) are shown in the chosen language by i18nT in js/standardnames.js. */
+   Every text of the app comes from a key. The app ships in Chinese only (zh-CN): the language list keeps the
+   selection API, so stored settings and add-on manifests keep working, but only Chinese is offered. */
 
 /* ==========================================================
    Languages (i18n)
    ----------------------------------------------------------
    The code asks for a text by its key – tk('settings.region.title') in JavaScript, data-tk="settings.region.title"
-   in HTML. Every language has a file pb_public/i18n/<code>.i18n.js with all keys (German included, English is the
-   reference). Only the file of the chosen language is loaded. See .github/CONTRIBUTING.md → "Texts".
+   in HTML. The language file pb_public/i18n/zh.i18n.js holds all keys; Chinese is the reference.
    Order of the language choice: stored on the device (or in the profile, after sign-in) →
-   language of the device, if available → English (default).
-   Hidden languages (hidden: true) are prepared but not offered yet; for testing they can be
-   unlocked on one device with localStorage.setItem('pinn.languages.all', '1'). A hidden language is translated
-   step by step, so it also loads the English file: keys it does not have yet show the English text (since 1.120.0).
-   Dates: always format with PINN_I18N.language.locale (never a fixed 'de-DE').
+   language of the device, if available → Chinese (default).
+   Dates: always format with PINN_I18N.language.locale (never a fixed locale).
    ========================================================== */
 window.PINN_LANGUAGES = [
-  { code: 'en', name: 'English', locale: 'en-GB',
-    flag: '<svg viewBox="0 0 60 30" aria-hidden="true"><clipPath id="fl-gb-c"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="fl-gb-t"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><g clip-path="url(#fl-gb-c)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#fl-gb-t)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg>' },
   { code: 'zh', name: '中文', locale: 'zh-CN',
     flag: '<svg viewBox=\"0 0 30 20\" aria-hidden=\"true\"><path d=\"M0,0h30v20H0z\" fill=\"#DE2910\"/><path d=\"M5,2.2l1.2,3.7h3.9l-3.1,2.3l1.2,3.7L5,9.6L1.9,11.9l1.2-3.7L0,5.9h3.9z\" fill=\"#FFDE00\"/></svg>' },
 ];
 (function () {
   var KEY = 'pinn.language';
-  var DEFAULT = 'en';
+  var DEFAULT = 'zh';
   var LANGS = window.PINN_LANGUAGES;
-  var ALL = false;   // hidden languages unlocked on this device (for testing a new language)
-  try { ALL = localStorage.getItem('pinn.languages.all') === '1'; } catch (e) { /* private mode */ }
   for (var li = 0; li < LANGS.length; li++) if (!LANGS[li].i18n) LANGS[li].i18n = 'i18n/' + LANGS[li].code + '.i18n.js';
   function find(code) {
-    for (var i = 0; i < LANGS.length; i++) if (LANGS[i].code === code) return (LANGS[i].hidden && !ALL) ? null : LANGS[i];
+    for (var i = 0; i < LANGS.length; i++) if (LANGS[i].code === code) return LANGS[i];
     return null;
   }
   function readStored() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
@@ -54,7 +45,7 @@ window.PINN_LANGUAGES = [
   var code = find(stored) ? stored : (deviceLang() || DEFAULT);
   var lang = find(code) || find(DEFAULT);
 
-  // Living arrangement of the own family: "family" (default) or "shared_flat" (flat share; until 2.0.0 "familie" / "wg",
+  // Living arrangement of the own family: "family" (default) or "shared_flat" (flat share,
   // still read from the device storage). Comes with the family data
   // (Settings → Family members) and is remembered on the device, so pinn. shows the matching terms
   // right from the start (family → flat share, family members → flatmates …) – through the "<key>#wg" variants.
@@ -74,7 +65,7 @@ window.PINN_LANGUAGES = [
     // Stored language of this device (for the personal settings)
     stored: function () { return find(readStored()) ? readStored() : lang.code; },
     find: find,
-    // Languages that can be chosen (without hidden ones)
+    // Languages that can be chosen
     available: function () { var out = []; for (var i = 0; i < LANGS.length; i++) if (find(LANGS[i].code)) out.push(LANGS[i]); return out; },
     // Switch language: remember it and reload (all texts and formatters are set up while the page loads)
     switchTo: function (c, noReload) {
@@ -112,9 +103,6 @@ window.PINN_LANGUAGES = [
       return true;
     },
   };
-  // Former names (add-ons not adapted to 2.0): wohnform = 'familie' | 'wg', setWohnform()
-  api.wohnform = livingType === 'shared_flat' ? 'wg' : 'familie';
-  api.setWohnform = api.setLivingType;
   try { if (sessionStorage.getItem('pinn.language.reload') === lang.code) sessionStorage.removeItem('pinn.language.reload'); } catch (e) { /* ignore */ }
   try { if (sessionStorage.getItem('pinn.livingType.reload') === livingType) sessionStorage.removeItem('pinn.livingType.reload'); } catch (e) { /* ignore */ }
   document.documentElement.lang = lang.code;
@@ -124,7 +112,7 @@ window.PINN_LANGUAGES = [
   // .github/scripts/check-keys.js makes sure it matches src/version.txt.
   var FILE_VERSION = '2.9.0';
 
-  // Invisible until the texts are in place (no short flash of English placeholder texts)
+  // Invisible until the texts are in place (no short flash of placeholder texts)
   var style = document.createElement('style');
   style.textContent = 'html.pinn-i18n-wait body{visibility:hidden}';
   document.head.appendChild(style);
@@ -145,7 +133,6 @@ window.PINN_LANGUAGES = [
      The family emoji: PINN_I18N.famIcon() in JavaScript, data-fam-ico on an element in HTML – a flat share
      gets the flatmates emoji instead (the texts of the files carry it in their "#wg" variants already). */
   var KEYS = null;     // key -> entry of the chosen language
-  var BACKUP = null;   // English entries for a hidden language that is not fully translated yet
   var FAM_ICON = '\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67';   // family
   var WG_ICON = '\uD83E\uDDD1\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1';    // people holding hands (flat share)
   function famIcon(plain) { return (livingType === 'shared_flat' && !plain) ? WG_ICON : FAM_ICON; }
@@ -158,18 +145,16 @@ window.PINN_LANGUAGES = [
     return map[key];
   }
   function keyEntry(key, plain) {
-    var e = entryOf(KEYS, key, plain);
-    return (e === undefined && BACKUP) ? entryOf(BACKUP, key, plain) : e;
+    return entryOf(KEYS, key, plain);
   }
   function tk(key, vals, plain) {
-    var e = entryOf(KEYS, key, plain), code = lang.code;
-    if (e === undefined && BACKUP) { e = entryOf(BACKUP, key, plain); code = DEFAULT; }   // English plural rules
+    var e = entryOf(KEYS, key, plain);
     if (e === undefined) {
       if (!warned[key]) { warned[key] = 1; try { console.warn('[pinn.] text key missing: ' + key); } catch (x) { /* no console */ } }
       return String(key);
     }
     var K = window.PINN_TEXTKERN;
-    return K ? K.text(e, code, vals) : (typeof e === 'string' ? e : '');
+    return K ? K.text(e, lang.code, vals) : (typeof e === 'string' ? e : '');
   }
   function has(key) { return keyEntry(key) !== undefined; }
   // onlyNew = skip elements that were filled in before (their text may have been changed by the app since)
@@ -201,26 +186,21 @@ window.PINN_LANGUAGES = [
   api.apply = function (root) { applyKeys(root, false); };
   // Called by i18n/<code>.i18n.js with all texts of the language
   api.keys = function (c, data) {
-    if (lang.hidden && c === DEFAULT && c !== lang.code) { if (!BACKUP) BACKUP = data || {}; return; }
     if (c !== lang.code || KEYS) return;
     KEYS = data || {};
   };
-  // Texts of an add-on (i18n/<name>.<code>.js, loaded by js/extensions.js, since 1.172.0): added to the chosen language;
-  // English texts of the add-on fill the gaps of a language the add-on has no file for (yet). Keys of the core always win.
+  // Texts of an add-on (i18n/<name>.zh.js, loaded by js/extensions.js, since 1.172.0): added to the chosen
+  // language. Keys of the core always win.
   api.addKeys = function (c, data) {
     if (!data || typeof data !== 'object') return;
-    var target;
-    if (c === lang.code) { if (!KEYS) KEYS = {}; target = KEYS; }
-    else if (c === DEFAULT) { if (!BACKUP) BACKUP = {}; target = BACKUP; }
-    else return;
-    for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k) && target[k] === undefined) target[k] = data[k];
+    if (c !== lang.code) return;
+    if (!KEYS) KEYS = {};
+    for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k) && KEYS[k] === undefined) KEYS[k] = data[k];
   };
   // The text file could not be loaded: keys are shown as they are (the start check reports it)
   api.keysFail = function () { if (!KEYS) { KEYS = {}; api.keysMissing = lang.i18n; } };
   window.tk = tk;
   document.write('<script src="' + lang.i18n + '?v=' + FILE_VERSION + '" onerror="PINN_I18N.keysFail()"><\/script>');
-  // A hidden language (only for testing) is not complete yet: English fills the gaps
-  if (lang.hidden && lang.code !== DEFAULT) document.write('<script src="i18n/' + DEFAULT + '.i18n.js?v=' + FILE_VERSION + '"><\/script>');
 
   // When the page is ready: fill in what is still missing and show the page
   var ready = function () { applyKeys(document, true); reveal(); };

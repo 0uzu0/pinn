@@ -26,7 +26,7 @@ const KB_PANTRY_KEY = 'pinn.receipt.pantry';
    Amounts with comma or dot, thousands with dot, comma or space, currency before or after the amount; currencies
    without cents (yen, won, forint) are recognised when the receipt shows no amounts with two decimals. */
 function kbLow(s) {
-  return String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/æ/g, 'ae')
+  return String(s || '').toLowerCase().replace(/\u00df/g, 'ss').replace(/\u0142/g, 'l').replace(/\u00f8/g, 'o').replace(/\u00e6/g, 'ae')
     .replace(/ı/g, 'i').replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC');
 }
 function kbEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -44,30 +44,30 @@ function kbWordsRe(words, mode) {
 }
 const KB_W = {
   sub: ['zwischensumme', 'subtotal', 'sub-total', 'sub total', 'sous-total', 'sous total', 'subtotale', 'subtotaal', 'podsuma',
-    'промежуточный итог', 'подытог', 'ara toplam', 'проміжний підсумок', 'mezisoučet', 'delsumma', 'mellemsum', 'delsum', 'välisumma',
-    'részösszeg', '小计', '小計', '소계'],
+    'промежуточный итог', 'подытог', 'ara toplam', 'проміжний підсумок', 'mezisou\u010det', 'delsumma', 'mellemsum', 'delsum', 'v\u00e4lisumma',
+    'r\u00e9sz\u00f6sszeg', '小计', '小計', '소계'],
   total: ['summe', 'gesamt', 'gesamtsumme', 'gesamtbetrag', 'endsumme', 'total', 'totale', 'totale complessivo', 'totaal', 'importe total',
     'montant', 'suma', 'razem', 'итог', 'итого', 'всего', 'сумма', 'toplam', 'genel toplam', 'разом', 'всього', 'сума', 'celkem',
-    'celková částka', 'summa', 'totalt', 'i alt', 'yhteensä', 'összesen', 'végösszeg', '合计', '合計', '总计', '總計', 'お買上', '합계', '총액', '총합계'],
+    'celkov\u00e1 \u010d\u00e1stka', 'summa', 'totalt', 'i alt', 'yhteens\u00e4', '\u00f6sszesen', 'v\u00e9g\u00f6sszeg', '合计', '合計', '总计', '總計', 'お買上', '합계', '총액', '총합계'],
   due: ['zu zahlen', 'zu zahlender betrag', 'à payer', 'net à payer', 'total à payer', 'a pagar', 'total a pagar', 'da pagare', 'te betalen',
-    'do zapłaty', 'к оплате', 'ödenecek', 'до сплати', 'k úhradě', 'k zaplacení', 'att betala', 'at betale', 'å betale', 'maksettava',
+    'do zap\u0142aty', 'к оплате', '\u00f6denecek', 'до сплати', 'k \u00fahrad\u011b', 'k zaplacen\u00ed', 'att betala', 'at betale', '\u00e5 betale', 'maksettava',
     'fizetendő', '应付', '應付', '实付', '實付', 'お支払', 'ご請求', '받을금액', '결제금액', '청구금액', 'amount due', 'balance due', 'to pay', 'total due'],
-  tender: ['geg', 'gegeben', 'rückgeld', 'bar', 'visa', 'mastercard', 'maestro', 'girocard', 'ec-karte', 'ec karte', 'kartenzahlung',
+  tender: ['geg', 'gegeben', 'r\u00fcckgeld', 'bar', 'visa', 'mastercard', 'maestro', 'girocard', 'ec-karte', 'ec karte', 'kartenzahlung',
     'betrag eur', 'amex', 'paypal', 'kreditkarte', 'carte', 'carte bancaire', 'cb', 'espèces', 'rendu', 'monnaie rendue', 'efectivo',
     'tarjeta', 'cambio', 'contanti', 'contante', 'pagamento', 'bancomat', 'carta di credito', 'resto', 'multibanco', 'mb way', 'numerário',
     'troco', 'pinnen', 'pin', 'contant', 'wisselgeld', 'gotówka', 'karta', 'reszta', 'наличными', 'наличные', 'безналичными', 'карта',
-    'сдача', 'nakit', 'kredi kartı', 'para üstü', 'готівка', 'картка', 'решта', 'hotově', 'platba', 'vráceno', 'kontant', 'kontanter',
-    'kort', 'kortbetalning', 'växel', 'dankort', 'byttepenge', 'bankaxept', 'bankkort', 'vipps', 'vekselpenger', 'käteinen', 'pankkikortti',
+    'сдача', 'nakit', 'kredi kart\u0131', 'para \u00fcst\u00fc', 'готівка', 'картка', 'решта', 'hotov\u011b', 'platba', 'vr\u00e1ceno', 'kontant', 'kontanter',
+    'kort', 'kortbetalning', 'v\u00e4xel', 'dankort', 'byttepenge', 'bankaxept', 'bankkort', 'vipps', 'vekselpenger', 'k\u00e4teinen', 'pankkikortti',
     'korttimaksu', 'vaihtoraha', 'készpénz', 'bankkártya', 'kártya', 'visszajáró', '现金', '現金', '微信', '支付宝', '找零', '找赎', 'お預',
     'お釣', '釣銭', 'クレジット', '현금', '카드', '거스름', 'cash', 'card', 'change', 'apple pay', 'google pay', 'contactless', 'debit'],
   tax: ['mwst', 'ust', 'netto', 'steuer', 'mehrwertsteuer', 'umsatzsteuer', 'brutto', 'tva', 'iva', 'btw', 'vat', 'ptu',
     'sprzedaż opodatkowana', 'ндс', 'kdv', 'topkdv', 'пдв', 'dph', 'moms', 'mva', 'alv', 'áfa', 'tax', '税', '부가세', '과세', '면세'],
   bonus: ['bonus', 'bonus-guthaben', 'punkte', 'punktestand', 'guthaben', 'payback', 'deutschlandcard', 'lidl plus', 'points', 'point',
     'fidélité', 'clubcard', 'nectar', 'puntos', 'punti', 'punten', 'punkty', 'saldo', 'баллы', 'баллов', 'бонус', 'бонусы', 'бали', 'балів',
-    'puan', 'poäng', 'poeng', 'pisteet', 'plussa', 'plussa-pisteet', 'pont', 'pontok', '积分', '積分', 'ポイント', '포인트', '적립'],
+    'puan', 'po\u00e4ng', 'poeng', 'pisteet', 'plussa', 'plussa-pisteet', 'pont', 'pontok', '积分', '積分', 'ポイント', '포인트', '적립'],
   save: ['savings', 'you saved', 'économisé', 'économie', 'ahorro', 'ha ahorrado', 'risparmio', 'hai risparmiato', 'poupou', 'poupança',
     'voordeel', 'oszczędzasz', 'oszczędności', 'экономия', 'сэкономили', 'tasarruf', 'kazancınız', 'економія', 'ušetřil', 'ušetřili',
-    'sparat', 'sparet', 'gespart', 'ersparnis', 'säästit', 'säästö', 'megtakarítás', '节省', '節省', '已省', 'お得', '절약'],
+    'sparat', 'sparet', 'gespart', 'ersparnis', 's\u00e4\u00e4stit', 's\u00e4\u00e4st\u00f6', 'megtakar\u00edt\u00e1s', '节省', '節省', '已省', 'お得', '절약'],
   deposit: ['pfand', 'leergut', 'leerg', 'leihgebinde', 'consigne', 'deposit', 'envase', 'vuoto', 'cauzione', 'statiegeld', 'emballage',
     'kaucja', 'залог', 'тара', 'depozito', 'застава', 'záloha', 'pant', 'pantti', 'betétdíj', '押金', 'デポジット', '보증금', '공병'],
   discount: ['coupon', 'rabatt', 'nachlass', 'gutschein', 'preisvorteil', 'aktion', 'mitarbeiter', 'remise', 'réduction', 'promo',
@@ -87,7 +87,7 @@ const KB_RE = {
 // [words, shop name, only in the head of the receipt (word is too common)]
 const KB_STORE_LIST = [
   [['rewe'], 'REWE'], [['lidl'], 'Lidl'], [['aldi'], 'ALDI'], [['edeka'], 'EDEKA'], [['kaufland'], 'Kaufland'], [['penny'], 'Penny'],
-  [['rossmann'], 'Rossmann'], [['müller', 'mueller'], 'Müller', true], [['tegut'], 'tegut'], [['globus'], 'Globus'], [['norma'], 'Norma', true],
+  [['rossmann'], 'Rossmann'], [['m\u00fcller', 'mueller'], 'M\u00fcller', true], [['tegut'], 'tegut'], [['globus'], 'Globus'], [['norma'], 'Norma', true],
   [['netto'], 'Netto', true], [['budni'], 'Budni'], [['bio company'], 'Bio Company'], [['alnatura'], 'Alnatura'],
   [['tesco'], 'Tesco'], [["sainsbury's", 'sainsburys'], "Sainsbury's"], [['asda'], 'Asda'], [['morrisons'], 'Morrisons'],
   [['waitrose'], 'Waitrose'], [['boots'], 'Boots', true], [['superdrug'], 'Superdrug'],
@@ -102,7 +102,7 @@ const KB_STORE_LIST = [
   [['лента'], 'Лента', true], [['сільпо'], 'Сільпо'], [['атб'], 'АТБ', true], [['новус'], 'Novus'], [['фора'], 'Фора', true],
   [['migros'], 'Migros'], [['bim'], 'BİM', true], [['a101'], 'A101'], [['şok'], 'ŞOK', true], [['gratis'], 'Gratis', true], [['watsons'], 'Watsons'],
   [['billa'], 'Billa'], [['albert'], 'Albert', true], [['teta'], 'Teta', true],
-  [['willys'], 'Willys'], [['hemköp'], 'Hemköp'], [['ica'], 'ICA', true], [['apotek'], 'Apotek', true],
+  [['willys'], 'Willys'], [['hemk\u00f6p'], 'Hemk\u00f6p'], [['ica'], 'ICA', true], [['apotek'], 'Apotek', true],
   [['føtex'], 'Føtex'], [['bilka'], 'Bilka'], [['rema 1000'], 'REMA 1000'], [['meny'], 'Meny', true], [['matas'], 'Matas'],
   [['kiwi'], 'Kiwi', true], [['bunnpris'], 'Bunnpris'], [['joker'], 'Joker', true],
   [['k-citymarket', 'k-supermarket', 'k-market', 'k-ruoka'], 'K-Ruoka'], [['s-market'], 'S-market'], [['prisma'], 'Prisma', true],
@@ -113,7 +113,7 @@ const KB_STORE_LIST = [
 ];
 const KB_STORES = [[/dm-?drogerie|dm-rabatte|\bdm\.de\b|\bdmbio\b/i, 'dm', false]]
   .concat(KB_STORE_LIST.map(([w, name, head]) => [kbWordsRe(w, 'word'), name, !!head]));
-const KB_DRUGSTORES = ['dm', 'Rossmann', 'Müller', 'Budni', 'Boots', 'Superdrug', 'Kruidvat', 'Etos', 'Hebe', 'Watsons', 'Gratis', 'Matas', 'Apotek'];
+const KB_DRUGSTORES = ['dm', 'Rossmann', 'M\u00fcller', 'Budni', 'Boots', 'Superdrug', 'Kruidvat', 'Etos', 'Hebe', 'Watsons', 'Gratis', 'Matas', 'Apotek'];
 
 // Amount patterns (built per receipt: with or without cents)
 const KB_CPRE = '(?:[€$£¥￥₩₺₴₽]|' + ['EUR', 'USD', 'GBP', 'CHF', 'PLN', 'CZK', 'HUF', 'SEK', 'DKK', 'NOK', 'TRY', 'UAH', 'RUB', 'JPY', 'KRW', 'CNY', 'RMB']
@@ -140,7 +140,7 @@ function kbRes(zero) {
     tabUQ: new RegExp(`\\s+${KB_CPRE}?(${amt})\\s+(\\d{1,3})$`, 'u'),   // unit price, quantity (Korea)
     tabQU: new RegExp(`\\s+(\\d{1,3})\\s+${KB_CPRE}?(${amt})$`, 'u'),   // quantity, unit price (China)
     tailU: new RegExp(`\\s+${KB_CPRE}?(${amt})$`, 'u'),
-    pre: new RegExp(`^(\\d+)\\s*[x×]\\s+(${amt})\\s+(.+)$`, 'iu'),      // dm: "3x 4,95 babylove Öko Pants"
+    pre: new RegExp(`^(\\d+)\\s*[x\u00d7]\\s+(${amt})\\s+(.+)$`, 'iu'),      // dm: "3x 4,95 babylove \u00d6ko Pants"
   };
 }
 function kbAmt(s, zero) {
@@ -184,7 +184,7 @@ function kbBonusNote(texts, store) {
   if (m) parts.push(tk('kb.bonusEarned', { prog: (store || 'REWE') + ' Bonus', amount: fmtEur(kbMoney(m[1])) }));
   m = /Aktuelles\s+Bonus-Guthaben:?\s*(\d+,\d{2})/i.exec(one);
   if (m) parts.push(tk('kb.bonusBalance', { amount: fmtEur(kbMoney(m[1])) }));
-  m = /Punkte f(?:ü|ue)r diesen Einkauf\s*([\d.]+)\s*°?\s*P/i.exec(one);
+  m = /Punkte f(?:\u00fc|ue)r diesen Einkauf\s*([\d.]+)\s*\u00b0?\s*P/i.exec(one);
   if (m) {
     const eq = /Dies entspricht\s*(\d+,\d{2})\s*EUR/i.exec(one);
     parts.push(tk('kb.points', { prog: /payback/i.test(one) ? 'PAYBACK' : (/deutschlandcard/i.test(one) ? 'DeutschlandCard' : tk('kb.pointsProg')), n: m[1], amount: eq ? fmtEur(kbMoney(eq[1])) : '–' }));
@@ -233,8 +233,8 @@ function kbTime(texts, dateLine) {
   return '';
 }
 function kbCleanName(s) {
-  return String(s || '').replace(/\s*\+\s*\d+[.,]\d{2}\s*€?\s*pfand$/i, '')  // dm: "Vöslauer Limo Himb.+0,25€Pfand" (deposit is an own line)
-    .replace(/\s+%\s?\d{1,2}$/, '')                                         // Turkey: tax rate before the price ("SÜT %1 *24,50")
+  return String(s || '').replace(/\s*\+\s*\d+[.,]\d{2}\s*\u20ac?\s*pfand$/i, '')  // dm: "V\u00f6slauer Limo Himb.+0,25\u20ac Pfand" (deposit is an own line)
+    .replace(/\s+%\s?\d{1,2}$/, '')                                         // Turkey: tax rate before the price ("S\u00dcT %1 *24,50")
     .replace(new RegExp(`\\s*${KB_CPOST}$`, 'u'), '').replace(/[\s*=:]+$/, '').trim();
 }
 // Quantity written into the name ("Chleb 2 x2,79", "Banány 0,850 kg x 29,90", "서울우유 2,980 1", "牛奶 2 5.50", "2 LECHE 0,99")
@@ -371,7 +371,7 @@ function kbNorm(s) {
     .replace(/\d+(?:[.,]\d+)?\s*(?:%|g|gr|kg|mg|ml|cl|dl|l|lt|ltr|st|stk|szt|шт|г|кг|мл|л|ks|kpl|db|pz|pcs|pc|oz|lb|pt|枚|个|個|개|입)(?![\p{L}])/gu, ' ')
     .replace(/[^\p{L}]+/gu, ' ').trim();
 }
-// Umlauts are folded twice: "Äpfel" (list) and "AEPFEL"/"APFEL" (receipt) must meet
+// Umlauts are folded twice: "\u00c4pfel" (list) and "AEPFEL"/"APFEL" (receipt) must meet
 function kbFold(t) { return t.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u'); }
 // Words; Chinese/Japanese/Korean have no spaces – they are compared in pairs of characters ("おいしい牛乳" contains "牛乳")
 function kbTokens(s) {

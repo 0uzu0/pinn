@@ -4,24 +4,24 @@
     <h3 id="taskModalTitle" class="font-head text-lg mb-4">New task</h3>
 
     <div id="taskQuick" class="qe-field hidden"></div>
-    <label data-tk="common.title" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Title</label>
+    <label data-tk="common.title" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">标题</label>
     <input id="taskTitleInput" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" data-tk-attr="placeholder:tasks.titlePlaceholder" placeholder="e.g. take out the bins" />
 
     <!-- Only for "Einkauf planen": in which shops (shopping lists) to buy -->
     <div id="taskShoppingBlock" class="hidden">
-      <label data-tk="tasks.shopAt" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Shopping at</label>
+      <label data-tk="tasks.shopAt" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">购物地点</label>
       <div id="taskShoppingListPicker" class="grid grid-cols-3 gap-2 mb-1.5"></div>
-      <p data-tk="tasks.shopHint" id="taskShoppingHint" class="text-[11px] text-ink/40 mb-3">When checking off the task, you enter the amount paid per shop – it is booked directly in Finance.</p>
+      <p data-tk="tasks.shopHint" id="taskShoppingHint" class="text-[11px] text-ink/40 mb-3">勾选任务时，你按店铺填写支付的金额——它会直接记入财务。</p>
     </div>
 
     <!-- COMMENTED OUT (tasks are stored on the NAS now) - the element stays hidden -->
     <p id="taskNoListHint" class="hidden text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3"></p>
 
-    <label data-tk="event.notes" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Notes</label>
+    <label data-tk="event.notes" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">备注</label>
     <textarea id="taskNotesInput" rows="3" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3 resize-none"></textarea>
 
     <!-- since 2.9.0: steps to tick off and a photo (js/tasksteps.js) -->
-    <label data-tk="tasks.steps" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="taskStepNew">Steps</label>
+    <label data-tk="tasks.steps" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="taskStepNew">步骤</label>
     <div id="taskStepList"></div>
     <div class="ts-edit mb-3">
       <input id="taskStepNew" type="text" autocomplete="off" data-tk-attr="placeholder:common.add" placeholder="Add" />
@@ -30,28 +30,28 @@
     <div class="ts-pic">
       <div id="taskPhotoBox"></div>
       <button id="taskPhotoBtn" type="button"></button>
-      <button data-tk="common.remove" id="taskPhotoRemove" type="button" class="hidden">Remove</button>
+      <button data-tk="common.remove" id="taskPhotoRemove" type="button" class="hidden">移除</button>
       <input id="taskPhotoInput" type="file" accept="image/*" class="hidden" />
     </div>
 
-    <label data-tk="tasks.assignedTo" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">Assigned to</label>
+    <label data-tk="tasks.assignedTo" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">分配给</label>
     <div id="taskAssigneeList" class="flex flex-col gap-1.5 mb-4"></div>
 
-    <label data-tk="tasks.dueOn" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">Due on</label>
+    <label data-tk="tasks.dueOn" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">到期于</label>
     <input id="taskDueDate" type="date" class="w-full rounded-lg border border-ink/15 px-2 py-2 text-sm mb-3" />
 
     <label class="flex items-center gap-2 text-sm mb-3 cursor-pointer">
       <input id="taskTimeWindowCheckbox" type="checkbox" class="w-4 h-4" />
-      <span data-tk="tasks.timeWindow">Set time window</span>
+      <span data-tk="tasks.timeWindow">设置时间段</span>
     </label>
 
     <div id="taskTimeWindowFields" class="hidden grid grid-cols-2 gap-4 mb-3">
       <div class="min-w-0">
-        <label data-tk="tasks.from" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">From</label>
+        <label data-tk="tasks.from" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">从</label>
         <input id="taskFromTime" type="time" class="w-full rounded-lg border border-ink/15 px-2 py-2 text-sm" />
       </div>
       <div class="min-w-0">
-        <label data-tk="tasks.to" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">To</label>
+        <label data-tk="tasks.to" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">至</label>
         <input id="taskToTime" type="time" class="w-full rounded-lg border border-ink/15 px-2 py-2 text-sm" />
       </div>
     </div>
@@ -60,8 +60,8 @@
 
     <p id="taskFormStatus" class="text-xs text-ink/40 mb-2"></p>
     <div class="flex justify-end gap-2">
-      <button id="taskDoneBtn" type="button" class="hidden mr-auto px-3 py-2 rounded-lg border border-pine/30 text-sm text-pine hover:bg-pine/5" data-tk="tasks.doneBtn">✓ Done</button>
-      <button data-tk="common.cancel" id="cancelTask" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">Cancel</button>
+      <button id="taskDoneBtn" type="button" class="hidden mr-auto px-3 py-2 rounded-lg border border-pine/30 text-sm text-pine hover:bg-pine/5" data-tk="tasks.doneBtn">✓ 完成</button>
+      <button data-tk="common.cancel" id="cancelTask" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">取消</button>
       <button id="saveTask" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90">Save</button>
     </div>
   </div>

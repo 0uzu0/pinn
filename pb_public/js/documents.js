@@ -30,7 +30,7 @@
      are first put into the outbox on the device (IndexedDB - including the photos/PDFs) and are
      transferred automatically as soon as the server is reachable. The app assigns the ID itself,
      so that a document can be opened and edited even before it has been uploaded.
-   - Push reminder X days before "gültig bis" (valid until) or before the end of the
+   - Push reminder X days before "g\u00fcltig bis" (valid until) or before the end of the
      guarantee/warranty (sent by the server, once a day from 8 am).
    - The contract documents and receipts from Finances also appear (view only).
    - Vehicles: documents can be assigned to one or more vehicles (popup → "Fahrzeug" = vehicle).
@@ -58,7 +58,7 @@ const DOC_DEFAULT_CATEGORIES = [
   { id: 'housing', label: 'Wohnen & Nebenkosten', icon: '🏠', fields: '' },
   { id: 'vehicles', label: 'Auto & Fahrzeuge', icon: '🚗', fields: 'expiry' },
   { id: 'work', label: 'Arbeit & Gehalt', icon: '💼', fields: '' },
-  { id: 'taxes', label: 'Steuern & Behörden', icon: '🏛️', fields: '' },
+  { id: 'taxes', label: 'Steuern & Beh\u00f6rden', icon: '\ud83c\udfdb\ufe0f', fields: '' },
   { id: 'bank', label: 'Bank & Finanzen', icon: '🏦', fields: '' },
   { id: 'school', label: 'Schule & Zeugnisse', icon: '🎓', fields: '' },
   { id: 'manuals', label: 'Bedienungsanleitungen', icon: '📖', fields: '' },
@@ -747,7 +747,7 @@ function renderDocuments() {
   } else if (docGroupMode === 'alpha') {
     const map = new Map();
     items.slice().sort(byTitle).forEach(d => {
-      const letter = (d.title || '#').trim().charAt(0).toUpperCase().replace(/[ÄÖÜ]/, m => ({ 'Ä': 'A', 'Ö': 'O', 'Ü': 'U' })[m]) || '#';
+      const letter = (d.title || '#').trim().charAt(0).toUpperCase().replace(/[\u00c4\u00d6\u00dc]/, m => ({ '\u00c4': 'A', '\u00d6': 'O', '\u00dc': 'U' })[m]) || '#';
       const key = /[A-Z]/.test(letter) ? letter : '#';
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(d);

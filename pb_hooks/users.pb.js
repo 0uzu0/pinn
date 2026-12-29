@@ -45,7 +45,7 @@ onBootstrap((e) => {
 
 // Check the family and return its profile names. Returns ONLY the family name, the profile names and the
 // living arrangement ('family' or 'shared_flat'; 'familie' / 'wg' through the former address) - the sign-in form uses it to show "Family" or "Flat share".
-["/api/pinn/family", "/api/pinn/familie"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/family", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     let sessions = null;
@@ -75,7 +75,7 @@ onBootstrap((e) => {
     try { livingType = require(`${__hooks}/pinn-pushtext.js`).livingTypeOf(fam.id); } catch (err) { livingType = "family"; }
     const housing = require(`${__hooks}/pinn-routes.js`).value(e, "housing", livingType);
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { name: fam.getString("name"), profiles: names, housing: housing }));
-}));
+});
 
 // Device management (pinn-sessions.js) - if the file is missing, the sign-in works as before.
 // IMPORTANT: in PocketBase every handler runs isolated - helper functions at the top of this file
@@ -244,7 +244,7 @@ routerAdd("POST", "/api/pinn/users/create", (e) => {
 
 // Create a guest account: {username} (main admin additionally {familie}). No family member, no
 // known password - it is only opened via the family dashboard.
-["/api/pinn/users/create-guest", "/api/pinn/users/create-gast"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/users/create-guest", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (!lib.isAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.adminsCreateGuests") }));
@@ -272,7 +272,7 @@ routerAdd("POST", "/api/pinn/users/create", (e) => {
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.guestCreateFailed") }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Link an existing profile to a family member or remove the link.
 routerAdd("POST", "/api/pinn/users/link", (e) => {
@@ -360,7 +360,7 @@ routerAdd("POST", "/api/pinn/users/delete", (e) => {
 // Manage families (main admin only)
 // ---------------------------------------------------------------------------------------------
 
-["/api/pinn/families", "/api/pinn/familien"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/families", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (!lib.isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminFamilies") }));
@@ -392,13 +392,13 @@ routerAdd("POST", "/api/pinn/users/delete", (e) => {
         return { id: f.id, name: f.getString("name"), apple: apple, google: google, housing: housing, profiles: profiles };
     });
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { families: result, warning: problem }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // New family including the first family admin: {name, adminName, adminPassword, wohnform}
 // wohnform: 'family' (default) or 'shared_flat' (former values 'familie'/'wg' are accepted) - is afterwards in the
 // settings area (key "housing")
 // and can later be changed under Settings → Family members → Living arrangement.
-["/api/pinn/families/create", "/api/pinn/familien/create"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/families/create", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (!lib.isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminCreateFamily") }));
@@ -448,9 +448,9 @@ routerAdd("POST", "/api/pinn/users/delete", (e) => {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.familyCreateFailed", { step: step, error: err.message }) }));
     }
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true, id: familyId, housing: require(`${__hooks}/pinn-routes.js`).value(e, "housing", livingType) }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/families/rename", "/api/pinn/familien/rename"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/families/rename", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (!lib.isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminRenameFamily") }));
@@ -464,10 +464,10 @@ routerAdd("POST", "/api/pinn/users/delete", (e) => {
     fam.set("name", name);
     $app.save(fam);
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Delete a family: profiles, family data, recipe images and tasks are deleted with it.
-["/api/pinn/families/delete", "/api/pinn/familien/delete"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/families/delete", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     if (!lib.isMainAdmin(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.mainAdminDeleteFamily") }));
@@ -484,7 +484,7 @@ routerAdd("POST", "/api/pinn/users/delete", (e) => {
     try { require(`${__hooks}/calendar-sync.js`).removeCalendarFile(famId); } catch (err) { /* ignore */ }
     try { $app.store().remove("pinnAppleSync:" + famId); } catch (err) { /* ignore */ }
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // ---------------------------------------------------------------------------------------------
 // Calendar file of the OWN family, only for signed-in users. It lives in pb_data instead of the
@@ -492,7 +492,7 @@ routerAdd("POST", "/api/pinn/users/delete", (e) => {
 // In addition come the own calendars (pinn-calendars.js) that the signed-in profile may see:
 // shared ones of the family and the own private ones - including the calendar list (X-PINN-KALENDER).
 // ---------------------------------------------------------------------------------------------
-["/api/pinn/calendar", "/api/pinn/kalender"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/calendar", (e) => {
     let text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n";
     try {
         const familyId = require(`${__hooks}/pinn-users.js`).familyOf(e);
@@ -507,4 +507,4 @@ routerAdd("POST", "/api/pinn/users/delete", (e) => {
     e.response.header().set("Content-Type", "text/calendar; charset=utf-8");
     e.response.header().set("Cache-Control", "no-store");
     return e.string(200, text);
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

@@ -1,5 +1,5 @@
 /* pinn. – The back button of the phone and of the browser (js/returnkey.js, since 1.184.0)
-   Taken over into the core from the add-on "Zurück-Taste" that a user of pinn. built and shared (thank you).
+   Taken over into the core from the add-on "Zur\u00fcck-Taste" that a user of pinn. built and shared (thank you).
    Order of one press: 1. close the popup that lies on top, then the side menu, 2. one level back inside the page
    (the settings and every add-on that offers levels), 3. the previous page. On the start page with nothing open the
    button does what it always did (it leaves pinn.).
@@ -13,7 +13,7 @@
 
 const ZT_MARK = 'pinnBack';
 const ZT_MAX_PAGES = 20;
-const ZT_CLOSERS = '[data-tk="common.cancel"], [data-tk="common.close"], [aria-label="Close"], [aria-label="Schließen"]';
+const ZT_CLOSERS = '[data-tk="common.cancel"], [data-tk="common.close"], [aria-label="Close"], [aria-label="Schlie\u00dfen"]';
 const ZT_CLOSE_TEXTS = ['✕', '×', '✖'];
 const ZT_NOT_POPUP = '#kidGate, #bioLockScreen, [data-no-back]';
 
@@ -154,7 +154,7 @@ function ztRefresh() { ztLater(); }
 window.pinnBack = Object.freeze({ isOn: () => ztActive(), refresh: ztRefresh });
 
 (function ztStart() {
-  // entries left over from before a reload (also of the former add-ons "Zurück-Taste" and "Einstellungen+")
+// entries left over from before a reload (also of the former add-ons "Zur\u00fcck-Taste" and "Einstellungen+")
   try {
     const s = history.state || {};
     const n = s[ZT_MARK] || s.zurueckTaste || s.meEinstellungen || 0;

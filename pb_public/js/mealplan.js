@@ -135,7 +135,7 @@ document.getElementById('addMealOverviewBtn').addEventListener('click', () => op
    Suggests a recipe for every free day of the next 7 days (one meal: lunch or dinner) - recipes whose ingredients are
    mostly in the pantry come first, ingredients that expire soon count extra. ↻ swaps a day to the next candidate,
    ticked days go into the meal plan. Basics (salt, pepper, water, oil, sugar, flour …) are not counted. */
-const MEAL_PP_BASICS = /^(salz|pfeffer|wasser|öl|olivenöl|zucker|mehl|salt|pepper|water|oil|olive oil|sugar|flour)\b/i;
+const MEAL_PP_BASICS = /^(salz|pfeffer|wasser|\u00f6l|oliven\u00f6l|zucker|mehl|salt|pepper|water|oil|olive oil|sugar|flour)\b/i;
 function mealIngredientName(line) {
   let rest = String(line || '').trim();
   const q = typeof parseLeadingQuantity === 'function' ? parseLeadingQuantity(rest) : null;

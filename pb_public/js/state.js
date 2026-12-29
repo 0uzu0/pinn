@@ -11,15 +11,14 @@
 const PALETTE = ['#2F4B41', '#B9842E', '#7A5C8E', '#B85C5C', '#3E7CA6', '#5C8A3E'];
 const ROOM_ICONS = ['🛏️', '🛁', '🍳', '🛋️', '🚪', '📚', '🧸', '🚗', '🌳', '🧺', '🪜', '🏠', '🚽', '🪟', '🧹', '🔌', '💻', '🎮', '🪴', '🔑'];
 // Common waste types - "keywords" are used to recognise collection dates by their title in the
-// (already synced) calendar (e.g. a title like "Gelbe Tonne" from a
-// municipal waste collection calendar subscription or "厨余垃圾" from a Chinese one).
+// (already synced) calendar, from a municipal waste collection subscription (German or Chinese).
 // The keywords hold the German and the Chinese names, so a calendar of either country is recognised.
 // label = text key (display), taskLabel = task title (data, matches the tasks the server creates).
 const WASTE_TYPES = [
-  { id: 'general', get label() { return tk('waste.type.general'); }, icon: '🗑️', taskLabel: 'Restmüll', keywords: ['restmüll', 'restabfall', 'restmülltonne', 'hausmüll', 'graue tonne', 'schwarze tonne', 'rest-', '其他垃圾', '干垃圾', '其它垃圾'] },
-  { id: 'organic', get label() { return tk('waste.type.organic'); }, icon: '🍂', taskLabel: 'Biomüll', keywords: ['biomüll', 'bioabfall', 'biotonne', 'bio-tonne', 'braune tonne', 'grünabfall', 'kompost', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
-  { id: 'paper', get label() { return tk('waste.type.paper'); }, icon: '📦', taskLabel: 'Papiermüll', keywords: ['papier', 'pappe', 'papiertonne', 'blaue tonne', 'altpapier', 'ppk', '废纸', '纸张', '纸板'] },
-  { id: 'recycling', get label() { return tk('waste.type.recycling'); }, icon: '♻️', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'gelbe säcke', 'verpackung', 'wertstoff', 'leichtverpackung', 'lvp', '可回收物', '可回收垃圾', '回收物', '分类垃圾'] },
+  { id: 'general', get label() { return tk('waste.type.general'); }, icon: '🗑️', taskLabel: 'Restm\u00fcll', keywords: ['restm\u00fcll', 'restabfall', 'restm\u00fclltonne', 'hausm\u00fcll', 'graue tonne', 'schwarze tonne', 'rest-', '其他垃圾', '干垃圾', '其它垃圾'] },
+  { id: 'organic', get label() { return tk('waste.type.organic'); }, icon: '🍂', taskLabel: 'Biom\u00fcll', keywords: ['biom\u00fcll', 'bioabfall', 'biotonne', 'bio-tonne', 'braune tonne', 'gr\u00fcnabfall', 'kompost', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
+  { id: 'paper', get label() { return tk('waste.type.paper'); }, icon: '📦', taskLabel: 'Papierm\u00fcll', keywords: ['papier', 'pappe', 'papiertonne', 'blaue tonne', 'altpapier', 'ppk', '废纸', '纸张', '纸板'] },
+  { id: 'recycling', get label() { return tk('waste.type.recycling'); }, icon: '♻️', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'gelbe s\u00e4cke', 'verpackung', 'wertstoff', 'leichtverpackung', 'lvp', '可回收物', '可回收垃圾', '回收物', '分类垃圾'] },
   { id: 'glass', get label() { return tk('waste.type.glass'); }, icon: '🍾', taskLabel: 'Altglas', keywords: ['altglas', 'glas', '玻璃', '废玻璃'] },
 ];
 // IDs English since 2.0.0 (stage F2); a former ID ("papier" …) is still found (js/vocab.js)
@@ -31,7 +30,10 @@ const WEEKDAYS = [
 ];
 function cleaningCategoryById(id) { return cleaningCategories.find(c => c.id === id); }
 function kitchenToolById(id) { return kitchenTools.find(t => t.id === id); }
-const CATEGORIES = ['Frühstück', 'Mittagessen', 'Abendessen', 'Warme Speisen', 'Kalte Speisen', 'Kuchen & Süßes', 'Snacks', 'Getränke'];
+// Default recipe categories. Stored in the family data (recipeCategories) and per recipe; new families
+// get the English standard names the server writes since 2.0.0. Old German names of existing families
+// keep translating for display (STD_NAME_KEYS, js/standardnames.js).
+const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Hot dishes', 'Cold dishes', 'Cakes & sweets', 'Snacks', 'Drinks'];
 // All menu items from which the 4 favourites of the mobile menu bar are chosen - settings
 // are deliberately not included, they always sit fixed at the far right of the bar.
 // Placeholder image for meals without a linked recipe (chef's hat icon)
@@ -51,22 +53,22 @@ const ALL_MENU_TABS = [
 // Finances: predefined categories (can be changed/extended in the finance settings). IDs English since 2.0.0 (stage F2b);
 // stored former IDs (lebensmittel …) are converted on loading (pinn-vocab.js finCategory)
 const FIN_DEFAULT_CATEGORIES = [
-  { id: 'groceries', label: 'Lebensmittel', icon: '🛒', color: '#5E8C31' },
-  { id: 'drugstore', label: 'Drogerie', icon: '🧴', color: '#8E6BBF' },
-  { id: 'diy', label: 'Baumarkt', icon: '🔨', color: '#D9822B' },
-  { id: 'household', label: 'Haushalt & Wohnen', icon: '🏠', color: '#3B7EA1' },
-  { id: 'clothing', label: 'Kleidung', icon: '👕', color: '#C0567A' },
-  { id: 'health', label: 'Gesundheit', icon: '🩺', color: '#2A9D8F' },
-  { id: 'transport', label: 'Auto & Mobilität', icon: '🚗', color: '#5C6B7A' },
-  { id: 'dining_out', label: 'Essen gehen', icon: '🍕', color: '#B5543C' },
-  { id: 'leisure', label: 'Freizeit', icon: '🎉', color: '#D4A017' },
-  { id: 'children', label: 'Kinder', icon: '🧸', color: '#4FA3D9' },
-  { id: 'gifts', label: 'Geschenke', icon: '🎁', color: '#9C4DCC' },
-  { id: 'subscriptions', label: 'Abos & Verträge', icon: '📺', color: '#546E7A' },
-  { id: 'insurance', label: 'Versicherungen', icon: '🛡️', color: '#4A6FA5' },
-  { id: 'savings', label: 'Sparen', icon: '🐷', color: '#E07AA0' },
-  { id: 'income', label: 'Einnahmen', icon: '💰', color: '#2F9E5B' },
-  { id: 'other', label: 'Sonstiges', icon: '📦', color: '#9A9A9A' },
+  { id: 'groceries', label: 'Groceries', icon: '🛒', color: '#5E8C31' },
+  { id: 'drugstore', label: 'Drugstore', icon: '🧴', color: '#8E6BBF' },
+  { id: 'diy', label: 'DIY store', icon: '🔨', color: '#D9822B' },
+  { id: 'household', label: 'Household & living', icon: '🏠', color: '#3B7EA1' },
+  { id: 'clothing', label: 'Clothing', icon: '👕', color: '#C0567A' },
+  { id: 'health', label: 'Health', icon: '🩺', color: '#2A9D8F' },
+  { id: 'transport', label: 'Car & mobility', icon: '🚗', color: '#5C6B7A' },
+  { id: 'dining_out', label: 'Eating out', icon: '🍕', color: '#B5543C' },
+  { id: 'leisure', label: 'Leisure', icon: '🎉', color: '#D4A017' },
+  { id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
+  { id: 'gifts', label: 'Gifts', icon: '🎁', color: '#9C4DCC' },
+  { id: 'subscriptions', label: 'Subscriptions & contracts', icon: '📺', color: '#546E7A' },
+  { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5' },
+  { id: 'savings', label: 'Savings', icon: '🐷', color: '#E07AA0' },
+  { id: 'income', label: 'Income', icon: '💰', color: '#2F9E5B' },
+  { id: 'other', label: 'Other', icon: '📦', color: '#9A9A9A' },
 ];
 // One symbol per kind of category across finances, contracts, documents and the pantry (since 1.150.8). Stored categories
 // whose symbol is still the old default are moved to the new one: [old symbol, new symbol] per category id.
@@ -80,18 +82,18 @@ function catIconUpgrade(cats, map) {
 }
 // Finances → contracts: default categories (finCat = expense category the costs are booked under)
 const VT_DEFAULT_CATEGORIES = [
-  { id: 'insurance', label: 'Versicherungen', icon: '🛡️', color: '#4A6FA5', finCat: 'insurance' },
-  { id: 'energy', label: 'Strom & Gas', icon: '⚡', color: '#D9822B', finCat: 'household' },
-  { id: 'internet', label: 'Internet & Telefon', icon: '🌐', color: '#3B7EA1', finCat: 'subscriptions' },
-  { id: 'mobile', label: 'Handy', icon: '📱', color: '#5C6B7A', finCat: 'subscriptions' },
-  { id: 'streaming', label: 'Streaming & Abos', icon: '📺', color: '#9C4DCC', finCat: 'subscriptions' },
-  { id: 'housing', label: 'Wohnen', icon: '🏠', color: '#5E8C31', finCat: 'household' },
-  { id: 'car', label: 'Auto & Mobilität', icon: '🚗', color: '#546E7A', finCat: 'transport' },
-  { id: 'leisure', label: 'Sport & Freizeit', icon: '🎉', color: '#D4A017', finCat: 'leisure' },
-  { id: 'loans', label: 'Kredite & Finanzierung', icon: '🏦', color: '#B5543C', finCat: 'other' },
-  { id: 'press', label: 'Zeitung & Magazine', icon: '📰', color: '#8E6BBF', finCat: 'subscriptions' },
-  { id: 'taxes', label: 'Steuern & Abgaben', icon: '🏛️', color: '#7A6F5A', finCat: 'other' },
-  { id: 'other', label: 'Sonstige', icon: '📦', color: '#9A9A9A', finCat: 'other' },
+  { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5', finCat: 'insurance' },
+  { id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'household' },
+  { id: 'internet', label: 'Internet & phone', icon: '🌐', color: '#3B7EA1', finCat: 'subscriptions' },
+  { id: 'mobile', label: 'Mobile phone', icon: '📱', color: '#5C6B7A', finCat: 'subscriptions' },
+  { id: 'streaming', label: 'Streaming & subscriptions', icon: '📺', color: '#9C4DCC', finCat: 'subscriptions' },
+  { id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'household' },
+  { id: 'car', label: 'Car & mobility', icon: '🚗', color: '#546E7A', finCat: 'transport' },
+  { id: 'leisure', label: 'Sport & leisure', icon: '🎉', color: '#D4A017', finCat: 'leisure' },
+  { id: 'loans', label: 'Loans & financing', icon: '🏦', color: '#B5543C', finCat: 'other' },
+  { id: 'press', label: 'Newspapers & magazines', icon: '📰', color: '#8E6BBF', finCat: 'subscriptions' },
+  { id: 'taxes', label: 'Taxes & charges', icon: '🏛️', color: '#7A6F5A', finCat: 'other' },
+  { id: 'other', label: 'Other', icon: '📦', color: '#9A9A9A', finCat: 'other' },
 ];
 // Category chosen automatically when an amount with a minus (= income) is entered
 const FIN_INCOME_CATEGORY = 'income';
@@ -108,29 +110,29 @@ const FIN_STORE_CATEGORY = {
 };
 // Pantry: default categories and storage locations (can be changed/extended in the pantry settings)
 const PANTRY_DEFAULT_CATEGORIES = [
-  { id: 'fruit_veg', label: 'Obst & Gemüse', icon: '🥕' },
-  { id: 'dairy', label: 'Milch & Käse', icon: '🧀' },
-  { id: 'meat_fish', label: 'Fleisch & Fisch', icon: '🥩' },
-  { id: 'bread', label: 'Brot & Backwaren', icon: '🍞' },
-  { id: 'pasta_rice', label: 'Nudeln, Reis & Co.', icon: '🍝' },
-  { id: 'canned', label: 'Konserven', icon: '🥫' },
-  { id: 'baking', label: 'Backen', icon: '🧁' },
-  { id: 'spices', label: 'Gewürze & Öle', icon: '🧂' },
-  { id: 'breakfast', label: 'Frühstück', icon: '🥣' },
-  { id: 'sweets', label: 'Süßes & Snacks', icon: '🍫' },
-  { id: 'drinks', label: 'Getränke', icon: '🥤' },
-  { id: 'frozen', label: 'Tiefkühl', icon: '🧊' },
-  { id: 'toiletries', label: 'Drogerie & Hygiene', icon: '🧴' },
-  { id: 'household', label: 'Haushalt & Putzen', icon: '🧽' },
-  { id: 'other', label: 'Sonstiges', icon: '📦' },
+  { id: 'fruit_veg', label: 'Fruit & vegetables', icon: '🥕' },
+  { id: 'dairy', label: 'Milk & cheese', icon: '🧀' },
+  { id: 'meat_fish', label: 'Meat & fish', icon: '🥩' },
+  { id: 'bread', label: 'Bread & baked goods', icon: '🍞' },
+  { id: 'pasta_rice', label: 'Pasta, rice & co.', icon: '🍝' },
+  { id: 'canned', label: 'Canned food', icon: '🥫' },
+  { id: 'baking', label: 'Baking', icon: '🧁' },
+  { id: 'spices', label: 'Spices & oils', icon: '🧂' },
+  { id: 'breakfast', label: 'Breakfast', icon: '🥣' },
+  { id: 'sweets', label: 'Sweets & snacks', icon: '🍫' },
+  { id: 'drinks', label: 'Drinks', icon: '🥤' },
+  { id: 'frozen', label: 'Frozen', icon: '🧊' },
+  { id: 'toiletries', label: 'Drugstore & hygiene', icon: '🧴' },
+  { id: 'household', label: 'Household & cleaning', icon: '🧽' },
+  { id: 'other', label: 'Other', icon: '📦' },
 ];
 const PANTRY_DEFAULT_LOCATIONS = [
-  { id: 'fridge', label: 'Kühlschrank', icon: '❄️' },
-  { id: 'freezer', label: 'Gefrierschrank', icon: '🧊' },
-  { id: 'cupboard', label: 'Vorratsschrank', icon: '🗄️' },
-  { id: 'cellar', label: 'Keller', icon: '🏚️' },
-  { id: 'bathroom', label: 'Bad', icon: '🛁' },
-  { id: 'other', label: 'Sonstiges', icon: '📦' },
+  { id: 'fridge', label: 'Fridge', icon: '❄️' },
+  { id: 'freezer', label: 'Freezer', icon: '🧊' },
+  { id: 'cupboard', label: 'Pantry cupboard', icon: '🗄️' },
+  { id: 'cellar', label: 'Cellar', icon: '🏚️' },
+  { id: 'bathroom', label: 'Bathroom', icon: '🛁' },
+  { id: 'other', label: 'Other', icon: '📦' },
 ];
 const PANTRY_MHD_DAYS = [1, 2, 3, 5, 7, 14];
 function normalizePantrySettings(raw) {
@@ -209,11 +211,11 @@ function defaultFamilyData() {
     houseMaintenance: [], // home → maintenance plan (the server creates the tasks, see js/home.js of the add-on "home")
     cleaningCategories: [], // since 1.55.1 no fixed categories any more - every family creates its own
     kitchenTools: [
-      { id: 'ofen', label: 'Backofen', active: true },
+      { id: 'ofen', label: 'Oven', active: true },
       { id: 'mixer', label: 'Mixer', active: true },
-      { id: 'kuechenmaschine', label: 'Küchenmaschine', active: true },
+      { id: 'kuechenmaschine', label: 'Food processor', active: true },
       { id: 'thermomix', label: 'Thermomix', active: true },
-      { id: 'airfryer', label: 'Heißluftfritteuse', active: true },
+      { id: 'airfryer', label: 'Air fryer', active: true },
       { id: 'grill', label: 'Grill', active: true },
     ],
     guestHiddenViews: [],

@@ -12,7 +12,7 @@
 // English keys since 2.0.0 (stage E2b); the former addresses (/api/pinn/ortung/sos …) and requests without "X-Pinn-Api: 2"
 // get the former keys as well (heimwege, aktiv, zeit …).
 
-["/api/pinn/sos", "/api/pinn/ortung/sos"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/sos", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     const R = require(`${__hooks}/pinn-routes.js`);
     const S = require(`${__hooks}/pinn-sos.js`);
@@ -22,9 +22,9 @@
     } catch (err) {
         return e.json(200, R.answer(e, { sos: [], waysHome: [], now: Date.now(), error: err.message }, S.FORMER_KEYS));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/sos/end", "/api/pinn/ortung/sos-ende"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/sos/end", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
     try {
@@ -32,9 +32,9 @@
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
-["/api/pinn/sos/trigger", "/api/pinn/ortung/sos-ausloesen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/sos/trigger", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     e.response.header().set("Cache-Control", "no-store");
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
@@ -43,4 +43,4 @@
     } catch (err) {
         return e.json(400, { error: err.message });
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));

@@ -68,11 +68,6 @@ function hasPrefix(path, prefix) {
 // true = a kids-only profile may use this request
 function allowed(method, path) {
     let p = String(path || "");
-    // A former (German) address of a route (pinn-routes.js) counts like its new address
-    try {
-        const R = require(`${__hooks}/pinn-routes.js`);
-        if (R.isFormerPath(p)) p = R.newPathOf(p.replace(/\/+$/, "")) || p;
-    } catch (e) { /* keep the path */ }
     const m = String(method || "GET").toUpperCase();
     if (p.indexOf("/api/") !== 0 && p !== "/api") return true;
     if (m === "OPTIONS" || m === "HEAD") return true;

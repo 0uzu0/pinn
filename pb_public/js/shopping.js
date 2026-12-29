@@ -1,4 +1,4 @@
-/* pinn. – Shopping: data & rules (js/shopping.js)
+﻿/* pinn. – Shopping: data & rules (js/shopping.js)
    Part of the app code that used to be a single block in index.html. Classic script, no build step:
    it is loaded right after the inline script of index.html and before the other files in js/
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
@@ -19,12 +19,12 @@
 // Sub-heading lines (e.g. "Burgersauce:") are not included.
 // Important: the serving scaling of a single meal is NOT included (mealPlan stores no
 // number of people per date for that) - the base quantities stored in the recipe count.
-// Combines singular and plural of the same ingredient when summing ("Zwiebel"/"Zwiebeln") by
-// cutting common German plural endings off the GROUPING key (not off the
+// Combines singular and plural of the same ingredient when summing ("onion"/"onions") by
+// cutting common plural endings off the GROUPING key (not off the
 // display - there the wording found first stays). This is a heuristic, not
-// real grammar detection: it covers the common, regular cases (Zwiebel/n, Tomate/n,
-// Kartoffel/n, Karotte/n), but does NOT recognise irregular plurals (e.g. Apfel/Äpfel,
-// Ei/Eier) - those still stay as two separate lines.
+// real grammar detection: it covers the common, regular cases (tomato/es,
+// potato/es, carrot/s), but does NOT recognise irregular plurals (e.g. leaf/leaves)
+// - those still stay as two separate lines.
 function normalizeForGrouping(text) {
   let n = text.trim().toLowerCase();
   if (n.endsWith('en') && n.length > 5) n = n.slice(0, -2);
@@ -129,7 +129,7 @@ function formatQuantityRange(min, max) {
 
 // Shows the breakdown like a written addition: recipe (shortened) on the left, quantity on the right,
 // from the second line on with "+" in front, below it a line and the sum.
-// Extracts the bare unit (g, kg, ml, l, "Stück" ...) from the remaining text of an ingredient
+// Extracts the bare unit (g, kg, ml, l, "piece" ...) from the remaining text of an ingredient
 // (e.g. "g Spaghetti" -> "g"), so it can stand next to every single quantity in the breakdown
 // without repeating the whole remaining text (incl. the food name). EL/TL no longer occur
 // here, because they are already converted to ml when parsed.
@@ -247,30 +247,14 @@ function manualItemQtyNote(it) {
 
 /* ---------- Categories on the shopping lists ----------
    Every item automatically lands in a category (the same categories as in the pantry). It is detected
-   by keywords in the name - the longest match wins ("Erdbeerjoghurt" -> Milch, not
-   Obst; "Paprikapulver" -> Gewürze). "=wort" only matches as a whole word ("=ei" does not catch "Eier"
-   in "Eiernudeln"). The German words are in this file; since 2.0.6 every app language adds its own words in the text
-   keys "shop.words.<category>" (same rules, separated by commas), so only the chosen language is loaded. The words of
-   the app language count first, the German ones after them. A pantry item brings its own category; a category chosen in the item popup
+   by keywords in the name - the longest match wins ("strawberry yoghurt" -> dairy, not
+   fruit; "paprika powder" -> spices). "=word" only matches as a whole word ("=egg" does not catch "eggs"
+   in "egg noodles"). Every app language provides its words in the text
+   keys "shop.words.<category>" (same rules, separated by commas), so only the chosen language is loaded. The words are
+   accent-folded before matching. A pantry item brings its own category; a category chosen in the item popup
    always takes precedence and is remembered for the next shopping trip. The order
    (e.g. how the shop is laid out) is set by the family under Settings → Shopping. */
 const SHOPPING_CATEGORIES = PANTRY_DEFAULT_CATEGORIES;
-const SHOPPING_CATEGORY_KEYWORDS = {
-  frozen: ['tiefkühl', 'tk-', 'gefrier', 'tiefgefroren', 'tiefgekühlt', '=tk', '=eis', 'eiscreme', 'speiseeis', 'pommes', 'fischstäbchen', 'rahmspinat', 'kroketten', 'tiefkühlpizza', 'eiswürfel'],
-  toiletries: ['shampoo', 'duschgel', 'seife', 'zahnpasta', 'zahncreme', 'zahnbürste', 'zahnseide', 'mundspülung', '=deo', 'deodorant', 'creme', 'bodylotion', 'lotion', 'windel', 'toilettenpapier', 'klopapier', 'taschentücher', 'taschentuch', 'tampon', 'binden', 'slipeinlagen', 'rasier', 'spülung', 'pflaster', 'watte', 'wattepads', 'wattestäbchen', 'sonnencreme', 'haargel', 'haarspray', 'feuchttücher', 'kosmetik', 'make-up', 'nagellack', 'schnuller', 'vitamin', 'tabletten', 'medikament', 'kondome', 'handcreme', 'lippenpflege', 'babypuder', 'ohrstäbchen'],
-  household: ['spülmittel', 'waschmittel', 'weichspüler', 'müllbeutel', 'mülltüte', 'mülltüten', 'schwamm', 'schwämme', 'putzmittel', 'reiniger', 'spültabs', 'spülmaschinentabs', 'klarspüler', 'regeneriersalz', 'alufolie', 'frischhaltefolie', 'backpapier', 'küchenrolle', 'küchenpapier', 'batterie', 'glühbirne', 'leuchtmittel', 'kerze', 'teelicht', 'servietten', 'gefrierbeutel', 'entkalker', 'lappen', 'wc-', 'toilettenreiniger', 'essigreiniger', 'allzweck', 'feuerzeug', 'streichhölzer', 'katzenstreu', 'hundefutter', 'katzenfutter', 'tierfutter', 'grillkohle', 'blumenerde'],
-  drinks: ['wasser', 'mineralwasser', 'sprudel', 'saft', '=cola', 'limo', 'limonade', 'bier', '=wein', 'rotwein', 'weißwein', 'rosé', 'sekt', 'prosecco', 'schorle', 'eistee', 'energy', 'smoothie', 'tonic', 'spezi', 'fanta', 'sprite', '=pils', 'radler', 'apfelschorle', 'getränk', 'sirup', '=gin', 'wodka', '=rum', 'likör', 'alkoholfrei', 'malzbier', 'kombucha'],
-  canned: ['dose', 'dosen', 'konserve', 'passierte tomaten', 'gehackte tomaten', 'pizzatomaten', 'tomatenmark', 'kidneybohnen', 'kichererbsen in', 'kokosmilch', 'sardine', 'ölsardinen', 'thunfisch in', 'eingelegt', 'gewürzgurken', 'cornichons', 'oliven', 'kapern', 'sauerkraut', 'rotkohl im glas', 'apfelmus', 'fertigsuppe', 'ravioli', 'mais aus der dose'],
-  meat_fish: ['fleisch', 'hack', 'hackfleisch', 'schnitzel', 'steak', 'wurst', 'würstchen', 'wiener', 'schinken', 'salami', 'speck', 'bacon', 'huhn', 'hähnchen', 'hühnchen', 'hühnerbrust', 'pute', 'puten', 'truthahn', 'rind', 'rinder', 'schwein', 'lamm', 'gulasch', 'filet', 'bratwurst', 'lachs', 'thunfisch', 'fisch', 'garnele', 'garnelen', 'shrimps', 'krabben', 'kassler', 'leberkäse', 'fleischkäse', 'frikadelle', 'mett', 'chorizo', 'geflügel', '=ente', 'entenbrust', 'forelle', 'kabeljau', 'seelachs', 'hering', 'muscheln', 'aufschnitt', 'roastbeef', 'kotelett', 'braten', 'rouladen', 'mortadella', 'cevapcici'],
-  dairy: ['milch', 'joghurt', 'jogurt', 'quark', 'käse', 'sahne', 'schlagsahne', 'butter', '=ei', '=eier', 'schmand', 'crème fraîche', 'creme fraiche', 'saure sahne', 'mozzarella', 'parmesan', 'feta', 'frischkäse', 'hüttenkäse', 'kefir', 'buttermilch', 'margarine', 'skyr', 'gouda', 'emmentaler', 'camembert', 'mascarpone', 'ricotta', 'pudding', 'halloumi', 'schmelzkäse', 'kondensmilch', 'grießbrei', 'milchreis', 'kochsahne', 'ayran'],
-  bread: ['brot', 'brötchen', 'semmel', 'toast', 'toastbrot', 'baguette', 'croissant', 'brezel', 'laugen', 'ciabatta', 'wraps', 'tortilla', 'tortillas', 'knäckebrot', 'zwieback', 'fladenbrot', 'kuchen', 'berliner', 'muffin', 'bagel', 'burger buns', 'burgerbrötchen', '=buns', 'pita', 'naan', 'aufbackbrötchen', 'vollkornbrot', 'roggenbrot'],
-  baking: ['mehl', 'zucker', 'puderzucker', 'vanillezucker', 'backpulver', 'hefe', 'trockenhefe', 'vanille', 'speisestärke', 'stärke', 'kakaopulver', 'backkakao', 'kuvertüre', 'streusel', 'marzipan', 'gelatine', 'natron', 'backmischung', 'mandeln', 'gemahlene mandeln', 'haselnüsse', 'walnüsse', 'nüsse', 'rosinen', 'kokosraspel', 'zuckerguss', 'tortenguss', 'schokotropfen', 'backaroma', 'paniermehl', 'semmelbrösel'],
-  breakfast: ['müsli', 'cornflakes', 'haferflocken', 'marmelade', 'konfitüre', 'honig', 'nutella', 'aufstrich', 'brotaufstrich', 'nussnougatcreme', 'erdnussbutter', 'kaffee', 'kaffeebohnen', '=tee', 'früchtetee', 'pfefferminztee', 'kräutertee', 'espresso', 'granola', 'porridge', 'cappuccino', 'kaffeepads', 'kaffeekapseln', 'kapseln', 'kakao', 'trinkschokolade', 'cerealien', 'frühstück'],
-  sweets: ['schokolade', 'schoko', 'chips', 'keks', 'kekse', 'butterkeks', 'butterkekse', 'gummibär', 'gummibärchen', 'fruchtgummi', 'süßigkeit', 'süßigkeiten', 'bonbon', 'bonbons', 'popcorn', 'salzstangen', 'cracker', 'riegel', 'müsliriegel', 'praline', 'pralinen', 'lakritz', 'erdnüsse', 'flips', 'waffeln', 'kaugummi', 'nachos', 'studentenfutter', 'snack', 'snacks', 'naschen', 'brownie', 'tortillachips'],
-  spices: ['salz', 'pfeffer', 'gewürz', 'paprikapulver', 'paprika edelsüß', 'curry', 'currypulver', 'zimt', 'muskat', 'oregano', '=öl', 'olivenöl', 'rapsöl', 'sonnenblumenöl', 'sesamöl', 'essig', 'balsamico', 'senf', 'ketchup', 'mayo', 'mayonnaise', 'soße', 'sauce', 'brühe', 'gemüsebrühe', 'hühnerbrühe', 'rinderbrühe', 'fond', 'sojasoße', 'sojasauce', 'kräuter der provence', 'getrocknete', 'chiliflocken', 'kreuzkümmel', 'kurkuma', 'lorbeer', 'tabasco', 'pesto', 'würze', 'maggi', 'bratensoße', 'grillsoße', 'dressing', 'remoulade', 'sriracha', 'gewürzmischung', 'knoblauchpulver', 'zwiebelpulver', 'vanilleschote'],
-  pasta_rice: ['nudel', 'nudeln', 'spaghetti', 'penne', 'fusilli', 'farfalle', 'tagliatelle', 'lasagne', 'lasagneplatten', 'pasta', 'makkaroni', 'reis', 'basmati', 'risotto', 'couscous', 'bulgur', 'quinoa', 'linsen', 'kichererbsen', 'gnocchi', 'spätzle', 'tortellini', 'glasnudeln', 'mie-nudeln', 'polenta', 'hirse', 'graupen', 'kartoffelpüree', 'püree'],
-  fruit_veg: ['apfel', 'äpfel', 'birne', 'birnen', 'banane', 'bananen', 'orange', 'orangen', 'zitrone', 'zitronen', 'limette', 'limetten', 'mandarine', 'clementine', 'clementinen', 'trauben', 'weintrauben', 'erdbeer', 'erdbeeren', 'himbeer', 'himbeeren', 'heidelbeer', 'heidelbeeren', 'blaubeer', 'blaubeeren', 'kirsche', 'kirschen', 'pfirsich', 'nektarine', 'melone', 'wassermelone', 'ananas', 'mango', 'kiwi', 'avocado', 'beeren', 'obst', 'pflaume', 'pflaumen', 'aprikose', 'granatapfel', 'feigen', 'tomate', 'tomaten', 'cherrytomaten', 'gurke', 'gurken', 'salatgurke', 'paprika', 'salat', 'eisbergsalat', 'karotte', 'karotten', 'möhre', 'möhren', 'zwiebel', 'zwiebeln', 'rote zwiebeln', 'knoblauch', 'kartoffel', 'kartoffeln', 'süßkartoffel', 'zucchini', 'aubergine', 'brokkoli', 'blumenkohl', 'spinat', 'babyspinat', 'kohl', 'weißkohl', 'rotkohl', 'wirsing', 'lauch', 'porree', 'sellerie', 'staudensellerie', 'pilze', 'champignons', 'champignon', 'radieschen', 'rucola', 'kürbis', 'spargel', 'bohnen', 'grüne bohnen', 'erbsen', 'zuckerschoten', 'mais', 'maiskolben', 'ingwer', 'petersilie', 'schnittlauch', 'basilikum', 'koriander', '=dill', 'minze', 'rosmarin', 'thymian', 'gemüse', 'frühlingszwiebel', 'frühlingszwiebeln', 'lauchzwiebeln', 'fenchel', 'rote bete', 'chili', 'chilischote', 'pak choi', 'mangold', 'rosenkohl', 'kohlrabi', 'schalotte', 'schalotten', 'feldsalat', 'kräuter', 'sprossen', 'rhabarber', 'grapefruit'],
-};
 // With equally long matches the earlier category in this list wins
 const SHOPPING_CATEGORY_PRIORITY = ['frozen', 'toiletries', 'household', 'drinks', 'canned', 'meat_fish', 'dairy', 'bread', 'baking', 'breakfast', 'sweets', 'spices', 'pasta_rice', 'fruit_veg'];
 function shoppingCategoryById(id) { return SHOPPING_CATEGORIES.find(c => c.id === id) || null; }
@@ -292,14 +276,13 @@ function shoppingMatchCategory(text, words, keywords) {
   });
   return best;
 }
-// Keywords of the app language (text keys "shop.words.<category>"), read once. German: added to the list above, umlauts count
+// Keywords of the app language (text keys "shop.words.<category>"), read once, accent-folded
 let shoppingLanguageWords = null;
-function shoppingWordsOfLanguage(german) {
+function shoppingWordsOfLanguage() {
   if (shoppingLanguageWords) return shoppingLanguageWords;
   const out = {};
   SHOPPING_CATEGORY_PRIORITY.forEach(cat => {
-    const own = tk('shop.words.' + cat).split(',').map(w => w.trim()).filter(Boolean);
-    out[cat] = german ? SHOPPING_CATEGORY_KEYWORDS[cat].concat(own) : own.map(shoppingFoldWord);
+    out[cat] = tk('shop.words.' + cat).split(',').map(w => shoppingFoldWord(w.trim())).filter(Boolean);
   });
   shoppingLanguageWords = out;
   return out;
@@ -308,12 +291,9 @@ function shoppingAutoCategory(name) {
   const text = String(name || '').toLowerCase().replace(/\s+/g, ' ').trim();
   if (!text) return 'other';
   const split = t => new Set(t.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean));
-  const german = !!window.PINN_I18N && PINN_I18N.current === 'de';
-  const own = german ? text : shoppingFoldWord(text);
-  return shoppingMatchCategory(own, split(own), shoppingWordsOfLanguage(german)) ||
-    (german ? '' : shoppingMatchCategory(text, split(text), SHOPPING_CATEGORY_KEYWORDS)) || 'other';
-}
-// Category the family chose for an item of this name ('' = none, detected automatically)
+  const folded = shoppingFoldWord(text);
+  return shoppingMatchCategory(folded, split(folded), shoppingWordsOfLanguage()) || 'other';
+}// Category the family chose for an item of this name ('' = none, detected automatically)
 function shoppingRememberedCategory(name) {
   const h = shoppingHistory.find(x => x.id === shoppingHistoryKey(name || ''));
   return h && h.cat && shoppingCategoryById(h.cat) ? h.cat : '';
@@ -391,7 +371,7 @@ function shoppingRecipeLabelQty(item) {
 }
 
 /* ---------- Shopping: several lists (one per shop) ----------
-   The list "Essensplanung" is built in and cannot be deleted: it contains the ingredients of the recipes
+   The meal planning list is built in and cannot be deleted: it contains the ingredients of the recipes
    planned in the chosen period plus own entries. All other lists (Rewe, dm ...) are created
    by the family itself (shoppingLists). Every own entry belongs to exactly one list via "listId"
    - entries without listId (from the time before the lists) belong to the meal planning.
@@ -402,7 +382,7 @@ const SHOPPING_MEAL_LIST_ID = 'meal_planning'; // until 2.0.0 'essensplanung' (j
 const SHOPPING_STORES = [
   { key: 'rewe',      name: 'REWE',          domain: 'rewe.de',          color: '#CC071E' },
   { key: 'edeka',     name: 'EDEKA',         domain: 'edeka.de',         color: '#1A4A9C' },
-  { key: 'aldisued',  name: 'ALDI SÜD',      domain: 'aldi-sued.de',     color: '#00005F' },
+{ key: 'aldisued',  name: 'ALDI Sued',      domain: 'aldi-sued.de',     color: '#00005F' },
   { key: 'aldinord',  name: 'ALDI Nord',     domain: 'aldi-nord.de',     color: '#00A5E6' },
   { key: 'lidl',      name: 'Lidl',          domain: 'lidl.de',          color: '#0050AA' },
   { key: 'kaufland',  name: 'Kaufland',      domain: 'kaufland.de',      color: '#E10915' },
@@ -413,25 +393,25 @@ const SHOPPING_STORES = [
   { key: 'norma',     name: 'NORMA',         domain: 'norma-online.de',  color: '#D5001C' },
   { key: 'dm',        name: 'dm',            domain: 'dm.de',            color: '#1F3F8A' },
   { key: 'rossmann',  name: 'Rossmann',      domain: 'rossmann.de',      color: '#C3002F' },
-  { key: 'mueller',   name: 'Müller',        domain: 'mueller.de',       color: '#F39200' },
+  { key: 'mueller',   name: 'Mueller',        domain: 'mueller.de',       color: '#F39200' },
   { key: 'metro',     name: 'METRO',         domain: 'metro.de',         color: '#003D7C' },
   { key: 'ikea',      name: 'IKEA',          domain: 'ikea.com',         color: '#0058A3' },
   { key: 'obi',       name: 'OBI',           domain: 'obi.de',           color: '#FF7E21' },
   { key: 'hornbach',  name: 'Hornbach',      domain: 'hornbach.de',      color: '#F7931E' },
   { key: 'bauhaus',   name: 'BAUHAUS',       domain: 'bauhaus.info',     color: '#D6001C' },
-  { key: 'pharmacy',  tk: 'shop.store.pharmacy', name: 'Apotheke', emoji: '💊', color: '#D6001C' },
-  { key: 'bakery',    tk: 'shop.store.bakery', name: 'Bäckerei', emoji: '🥖', color: '#B9842E' },
-  { key: 'butcher',   tk: 'shop.store.butcher', name: 'Metzgerei', emoji: '🥩', color: '#A33B3B' },
-  { key: 'market',    tk: 'shop.store.market', name: 'Wochenmarkt', emoji: '🧺', color: '#4E7A3A' },
-  { key: 'drinks_market', tk: 'shop.store.drinks', name: 'Getränke', emoji: '🍺', color: '#C98A1A' },
-  { key: 'custom',    tk: 'shop.store.own', name: 'Eigener Laden', emoji: '🏪', color: '#00374A', custom: true },
+  { key: 'pharmacy',  tk: 'shop.store.pharmacy', name: 'Pharmacy', emoji: '💊', color: '#D6001C' },
+  { key: 'bakery',    tk: 'shop.store.bakery', name: 'Bakery', emoji: '🥖', color: '#B9842E' },
+  { key: 'butcher',   tk: 'shop.store.butcher', name: 'Butcher', emoji: '🥩', color: '#A33B3B' },
+  { key: 'market',    tk: 'shop.store.market', name: 'Market', emoji: '🧺', color: '#4E7A3A' },
+  { key: 'drinks_market', tk: 'shop.store.drinks', name: 'Drinks', emoji: '🍺', color: '#C98A1A' },
+  { key: 'custom',    tk: 'shop.store.own', name: 'Own shop', emoji: '🏪', color: '#00374A', custom: true },
 ];
 let currentShoppingListId = null; // null = overview with all lists
 // Planned shopping trip (task) with several lists: the lists are shown in ONE view,
 // each as its own slip marked in the shop colour. Only the task ID is stored -
 // which lists belong to it always comes fresh from shoppingPlans (changes apply immediately).
 let currentShoppingPlanTaskId = null;
-// If a single list was opened from the combined view, "Zurück" leads back there.
+// If a single list was opened from the combined view, "Back" leads back there.
 let shoppingBackToPlanTaskId = null;
 
 function shoppingCombinedListIds() {
@@ -464,7 +444,7 @@ function getShoppingList(id) { return allShoppingLists().find(l => l.id === id) 
 /* ---------- Main shop ----------
    One of the own shops can be set as the main shop. Depending on the mode, the recipe ingredients
    of the meal planning then automatically land there: mirrored (on both lists, same checked state)
-   or directly (only in the main shop). "Manuell" leaves everything as before - the main shop is only
+   or directly (only in the main shop). "Manual" leaves everything as before - the main shop is only
    preselected when moving. Stored in the family record, so it applies on all devices. */
 const SHOPPING_MEAL_MODES = [
   { key: 'manual', icon: '✋', get label() { return tk('shop.mode.manual'); }, get desc() { return tk('shop.mode.manualDesc'); } },
@@ -501,14 +481,14 @@ function shoppingMealListHidden() {
 /* ---------- Special lists for ingredients (e.g. butcher) ----------
    A rule sends recipe ingredients whose text contains a keyword (part of a word, so that
    "Rinderhack" matches "hack" too) to a list of its own. Exceptions prevent false matches like
-   "Hühnerbrühe" or "Sojahack". The first matching active rule wins. The ingredient is then
+   "chicken broth" or "soy mince". The first matching active rule wins. The ingredient is then
    NOT in the main shop, but on the meal planning (with a note) and on the special list - both
    share the checked state as with mirroring. */
 const SHOPPING_RULE_PRESETS = {
   butcher: {
     get name() { return tk('shop.rule.meatName'); }, icon: '🥩',
-    keywords: ['hack', 'mett', 'rind', 'kalb', 'schwein', 'lamm', 'hähnchen', 'hühnchen', 'huhn', 'hühner', 'pute', 'ente', 'gans', 'speck', 'schinken', 'bacon', 'wurst', 'würst', 'salami', 'chorizo', 'kassler', 'leberkäs', 'frikadell', 'steak', 'schnitzel', 'gulasch', 'geschnetzelt', 'kotelett', 'braten', 'keule', 'haxe', 'lende', 'rouladen'],
-    exclude: ['brühe', 'fond', 'bouillon', 'soja', 'vegan', 'vegetar', 'veggie', 'tofu', 'seitan', 'bratensoße', 'bratensauce', 'bratfett', 'bratöl', 'gewürz', 'hühnerei', 'eier', 'studentenfutter'],
+    keywords: ['mince', 'ground beef', 'ground pork', 'beef', 'veal', 'pork', 'lamb', 'chicken', 'hen', 'turkey', 'duck', 'goose', 'bacon', 'ham', 'sausage', 'salami', 'chorizo', 'steak', 'cutlet', 'goulash', 'roast', 'fillet', 'loin', 'rump'],
+    exclude: ['broth', 'stock', 'bouillon', 'soy', 'vegan', 'vegetarian', 'veggie', 'tofu', 'seitan', 'sauce', 'seasoning', 'eggs', 'trail mix'],
   },
 };
 function splitRuleWords(v) {
@@ -750,7 +730,7 @@ function moveShoppingListContent(fromId, toId, opts = {}) {
     moved++;
   });
 
-  // Since the meals then count as "übertragen", ALL of their ingredients have to land somewhere:
+  // Since the meals then count as transferred, ALL of their ingredients have to land somewhere:
   // what was visible on this list -> target list (special-list ingredients from the meal planning
   // go to their special list though, e.g. mince to the butcher); the rest -> its own list.
   allRecipe.forEach(r => {

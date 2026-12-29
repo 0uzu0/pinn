@@ -96,7 +96,7 @@ function sortedRecipes(source = recipes) {
 }
 
 /* ---------- Public recipes (all families of the server) ----------
-   Recipes with the checkbox "Rezept öffentlich teilen" set are mirrored by the server on saving into the
+   Recipes with the checkbox "Rezept \u00f6ffentlich teilen" set are mirrored by the server on saving into the
    collection "public_recipes" (pb_hooks/pinn-recipes.js). Here they are read, shown
    and, on request, taken over as an own copy (incl. a copy of the image). */
 let recipeListSource = 'own'; // 'own' | 'public'
@@ -742,7 +742,7 @@ function openRecipeDetailPage(recipeId, publicEntry = null) {
     adoptBtn.onclick = async () => {
       const own = adoptedCopyOf(publicEntry) || await adoptPublicRecipe(publicEntry, adoptBtn);
       if (!own) return;
-      renderRecipesForCurrentView(); // Refresh the list in the background ("✓ Übernommen")
+   renderRecipesForCurrentView(); // Refresh the list in the background ("\u2713 \u00dcbernommen")
       openRecipeDetailPage(own.id);
     };
     if (typeof rpDetailExtras === 'function') rpDetailExtras(r, publicEntry); // cooking mode, share/print (js/recipeplus.js)

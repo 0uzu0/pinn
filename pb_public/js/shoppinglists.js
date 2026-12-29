@@ -604,7 +604,7 @@ function shoppingPlanTask(taskId) {
 }
 
 /* ---------- Combined view: several lists of a planned shopping trip ----------
-   Every list gets its own head (logo, name, number open, "Alle", "Öffnen") and its
+Every list gets its own head (logo, name, number open, "Alle", "\u00d6ffnen") and its
    own slip with a colour bar in the shop colour - so it stays clear at a glance what belongs in
    which shop. Checking off & co. work exactly as on the single list. */
 function renderShoppingCombinedDetail() {

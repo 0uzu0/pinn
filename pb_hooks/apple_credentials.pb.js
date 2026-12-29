@@ -70,7 +70,7 @@ onRecordUpdateRequest((e) => {
 
 // Status for the settings: whether credentials are set, which Apple ID, last sync and whether
 // the signed-in user may change them. The password is NEVER delivered.
-["/api/pinn/apple/status", "/api/pinn/apple-status"].forEach((path) => routerAdd("GET", path, (e) => {
+routerAdd("GET", "/api/pinn/apple/status", (e) => {
     e.response.header().set("Cache-Control", "no-store");
     try {
         const lib = require(`${__hooks}/pinn-users.js`);
@@ -82,11 +82,11 @@ onRecordUpdateRequest((e) => {
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { configured: false, account: "", hasAppleId: false, hasAppPassword: false, lastSync: null, canEdit: false, error: err.message }));
     }
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Save the own family's credentials. Beforehand, the sign-in at iCloud is checked so that
 // no wrong data is saved. The response directly contains the calendar list.
-["/api/pinn/apple/access", "/api/pinn/apple-zugang"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/apple/access", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const denied = lib.calendarDenied(e);
@@ -112,10 +112,10 @@ onRecordUpdateRequest((e) => {
     }
     console.log("[Apple access] Credentials saved for family " + familyId + ".");
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true, calendars: calendars }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
 
 // Remove the own family's credentials (events of a connected Google account stay).
-["/api/pinn/apple/access/delete", "/api/pinn/apple-zugang/loeschen"].forEach((path) => routerAdd("POST", path, (e) => {
+routerAdd("POST", "/api/pinn/apple/access/delete", (e) => {
     const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
     const lib = require(`${__hooks}/pinn-users.js`);
     const denied = lib.calendarDenied(e);
@@ -134,4 +134,4 @@ onRecordUpdateRequest((e) => {
     }
     console.log("[Apple access] Credentials removed for family " + familyId + ".");
     return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { success: true }));
-}, $apis.requireAuth("profiles")));
+}, $apis.requireAuth("profiles"));
