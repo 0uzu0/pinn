@@ -976,10 +976,9 @@ function ntAddonCardHtml(n) {
 }
 function ntNewsHtml(e) {
   const sym = { new: '+', info: '~', fix: '*' };
-  // Version log in German, English or Chinese (js/versionlog.js); the texts are loaded once, then drawn again
-  const clLang = changelogLang();
-  const clGlobal = clLang === 'zh' ? 'PINN_CHANGELOG_ZH' : 'PINN_CHANGELOG_EN';
-  if (clLang !== 'de' && !window[clGlobal]) changelogLoadEnglish().then(() => { if (window[clGlobal]) ntRenderPanel(); });
+  // Version log in Chinese (js/versionlog.js); the texts are loaded once, then drawn again
+  const clGlobal = 'PINN_CHANGELOG_ZH';
+  if (!window[clGlobal]) changelogLoadTexts().then(() => { if (window[clGlobal]) ntRenderPanel(); });
   const L = changelogText(e);
   return `<div class="nt-card news" data-ntact="log" data-ntkey="news:${escapeHtml(e.v)}" role="button" tabindex="0" title="${escapeHtml(tk('bell.viewInLog'))}">
     <button type="button" class="nt-del" data-ntact="del" aria-label="${escapeHtml(tk('bell.removeNotice'))}" title="${escapeHtml(tk('common.remove'))}">×</button>

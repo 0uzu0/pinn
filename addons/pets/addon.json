@@ -50,10 +50,6 @@
       "sha256": "593ab5783bbee66c04bf59baaf1488769c660c236389bf094c1b9b1f3b98d575"
     },
     {
-      "path": "pb_public/i18n/pets.en.js",
-      "sha256": "a7469522d7cd6100f1159e211663e306b527b5723917bf108f4e26aa335d8ad6"
-    },
-    {
       "path": "pb_public/i18n/pets.zh.js",
       "sha256": "ac524147cb2b87beff57c022b266d6a461c96c4e5ce43a9e3313f507fbdc84dc"
     },

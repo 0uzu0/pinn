@@ -43,10 +43,6 @@
       "sha256": "82d4d717453aebf99bdea03adf428b6df19abceece64730150610d4a9105223f"
     },
     {
-      "path": "pb_public/i18n/lending.en.js",
-      "sha256": "cb796bc9d11f4ee30579a700b62cc5820118acf77277f97d1d678e8f2e45761a"
-    },
-    {
       "path": "pb_public/i18n/lending.zh.js",
       "sha256": "bec4a439f685708497cfd3641d40e5c4230d148b24b42a650314c9bc1e590b72"
     },

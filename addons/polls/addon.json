@@ -43,10 +43,6 @@
       "sha256": "21d4fff8f38a7fc9cf8beade9c04f5d148a38e17e2801cab0676e0c67e14dc5c"
     },
     {
-      "path": "pb_public/i18n/polls.en.js",
-      "sha256": "f865bf8cd40f0896531350feb1de9fc31bf1e3d22c8c2f55c74d22f9338ee4a0"
-    },
-    {
       "path": "pb_public/i18n/polls.zh.js",
       "sha256": "828df4a2a102c67e2fb2073dbf68b6eb26e3000c4d1ecdd93c0feb26afac6b7c"
     },

@@ -4,9 +4,9 @@
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
    Contents: the version log PINN_CHANGELOG (Settings → Updates, also used for the "What's new" notes in
    js/notices.js) and its display as a terminal (openChangelogTerminal, commands, boot animation).
-    Languages: German (PINN_CHANGELOG), English (pb_public/i18n/versionlog.en.js, loaded on demand) and
-    Chinese (pb_public/i18n/versionlog.zh.js, loaded on demand) – every other app language shows English.
-    A NEW ENTRY needs its English text in versionlog.en.js and its Chinese text in versionlog.zh.js as well.
+    Languages: Chinese (pb_public/i18n/versionlog.zh.js, loaded on demand) – older entries without
+    a Chinese text show the German original.
+    A NEW ENTRY needs its Chinese text in versionlog.zh.js (older versions without one stay German).
    NEW VERSION: add the entry at the top of PINN_CHANGELOG in THIS file; the version number itself is set in
    src/version.txt (src/build.js writes it into APP_VERSION of pb_public/index.html). */
 
@@ -2551,21 +2551,14 @@ const PINN_CHANGELOG = [
 ];
 
 /* ---------- Language of the version log (since 1.119.1) ----------
-   The version log exists in German, English and Chinese: German for German, Chinese for Chinese, English for
-   every other language. The texts live in pb_public/i18n/versionlog.en.js and pb_public/i18n/versionlog.zh.js
-   (loaded only when the log or the news in the bell are shown):
-   PINN_CHANGELOG_EN / PINN_CHANGELOG_ZH = { '<version>': { t: title, p: [point, …] } } in the order of
-   PINN_CHANGELOG; a missing text (older entries) shows the next language, the German original at the end.
-   The terminal texts are in CHANGELOG_UI. */
+   The version log is shown in Chinese: the texts live in pb_public/i18n/versionlog.zh.js
+   (loaded only when the log or the news in the bell are shown). Older entries without a Chinese
+   text show the German original. The terminal texts are in CHANGELOG_UI. */
 function changelogLang() {
-  const c = window.PINN_I18N && window.PINN_I18N.current;
-  if (c === 'de') return 'de';
-  if (c === 'zh') return 'zh';
-  return 'en';
+  return 'zh';
 }
 // Texts of a language: file and the global they are stored in
 const CHANGELOG_TEXT = {
-  en: { file: 'i18n/versionlog.en.js', global: 'PINN_CHANGELOG_EN' },
   zh: { file: 'i18n/versionlog.zh.js', global: 'PINN_CHANGELOG_ZH' },
 };
 const changelogTextPromises = {};
@@ -2584,12 +2577,9 @@ function changelogLoadFile(lang) {
   }
   return changelogTextPromises[lang];
 }
-// Loads the texts of the current language (Chinese also loads English as the fallback for older entries)
-function changelogLoadEnglish() {
-  const lang = changelogLang();
-  if (lang === 'de') return Promise.resolve();
-  if (lang === 'zh') return Promise.all([changelogLoadFile('zh'), changelogLoadFile('en')]);
-  return changelogLoadFile('en');
+// Loads the texts of the current language
+function changelogLoadTexts() {
+  return changelogLoadFile(changelogLang());
 }
 // An entry in the current form (former German fields and the type 'neu' are taken as well)
 function changelogEntry(e) {
@@ -2600,38 +2590,11 @@ function changelogEntry(e) {
 // Title and points of an entry in the language of the log
 function changelogText(e) {
   e = changelogEntry(e);
-  if (changelogLang() === 'de') return { title: e.title, points: e.points };
-  const zh = changelogLang() === 'zh' && window.PINN_CHANGELOG_ZH ? window.PINN_CHANGELOG_ZH[e.v] : null;
-  const en = window.PINN_CHANGELOG_EN ? window.PINN_CHANGELOG_EN[e.v] : null;
-  const tr = zh || en;
+  const tr = window.PINN_CHANGELOG_ZH ? window.PINN_CHANGELOG_ZH[e.v] : null;
   if (!tr) return { title: e.title, points: e.points };
   return { title: tr.t || e.title, points: e.points.map(([type, text], i) => [type, (tr.p && tr.p[i]) || text]) };
 }
 const CHANGELOG_UI = {
-  de: {
-    dialog: 'Versions-Log', close: 'Schließen', skip: '▸ tippen zum überspringen', placeholder: 'befehl eingeben …', inputLabel: 'Terminal-Befehl',
-    chipLatest: 'latest', chipList: 'list', retro: 'rückblick', guest: 'gast', family: 'familie', memTest: 'speichertest', connect: 'verbinde mit nas',
-    loading: 'lade changelog', found: 'einträge gefunden', legend: 'legende:', new: 'neu', changed: 'geändert', fixed: 'behoben',
-    retroNote: 'einträge mit „rückblick“ fassen die versionen vor dem log zusammen.', type: 'tippe', forCommands: 'für befehle.',
-    commands: 'verfügbare befehle', installed: 'installiert: ', notFound: 'version „{v}“ nicht gefunden.', local: 'lokal',
-    versions: 'versionen', entries: 'einträge', resolution: 'auflösung', network: 'netz', niceTry: 'netter versuch.',
-    reported: 'dieser vorfall wird der familie gemeldet.', hello: 'hallo', denied: 'zugriff verweigert.', history: 'die geschichte bleibt, wie sie ist.',
-    unknown: 'befehl nicht gefunden: ', typeDash: '– tippe', locale: 'de-DE',
-    help: [['help', 'diese hilfe'], ['latest', 'aktuellste version anzeigen'], ['list', 'alle versionen kurz auflisten'], ['log', 'komplettes changelog'],
-      ['v 0.xx', 'eine bestimmte version anzeigen'], ['neofetch', 'systeminfo'], ['whoami / date', 'wer & wann'], ['clear', 'bildschirm leeren'], ['exit', 'terminal schließen']],
-  },
-  en: {
-    dialog: 'Version log', close: 'Close', skip: '▸ tap to skip', placeholder: 'enter command …', inputLabel: 'Terminal command',
-    chipLatest: 'latest', chipList: 'list', retro: 'review', guest: 'guest', family: 'family', memTest: 'memory test', connect: 'connecting to nas',
-    loading: 'loading changelog', found: 'entries found', legend: 'legend:', new: 'new', changed: 'changed', fixed: 'fixed',
-    retroNote: 'entries marked “review” summarise the versions before the log.', type: 'type', forCommands: 'for commands.',
-    commands: 'available commands', installed: 'installed: ', notFound: 'version “{v}” not found.', local: 'local',
-    versions: 'versions', entries: 'entries', resolution: 'resolution', network: 'network', niceTry: 'nice try.',
-    reported: 'this incident will be reported to the family.', hello: 'hello', denied: 'access denied.', history: 'history stays as it is.',
-    unknown: 'command not found: ', typeDash: '– type', locale: 'en-GB',
-    help: [['help', 'this help'], ['latest', 'show the newest version'], ['list', 'list all versions briefly'], ['log', 'complete changelog'],
-      ['v 0.xx', 'show a certain version'], ['neofetch', 'system info'], ['whoami / date', 'who & when'], ['clear', 'clear the screen'], ['exit', 'close the terminal']],
-  },
   zh: {
     dialog: '版本日志', close: '关闭', skip: '▸ 点击跳过', placeholder: '输入命令 …', inputLabel: '终端命令',
     chipLatest: 'latest', chipList: 'list', retro: '回顾', guest: '访客', family: '家庭', memTest: '内存测试', connect: '正在连接 nas',
@@ -2954,7 +2917,7 @@ function openChangelogTerminal() {
   const delay = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380;
   changelogTerm.booting = true;
   // English texts are loaded first (only once, at most until the switch-on effect is over)
-  changelogTerm.bootPromise = Promise.all([changelogLoadEnglish(), new Promise(res => setTimeout(res, delay))]).then(() => termBoot()).catch(() => {});
+  changelogTerm.bootPromise = Promise.all([changelogLoadTexts(), new Promise(res => setTimeout(res, delay))]).then(() => termBoot()).catch(() => {});
 }
 function closeChangelogTerminal() {
   const overlay = document.getElementById('changelogTerminal');

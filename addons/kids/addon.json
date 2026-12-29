@@ -42,10 +42,6 @@
       "sha256": "fb50062cf2c40ea9c588293906983c904e750eff1a358dab29964f19f8151b7c"
     },
     {
-      "path": "pb_public/i18n/kids.en.js",
-      "sha256": "7bbfa027b632ff87ba10bfd493e1d481cf20793f5eedd0c5bd74f5ecf9df7709"
-    },
-    {
       "path": "pb_public/i18n/kids.zh.js",
       "sha256": "b856aef95e4525578707c1d6ef4d67f0b9c7d227f13bb970ee0510114d07fd63"
     },

@@ -83,10 +83,6 @@
       "sha256": "bd8d0ab1c7475ec04c38b7bf5f486c1284d4c701ea038207a830784b1c02f30b"
     },
     {
-      "path": "pb_public/i18n/sleep.en.js",
-      "sha256": "e99ae0e79799d0c2978a7be23dd111ca54f40fea63f529b2d29200451684b817"
-    },
-    {
       "path": "pb_public/i18n/sleep.zh.js",
       "sha256": "5a75b7d8ea17c4345c7c1517493c1bb9c866c096906101cc85601f3f585bda4b"
     },

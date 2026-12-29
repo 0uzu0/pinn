@@ -1,8 +1,8 @@
 /* pinn. – 版本日志（中文）（pb_public/i18n/versionlog.zh.js）
-   由 js/versionlog.js 按需加载：当语言为中文且显示版本日志或铃铛中的“更新动态”时才会加载。
-   格式与 versionlog.en.js 相同：window.PINN_CHANGELOG_ZH = { '<版本号>': { t: 标题, p: [条目, …] } }，
-   p 的顺序与 PINN_CHANGELOG 中的条目一一对应（null = 未翻译，显示英文/德文原文）。
-   只有较新的版本已翻译；没有中文的版本会回退到英文（versionlog.en.js），最后才回退到德文原文。 */
+   由 js/versionlog.js 按需加载：显示版本日志或铃铛中的“更新动态”时才会加载。
+   格式与德文原文相同：window.PINN_CHANGELOG_ZH = { '<版本号>': { t: 标题, p: [条目, …] } }，
+   p 的顺序与 PINN_CHANGELOG 中的条目一一对应。
+   只有较新的版本已翻译；没有中文的版本会回退到德文原文。 */
 window.PINN_CHANGELOG_ZH = {
   "2.9": {"t": "撤销、回收站、快速录入", "p": [
     "删除不再询问：不再弹出“真的要删除吗？”，底部会短暂出现“撤销”。这适用于任务、日程、清单、储藏室、购物、房间、预订、文档和食谱。",

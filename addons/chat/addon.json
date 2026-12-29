@@ -159,10 +159,6 @@
       "sha256": "a16b399f9fa4c9d6ee5870c6f96a078b501021ae76535b7862c730d7c7c35bc3"
     },
     {
-      "path": "pb_public/i18n/chat.en.js",
-      "sha256": "da10e0d698122c18c12c66c0543a60bd25a3aeab4ccc3df14ef50cd4925f9b5f"
-    },
-    {
       "path": "pb_public/i18n/chat.zh.js",
       "sha256": "1262aba026cc2f3330edae7c6ee9fc4a8b489bbe72b3bab24e73f25b4282455a"
     },

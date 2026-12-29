@@ -94,10 +94,6 @@
       "sha256": "0157a7614ce5d7145c7debce86603f78766f2d47a6c41f3f936c82e2392a2a06"
     },
     {
-      "path": "pb_public/i18n/location.en.js",
-      "sha256": "65c87814cf507779004515395c368d2f3f0e0675584ad429266eb89fb2af58c9"
-    },
-    {
       "path": "pb_public/i18n/location.zh.js",
       "sha256": "1dadb9fd00ed0a6e399e05a5e24872c37c2d031c610ddba6510512402f3f786d"
     },

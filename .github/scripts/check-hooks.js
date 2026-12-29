@@ -537,35 +537,34 @@ if (exists(path.join(HOOKS, 'pinn-pushtext.js'))) {
       toString: b => (Buffer.isBuffer(b) ? b.toString('utf8') : String(b)),
       $app: { store: () => ({ get: k => memStore.get(k), set: (k, v) => memStore.set(k, v), remove: k => memStore.delete(k) }) },
     });
-    return pt.tk('en', 'push.sos.title', { name: 'Anna' }) === 'SOS: Anna needs help!' ? '' : 'push.sos.title not found in en.i18n.js';
+    return pt.tk('zh', 'push.sos.title', { name: 'Anna' }) === 'SOS：Anna 需要帮助！' ? '' : 'push.sos.title not found in zh.i18n.js';
   });
   if (pt) {
-    test('push messages in English and Chinese (plural forms, names, dates)', () => {
+    test('push messages in Chinese (plural forms, names, dates)', () => {
       const m = { tag: 'sos-1', titel: 'SOS: Anna braucht Hilfe!', text: 'Deine Familie wurde alarmiert (1 Gerät) und sieht deinen Standort.' };
       const t = { tag: 'termin-1', titel: 'Zahnarzt um 14:30', text: 'In 15 Minuten · mit Anna, Ben und Carla' };
-      return eq([pt.translateFor('en', 'familie', m).text, pt.translateFor('zh', 'familie', t).text, pt.translateFor('zh', 'familie', { tag: 'tagesuebersicht-1', titel: 'Mo, 03.11. 09:00' }).titel],
-        ['Your family has been alerted (1 device) and can see your location.', '15 分钟后 · 与 Anna, Ben和Carla', '周一 11月3日 09:00']);
+      return eq([pt.translateFor('zh', 'familie', m).text, pt.translateFor('zh', 'familie', t).text, pt.translateFor('zh', 'familie', { tag: 'tagesuebersicht-1', titel: 'Mo, 03.11. 09:00' }).titel],
+        ['你的家人已收到提醒（1 台设备），并能看到你的位置。', '15 分钟后 · 与 Anna, Ben和Carla', '周一 11月3日 09:00']);
     });
-    test('a former language such as German falls back to English', () => {
+    test('a former language such as German falls back to Chinese', () => {
       const m = { tag: 'sos-1', titel: 'SOS: Anna braucht Hilfe!', text: 'Deine Familie wurde alarmiert (1 Gerät) und sieht deinen Standort.' };
-      return eq(pt.translateFor('de', 'familie', m).text, 'Your family has been alerted (1 device) and can see your location.');
+      return eq(pt.translateFor('de', 'familie', m).text, '你的家人已收到提醒（1 台设备），并能看到你的位置。');
     });
     test('flat share: the "#wg" variant is used, texts without a pattern keep their words', () => {
       const m = { tag: 'sos-1', titel: 'Dein Hilferuf wurde gesendet', text: 'Deine Familie wurde alarmiert (2 Geräte) und sieht deinen Standort.' };
       const r = pt.translateFor('zh', 'wg', m);
-      return eq([r.titel, r.text, pt.translateFor('en', 'wg', { tag: 'x', titel: 'Everything for the family' }).titel],
-        ['你的求救已发送', '合租已收到提醒（2 台设备），并能看到你的位置。', 'Everything for the flatshare']);
+      return eq([r.titel, r.text], ['你的求救已发送', '合租已收到提醒（2 台设备），并能看到你的位置。']);
     });
     test('security warning with visitor details (since 1.152.0) is translated line by line', () => {
       const m = { tag: 'sicherheit-ipsperre-server', titel: '🚨 Sicherheitswarnung', text: 'Viele falsche Anmeldeversuche von einer Adresse – sie ist vorübergehend gesperrt.\nAdresse: 203.0.113.7 (aus dem Internet)\nGerät: iPhone · Safari\nVersuche: 20\nAlle Angaben im Fehlerprotokoll (Sicherheit).' };
-      const r = pt.translateFor('en', 'familie', m);
+      const r = pt.translateFor('zh', 'familie', m);
       const z = pt.translateFor('zh', 'familie', m);
-      return eq([r.titel, r.text, z.titel], ['🚨 Security warning', 'Many wrong sign-in attempts from one address – it is locked for now.\nAddress: 203.0.113.7 (from the internet)\nDevice: iPhone · Safari\nAttempts: 20\nAll details in the error log (Security).', '🚨 安全警告']);
+      return eq([r.titel, r.text], ['🚨 安全警告', '同一地址多次登录失败——已暂时封锁。\n地址：203.0.113.7（来自互联网）\n设备：iPhone · Safari\n尝试次数：20\n完整信息见错误日志（安全）。']);
     });
     test('update notice for admins (since 1.118.1) is translated', () => {
       const m = { tag: 'update-1.119.0', titel: '🆕 pinn. 1.119.0 ist da', text: 'Installiert ist 1.118.1. Antippen, um das Update unter Einstellungen → System zu installieren.' };
-      const r = pt.translateFor('en', 'familie', m);
-      return eq([r.titel, r.text], ['🆕 pinn. 1.119.0 is here', 'Installed: 1.118.1. Tap to install the update under Settings → System.']);
+      const r = pt.translateFor('zh', 'familie', m);
+      return eq([r.titel, r.text], ['🆕 pinn. 1.119.0 已发布', '当前版本：1.118.1。点按即可在 设置 → 系统 中安装更新。']);
     });
     test('push messages in Chinese (plural forms, dates, names, flat share terms)', () => {
       const sos = n => pt.translateFor('zh', 'familie', { tag: 'sos-1', titel: 'SOS: Anna braucht Hilfe!', text: 'Deine Familie wurde alarmiert (' + n + ' Gerät' + (n === 1 ? '' : 'e') + ') und sieht deinen Standort.' });
@@ -579,26 +578,24 @@ if (exists(path.join(HOOKS, 'pinn-pushtext.js'))) {
         ['你的家人已收到提醒（1 台设备），并能看到你的位置。', '你的家人已收到提醒（3 台设备），并能看到你的位置。', '你的家人已收到提醒（5 台设备），并能看到你的位置。',
           '3 项储藏物品即将过期', 'Milch（2 天后） · Joghurt（21 天前已过期） · Käse（昨天已过期）', '周一 11月3日 09:00', '还有 21 天 – Urlaub', 'Zahnarzt 14:30', 'Max 全部完成了！🏆', '你合租中没有任何设备注册了通知——请同时拨打电话（112）。']);
     });
-    test('push messages of the add-on "board" (English since 2.0.4, tags board-…) are translated into Chinese', () => {
-      const r1 = pt.translateFor('zh', 'family', { tag: 'board-reply-n1', title: '💬 Anna replied', text: '“Milk” – ok' });
-      const r2 = pt.translateFor('zh', 'family', { tag: 'board-n1', title: '📌 Anna pinned something', text: 'Tap to view.' });
-      const r3 = pt.translateFor('zh', 'family', { tag: 'board-vote-n1', title: '📊 New votes', text: 'Ben voted – “Pizza?”' });
-      const r4 = pt.translateFor('zh', 'family', { tag: 'board-reminder-n1', title: '⏰ Reminder from the board', text: 'Reminder from the board' });
+    test('push messages of the add-on "board" (Chinese since 3.0, tags board-…) pass through in Chinese', () => {
+      const r1 = pt.translateFor('zh', 'family', { tag: 'board-reply-n1', title: '💬 Anna 回复了', text: '“牛奶” – 好' });
+      const r2 = pt.translateFor('zh', 'family', { tag: 'board-n1', title: '📌 Anna 钉上了一些东西', text: '点按查看。' });
+      const r3 = pt.translateFor('zh', 'family', { tag: 'board-vote-n1', title: '📊 新的投票', text: 'Ben 投了票——“Pizza?”' });
+      const r4 = pt.translateFor('zh', 'family', { tag: 'board-reminder-n1', title: '⏰ 来自留言板的提醒', text: '来自留言板的提醒' });
       return eq([r1.title || r1.titel, r2.title || r2.titel, r2.text, r3.title || r3.titel, r3.text, r4.text],
         ['💬 Anna 回复了', '📌 Anna 钉上了一些东西', '点按查看。', '📊 新的投票', 'Ben 投了票——“Pizza?”', '来自留言板的提醒']);
     });
-    test('every push text of English exists as its own text in the Chinese language file', () => {
-      const keysOf = code => new Set((fs.readFileSync(path.join(ROOT, 'pb_public/i18n/' + code + '.i18n.js'), 'utf8').match(/^  "push\.[^"#]+":/gm) || []).map(x => x.replace(/^\s*"|":$/g, '')));
-      const en = keysOf('en'), zh = keysOf('zh');
-      const missing = [...en].filter(k => !zh.has(k));
-      return missing.length ? 'missing in zh: ' + missing.slice(0, 5).join(', ') : '';
+    test('the Chinese language file keeps every push key with its own text', () => {
+      const push = new Set((fs.readFileSync(path.join(ROOT, 'pb_public/i18n/zh.i18n.js'), 'utf8').match(/^  "push\.[^"#]+":/gm) || []).map(x => x.replace(/^\s*"|":$/g, '')));
+      return push.size >= 150 ? '' : 'only ' + push.size + ' push keys in zh.i18n.js';
     });
     test('every key of the push patterns exists in every language file', () => {
       const keys = new Set();
       pt.GROUPS.forEach(g => g.rules.forEach(rule => { if (typeof rule[1] === 'string') keys.add(rule[1]); }));
       pt.SHARED.forEach(rule => { if (typeof rule[1] === 'string') keys.add(rule[1]); });
       Object.keys(pt.EXACT).forEach(w => keys.add(pt.EXACT[w]));
-      const langs = ['en', 'zh'];
+      const langs = ['zh'];
       const missing = [];
       keys.forEach(k => langs.forEach(l => { if (pt.tk(l, k, { n: 2 }, false) === null) missing.push(l + ':' + k); }));
       return missing.length ? 'missing ' + missing.slice(0, 5).join(', ') : '';

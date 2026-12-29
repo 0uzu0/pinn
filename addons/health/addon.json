@@ -61,10 +61,6 @@
       "sha256": "2fcd502719f34ecf4154da1eb611e4c6c11f462cedf59bc2b852f053552e5e33"
     },
     {
-      "path": "pb_public/i18n/health.en.js",
-      "sha256": "28d50eb34739f23027ce608a0a9dbb90a055ed4d8be5f6f5997d0d4307a21b63"
-    },
-    {
       "path": "pb_public/i18n/health.zh.js",
       "sha256": "45c523568ca777996b60fc1c8ae7563aac3994098a43c4d372743204cc2bee1f"
     },

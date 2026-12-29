@@ -22,7 +22,7 @@
 //    pattern stays as it is (English, German, or already translated by the module itself) – an unknown message is never lost.
 //    For a flat share such texts still get the flat share terms (applyTerms, same rules as TERMS in js/languages.js).
 
-const LANGS = ["en", "zh"];
+const LANGS = ["zh"];
 
 // ---------------------------------------------------------------------------------------------
 // Language and household type of the recipient
@@ -31,7 +31,7 @@ function langOfUser(userRec) {
     try {
         const w = require(`${__hooks}/pinn-design.js`).readDesign(userRec).values || {};
         const c = String(w.language || "").slice(0, 2).toLowerCase();
-        return LANGS.indexOf(c) >= 0 ? c : "en";
+        return LANGS.indexOf(c) >= 0 ? c : "zh";
     } catch (e) { return "en"; }
 }
 
@@ -39,16 +39,16 @@ function langOfUser(userRec) {
 // line of household tasks, since 1.185.1). Kept 10 minutes in the store.
 const FL_KEY = "pinnFamLang:";
 function langOfFamily(familyId) {
-    if (!familyId) return "en";
+    if (!familyId) return "zh";
     try {
         const raw = $app.store().get(FL_KEY + familyId);
         if (raw) { const c = JSON.parse(String(raw)); if (c && Date.now() - c.t < 600000) return c.l; }
     } catch (e) { /* read again */ }
-    let lang = "en";
+    let lang = "zh";
     try {
         const recs = $app.findRecordsByFilter("profiles", "family = {:f} && role = 'admin'", "created", 1, 0, { f: String(familyId) });
         if (recs && recs.length) lang = langOfUser(recs[0]);
-    } catch (e) { lang = "en"; }
+    } catch (e) { lang = "zh"; }
     try { $app.store().set(FL_KEY + familyId, JSON.stringify({ l: lang, t: Date.now() })); } catch (e) { /* no cache */ }
     return lang;
 }
@@ -445,7 +445,7 @@ function resetTexts() {
 // Text of a key in a language; null if neither the language nor English has it.
 // wg = flat share: the variant "<key>#wg" wins.
 function tk(code, key, vals, wg) {
-    const order = code === "en" ? ["en"] : [code, "en"];
+    const order = code === "zh" ? ["zh"] : [code, "zh"];
     for (let i = 0; i < order.length; i++) {
         const t = texts(order[i]);
         const e = wg && t[key + "#wg"] !== undefined ? t[key + "#wg"] : t[key];
@@ -727,7 +727,7 @@ const DE_GROUPS = [
 // ---------------------------------------------------------------------------------------------
 // The English text of a key – what the modules send. Unknown key: the key itself (never an empty message).
 function text(key, vals) {
-    const r = tk("en", key, vals || {}, false);
+    const r = tk("zh", key, vals || {}, false);
     return r === null ? String(key) : r;
 }
 // A list of names: "A, B and C" (recognised again by the patterns, every language writes its own list)
@@ -755,7 +755,7 @@ function slotPattern(name) {
 function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 // modes: { name: "<" | "{" | "[" } · fixed: values that are not part of the text (e.g. n: 1 of a singular form)
 function templateRules(key, modes, fixed) {
-    const entry = texts("en")[key];
+    const entry = texts("zh")[key];
     if (entry === undefined || entry === null) return [];
     const forms = typeof entry === "string" ? [entry] : Object.keys(entry).map(f => entry[f]).filter(x => typeof x === "string");
     const out = [];
@@ -851,7 +851,7 @@ function enTables() {
     });
     const exact = {};
     Object.keys(EXACT).map(k => EXACT[k]).concat(Object.keys(WEEKDAYS).map(k => WEEKDAYS[k])).forEach(key => {
-        const t = tk("en", key, {}, false);
+        const t = tk("zh", key, {}, false);
         if (t !== null && !Object.prototype.hasOwnProperty.call(exact, t)) exact[t] = key;
     });
     EN_CACHE = { groups: groups, shared: buildRules(EN_SHARED_SPEC), exact: exact };
@@ -885,7 +885,9 @@ function makeTranslator(lang, tag, wg) {
     const enGroup = groupIn(en.groups, tag);
     const deGroup = useDe ? groupFor(tag) : null;
     const enRules = (enGroup ? enGroup.rules : []).concat(en.shared);
-    const rules = (enGroup ? enGroup.rules : []).concat(deGroup ? deGroup.rules : [], en.shared, useDe ? SHARED : []);
+    // Former German texts first: their patterns are precise (e.g. "<title> um <time>"), a template of the
+    // Chinese source texts would otherwise swallow parts of the German sentence into a placeholder.
+    const rules = (deGroup ? deGroup.rules : []).concat(enGroup ? enGroup.rules : [], en.shared, useDe ? SHARED : []);
     const k = (key, vals) => {
         const r = tk(lang, key, vals, wg);
         return r === null ? null : r;
@@ -966,7 +968,7 @@ function makeTranslator(lang, tag, wg) {
 function translateFor(lang, livingType, msg) {
     const out = Object.assign({}, msg);
     const wg = livingType === "shared_flat" || livingType === "wg";
-    const tr = makeTranslator(LANGS.indexOf(lang) >= 0 ? lang : "en", msg.tag, wg);
+    const tr = makeTranslator(LANGS.indexOf(lang) >= 0 ? lang : "zh", msg.tag, wg);
     if (msg.title) out.title = tr(msg.title);
     if (msg.titel) out.titel = tr(msg.titel);   // former key (a message that did not pass pinn-vocab.js pushToNew)
     if (msg.text) out.text = tr(msg.text);

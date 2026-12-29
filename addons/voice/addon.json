@@ -49,10 +49,6 @@
       "sha256": "ad32cce3edbb432854d7a6ae7770019350f65eb951a7c7012e61150679763c8c"
     },
     {
-      "path": "pb_public/i18n/voice.en.js",
-      "sha256": "c8194e89da3e6167429cb79be5e90491c1d4204b0110049be12999795d1cd2fe"
-    },
-    {
       "path": "pb_public/i18n/voice.zh.js",
       "sha256": "6968c305bddf216bf369d0afebb11d10e0257ce4167d25cf119e88785c6ae7d6"
     },

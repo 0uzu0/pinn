@@ -39,10 +39,6 @@
       "sha256": "a078cda30bca47cb68effa026d53fbd64c0c88e29f1208a658b8ab8ad546bf16"
     },
     {
-      "path": "pb_public/i18n/school.en.js",
-      "sha256": "b4c2afb11a31b3684e4fa0f1c1514de1f53ddc3a92f5bb1b98d7fba97c6c3ee8"
-    },
-    {
       "path": "pb_public/i18n/school.zh.js",
       "sha256": "5a05903bfd756cba3a355042c477b1e89fdc6a227f2200e5b896969e12d9eaad"
     },

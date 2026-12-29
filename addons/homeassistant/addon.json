@@ -91,10 +91,6 @@
       "sha256": "37dbfdc91283eb5325fe6e247fdca1d0fadc535424ea44e5bf10ff68b6797b3b"
     },
     {
-      "path": "pb_public/i18n/homeassistant.en.js",
-      "sha256": "5d4e0d3df4c343a18d7c306763cf42ab6f44b3b3de8db3c762ddabc0107ee847"
-    },
-    {
       "path": "pb_public/i18n/homeassistant.zh.js",
       "sha256": "dd7966ee1c219cc909b208d46b98df48623f8e45de6dc785f31df6c53fda3599"
     },

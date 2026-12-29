@@ -78,10 +78,6 @@
       "sha256": "6c8acdb925a6cd44c4cc714e691b84d31d354c07cbee7edbff9eb18ce7f86a96"
     },
     {
-      "path": "pb_public/i18n/board.en.js",
-      "sha256": "4d45df43907f0ce524dced31b64914e102f982afd59c7e32273272ef1a1bbad0"
-    },
-    {
       "path": "pb_public/i18n/board.zh.js",
       "sha256": "dad5085b1b8cdd3c2447c8151d4fde51c69963470616b814b3adce7b7773b55a"
     },

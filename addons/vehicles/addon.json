@@ -50,10 +50,6 @@
       "sha256": "5e3d8dfc2a8184db98f7bc33ec53f8960c9342bfae1442a087aeb70c4a8c54f2"
     },
     {
-      "path": "pb_public/i18n/vehicles.en.js",
-      "sha256": "8085dc22c7be86371bb3dd27b50fa4cfb2f23962f5f9c4c95ee5b87b585fc1b3"
-    },
-    {
       "path": "pb_public/i18n/vehicles.zh.js",
       "sha256": "7f1d5da3fc0f2c1bb29dd0e7820b599b44fa57133e8ec8da553c9e39952fb3a4"
     },

@@ -69,10 +69,6 @@
       "sha256": "ec39a522f632ef631eb8ef85ab91179c6b7afd72fc4a6a0dacdabd8b7793417f"
     },
     {
-      "path": "pb_public/i18n/shifts.en.js",
-      "sha256": "31185f36c79862673a2300d283eacb0a6cf974343f062a1dce682dc5e9cc05f1"
-    },
-    {
       "path": "pb_public/i18n/shifts.zh.js",
       "sha256": "b93a26d2a0f2876fe61b841d9f8cbe53d3623ee143ddc484ca749e80939a1b36"
     },
