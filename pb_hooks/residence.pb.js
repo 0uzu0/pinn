@@ -110,7 +110,8 @@ routerAdd("POST", "/api/pinn/residence/weather-config", (e) => {
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
     const q = e.request.url.query();
     try {
-        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-residence.js`).reverse(Number(q.get("lat")), Number(q.get("lon")))));
+        const lang = require(`${__hooks}/pinn-lang.js`).langForRequest(e, require(`${__hooks}/pinn-users.js`).familyOf(e));
+        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-residence.js`).reverse(Number(q.get("lat")), Number(q.get("lon")), lang)));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { results: [], error: err.message }));
     }
@@ -176,14 +177,48 @@ routerAdd("POST", "/api/pinn/residence/weather-config", (e) => {
 
 ["/api/pinn/residence/travel-weather", "/api/pinn/zuhause/reisewetter"].forEach((path) => routerAdd("POST", path, (e) => {
     e.response.header().set("Cache-Control", "no-store");
+    const lib = require(`${__hooks}/pinn-users.js`);
     const R = require(`${__hooks}/pinn-routes.js`);
     const Z = require(`${__hooks}/pinn-residence.js`);
     const body = R.input(e);
     try {
-        const out = Z.tripWeather(Number(body.lat), Number(body.lon), body.from, body.until);
+        const lang = require(`${__hooks}/pinn-lang.js`).langForRequest(e, lib.familyOf(e));
+        const out = Z.tripWeather(lib.familyOf(e), Number(body.lat), Number(body.lon), body.from, body.until);
         if (R.former(e)) out.days = out.days.map(r => Object.assign({}, r, { source: R.value(e, "weatherSource", r.source) }));   // "prognose" / "klima"
         return e.json(200, R.answer(e, out, Z.FORMER_KEYS));
     } catch (err) {
         return e.json(200, R.answer(e, { days: [], error: err.message }));
     }
 }, $apis.requireAuth("profiles")));
+
+// Further cities in the weather view (GET for everyone, POST = add city, changing only for family admins)
+routerAdd("GET", "/api/pinn/residence/weather-places", (e) => {
+    e.response.header().set("Cache-Control", "no-store");
+    const lib = require(`${__hooks}/pinn-users.js`);
+    const familyId = lib.familyOf(e);
+    const Z = require(`${__hooks}/pinn-residence.js`);
+    if (!familyId) return e.json(200, { places: [] });
+    return e.json(200, { places: Z.weatherPlaces(familyId) });
+}, $apis.requireAuth("profiles"));
+
+routerAdd("POST", "/api/pinn/residence/weather-places", (e) => {
+    const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
+    if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
+    try {
+        const Z = require(`${__hooks}/pinn-residence.js`);
+        return e.json(200, { places: Z.addWeatherPlace(e, require(`${__hooks}/pinn-routes.js`).input(e)) });
+    } catch (err) {
+        return e.json(400, { error: err.message });
+    }
+}, $apis.requireAuth("profiles"));
+
+routerAdd("POST", "/api/pinn/residence/weather-places/remove", (e) => {
+    const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
+    if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: srvMsg("srv.notAllowed") });
+    try {
+        const Z = require(`${__hooks}/pinn-residence.js`);
+        return e.json(200, { places: Z.removeWeatherPlace(e, require(`${__hooks}/pinn-routes.js`).input(e)) });
+    } catch (err) {
+        return e.json(400, { error: err.message });
+    }
+}, $apis.requireAuth("profiles"));

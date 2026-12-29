@@ -575,11 +575,11 @@ function discoverCalendarsForFamily(familyId) {
 function vocabValue(kind, v) { return require(`${__hooks}/pinn-vocab.js`).value(kind, v); }
 function wasteId(id) { return vocabValue("wasteKind", id); }
 const WASTE_TYPE_KEYWORDS_SERVER = [
-    { id: 'general', label: 'Restmüll', icon: '\ud83d\uddd1\ufe0f', taskLabel: 'Restmüll', keywords: ['restmüll', 'restabfall', 'restmülltonne', 'hausmüll'] },
-    { id: 'organic', label: 'Biomüll', icon: '\ud83c\udf42', taskLabel: 'Biomüll', keywords: ['biomüll', 'bioabfall', 'biotonne'] },
-    { id: 'paper', label: 'Papier/Pappe', icon: '\ud83d\udce6', taskLabel: 'Papiermüll', keywords: ['papier', 'pappe', 'papiertonne'] },
-    { id: 'recycling', label: 'Gelber Sack / Verpackungen', icon: '\u267b\ufe0f', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'verpackung', 'wertstoff'] },
-    { id: 'glass', label: 'Glas', icon: '\ud83c\udf7e', taskLabel: 'Altglas', keywords: ['glas', 'altglas'] },
+    { id: 'general', label: 'Restmüll', icon: '\ud83d\uddd1\ufe0f', taskLabel: 'Restmüll', keywords: ['restmüll', 'restabfall', 'restmülltonne', 'hausmüll', '其他垃圾', '干垃圾', '其它垃圾'] },
+    { id: 'organic', label: 'Biomüll', icon: '\ud83c\udf42', taskLabel: 'Biomüll', keywords: ['biomüll', 'bioabfall', 'biotonne', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
+    { id: 'paper', label: 'Papier/Pappe', icon: '\ud83d\udce6', taskLabel: 'Papiermüll', keywords: ['papier', 'pappe', 'papiertonne', '废纸', '纸张', '纸板'] },
+    { id: 'recycling', label: 'Gelber Sack / Verpackungen', icon: '\u267b\ufe0f', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'verpackung', 'wertstoff', '可回收物', '可回收垃圾', '回收物', '分类垃圾'] },
+    { id: 'glass', label: 'Glas', icon: '\ud83c\udf7e', taskLabel: 'Altglas', keywords: ['glas', 'altglas', '玻璃', '废玻璃'] },
 ];
 
 // Extracts title+date of NON-recurring events from raw VEVENT blocks (for simple events

@@ -7,7 +7,7 @@
 /* ==========================================================
    State (no localStorage any more – everything comes from PocketBase)
    ========================================================== */
-let weatherData = null; // { temp, code, uv, feels, wind, humidity } - reloaded periodically from Open-Meteo (via the server)
+let weatherData = null; // { temp, code, uv, feels, wind, humidity } - reloaded periodically from the weather service (via the server)
 
 // Escapes text for HTML (text and quoted attribute values): & < > " ' and the backtick
 function escapeHtml(str) {
@@ -58,7 +58,7 @@ tickClock();
 setInterval(tickClock, 30000);
 
 /* ==========================================================
-   Weather (Open-Meteo, but only via the own server: pb_hooks/residence.pb.js)
+   Weather (but only via the own server: pb_hooks/residence.pb.js)
    ----------------------------------------------------------
    The basis is the family's „Zuhause“ (Settings → Zuhause). pinn. does NOT ask for the location
    at start any more - iOS does not remember the permission for home screen apps and would have asked

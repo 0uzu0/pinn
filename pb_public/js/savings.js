@@ -370,8 +370,10 @@ function finParseShares(str) {
   const v = Number(s);
   return isFinite(v) && v >= 0 ? Math.round(v * 1e6) / 1e6 : NaN;
 }
-function finFmtShares(v) { return (Number(v) || 0).toLocaleString('de-DE', { maximumFractionDigits: 4 }); }
-function finFmtPct(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %'; }
+// Numbers in the locale of the region (country) of the family
+function finNumLocale() { return (window.PINN_REGION && window.PINN_REGION.locale) || 'en-GB'; }
+function finFmtShares(v) { return (Number(v) || 0).toLocaleString(finNumLocale(), { maximumFractionDigits: 4 }); }
+function finFmtPct(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString(finNumLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %'; }
 function finIsEtfGoal(g) { return !!(g && finValidIsin(g.isin)); }
 function finEtfGoals() { return finance.savingsGoals.filter(finIsEtfGoal); }
 function finMergeHistory(a, b) {

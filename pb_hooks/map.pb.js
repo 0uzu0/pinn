@@ -30,7 +30,8 @@ onBootstrap((e) => {
     const q = e.request.url.query();
     try {
         const lat = q.get("lat"), lon = q.get("lon");
-        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-map.js`).search(q.get("q") || "", lat === "" ? NaN : Number(lat), lon === "" ? NaN : Number(lon))));
+        const lang = require(`${__hooks}/pinn-lang.js`).langForRequest(e, require(`${__hooks}/pinn-users.js`).familyOf(e));
+        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-map.js`).search(q.get("q") || "", lat === "" ? NaN : Number(lat), lon === "" ? NaN : Number(lon), lang)));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { results: [], error: err.message }));
     }

@@ -32,7 +32,7 @@
         "en": "Notes, lists, photos, polls, thank-you notes and countdowns for the whole family – with reminders, archive and a tile in the overview.",
         "zh": "面向全家的便签、清单、照片、投票、感谢便签和倒计时——带提醒、归档和概览卡片。"
       },
-      "sha256": "b145f906289c9a5b99401641b2ad20bb4e44a326abb3165fbfbd4f1b194546b2",
+      "sha256": "1517d359edc75412844e873c17abdde1d1ce16d5bbb7dd8af46989def2d72835",
       "former": "pinnwand"
     },
     {
@@ -66,22 +66,6 @@
         "zh": "法定假日、调休补班与农历节日：日历自动标记，概览磁贴倒计时，支持搜索，并可设置显示内容。"
       },
       "sha256": "5ec1413bb6102431b9fba1ab024eeed2034b4d5d0ee15fca8bbbe31c1bfece92"
-    },
-    {
-      "id": "cnwx",
-      "version": "1.5.1",
-      "tag": "addon-cnwx-1.5.1",
-      "minCore": "2.9.0",
-      "icon": "🌤",
-      "name": {
-        "en": "China Weather",
-        "zh": "中国天气"
-      },
-      "text": {
-        "en": "Multi-city weather cards with current conditions, air quality, hourly and multi-day outlooks, local tips and a QWeather option – Open-Meteo works without an API key.",
-        "zh": "多城市天气卡片：实况、空气质量、逐小时与多日趋势、本地生活提示，可选和风天气——Open-Meteo 无需 API Key。"
-      },
-      "sha256": "6de09512e438bad10c272c6e611f03cfd5b40f418e22c4e4ed3ebba9cad07e97"
     },
     {
       "id": "contacts",
@@ -197,7 +181,7 @@
         "en": "Family map with live locations, places with push on arrival and departure, “I’m on my way home”, “Where are you?”, shops with an address and GPS trackers – SOS stays in pinn.",
         "zh": "家庭地图：实时位置、到达和离开时推送的地点、“我在回家路上”、“你在哪？”、带地址的商店和 GPS 定位器——SOS 仍留在 pinn. 中。"
       },
-      "sha256": "14b895611b3b50611518ca96dce441c1327db707d62e0d5d09a987b2cb56ec3d",
+      "sha256": "0953dcaaffcdb7d0762508977e11ea2d664c11557f7a3df7656f9e4853e9eb75",
       "former": "ortung"
     },
     {

@@ -213,7 +213,7 @@ target_of() {
     pinn-*.js|calendar-sync.js)      echo "pb_hooks/$1" ;;
     index.html|manifest.json|setupwizard.js|dataexport.js|*.png|*.ico|*.svg|*.webmanifest) echo "pb_public/$1" ;;
     [a-z][a-z].i18n.js)              echo "pb_public/i18n/$1" ;;   # key-based texts (since 1.111.0)
-    versionlog.en.js)                echo "pb_public/i18n/$1" ;;   # English version log (since 1.119.1; renamed in 2.0.0)
+    versionlog.en.js|versionlog.zh.js) echo "pb_public/i18n/$1" ;;   # version log in English and Chinese (since 1.119.1; renamed in 2.0.0)
     pinn.css)                        echo "pb_public/vendor/pinn.css" ;;
     pocketbase_umd.js|pocketbase.umd.js|pocketbase.umd.min.js) echo "pb_public/vendor/pocketbase/pocketbase.umd.js" ;;
     pdf.min.mjs|pdf.worker.min.mjs)  echo "pb_public/vendor/pdfjs/$1" ;;

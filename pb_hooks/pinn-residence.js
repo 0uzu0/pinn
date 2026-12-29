@@ -15,20 +15,19 @@
 // Only this server talks to third-party servers, never the app:
 //  - Address suggestions while typing: Photon (photon.komoot.io, OpenStreetMap, made for search-as-you-type),
 //    as a fallback Nominatim.
-//  - Weather: QWeather first when an admin has saved an API key (current, daily and hourly on request), otherwise
-//    Open-Meteo (without a key), cached for 15 minutes per place. Open-Meteo remains the fallback and supplies past
-//    rainfall plus missing forecast days. 16-day preview with details (feels-like, wind, gusts, UV, sunshine hours,
-//    rainfall); the hourly course of a day only on request (tap on the day, cached for 30 min.).
-//  - Holiday weather (packing list with destination and period): still Open-Meteo. Up to 16 days ahead the forecast,
-//    after that empirical values - the average of the same days of the last three years (Open-Meteo archive,
-//    cached for 7 days). At the seaside additionally the water temperature (Open-Meteo Marine).
+//  - Weather: QWeather (和风天气) only - current weather, 30-day forecast, air quality, weather warnings; an admin
+//    saves the API key (and if needed the API Host) in the settings. Without a key there is no weather. Cached for
+//    15 minutes per place, in the language of the family; the hourly course of a day only on request (tap on the
+//    day, cached for 30 min.). The days before today: the daily forecast is remembered day by day (40 days).
+//  - Holiday weather (packing list with destination and period): the forecast of the destination up to 30 days;
+//    beyond the forecast of the service there are no typical values any more.
 //  - School holidays: OpenHolidays API (openholidaysapi.org), cached per federal state and year in pb_data/pinn_holidays
 //    (until 2.0.0 pinn_ferien - renamed once, pinn-datafiles.js)
 //    (14 days, without a connection the last state is kept).
 //
 // Data per family: collection "residence" (locked, only via the routes in residence.pb.js), field "data":
 //   { lat, lon, title, addition, address, city, postcode, country, state, stateName,
-//     calendar: { holidays, schoolHolidays }, weather: { apiHost, apiKey, updatedAt }, by, revision }
+//     calendar: { holidays, schoolHolidays }, weather: { apiHost, apiKey, updatedAt, places [] }, by, revision }
 // (until 2.0.0 with the former keys titel, zusatz, adresse, ort, plz, land, bundesland, bundeslandName,
 // kalender { feiertage, ferien }, von, stand – readData still reads them)
 // Answers have English keys since stage E2b; residence.pb.js adds the former ones for former addresses (FORMER_KEYS).
@@ -109,8 +108,15 @@ function cacheSet(key, data) {
     try { $app.store().set(key, { ts: Date.now(), data: data }); } catch (e) { /* ignore */ }
 }
 function httpGet(url, timeout) {
-    return $http.send({ url: url, method: "GET", headers: { "User-Agent": UA, "Accept": "application/json", "Accept-Language": "de-DE,de;q=0.9" }, timeout: timeout || 12 });
+    return $http.send({ url: url, method: "GET", headers: { "User-Agent": UA, "Accept": "application/json" }, timeout: timeout || 12 });
 }
+// The language of the family for the address search (Photon knows only a few languages, Nominatim any)
+function searchLang(familyId) {
+    try { return require(`${__hooks}/pinn-lang.js`).cleanLang(require(`${__hooks}/pinn-lang.js`).langOfFamily(familyId)) || "en"; } catch (e) { return "en"; }
+}
+// Photon: de, en, fr, it - everything else in English; Nominatim: accept-language with the language of the family
+const PHOTON_LANGS = ["de", "en", "fr", "it"];
+function photonLang(lang) { return PHOTON_LANGS.indexOf(lang) >= 0 ? lang : "en"; }
 
 function stateCode(name) {
     const raw = String(name || "").trim();
@@ -246,7 +252,7 @@ function save(e, body) {
     // Federal state/country missing (e.g. "Use current location" without an address) -> look it up ourselves
     if (!d.country || (d.country === "DE" && !d.state)) {
         try {
-            const hit = reverse(d.lat, d.lon).results[0];
+            const hit = reverse(d.lat, d.lon, searchLang(familyId)).results[0];
             if (hit) {
                 if (!d.country) d.country = hit.country;
                 if (!d.state) d.state = hit.state;
@@ -254,7 +260,7 @@ function save(e, body) {
             }
         } catch (err) { /* save without a federal state - selectable in the settings */ }
     }
-    if (!d.title) d.title = "Zuhause";
+    if (!d.title) d.title = "Home";
     writeData(familyId, d);
     afterChange(familyId);
     return info(familyId);
@@ -379,12 +385,14 @@ function suggest(e, q, far) {
         if (home) bias = "&lat=" + home.lat + "&lon=" + home.lon;
     } catch (err) { bias = ""; }
     const key = "pinnResidenceSearch:" + text.toLowerCase() + bias;
-    const cached = cacheGet(key, SEARCH_TTL_MS);
+    const lang = searchLang(require(`${__hooks}/pinn-users.js`).familyOf(e));
+    const cacheKey = key + ":" + lang;
+    const cached = cacheGet(cacheKey, SEARCH_TTL_MS);
     if (cached) return cached;
     let hits = [];
     let error = "";
     try {
-        const res = httpGet("https://photon.komoot.io/api/?limit=8&lang=de&q=" + encodeURIComponent(text) + bias, 8);
+        const res = httpGet("https://photon.komoot.io/api/?limit=8&lang=" + photonLang(lang) + "&q=" + encodeURIComponent(text) + bias, 8);
         if (res.statusCode === 200) {
             const j = parseJson(res);
             hits = uniqueHits(((j && j.features) || []).map(fromPhoton));
@@ -393,7 +401,7 @@ function suggest(e, q, far) {
     if (!hits.length && error) {
         // Fallback: Nominatim (only if Photon does not respond - Nominatim is not meant for search-as-you-type)
         try {
-            const res = httpGet("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=de&q=" + encodeURIComponent(text), 10);
+            const res = httpGet("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=" + encodeURIComponent(lang) + "&q=" + encodeURIComponent(text), 10);
             if (res.statusCode === 200) {
                 const j = parseJson(res);
                 hits = uniqueHits((Array.isArray(j) ? j : []).map(fromNominatim));
@@ -403,19 +411,22 @@ function suggest(e, q, far) {
     }
     if (error && !hits.length) throw new Error(srvMsg("srv.addressSearchUnavailable"));
     const data = { results: hits.slice(0, 6) };
-    cacheSet(key, data);
+    cacheSet(cacheKey, data);
     return data;
 }
 
-function reverse(lat, lon) {
+// lang: the language of the family (address search in the language of the family)
+function reverse(lat, lon, lang) {
     if (!validCoords(lat, lon)) return { results: [] };
     const la = round6(lat), lo = round6(lon);
     const key = "pinnResidenceAddress:" + la.toFixed(5) + "," + lo.toFixed(5);
-    const cached = cacheGet(key, SEARCH_TTL_MS);
+    lang = (String(lang || "").trim().slice(0, 2).toLowerCase()) || "en";
+    const cacheKey = key + ":" + lang;
+    const cached = cacheGet(cacheKey, SEARCH_TTL_MS);
     if (cached) return cached;
     let hits = [];
     try {
-        const res = httpGet("https://photon.komoot.io/reverse?lang=de&lat=" + la + "&lon=" + lo, 8);
+        const res = httpGet("https://photon.komoot.io/reverse?lang=" + photonLang(lang) + "&lat=" + la + "&lon=" + lo, 8);
         if (res.statusCode === 200) {
             const j = parseJson(res);
             hits = uniqueHits(((j && j.features) || []).map(fromPhoton));
@@ -423,7 +434,7 @@ function reverse(lat, lon) {
     } catch (err) { hits = []; }
     if (!hits.length || (hits[0].country === "DE" && !hits[0].state)) {
         try {
-            const res = httpGet("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=de&lat=" + la + "&lon=" + lo, 10);
+            const res = httpGet("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=" + encodeURIComponent(lang) + "&lat=" + la + "&lon=" + lo, 10);
             if (res.statusCode === 200) {
                 const j = parseJson(res);
                 if (j && j.lat) {
@@ -441,23 +452,20 @@ function reverse(lat, lon) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Weather (QWeather when configured, Open-Meteo otherwise / as fallback, via the server)
-// ---------------------------------------------------------------------------------------------
-const DAILY_FIELDS = "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min," +
-    "precipitation_probability_max,precipitation_sum,precipitation_hours,wind_speed_10m_max,wind_gusts_10m_max," +
-    "wind_direction_10m_dominant,uv_index_max,sunshine_duration,sunrise,sunset";
-const FORECAST_DAYS = 16;
-const PAST_DAYS = 2;       // Home → Garden & plants: did it rain yesterday/the day before?
+// Weather (QWeather v1, via the server) - the only weather source. The family's language is used for the texts.
+const FORECAST_DAYS = 30;        // QWeather daily: up to 30 days ahead
+const HOURLY_DAYS = 9;           // the hourly endpoint covers 240 hours (about 10 days)
+const PAST_KEEP_DAYS = 40;       // own history (the daily forecast is remembered day by day)
 const DAY_MS = 24 * 60 * 60 * 1000;
 const QWEATHER_DEFAULT_HOST = "https://api.qweather.com";
-
+// Languages the weather service answers in
+const QW_LANGS = ["zh-hans", "zh-hant", "en", "ja", "ko", "de", "fr", "es", "it", "pt", "ru", "nl", "pl", "tr", "ar", "vi", "th", "id"];
 // Public weather settings for the app: never include the API key
 function publicWeather(d) {
     const w = (d && d.weather && typeof d.weather === "object") ? d.weather : {};
-    const hasKey = !!String(w.apiKey || "").trim();
     return {
-        provider: hasKey ? "qweather" : "openmeteo",
-        hasKey: hasKey,
+        provider: "qweather",
+        hasKey: !!String(w.apiKey || "").trim(),
         apiHost: String(w.apiHost || "").trim().replace(/\/+$/, ""),
     };
 }
@@ -472,55 +480,22 @@ function validQWeatherHost(value) {
     const h = String(value || "").trim().replace(/\/+$/, "");
     if (!h) return "";
     if (!/^https:\/\/[a-z0-9][a-z0-9.-]*\.(qweather\.com|qweatherapi\.com)$/i.test(h)) throw new Error(srvMsg("srv.qweatherHostInvalid"));
-    return h.toLowerCase();
-}
-function numAt(arr, i, digits) {
-    if (!Array.isArray(arr) || arr[i] == null || !isFinite(arr[i])) return null;
-    const f = Math.pow(10, digits || 0);
-    return Math.round(Number(arr[i]) * f) / f;
-}
-function isoDay(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : ""; }
-function addDays(iso, n) {
-    const p = iso.split("-").map(Number);
-    const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]) + n * DAY_MS);
-    return d.toISOString().slice(0, 10);
-}
-function daysBetween(a, b) {
-    const pa = a.split("-").map(Number), pb = b.split("-").map(Number);
-    return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / DAY_MS);
-}
-// Today's date (Europe) - enough for the boundary between forecast and empirical values
-function todayIso() { return new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10); }
-// Daily values from an Open-Meteo response (daily)
-function dailyRows(dly, limit) {
-    const time = Array.isArray(dly && dly.time) ? dly.time : [];
-    return time.slice(0, limit || time.length).map((t, i) => ({
-        date: String(t),
-        code: Array.isArray(dly.weather_code) && dly.weather_code[i] != null ? Number(dly.weather_code[i]) : null,
-        max: numAt(dly.temperature_2m_max, i),
-        min: numAt(dly.temperature_2m_min, i),
-        feelsMax: numAt(dly.apparent_temperature_max, i),
-        feelsMin: numAt(dly.apparent_temperature_min, i),
-        rain: numAt(dly.precipitation_probability_max, i),
-        mm: numAt(dly.precipitation_sum, i, 1),
-        rainHours: numAt(dly.precipitation_hours, i),
-        wind: numAt(dly.wind_speed_10m_max, i),
-        gusts: numAt(dly.wind_gusts_10m_max, i),
-        direction: numAt(dly.wind_direction_10m_dominant, i),
-        uv: numAt(dly.uv_index_max, i),
-        sun: Array.isArray(dly.sunshine_duration) && isFinite(dly.sunshine_duration[i]) ? Math.round(dly.sunshine_duration[i] / 360) / 10 : null,
-        sunrise: Array.isArray(dly.sunrise) ? String(dly.sunrise[i] || "").slice(11, 16) : "",
-        sunset: Array.isArray(dly.sunset) ? String(dly.sunset[i] || "").slice(11, 16) : "",
-    }));
-}
-function placeOf(familyId, fallbackLat, fallbackLon) {
-    const home = familyId ? get(familyId) : null;
-    if (home) return { lat: home.lat, lon: home.lon, label: home.city || home.title || "Zuhause", home: true };
-    if (validCoords(fallbackLat, fallbackLon)) return { lat: Number(fallbackLat), lon: Number(fallbackLon), label: "", home: false };
-    return null;
+    return h;
 }
 
-// --- QWeather v1 helpers (same request and condition-code mapping as the cnwx add-on) ---
+// ==========================================================
+// QWeather v1: the requests and the answers
+// ==========================================================
+// The language of the family (the texts of the weather service come in it). The service knows "zh-hans"
+// (simplified Chinese) and "zh-hant" (traditional Chinese); other languages directly, unknown ones stay empty.
+function qwLang(familyId) {
+    try {
+        const l = require(`${__hooks}/pinn-lang.js`).cleanLang(require(`${__hooks}/pinn-lang.js`).langOfFamily(familyId));
+        if (l === "zh") return "zh-hans";
+        if (l && QW_LANGS.indexOf(l) >= 0) return l;
+    } catch (e) { /* English */ }
+    return "";
+}
 function qwHttp(url, headers, timeout) {
     const res = $http.send({
         url: url, method: "GET", timeout: timeout || 14,
@@ -528,20 +503,27 @@ function qwHttp(url, headers, timeout) {
     });
     return { statusCode: res.statusCode, data: parseJson(res) };
 }
-function qwRequest(cfg, pathQuery) {
+// One request to QWeather. The path is "…/{lat}/{lon}" (this order, otherwise the service answers 404).
+// A key with two dots is a JWT and only goes as bearer token, every other key as header; the query parameter
+// is only tried when the header is not accepted (401). The language comes with every request - when the
+// service does not accept it (400/422), the same request runs once more without it.
+function qwFetch(cfg, path, lang) {
     const key = cfg.apiKey;
-    if (!key) throw new Error("Missing QWeather API key");
-    const url = (cfg.apiHost || QWEATHER_DEFAULT_HOST) + pathQuery;
-    const sep = url.indexOf("?") >= 0 ? "&" : "?";
-    // The API key header is tried first; some older keys only accept the query parameter
-    let r = qwHttp(url, { "X-QW-Api-Key": key }, 14);
-    if (r.statusCode === 401) r = qwHttp(url + sep + "key=" + encodeURIComponent(key), {}, 14);
+    if (!key) throw new Error(srvMsg("srv.forecastUnavailable"));
+    const host = cfg.apiHost || QWEATHER_DEFAULT_HOST;
+    const url = host + path + (lang ? (path.indexOf("?") >= 0 ? "&" : "?") + "lang=" + encodeURIComponent(lang) : "");
+    const jwt = String(key).split(".").length === 3;
+    const headers = jwt ? { "Authorization": "Bearer " + key } : { "X-QW-Api-Key": key };
+    let r = qwHttp(url, headers, 14);
+    if (r.statusCode === 401 && !jwt) r = qwHttp(url + (path.indexOf("?") >= 0 ? "&" : "?") + "key=" + encodeURIComponent(key), {}, 14);
+    if ((r.statusCode === 400 || r.statusCode === 422) && lang) return qwFetch(cfg, path, "");
     if (r.statusCode !== 200 || !r.data) {
         const ed = r.data && r.data.error ? (r.data.error.title || r.data.error.detail || "") : "";
         throw new Error("QWeather HTTP " + r.statusCode + (ed ? (" (" + String(ed).slice(0, 60) + ")") : ""));
     }
     return r.data;
 }
+// A value of the service (a plain number or an object with a value)
 function qwNum(v) {
     if (v == null || v === "") return null;
     if (typeof v === "object" && v.value != null) v = v.value;
@@ -552,11 +534,13 @@ function qwRound(v) {
     const n = qwNum(v);
     return n == null ? null : Math.round(n);
 }
+// Percentages and shares of the service are numbers between 0 and 1
 function qwPct(v) {
     const n = qwNum(v);
     if (n == null) return null;
     return Math.round(n <= 1.0001 ? n * 100 : n);
 }
+// Wind speed in km/h (the app shows km/h, the service usually gives m/s)
 function qwKmh(v) {
     const n = qwNum(v);
     if (n == null) return null;
@@ -567,36 +551,38 @@ function qwKmh(v) {
     else if (unit.indexOf("kt") >= 0 || unit.indexOf("kn") >= 0) factor = 1.852;
     return Math.round(n * factor);
 }
-// QWeather times with localTime=true carry the location's local date/hour (not the server's timezone)
+// The times of the service with localTime=true carry the local date and time of the place
 function qwClock(iso) {
     const m = String(iso || "").match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/);
     if (!m) return { date: "", hm: "", hour: 0 };
     return { date: m[1], hm: m[2] + ":" + m[3], hour: Number(m[2]) };
 }
+// The weather codes of QWeather as the codes of the app (WMO). "999" (unknown) stays empty.
+const QW_WMO = {
+    "100": 0, "150": 0, "101": 1, "102": 2, "103": 1, "104": 3,
+    "300": 80, "301": 80, "302": 95, "303": 95, "304": 96, "305": 61, "306": 63, "307": 65, "308": 65, "309": 51,
+    "310": 65, "311": 65, "312": 65, "313": 66, "314": 61, "315": 65, "316": 65, "317": 65, "318": 65, "399": 63,
+    "400": 71, "401": 73, "402": 75, "403": 75, "404": 66, "405": 66, "406": 80, "407": 80, "408": 71, "409": 73, "410": 75, "499": 71,
+    "900": 0, "901": 3,
+};
+for (let c = 500; c <= 515; c++) QW_WMO[String(c)] = 45;   // fog and haze (500-515)
 function qwCodeToWmo(code) {
-    const c = String(code || "100");
-    if (c === "100" || c === "150") return 0;
-    if (c === "101" || c === "151") return 1;
-    if (c === "102" || c === "103") return 2;
-    if (c === "104" || c === "154") return 3;
-    if (c === "301" || c === "302" || c === "303" || c === "310" || c === "311" || c === "312" || c === "316") return 95;
-    if (c.charAt(0) === "3") return c === "305" || c === "314" || c === "399" ? 61 : 63;
-    if (c.charAt(0) === "4") return 71;
-    if (c.charAt(0) === "5") return 45;
-    return 2;
+    const c = String(code == null ? "" : code);
+    if (!c || c === "999") return null;
+    return Object.prototype.hasOwnProperty.call(QW_WMO, c) ? QW_WMO[c] : null;
 }
-function qwCurrentRow(curD) {
-    const cur = curD || {};
-    const cond = cur.condition || {};
-    return {
-        temp: qwRound(cur.temperature),
-        feels: qwRound(cur.feelsLike),
-        code: cond.code != null ? qwCodeToWmo(cond.code) : null,
-        uv: qwRound(cur.uvIndex),
-        wind: qwKmh(cur.wind && cur.wind.speed),
-        humidity: qwPct(cur.humidity),
-    };
+// The date of a day of the forecast: the day starts in the evening before (the service gives the start of the
+// night in the time zone of the place), so the daytime part decides the date.
+function qwDayDate(row) {
+    const day = row || {};
+    const start = String(day.forecastStartTime || "");
+    const dayTime = String((day.daytime && day.daytime.forecastStartTime) || "");
+    let d = start.slice(0, 10);
+    const d2 = dayTime.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d2) && d2 !== d && Number(dayTime.slice(11, 13)) < 12) d = d2;
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "";
 }
+// The wind direction of a day (daytime first, then the night)
 function qwDirection(day, night) {
     const dirs = [day && day.wind && day.wind.direction, night && night.wind && night.wind.direction];
     for (let i = 0; i < dirs.length; i++) {
@@ -606,21 +592,21 @@ function qwDirection(day, night) {
     }
     return null;
 }
-function qwDayRow(d, fallbackCode) {
-    const day = d.daytime || {}, night = d.nighttime || {};
+// One day of the forecast: { date, code, max, min, rain, mm, wind, gusts, direction, uv, sunrise, sunset }
+function qwDayRow(d) {
+    const day = (d && d.daytime) || {}, night = (d && d.nighttime) || {};
     const c1 = day.condition || {}, c2 = night.condition || {};
     const p1 = day.precipitation || {}, p2 = night.precipitation || {};
-    const t = qwClock(d.forecastStartTime);
+    const mm1 = qwNum(p1.amount), mm2 = qwNum(p2.amount);
+    const probs = [qwPct(p1.probability), qwPct(p2.probability)].filter(v => v != null);
     const winds = [qwKmh(day.wind && day.wind.speed), qwKmh(night.wind && night.wind.speed)].filter(v => v != null);
     const gusts = [qwKmh(day.windGustMax), qwKmh(night.windGustMax)].filter(v => v != null);
-    const probs = [qwPct(p1.probability), qwPct(p2.probability)].filter(v => v != null);
-    const mm1 = qwNum(p1.amount), mm2 = qwNum(p2.amount);
-    const code = c1.code || c2.code || fallbackCode;
+    const code = c1.code != null ? c1.code : (c2.code != null ? c2.code : null);
     return {
-        date: t.date,
+        date: qwDayDate(d),
         code: code ? qwCodeToWmo(code) : null,
-        max: qwRound(d.temperatureMax),
-        min: qwRound(d.temperatureMin),
+        max: qwRound(d.temperatureMax != null ? d.temperatureMax : day.temperatureMax),
+        min: qwRound(d.temperatureMin != null ? d.temperatureMin : night.temperatureMin),
         feelsMax: null,
         feelsMin: null,
         rain: probs.length ? Math.max.apply(null, probs) : null,
@@ -635,135 +621,166 @@ function qwDayRow(d, fallbackCode) {
         sunset: d.astro ? qwClock(d.astro.sunset).hm : "",
     };
 }
-function qweatherWeather(rl, ro, cfg) {
-    const key = "pinnWeatherQw:" + rl + "," + ro + ":" + cfg.updatedAt;
-    let data = cacheGet(key, WEATHER_TTL_MS);
-    if (data) return data;
-    const curD = qwRequest(cfg, "/weather/v1/current/" + rl + "/" + ro + "?localTime=true&lang=en");
-    const dayD = qwRequest(cfg, "/weather/v1/daily/" + rl + "/" + ro + "?days=" + FORECAST_DAYS + "&localTime=true&lang=en");
-    const current = qwCurrentRow(curD);
-    const fallbackCode = curD && curD.condition ? curD.condition.code : "";
-    const days = (Array.isArray(dayD && dayD.days) ? dayD.days : [])
-        .map(d => qwDayRow(d || {}, fallbackCode)).filter(r => r && r.date).slice(0, FORECAST_DAYS);
-    if (current.temp == null || !days.length) throw new Error("QWeather returned incomplete weather data");
-    data = { current: current, days: days };
-    cacheSet(key, data);
-    return data;
+// The weather right now: { temp, feels, code, uv, wind, humidity }
+function qwCurrentRow(nowD) {
+    const cur = nowD || {};
+    const cond = cur.condition || {};
+    return {
+        temp: qwRound(cur.temp != null ? cur.temp : cur.temperature),
+        feels: qwRound(cur.feelsLike),
+        code: cond.code != null ? qwCodeToWmo(cond.code) : null,
+        uv: qwRound(cur.uvIndex != null ? cur.uvIndex : cur.uvIndexMax),
+        wind: qwKmh(cur.wind && cur.wind.speed),
+        humidity: qwPct(cur.humidity),
+    };
 }
-// Past rainfall for Garden & plants is still supplied by Open-Meteo, even when QWeather is active
-function openMeteoPast(rl, ro) {
-    const key = "pinnWeatherPast:" + rl + "," + ro;
+// One warning of the weather service (flat, so that the app can show it without knowing the service)
+function qwAlertRow(a) {
+    if (!a) return null;
+    const ev = a.eventType || {};
+    const mt = a.messageType || {};
+    const col = a.color || {};
+    return Object.assign({}, a, {
+        title: a.headline || a.title || ev.name || "",
+        text: a.description || a.text || a.criteria || "",
+        event: ev.name || a.event || "",
+        eventCode: ev.code || a.eventCode || "",
+        colorCode: String(col.code || a.colorCode || "").toLowerCase(),
+        colorHex: (col.red != null) ? ("rgb(" + col.red + "," + col.green + "," + col.blue + ")") : "",
+        state: mt.code || a.state || "",
+        sender: a.senderName || a.sender || "",
+        severity: a.severity || "",
+        effective: a.effectiveTime || a.start || "",
+        expire: a.expireTime || a.end || "",
+        issued: a.issuedTime || "",
+    });
+}
+// Who the data is from (the service asks for it: it has to be shown with the data)
+function qwAttributionText(meta) {
+    const list = meta && Array.isArray(meta.attributions) ? meta.attributions.map(a => String(a || "")).filter(Boolean) : [];
+    return list.length ? ("QWeather · " + list.join(" · ")) : "QWeather";
+}
+
+// The daily forecast of a place (cached for 15 minutes)
+function qwDailyRows(rl, ro, cfg, familyId, days) {
+    const n = days || FORECAST_DAYS;
+    const lang = qwLang(familyId);
+    const key = "pinnWeatherQwDaily:" + rl + "," + ro + ":" + n + ":" + cfg.updatedAt + ":" + lang;
     const cached = cacheGet(key, WEATHER_TTL_MS);
     if (cached) return cached;
-    let past = [];
+    const j = qwFetch(cfg, "/weather/v1/daily/" + rl + "/" + ro + "?days=" + n + "&localTime=true", lang);
+    const rows = (Array.isArray(j.days) ? j.days : []).map(d => qwDayRow(d || {})).filter(r => r && r.date).slice(0, n);
+    cacheSet(key, rows);
+    return rows;
+}
+// Everything of one place: current weather, forecast, air quality, warnings
+function qwWeather(rl, ro, cfg, familyId) {
+    const lang = qwLang(familyId);
+    const key = "pinnWeatherQw:" + rl + "," + ro + ":" + cfg.updatedAt + ":" + lang;
+    const cached = cacheGet(key, WEATHER_TTL_MS);
+    if (cached) return cached;
+    const curJ = qwFetch(cfg, "/weather/v1/current/" + rl + "/" + ro + "?localTime=true", lang);
+    const current = qwCurrentRow(curJ.now || curJ.current || curJ);
+    const days = qwDailyRows(rl, ro, cfg, familyId, FORECAST_DAYS);
+    if (current.temp == null || !days.length) throw new Error("QWeather returned incomplete weather data");
+    // The air quality and the warnings are extras: if the service does not answer them, the app shows less.
+    let aqi = null;
     try {
-        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + rl + "&longitude=" + ro +
-            "&daily=" + DAILY_FIELDS + "&forecast_days=1&past_days=" + PAST_DAYS + "&timezone=auto";
-        const res = httpGet(url, 6);
-        if (res.statusCode === 200) {
-            past = dailyRows((parseJson(res) || {}).daily || {}, PAST_DAYS).slice(0, PAST_DAYS)
-                .map(r => ({ date: r.date, mm: r.mm, max: r.max, min: r.min }));
+        const aq = qwFetch(cfg, "/airquality/v1/current/" + rl + "/" + ro, lang);
+        if (aq && (Array.isArray(aq.indexes) || Array.isArray(aq.pollutants))) {
+            aqi = { indexes: Array.isArray(aq.indexes) ? aq.indexes : [], pollutants: Array.isArray(aq.pollutants) ? aq.pollutants : [] };
         }
-    } catch (e) { past = []; }
-    cacheSet(key, past);
-    return past;
-}
-// QWeather rows first, Open-Meteo fills missing fields and days (e.g. if a QWeather plan returns fewer days)
-function mergeForecastDays(primary, fallback) {
-    const byDate = {};
-    (fallback || []).forEach(r => { if (r && r.date) byDate[r.date] = r; });
-    const out = [], seen = {};
-    (primary || []).forEach(r => {
-        if (!r || !r.date || seen[r.date]) return;
-        const f = byDate[r.date] || {};
-        const row = Object.assign({}, r);
-        Object.keys(f).forEach(k => { if (row[k] == null || row[k] === "") row[k] = f[k]; });
-        seen[r.date] = true;
-        out.push(row);
-    });
-    (fallback || []).forEach(r => {
-        if (r && r.date && !seen[r.date] && out.length < FORECAST_DAYS) { seen[r.date] = true; out.push(r); }
-    });
-    out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-    return out.slice(0, FORECAST_DAYS);
-}
-function openMeteoWeather(rl, ro) {
-    const key = "pinnWeather16:" + rl + "," + ro;
-    let data = cacheGet(key, WEATHER_TTL_MS);
-    if (data) return data;
-    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + rl + "&longitude=" + ro +
-        "&current=temperature_2m,apparent_temperature,weather_code,uv_index,wind_speed_10m,relative_humidity_2m" +
-        "&daily=" + DAILY_FIELDS + "&forecast_days=" + FORECAST_DAYS + "&past_days=" + PAST_DAYS + "&timezone=auto";
-    const res = httpGet(url, 15);
-    if (res.statusCode !== 200) throw new Error(srvMsg("srv.weatherUnreachable", { status: res.statusCode }));
-    const j = parseJson(res) || {};
-    const cur = j.current || {};
-    data = {
-        current: {
-            temp: isFinite(cur.temperature_2m) ? Math.round(cur.temperature_2m) : null,
-            feels: isFinite(cur.apparent_temperature) ? Math.round(cur.apparent_temperature) : null,
-            code: isFinite(cur.weather_code) ? Number(cur.weather_code) : null,
-            uv: isFinite(cur.uv_index) ? Math.round(cur.uv_index) : null,
-            wind: isFinite(cur.wind_speed_10m) ? Math.round(cur.wind_speed_10m) : null,
-            humidity: isFinite(cur.relative_humidity_2m) ? Math.round(cur.relative_humidity_2m) : null,
-        },
-        // the first PAST_DAYS rows are past days (rainfall for Garden & plants)
-        days: dailyRows(j.daily || {}).slice(PAST_DAYS, PAST_DAYS + FORECAST_DAYS),
-        past: dailyRows(j.daily || {}).slice(0, PAST_DAYS).map(r => ({ date: r.date, mm: r.mm, max: r.max, min: r.min })),
-    };
+    } catch (err) { console.log("[Home] Air quality not available: " + err.message); }
+    let warnings = [];
+    let attribution = qwAttributionText(curJ.metadata);
+    try {
+        const al = qwFetch(cfg, "/weatheralert/v1/current/" + rl + "/" + ro + "?localTime=true", lang);
+        const list = Array.isArray(al) ? al : (Array.isArray(al.alerts) ? al.alerts : []);
+        warnings = list.map(qwAlertRow).filter(a => {
+            if (!a) return false;
+            const s = String(a.state || "").toLowerCase();
+            return s !== "cancel" && s !== "cancelled" && s !== "canceled";
+        }).slice(0, 4);
+        const meta = (al && al.metadata) || null;
+        if (meta && Array.isArray(meta.attributions) && meta.attributions.length && attribution === "QWeather") attribution = qwAttributionText(meta);
+    } catch (err) { console.log("[Home] Weather warnings not available: " + err.message); }
+    const data = { current: current, days: days, aqi: aqi, warnings: warnings, attribution: attribution };
     cacheSet(key, data);
     return data;
 }
 
-// -> { city, home, source, current { temp, feels, code, uv, wind, humidity }, days [day rows], past [{ date, mm, max, min }] }
-// or { noPlace: true }. Also called by the add-on "Health" (reads tage – hidden getter until stage G) and smart home.
+// ==========================================================
+// The days before today: QWeather has no history, so the daily forecast is remembered day by day
+// ==========================================================
+function pastKey(rl, ro) { return "pinnWxPast:" + rl + "," + ro; }
+function pastRead(rl, ro) {
+    try { const v = $app.store().get(pastKey(rl, ro)); return (v && typeof v === "object") ? v : {}; } catch (e) { return {}; }
+}
+function pastWrite(rl, ro, map) {
+    try { $app.store().set(pastKey(rl, ro), map); } catch (e) { /* no store */ }
+}
+// The forecast of today becomes the weather of the day when it is over
+function pastRemember(rl, ro, rows) {
+    const map = pastRead(rl, ro);
+    const today = todayIso();
+    (rows || []).forEach(r => {
+        if (!r || !r.date || r.date > today) return;
+        map[r.date] = { date: r.date, mm: r.mm == null ? 0 : r.mm, max: r.max == null ? null : r.max, min: r.min == null ? null : r.min, code: r.code == null ? null : r.code };
+    });
+    const keys = Object.keys(map).sort();
+    while (keys.length > PAST_KEEP_DAYS) { delete map[keys.shift()]; }
+    pastWrite(rl, ro, map);
+    return map;
+}
+// The days before today: { date, mm, max, min }
+function pastRows(rl, ro) {
+    const map = pastRead(rl, ro);
+    const today = todayIso();
+    return Object.keys(map).sort().filter(d => d < today).map(d => map[d]).filter(r => r && r.date);
+}
+
+// -> { city, home, source "qweather", current { temp, feels, code, uv, wind, humidity }, days [day rows],
+//      past [{ date, mm, max, min }], pastSince, aqi, warnings, attribution } or { noPlace: true }.
+// Also called by the add-on "Health" and by the smart home.
 function weather(familyId, fallbackLat, fallbackLon) {
     const pl = placeOf(familyId, fallbackLat, fallbackLon);
     if (!pl) return withFormerNames({ noPlace: true });
     // round to ~1 km: same cache for everyone, and the weather does not need to be more exact
     const rl = Math.round(pl.lat * 100) / 100, ro = Math.round(pl.lon * 100) / 100;
-    let data = null;
     const d = familyId ? (readData(loadRec(familyId)) || {}) : {};
     const cfg = weatherConfigOf(d);
-    if (cfg.apiKey) {
-        try {
-            const qw = qweatherWeather(rl, ro, cfg);
-            let om = null;
-            if (qw.days.length < FORECAST_DAYS) {
-                try { om = openMeteoWeather(rl, ro); } catch (e) { om = null; }
-            }
-            const past = om && Array.isArray(om.past) ? om.past : openMeteoPast(rl, ro);
-            const current = Object.assign({}, qw.current);
-            if (om && om.current) Object.keys(om.current).forEach(k => { if (current[k] == null) current[k] = om.current[k]; });
-            data = {
-                source: "qweather",
-                current: current,
-                days: mergeForecastDays(qw.days, om && om.days ? om.days : []),
-                past: past,
-            };
-        } catch (err) {
-            console.log("[Home] QWeather failed, falling back to Open-Meteo: " + err.message);
-            data = null;
-        }
-    }
-    if (!data) {
-        const om = openMeteoWeather(rl, ro);
-        data = { source: "openmeteo", current: om.current, days: om.days, past: om.past };
-    }
+    if (!cfg.apiKey) throw new Error(srvMsg("srv.forecastUnavailable"));
+    const qw = qwWeather(rl, ro, cfg, familyId);
+    // the days before today come from the forecast of the past days
+    pastRemember(rl, ro, qw.days);
+    const past = pastRows(rl, ro);
+    const data = {
+        source: "qweather",
+        city: pl.label, home: pl.home,
+        current: qw.current,
+        days: qw.days,
+        past: past,
+        pastSince: past.length ? past[0].date : "",
+        aqi: qw.aqi,
+        warnings: qw.warnings,
+        attribution: qw.attribution,
+    };
     // a copy: the cached object stays as it is
-    return withFormerNames(JSON.parse(JSON.stringify(Object.assign({ city: pl.label, home: pl.home }, data))));
+    return withFormerNames(JSON.parse(JSON.stringify(data)));
 }
 
-// Hourly QWeather forecast for a day; up to day +8 is fully covered by the 240-hour endpoint
-function qweatherHourly(rl, ro, day, diff, cfg) {
-    if (diff < 0 || diff > 8) return null;
-    const key = "pinnWeatherQwDay:" + rl + "," + ro + ":" + day + ":" + cfg.updatedAt;
+// ==========================================================
+// The hourly course of a day (only on request: tap on a day in the weather view)
+// ==========================================================
+function qwHourly(rl, ro, day, diff, cfg, familyId) {
+    if (diff < 0 || diff > HOURLY_DAYS) return null;
+    const key = "pinnWeatherQwDay:" + rl + "," + ro + ":" + day + ":" + cfg.updatedAt + ":" + qwLang(familyId);
     const cached = cacheGet(key, 30 * 60 * 1000);
     if (cached) return cached;
-    const hours = Math.min(240, Math.max(24, (diff + 2) * 24));
-    const j = qwRequest(cfg, "/weather/v1/hourly/" + rl + "/" + ro + "?hours=" + hours + "&localTime=true&lang=en");
+    const hours = Math.min(240, Math.max(24, (diff + 1) * 24));
+    const j = qwFetch(cfg, "/weather/v1/hourly/" + rl + "/" + ro + "?hours=" + hours + "&localTime=true", qwLang(familyId));
     const rows = [];
-    (Array.isArray(j && j.hours) ? j.hours : []).forEach(h => {
+    (Array.isArray(j.hours) ? j.hours : (Array.isArray(j.hourly) ? j.hourly : [])).forEach(h => {
         const t = qwClock(h && h.forecastTime);
         if (t.date !== day) return;
         const cond = (h && h.condition) || {};
@@ -786,7 +803,6 @@ function qweatherHourly(rl, ro, day, diff, cfg) {
     return data;
 }
 
-// Hourly course of a day (only on request: tap on a day in the weather view)
 function weatherDay(familyId, date, lat, lon) {
     const day = isoDay(date);
     if (!day) throw new Error(srvMsg("srv.invalidDate"));
@@ -799,147 +815,28 @@ function weatherDay(familyId, date, lat, lon) {
     const diff = daysBetween(today, day);
     if (diff < -1 || diff > FORECAST_DAYS) return { hours: [], outOfRange: true };
     const rl = Math.round(pl.lat * 100) / 100, ro = Math.round(pl.lon * 100) / 100;
-    if (!custom && familyId) {
+    if (familyId) {
         try {
             const cfg = weatherConfigOf(readData(loadRec(familyId)) || {});
-            if (cfg.apiKey && diff >= 0 && diff <= 8) {
-                const qw = qweatherHourly(rl, ro, day, diff, cfg);
+            if (cfg.apiKey && diff >= 0 && diff <= HOURLY_DAYS) {
+                const qw = qwHourly(rl, ro, day, diff, cfg, familyId);
                 if (qw) return qw;
             }
         } catch (err) {
-            console.log("[Home] QWeather hourly failed, falling back to Open-Meteo: " + err.message);
+            console.log("[Home] Hourly forecast not available: " + err.message);
         }
     }
-    const key = "pinnWeatherDay:" + rl + "," + ro + ":" + day;
-    const cached = cacheGet(key, 30 * 60 * 1000);
-    if (cached) return cached;
-    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + rl + "&longitude=" + ro +
-        "&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day" +
-        "&start_date=" + day + "&end_date=" + day + "&timezone=auto";
-    const res = httpGet(url, 15);
-    if (res.statusCode !== 200) throw new Error(srvMsg("srv.weatherUnreachable", { status: res.statusCode }));
-    const j = parseJson(res) || {};
-    const h = j.hourly || {};
-    const time = Array.isArray(h.time) ? h.time : [];
-    const data = {
-        date: day,
-        hours: time.map((t, i) => ({
-            h: String(t).slice(11, 13),
-            temp: numAt(h.temperature_2m, i),
-            feels: numAt(h.apparent_temperature, i),
-            rain: numAt(h.precipitation_probability, i),
-            mm: numAt(h.precipitation, i, 1),
-            code: Array.isArray(h.weather_code) && h.weather_code[i] != null ? Number(h.weather_code[i]) : null,
-            wind: numAt(h.wind_speed_10m, i),
-            isDay: Array.isArray(h.is_day) ? !!h.is_day[i] : true,
-        })),
-    };
-    cacheSet(key, data);
-    return data;
+    // Past days and days the hourly endpoint does not reach any more: the app shows the day without hours.
+    return { hours: [], outOfRange: diff < 0 || diff > HOURLY_DAYS };
 }
 
-// ---------------------------------------------------------------------------------------------
-// Holiday weather: forecast (up to 16 days) + empirical values (average of the last three years)
-// ---------------------------------------------------------------------------------------------
-function shiftYear(iso, years) {
-    const y = Number(iso.slice(0, 4)) + years;
-    let md = iso.slice(5);
-    if (md === "02-29" && !((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0)) md = "02-28";
-    return y + "-" + md;
-}
-function modeOf(list) {
-    const c = {};
-    let best = null, n = 0;
-    list.forEach(v => { if (v == null) return; c[v] = (c[v] || 0) + 1; if (c[v] > n) { n = c[v]; best = v; } });
-    return best == null ? null : Number(best);
-}
-// typical weather code from rainfall and sunshine hours (the archive only knows measured values)
-function codeFromClimate(mm, sun, max) {
-    if (mm != null && mm >= 4) return (max != null && max <= 1) ? 73 : 63;
-    if (mm != null && mm >= 1) return (max != null && max <= 1) ? 71 : 61;
-    if (sun != null && sun >= 9) return 0;
-    if (sun != null && sun >= 5) return 2;
-    return 3;
-}
-function climateDays(lat, lon, from, to) {
-    const rl = Math.round(lat * 10) / 10, ro = Math.round(lon * 10) / 10;
-    const key = "pinnClimate:" + rl + "," + ro + ":" + from + ":" + to;
-    const cached = cacheGet(key, 7 * DAY_MS);
-    if (cached) return cached;
-    const perDay = {}; // MM-DD -> { max:[], min:[], mm:[], sun:[] }
-    let ok = 0;
-    for (let back = 1; back <= 3; back++) {
-        const a = shiftYear(from, -back), b = shiftYear(to, -back);
-        try {
-            const url = "https://archive-api.open-meteo.com/v1/archive?latitude=" + rl + "&longitude=" + ro +
-                "&start_date=" + a + "&end_date=" + b +
-                "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,sunshine_duration&timezone=auto";
-            const res = httpGet(url, 20);
-            if (res.statusCode !== 200) continue;
-            const j = parseJson(res) || {};
-            const d = j.daily || {};
-            (Array.isArray(d.time) ? d.time : []).forEach((t, i) => {
-                const md = String(t).slice(5);
-                const o = perDay[md] = perDay[md] || { max: [], min: [], mm: [], sun: [] };
-                if (isFinite(d.temperature_2m_max[i])) o.max.push(Number(d.temperature_2m_max[i]));
-                if (isFinite(d.temperature_2m_min[i])) o.min.push(Number(d.temperature_2m_min[i]));
-                if (isFinite(d.precipitation_sum[i])) o.mm.push(Number(d.precipitation_sum[i]));
-                if (Array.isArray(d.sunshine_duration) && isFinite(d.sunshine_duration[i])) o.sun.push(Number(d.sunshine_duration[i]) / 3600);
-            });
-            ok++;
-        } catch (e) { /* next year */ }
-    }
-    if (!ok) throw new Error(srvMsg("srv.climateUnavailable"));
-    const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
-    const out = [];
-    const n = daysBetween(from, to);
-    for (let i = 0; i <= n; i++) {
-        const date = addDays(from, i);
-        let o = perDay[date.slice(5)];
-        if (!o && date.slice(5) === "02-29") o = perDay["02-28"];
-        if (!o) { out.push({ date: date, source: "climate", code: null, max: null, min: null }); continue; }
-        const max = avg(o.max), min = avg(o.min), mm = avg(o.mm), sun = avg(o.sun);
-        const rainShare = o.mm.length ? Math.round(o.mm.filter(v => v >= 1).length / o.mm.length * 100) : null;
-        out.push({
-            date: date, source: "climate",
-            max: max == null ? null : Math.round(max), min: min == null ? null : Math.round(min),
-            mm: mm == null ? null : Math.round(mm * 10) / 10,
-            sun: sun == null ? null : Math.round(sun * 10) / 10,
-            rain: rainShare, years: o.max.length,
-            code: codeFromClimate(mm, sun, max),
-        });
-    }
-    cacheSet(key, out);
-    return out;
-}
-function seaTemps(lat, lon, from, to) {
-    const rl = Math.round(lat * 100) / 100, ro = Math.round(lon * 100) / 100;
-    const key = "pinnSea:" + rl + "," + ro + ":" + from + ":" + to;
-    const cached = cacheGet(key, 3 * 60 * 60 * 1000);
-    if (cached) return cached;
-    const out = {};
-    try {
-        const url = "https://marine-api.open-meteo.com/v1/marine?latitude=" + rl + "&longitude=" + ro +
-            "&hourly=sea_surface_temperature&start_date=" + from + "&end_date=" + to + "&timezone=auto";
-        const res = httpGet(url, 12);
-        if (res.statusCode === 200) {
-            const j = parseJson(res) || {};
-            const h = j.hourly || {};
-            (Array.isArray(h.time) ? h.time : []).forEach((t, i) => {
-                const v = Array.isArray(h.sea_surface_temperature) ? h.sea_surface_temperature[i] : null;
-                if (v == null || !isFinite(v)) return;
-                const d = String(t).slice(0, 10);
-                if (out[d] == null || v > out[d]) out[d] = v;
-            });
-            Object.keys(out).forEach(k => { out[k] = Math.round(out[k]); });
-        }
-    } catch (e) { /* no sea or service not reachable */ }
-    cacheSet(key, out);
-    return out;
-}
-// Holiday weather -> { from, until, days [rows with source "forecast"|"climate" (former values "prognose"|"klima"), uncertain, water,
-// years], forecastError, forecastUntil } or { …, over: true }
-function tripWeather(lat, lon, fromValue, until) {
+// ==========================================================
+// Holiday weather (packing list with destination and period): the forecast of the destination
+// ==========================================================
+// -> { from, until, days [rows with source "forecast" (former "prognose"), uncertain], forecastError, forecastUntil }
+// or { …, over: true }. Beyond the forecast of the service there are no typical values any more (QWeather
+// has no archive) - the app then shows the trip without values for the far days.
+function tripWeather(familyId, lat, lon, fromValue, until) {
     if (!validCoords(lat, lon)) throw new Error(srvMsg("srv.destinationNoCoords"));
     const from = isoDay(fromValue), to = isoDay(until) || isoDay(fromValue);
     if (!from || !to || to < from) throw new Error(srvMsg("srv.chooseValidPeriod"));
@@ -948,35 +845,69 @@ function tripWeather(lat, lon, fromValue, until) {
     if (to < today) return { from: from, until: to, days: [], over: true };
     const last = addDays(today, FORECAST_DAYS - 1);
     const start = from < today ? today : from;
+    const d = familyId ? (readData(loadRec(familyId)) || {}) : {};
+    const cfg = weatherConfigOf(d);
+    if (!cfg.apiKey) throw new Error(srvMsg("srv.forecastUnavailable"));
     let days = [];
     let error = "";
     if (start <= last) {
         const fEnd = to < last ? to : last;
         const rl = Math.round(lat * 100) / 100, ro = Math.round(lon * 100) / 100;
-        const key = "pinnTrip:" + rl + "," + ro + ":" + start + ":" + fEnd;
-        let rows = cacheGet(key, 30 * 60 * 1000);
-        if (!rows) {
-            try {
-                const url = "https://api.open-meteo.com/v1/forecast?latitude=" + rl + "&longitude=" + ro +
-                    "&daily=" + DAILY_FIELDS + "&start_date=" + start + "&end_date=" + fEnd + "&timezone=auto";
-                const res = httpGet(url, 15);
-                if (res.statusCode !== 200) throw new Error("Status " + res.statusCode);
-                rows = dailyRows((parseJson(res) || {}).daily || {}).map(r => Object.assign(r, { source: "forecast", uncertain: daysBetween(today, r.date) >= 7 }));
-                cacheSet(key, rows);
-            } catch (e) { rows = []; error = srvMsg("srv.forecastUnavailable"); }
-        }
-        const sea = seaTemps(lat, lon, start, fEnd);
-        days = rows.map(r => (sea[r.date] != null ? Object.assign({}, r, { water: sea[r.date] }) : r));
+        days = qwDailyRows(rl, ro, cfg, familyId, FORECAST_DAYS)
+            .filter(r => r && r.date >= start && r.date <= fEnd)
+            .map(r => Object.assign({}, r, { source: "forecast", uncertain: daysBetween(today, r.date) >= 7 }));
     }
-    const cStart = start > last ? start : addDays(last, 1);
-    if (cStart <= to) {
-        try { days = days.concat(climateDays(lat, lon, cStart, to)); }
-        catch (e) { error = error || e.message; }
-    }
-    // rows cached by a version before 2.0.0 still say "prognose" / "klima"
-    const F = require(`${__hooks}/pinn-former.js`);
-    days = days.map(r => (r && F.value("weatherSource", r.source) !== r.source ? Object.assign({}, r, { source: F.value("weatherSource", r.source) }) : r));
+    // Further ahead than the forecast of the service: there are no typical values any more.
+    if (addDays(last, 1) <= to) error = srvMsg("srv.typicalUnavailable");
     return { from: from, until: to, days: days, forecastError: error, forecastUntil: last };
+}
+
+// ==========================================================
+// Further cities for the weather view (the server keeps them for the whole family)
+// ==========================================================
+function weatherPlaces(familyId) {
+    const d = readData(loadRec(familyId)) || {};
+    const w = (d.weather && typeof d.weather === "object") ? d.weather : {};
+    const list = Array.isArray(w.places) ? w.places : [];
+    return list.map(p => ({
+        id: String(p.id != null ? p.id : ""),
+        title: p.title || "", addition: p.addition || "",
+        lat: p.lat == null ? null : Number(p.lat), lon: p.lon == null ? null : Number(p.lon),
+        country: p.country || "",
+    })).filter(p => p.title);
+}
+function saveWeatherPlaces(familyId, list) {
+    const d = readData(loadRec(familyId)) || {};
+    const w = (d.weather && typeof d.weather === "object") ? Object.assign({}, d.weather) : {};
+    w.places = list;
+    d.weather = w;
+    d.revision = Date.now();
+    writeData(familyId, d);
+    return list;
+}
+// A new city (admins only)
+function addWeatherPlace(e, body) {
+    const familyId = requireAdmin(e);
+    const b = bodyOf(body);
+    const lat = Number(b.lat), lon = Number(b.lon);
+    if (!validCoords(lat, lon)) throw new Error(srvMsg("srv.chooseAddressSuggestion"));
+    const title = cleanText(b.title, 120);
+    if (!title) throw new Error(srvMsg("srv.chooseAddressSuggestion"));
+    const id = b.id ? String(b.id) : (String(round6(lat)) + "," + String(round6(lon)));
+    const place = {
+        id: id, title: title, addition: cleanText(b.addition, 160),
+        lat: round6(lat), lon: round6(lon), country: cleanText(b.country, 2).toUpperCase(),
+    };
+    const list = weatherPlaces(familyId).filter(p => String(p.id) !== id);
+    list.push(place);
+    return saveWeatherPlaces(familyId, list);
+}
+// A city removed (admins only)
+function removeWeatherPlace(e, body) {
+    const familyId = requireAdmin(e);
+    const b = bodyOf(body);
+    const id = String(b.id || "");
+    return saveWeatherPlaces(familyId, weatherPlaces(familyId).filter(p => String(p.id) !== id));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1035,7 +966,7 @@ function schoolHolidays(state, year) {
 }
 
 module.exports = {
-    COL, COUNTRIES, FORMER_KEYS, ensureSchema, get, optionsOf, info, save, setOptions, setWeatherConfig, remove, suggest, reverse, weather, weatherDay, tripWeather, schoolHolidays, stateCode,
+    COL, COUNTRIES, FORMER_KEYS, ensureSchema, get, optionsOf, info, save, setOptions, setWeatherConfig, remove, suggest, reverse, weather, weatherDay, tripWeather, weatherPlaces, addWeatherPlace, removeWeatherPlace, schoolHolidays, stateCode,
 };
 
 // Former German export names, kept so that add-ons written before 1.193.0 keep working (see MIGRATION-2.0.md).

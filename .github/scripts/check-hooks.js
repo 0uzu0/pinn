@@ -552,7 +552,7 @@ if (exists(path.join(HOOKS, 'pinn-pushtext.js'))) {
       const m = { tag: 'sos-1', titel: 'Dein Hilferuf wurde gesendet', text: 'Deine Familie wurde alarmiert (2 Geräte) und sieht deinen Standort.' };
       const r = pt.translateFor('zh', 'wg', m);
       return eq([r.titel, r.text, pt.translateFor('en', 'wg', { tag: 'x', titel: 'Everything for the family' }).titel],
-        ['你的求救已发送', '你的家人已收到提醒（2 台设备），并能看到你的位置。', 'Everything for the flatshare']);
+        ['你的求救已发送', '合租已收到提醒（2 台设备），并能看到你的位置。', 'Everything for the flatshare']);
     });
     test('security warning with visitor details (since 1.152.0) is translated line by line', () => {
       const m = { tag: 'sicherheit-ipsperre-server', titel: '🚨 Sicherheitswarnung', text: 'Viele falsche Anmeldeversuche von einer Adresse – sie ist vorübergehend gesperrt.\nAdresse: 203.0.113.7 (aus dem Internet)\nGerät: iPhone · Safari\nVersuche: 20\nAlle Angaben im Fehlerprotokoll (Sicherheit).' };

@@ -146,6 +146,7 @@ window.PINN_I18N && window.PINN_I18N.addKeys("zh", {
   "board.votesN": {"other":"{n} 票"},
   "board.whatLookingForward": "你们期待什么？",
   "board.whatShouldFamilyKnow": "家人应该知道什么？",
+  "board.whatShouldFamilyKnow#wg": "合租应该知道什么？",
   "board.when": "什么时候？",
   "board.youObj": "你",
   "help.ch.board.detail": "便签类型::便签、清单（所有人都能勾选并补充）、照片、投票、感谢，以及距离下一个重要日子的倒计时。\n收件人::不选任何人表示全家。被选中的人会收到“给你”的便签和推送通知。\n重要::重要便签会固定在最上方，其推送通知也会送达平时只接收“发给自己”便签的人。\n提醒与到期::便签可在指定时间提醒，并在指定日期自动撤下。撤下的便签进入存档，一段时间后删除。\n整理与筛选::用“整理”或长按来移动便签。筛选：全部、给我的、重要、清单、照片、投票、感谢和存档。\n推送设置::要接收哪些留言板消息，请在 账号 → 通知 中设置。",

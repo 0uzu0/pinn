@@ -32,6 +32,10 @@
 var homeSugTimer = null;
 var homeSugSeq = 0;
 var homeSugHits = [];
+// Further cities for the weather view (settings → home → weather)
+var wxPlaceSugTimer = null;
+var wxPlaceSugSeq = 0;
+var wxPlaceHits = [];
 
 function homeSetStatus(text, err) {
   const el = document.getElementById('homeStatus');
@@ -100,8 +104,9 @@ function renderHomeSettings() {
     wxKey.value = '';
     wxKey.placeholder = tk(wx.hasKey ? 'settings.home.weather.keySaved' : 'settings.home.weather.keyPlaceholder');
     document.getElementById('homeWeatherClear').classList.toggle('hidden', !wx.hasKey);
-    homeSetWeatherStatus(tk(wx.hasKey ? 'settings.home.weather.activeQweather' : 'settings.home.weather.activeOpenMeteo'), false);
+    homeSetWeatherStatus(tk(wx.hasKey ? 'settings.home.weather.activeQweather' : 'settings.home.weather.activeDefault'), false);
   }
+  wxRenderPlaceList();
   try { renderWasteSettings(); } catch (e) { /* waste calendar not built yet */ }
 }
 function homeSetCalStatus(text, err) {
@@ -201,10 +206,90 @@ async function homeSaveWeather(clearKey) {
     if (!res.ok || body.error) throw new Error(body.error || tk('common.saveFailed'));
     homeApply(body, outboxFamily());
     const wc = (body.options && body.options.weather) || {};
-    homeSetWeatherStatus(tk('settings.home.weather.saved') + ' ' + tk(wc.hasKey ? 'settings.home.weather.activeQweather' : 'settings.home.weather.activeOpenMeteo'), false);
+    homeSetWeatherStatus(tk('settings.home.weather.saved') + ' ' + tk(wc.hasKey ? 'settings.home.weather.activeQweather' : 'settings.home.weather.activeDefault'), false);
     if (typeof fetchWeather === 'function') fetchWeather();
   } catch (e) {
     homeSetWeatherStatus(navigator.onLine === false ? tk('common.noNas') : e.message, true);
+  }
+}
+
+/* ==========================================================
+   Further cities for the weather view (settings → home → weather)
+   The list is kept by the server (every device of the family sees it);
+   the device keeps a copy for offline use.
+   ========================================================== */
+function wxSetPlaceStatus(text, err) {
+  const el = document.getElementById('homeWxPlaceStatus');
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.toggle('err', !!err);
+}
+function wxRenderPlaceSuggestions(list, msg) {
+  const box = document.getElementById('homeWxPlaceSug');
+  if (!box) return;
+  wxPlaceHits = Array.isArray(list) ? list : [];
+  if (msg) { box.innerHTML = `<p class="home-sug-msg">${escapeHtml(msg)}</p>`; return; }
+  if (!wxPlaceHits.length) { box.innerHTML = ''; return; }
+  box.innerHTML = wxPlaceHits.map((h, i) => {
+    const label = [h.title, h.addition].filter(Boolean).join(', ');
+    return `<button type="button" class="home-sug-row" role="option" data-wxplhit="${i}">
+      <span>📍</span><span class="min-w-0"><b>${escapeHtml(h.title || label)}</b>${h.addition ? `<span class="home-sug-z">${escapeHtml(h.addition)}</span>` : ''}</span>
+    </button>`;
+  }).join('');
+}
+function wxRenderPlaceList() {
+  const box = document.getElementById('homeWxPlaceList');
+  if (!box) return;
+  const list = (typeof wxPlaces !== 'undefined' && Array.isArray(wxPlaces)) ? wxPlaces : [];
+  if (!list.length) {
+    box.innerHTML = `<p class="home-sug-msg">${escapeHtml(tk('settings.home.weather.places.empty'))}</p>`;
+    return;
+  }
+  box.innerHTML = list.map(p => {
+    const id = escapeHtml(String(p.id != null ? p.id : ''));
+    const label = escapeHtml([p.title, p.addition].filter(Boolean).join(', '));
+    return `<div class="home-row" data-wxplace="${id}">
+      <span class="min-w-0"><b>${label}</b><small>${escapeHtml([p.lat, p.lon].filter(v => v != null).join(', '))}</small></span>
+      <button type="button" class="home-btn danger" data-wxplremove="${id}">${escapeHtml(tk('settings.home.weather.places.remove'))}</button>
+    </div>`;
+  }).join('');
+}
+async function wxPlaceSearch(q) {
+  const seq = ++wxPlaceSugSeq;
+  try {
+    const res = await apiFetch('/api/pinn/residence/search?q=' + encodeURIComponent(q) + '&wide=1', { cache: 'no-store' });
+    if (seq !== wxPlaceSugSeq) return;
+    if (res.status === 404) { wxRenderPlaceSuggestions([], tk('settings.home.serverPartMissing')); return; }
+    const body = await res.json().catch(() => ({}));
+    if (seq !== wxPlaceSugSeq) return;
+    const list = Array.isArray(body.results) ? body.results : [];
+    wxRenderPlaceSuggestions(list, list.length ? '' : (body.error || tk('settings.home.noMatch')));
+  } catch (e) {
+    if (seq === wxPlaceSugSeq) wxRenderPlaceSuggestions([], tk('settings.home.searchOffline'));
+  }
+}
+async function wxPlaceAdd(hit) {
+  wxSetPlaceStatus(tk('common.saving'));
+  try {
+    await wxPlacesAdd(hit);
+    wxRenderPlaceList();
+    wxRenderPlaceSuggestions([]);
+    const inp = document.getElementById('homeWxPlaceSearch');
+    if (inp) inp.value = '';
+    wxSetPlaceStatus(tk('settings.home.weather.places.added'), false);
+  } catch (e) {
+    wxSetPlaceStatus(navigator.onLine === false ? tk('common.noNas') : e.message, true);
+  }
+}
+async function wxPlaceRemove(id) {
+  if (!confirm(tk('settings.home.weather.places.confirmRemove'))) return;
+  wxSetPlaceStatus(tk('common.removing'));
+  try {
+    await wxPlacesRemove(id);
+    wxRenderPlaceList();
+    wxSetPlaceStatus(tk('settings.home.weather.places.removed'), false);
+  } catch (e) {
+    wxSetPlaceStatus(navigator.onLine === false ? tk('common.noNas') : e.message, true);
   }
 }
 async function homeFromCoords(lat, lon, fallbackTitle) {
@@ -636,6 +721,31 @@ document.getElementById('homeShowHolidays').addEventListener('change', (ev) => h
 document.getElementById('homeShowSchool').addEventListener('change', (ev) => homeSetOptions({ schoolHolidays: ev.target.checked }));
 document.getElementById('homeWeatherSave').addEventListener('click', () => homeSaveWeather(false));
 document.getElementById('homeWeatherClear').addEventListener('click', () => homeSaveWeather(true));
+// Further cities for the weather view
+document.getElementById('homeWxPlaceSearch').addEventListener('input', (ev) => {
+  const q = ev.target.value.trim();
+  clearTimeout(wxPlaceSugTimer);
+  wxSetPlaceStatus('');
+  if (q.length < 3) { wxPlaceSugSeq++; wxRenderPlaceSuggestions([]); return; }
+  wxPlaceSugTimer = setTimeout(() => wxPlaceSearch(q), 350);
+});
+document.getElementById('homeWxPlaceSearch').addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  if (wxPlaceHits.length) wxPlaceAdd(wxPlaceHits[0]);
+  else { const q = ev.target.value.trim(); if (q.length >= 3) wxPlaceSearch(q); }
+});
+document.getElementById('homeWxPlaceSug').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-wxplhit]');
+  if (!btn) return;
+  const hit = wxPlaceHits[Number(btn.dataset.wxplhit)];
+  if (hit) wxPlaceAdd(hit);
+});
+document.getElementById('homeWxPlaceList').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-wxplremove]');
+  if (!btn) return;
+  wxPlaceRemove(btn.dataset.wxplremove);
+});
 
 async function fetchAppleServerStatus() {
   try {

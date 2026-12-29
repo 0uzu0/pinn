@@ -1404,13 +1404,16 @@ function famPassSummaryHtml(m) {
 /* ==========================================================
    Weather view (tap on the weather tile) & holiday weather
    ----------------------------------------------------------
-   - 14 days for home from the 16-day forecast (pb_hooks/pinn-residence.js). From day 8 marked as
-     "trend". Tapping a day expands details: feels like, wind & gusts, UV, sunshine hours,
-     amount of rain, sunrise/sunset, hourly course (only loaded when expanded) and a tip
-     on what to wear.
+   - Up to 30 days for home from the 30-day forecast (QWeather via the own server,
+     pb_hooks/pinn-residence.js). From day 8 marked as "trend". Tapping a day expands
+     details: feels like, wind & gusts, UV, sunshine hours, amount of rain, sunrise/sunset,
+     hourly course (only loaded when expanded) and a tip on what to wear.
+   - Air quality (AQI with PM2.5/PM10) and the official weather warnings of the weather
+     service are shown as their own cards above the forecast.
+   - Further cities: the family can save places (Settings → Home → Weather) and switch
+     between them in the tabs; the weather of a city is loaded with its coordinates.
    - Holiday: packing lists with destination and period (l.trip = { place: { title, addition, lat, lon, country },
-     from, to }). Up to 16 days ahead a forecast, after that typical values (average of the same days of the
-     last three years). At the sea also the water temperature. Plus packing tips matching the weather.
+     from, to }). Up to 30 days ahead a forecast. Plus packing tips matching the weather.
    - Cached on the device (3 h), so that the tile, packing list and weekly preview do not
      ask again every time.
    ========================================================== */
@@ -1429,6 +1432,79 @@ var wxState = { place: 'home', sel: '' };
 var wxHours = {};          // 'place|date' -> { stunden, ts, err }
 var tripWxMem = null;      // { sig: { ts, data } }
 var tripWxLoading = {};
+var wxCityLoading = {};    // place id -> promise
+
+/* Further cities: the tabs of the weather view (home + the saved cities + the holidays).
+   A city is addressed as 'city:<id>', a holiday by its list id. */
+function wxCityId(place) { return String(place || '').indexOf('city:') === 0 ? String(place).slice(5) : ''; }
+function wxCityById(id) {
+  const list = (typeof wxPlaces !== 'undefined' && Array.isArray(wxPlaces)) ? wxPlaces : [];
+  return list.find(p => String(p.id) === String(id)) || null;
+}
+function wxCityDaily(id) {
+  return (typeof wxCityWeather !== 'undefined' && wxCityWeather[id]) ? wxCityWeather[id] : null;
+}
+// Who the data is from (the attribution of the weather service has to be shown)
+function dailyAttribution() {
+  const d = weatherDaily ? wxNormalizeDaily(weatherDaily) : null;
+  return (d && d.attribution) ? d.attribution : 'QWeather';
+}
+// Air quality: the server may deliver the QWeather structure (indexes[]/pollutants[]) or a
+// flat object (aqi, pm25, pm10 …). Everything is read defensively.
+function wxAqiNorm(raw) {
+  if (!raw) return null;
+  if (Array.isArray(raw)) return wxAqiNorm({ indexes: raw });
+  const idxs = Array.isArray(raw.indexes) ? raw.indexes : (Array.isArray(raw.list) ? raw.list : null);
+  const pols = Array.isArray(raw.pollutants) ? raw.pollutants : [];
+  let idx = null;
+  if (idxs) idx = idxs.find(i => i && i.code === 'cn-mee') || idxs.find(i => i && i.code === 'us-epa') || idxs.find(i => i && i.aqi != null) || null;
+  const flat = idx ? null : raw;
+  const polVal = code => {
+    const p = pols.find(x => x && x.code === code);
+    if (!p) return null;
+    const v = p.concentration && p.concentration.value != null ? p.concentration.value : (p.value != null ? p.value : null);
+    return v == null ? null : { value: Math.round(Number(v) * 10) / 10, unit: (p.concentration && p.concentration.unit) || p.unit || '' };
+  };
+  const p25 = polVal('pm2p5');
+  const p10 = polVal('pm10');
+  const aqi = idx ? idx.aqi : (flat && flat.aqi != null ? flat.aqi : null);
+  const display = idx ? (idx.aqiDisplay != null ? idx.aqiDisplay : (aqi != null ? String(aqi) : null)) : (flat && flat.aqiDisplay != null ? flat.aqiDisplay : null);
+  if (aqi == null && display == null) return null;
+  const primary = idx ? idx.primaryPollutant : (flat ? (flat.primaryPollutant || flat.primary || flat.pollutant) : null);
+  const primaryName = primary && typeof primary === 'object' ? (primary.name || primary.fullName || primary.code) : primary;
+  const health = idx ? idx.health : (flat ? flat.health : null);
+  const advice = health && health.advice ? (health.advice.sensitivePopulation || health.advice.generalPopulation || '') : (flat ? (flat.advice || '') : '');
+  const level = idx ? idx.level : (flat && flat.level != null ? flat.level : null);
+  return {
+    aqi: aqi, display: display, level: level != null ? String(level) : '',
+    category: idx ? (idx.category || '') : (flat ? (flat.category || '') : ''),
+    color: idx && idx.color ? idx.color : null,
+    primary: primaryName || '',
+    pm25: p25 || (flat ? (flat.pm25 != null ? { value: flat.pm25, unit: flat.pm25Unit || '' } : (flat.pm2p5 != null ? { value: flat.pm2p5, unit: '' } : null)) : null),
+    pm10: p10 || (flat ? (flat.pm10 != null ? { value: flat.pm10, unit: flat.pm10Unit || '' } : null) : null),
+    advice: advice || '',
+    effect: health && health.effect ? health.effect : '',
+  };
+}
+// The 6 levels of the Chinese standard (cn-mee): 优 / 良 / 轻度污染 / 中度污染 / 重度污染 / 严重污染
+function wxAqiInfo(raw) {
+  const a = wxAqiNorm(raw);
+  if (!a) return null;
+  const lv = Number(a.level);
+  if (lv >= 1 && lv <= 6) {
+    const names = [tk('wx.aqiGood'), tk('wx.aqiModerate'), tk('wx.aqiSlight'), tk('wx.aqiHeavy'), tk('wx.aqiVery'), tk('wx.aqiSevere')];
+    const colors = ['#22c55e', '#eab308', '#f97316', '#ef4444', '#a855f7', '#7e22ce'];
+    return { label: names[lv - 1], color: colors[lv - 1], level: lv };
+  }
+  const v = Number(a.aqi);
+  if (!isFinite(v)) return null;
+  if (v <= 50) return { label: tk('wx.aqiGood'), color: '#22c55e', level: 1 };
+  if (v <= 100) return { label: tk('wx.aqiModerate'), color: '#eab308', level: 2 };
+  if (v <= 150) return { label: tk('wx.aqiSlight'), color: '#f97316', level: 3 };
+  if (v <= 200) return { label: tk('wx.aqiHeavy'), color: '#ef4444', level: 4 };
+  if (v <= 300) return { label: tk('wx.aqiVery'), color: '#a855f7', level: 5 };
+  return { label: tk('wx.aqiSevere'), color: '#7e22ce', level: 6 };
+}
 
 function wxDesc(code) { return WX_DESC[code] || ''; }
 function wxSky(code) {
@@ -1457,7 +1533,7 @@ function wxDayName(iso, i) {
 }
 function wxShortDate(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString(sysLocale(), { day: 'numeric', month: 'numeric' }); }
 // What do we wear? Short tips for one day
-function wxTips(d) {
+function wxTips(d, aqi) {
   if (!d) return [];
   const t = [];
   const code = d.code;
@@ -1470,6 +1546,9 @@ function wxTips(d) {
   if (d.uv != null && d.uv >= 6) t.push(['sunscreen', tk('wx.sunscreenCap')]);
   if ((d.gusts != null && d.gusts >= 60) || (d.wind != null && d.wind >= 40)) t.push(['wind', tk('wx.veryWindyHoodInstead')]);
   if (!t.length && d.max != null && d.max >= 18 && !wxRainy(d)) t.push(['smile', tk('wx.perfectBeingOutdoors')]);
+  // Poor air: mask and less time outside
+  const aq = wxAqiNorm(aqi);
+  if (aq && ((aq.level && Number(aq.level) >= 3) || (aq.aqi != null && Number(aq.aqi) > 100))) t.unshift(['wind', tk('wx.aqiTip')]);
   return t.slice(0, 3);
 }
 
@@ -1547,7 +1626,7 @@ async function tripWeatherFetch(place, from, to, force) {
   return job;
 }
 function tripWeather(l, force) { return tripWeatherFetch(l.trip.place, l.trip.from, tripTo(l), force); }
-// Summary: average high/low, rainy days, sun, water, most frequent weather
+// Summary: average high/low, rainy days, sun, most frequent weather
 function tripSummary(data, from, to) {
   const days = (data && Array.isArray(data.days) ? data.days : []).filter(d => d && (!from || d.date >= from) && (!to || d.date <= to) && d.max != null);
   if (!days.length) return null;
@@ -1556,16 +1635,14 @@ function tripSummary(data, from, to) {
   days.forEach(d => { const s = wxSky(d.code); counts[s] = (counts[s] || 0) + 1; });
   const sky = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
   const skyCode = { sun: 0, part: 2, cloud: 3, fog: 45, rain: 61, snow: 71, storm: 95 }[sky];
-  const water = days.map(d => d.water).filter(x => x != null);
   const sun = days.map(d => d.sun).filter(x => x != null);
   return {
     n: days.length, max: avg('max'), min: avg('min'),
     hot: Math.max(...days.map(d => d.max)), cold: Math.min(...days.map(d => d.min != null ? d.min : d.max)),
     rainDays: days.filter(wxRainy).length, code: skyCode, sky,
-    water: water.length ? Math.max(...water) : null,
     sun: sun.length ? Math.round(sun.reduce((a, b) => a + b, 0) / sun.length * 10) / 10 : null,
     uv: Math.max(0, ...days.map(d => d.uv || 0)),
-    climate: days.every(d => d.source === 'climate'), someClimate: days.some(d => d.source === 'climate'),
+    climate: false, someClimate: false,
   };
 }
 // Packing tips matching the weather: [text, section]
@@ -1576,7 +1653,7 @@ function tripPackTips(sum) {
   if (sum.rainDays >= 3) t.push(tk('wx.waterproofShoes'));
   if (sum.hot >= 25 || sum.uv >= 6) t.push(tk('lists.t.i.sunscreen'), tk('wx.sunglasses'), tk('lists.t.i.sunHatCap'));
   if (sum.uv >= 7) t.push(tk('lists.t.i.afterSun'));
-  if (sum.hot >= 22 || (sum.water != null && sum.water >= 19)) t.push(tk('lists.t.i.swimwear'));
+  if (sum.hot >= 22) t.push(tk('lists.t.i.swimwear'));
   if (sum.cold <= 10) t.push(tk('lists.t.i.warmJumper'), tk('lists.t.i.trousers'));
   if (sum.cold <= 3) t.push(tk('wx.hatGloves'), tk('wx.winterJacket'));
   if (sum.code === 71 || sum.cold <= -2) t.push(tk('lists.t.i.winterBoots'));
@@ -1616,7 +1693,8 @@ function wxTileTripsHtml() {
 function wxOpen(place) {
   const ov = document.getElementById('wxOverlay');
   if (!ov) return;
-  wxState.place = place && place !== 'home' && tripById(place) ? place : 'home';
+  const p = String(place || 'home');
+  wxState.place = (p === 'home' || wxCityId(p) || tripById(p)) ? p : 'home';
   wxState.sel = '';
   ov.classList.remove('hidden');
   document.documentElement.classList.add('wx-open');
@@ -1627,6 +1705,8 @@ function wxOpen(place) {
     if (!weatherDaily || Date.now() - (Number(weatherDaily.ts) || 0) > 30 * 60 * 1000 || !(weatherDaily.days || []).some(d => d.wind != null)) {
       Promise.resolve(fetchWeather()).then(() => { if (!ov.classList.contains('hidden') && wxState.place === 'home') wxRender(); });
     }
+  } else if (wxCityId(wxState.place)) {
+    wxLoadCity(wxState.place);
   } else {
     const l = tripById(wxState.place);
     tripWeather(l).then(() => wxRender()).catch(e => { wxState.err = e.message; wxRender(); });
@@ -1639,23 +1719,53 @@ function wxClose() {
 }
 function wxPlaceTabs() {
   const trips = tripList();
-  if (!trips.length) return '';
-  return `<div class="wx-tabs">${[`<button type="button" class="wx-tab${wxState.place === 'home' ? ' active' : ''}" data-wxplace="home">${wxIcon('home')} <span>${tk('nav.home')}</span></button>`]
-    .concat(trips.map(l => `<button type="button" class="wx-tab${wxState.place === l.id ? ' active' : ''}" data-wxplace="${escapeHtml(l.id)}">${escapeHtml(l.icon || '🧳')} ${escapeHtml(tripName(l))}</button>`)).join('')}</div>`;
+  const cities = (typeof wxPlaces !== 'undefined' && Array.isArray(wxPlaces)) ? wxPlaces : [];
+  if (!trips.length && !cities.length) return '';
+  const home = `<button type="button" class="wx-tab${wxState.place === 'home' ? ' active' : ''}" data-wxplace="home">${wxIcon('home')} <span>${tk('nav.home')}</span></button>`;
+  const cityTabs = cities.map(p => {
+    const key = 'city:' + p.id;
+    return `<button type="button" class="wx-tab${wxState.place === key ? ' active' : ''}" data-wxplace="${escapeHtml(key)}">${wxIcon('pin')} <span>${escapeHtml(p.title)}</span></button>`;
+  }).join('');
+  const tripTabs = trips.map(l => `<button type="button" class="wx-tab${wxState.place === l.id ? ' active' : ''}" data-wxplace="${escapeHtml(l.id)}">${escapeHtml(l.icon || '🧳')} ${escapeHtml(tripName(l))}</button>`).join('');
+  return `<div class="wx-tabs">${home}${cityTabs}${tripTabs}</div>`;
+}
+// The weather of a further city (loaded on demand, cached on the device)
+async function wxLoadCity(placeKey) {
+  const id = wxCityId(placeKey);
+  const place = wxCityById(id);
+  if (!place) { wxState.place = 'home'; wxRender(); return; }
+  if (wxCityLoading[placeKey]) return wxCityLoading[placeKey];
+  const job = (async () => {
+    try {
+      await fetchWeatherCity(place);
+      wxState.err = '';
+    } catch (e) {
+      wxState.err = e.message || tk('app.offline');
+    }
+    if (!document.getElementById('wxOverlay').classList.contains('hidden') && wxState.place === placeKey) wxRender();
+  })();
+  wxCityLoading[placeKey] = job;
+  try { await job; } finally { delete wxCityLoading[placeKey]; }
 }
 function wxRender() {
   const body = document.getElementById('wxBody');
   if (!body) return;
+  const cityId = wxCityId(wxState.place);
+  if (cityId) {
+    const place = wxCityById(cityId);
+    if (!place) { wxState.place = 'home'; } else { body.innerHTML = wxCityHtml(place); wxAfterRender(); return; }
+  }
   if (wxState.place !== 'home') { const l = tripById(wxState.place); if (l) { body.innerHTML = wxTripHtml(l); wxAfterRender(); return; } wxState.place = 'home'; }
   readWeatherDailyCache();
+  const daily = weatherDaily ? wxNormalizeDaily(weatherDaily) : null;
   const today = isoDate(new Date());
-  const days = weatherDaily && Array.isArray(weatherDaily.days) ? weatherDaily.days.filter(d => d && d.date >= today).slice(0, 14) : [];
+  const days = daily && Array.isArray(daily.days) ? daily.days.filter(d => d && d.date >= today).slice(0, 30) : [];
   const t0 = days[0];
   const sky = wxSky(weatherData && weatherData.code != null ? weatherData.code : (t0 ? t0.code : 3));
   const hero = `<div class="wx-hero sky-${sky}">
     <div class="wx-hero-deco" aria-hidden="true">${weatherIconForCode(weatherData && weatherData.code != null ? weatherData.code : (t0 ? t0.code : 3))}</div>
     <div class="wx-kicker">${wxIcon('home')} <span>${tk('nav.home')}</span></div>
-    <div class="wx-place">${escapeHtml((weatherDaily && weatherDaily.label) || tk('app.weather'))}</div>
+    <div class="wx-place">${escapeHtml((daily && daily.label) || tk('app.weather'))}</div>
     ${weatherData && weatherData.temp != null ? `<div class="wx-now"><b>${tDeg(weatherData.temp)}</b><span>${escapeHtml(wxDesc(weatherData.code))}</span></div>` : ''}
     <div class="wx-hero-sub">${t0 ? `<span>↑ <b>${tDeg(t0.max)}</b></span><span>↓ <b>${tDeg(t0.min)}</b></span>` : ''}${weatherData && weatherData.feels != null ? `<span><span>${tk('wx.feelsLike')}</span> <b>${tDeg(weatherData.feels)}</b></span>` : ''}${weatherData && weatherData.wind != null ? `<span>${wxIcon('wind')} <b>${PINN_REGION.fmtSpeed(weatherData.wind)}</b></span>` : ''}</div>
   </div>`;
@@ -1665,13 +1775,134 @@ function wxRender() {
   } else {
     list = wxDaysHtml(days, 'home');
   }
-  const tips = t0 ? wxTips(t0) : [];
+  const tips = t0 ? wxTips(t0, daily && daily.aqi) : [];
   body.innerHTML = `${hero}${wxPlaceTabs()}<div class="wx-wrap">
     ${tips.length ? `<div class="wx-card wx-tips"><div class="wx-h">${wxIcon('shirt')} <span>${tk('wx.whatWearToday')}</span></div>${tips.map(([i, t]) => `<div class="wx-tip"><span>${wxIcon(i)}</span><span>${escapeHtml(t)}</span></div>`).join('')}</div>` : ''}
-    <div class="wx-card"><div class="wx-h">${wxIcon('calendar')} <span>${tk('wx.n14Days')}</span></div>${list}</div>
-    ${weatherDaily && weatherDaily.ts ? `<p class="wx-note"><span>${tk('lists.item.status')}</span> ${escapeHtml(new Date(weatherDaily.ts).toLocaleString(sysLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }))} · ${weatherDaily.source === 'qweather' ? 'QWeather' : 'Open-Meteo'}</p>` : ''}
+    ${wxAqiCard(daily && daily.aqi)}
+    ${wxWarningCard(daily && daily.warnings)}
+    <div class="wx-card"><div class="wx-h">${wxIcon('calendar')} <span>${tk('wx.n30Days')}</span></div>${list}</div>
+    ${daily && daily.ts ? `<p class="wx-note"><span>${tk('lists.item.status')}</span> ${escapeHtml(new Date(daily.ts).toLocaleString(sysLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }))} · ${escapeHtml(daily.attribution || 'QWeather')}</p>` : ''}
   </div>`;
   wxAfterRender();
+}
+// Air quality: AQI with the two most important particles
+function wxAqiCard(raw) {
+  const aqi = wxAqiNorm(raw);
+  const info = wxAqiInfo(raw);
+  if (!info) return '';
+  const num = (v) => (v == null || v === '' || isNaN(Number(v))) ? '' : String(Math.round(Number(v)));
+  const unit = (p) => (p && p.unit ? ' ' + p.unit : '');
+  const pol = aqi.primary;
+  const level = aqi.level || String(info.level);
+  return `<div class="wx-card wx-aqi">
+    <div class="wx-h">${wxIcon('wind')} <span>${tk('wx.aqiTitle')}</span></div>
+    <div class="wx-aqi-main">
+      <span class="wx-aqi-badge" style="background:${info.color}"><b>${escapeHtml(String(aqi.display != null ? aqi.display : (aqi.aqi != null ? aqi.aqi : '')))}</b><small>${escapeHtml(info.label)}</small></span>
+      <div class="wx-tiles">
+        ${wxTile(wxIcon('drop'), tk('wx.aqiPm25'), num(aqi.pm25 && aqi.pm25.value) ? num(aqi.pm25.value) + unit(aqi.pm25) : '')}
+        ${wxTile(wxIcon('drop'), tk('wx.aqiPm10'), num(aqi.pm10 && aqi.pm10.value) ? num(aqi.pm10.value) + unit(aqi.pm10) : '')}
+      </div>
+    </div>
+    ${pol ? `<p class="wx-note2">${escapeHtml(tk('wx.aqiPrimary'))}: ${escapeHtml(pol)}</p>` : ''}
+    ${aqi.advice ? `<p class="wx-note2">${escapeHtml(aqi.advice)}</p>` : `<p class="wx-note2">${escapeHtml(tk('wx.aqiAdvice'))}</p>`}
+  </div>`;
+}
+// Official weather warnings of the weather service.
+// The server may deliver the QWeather v1 structure (headline/description/…) or a flat one (title/text).
+function wxWarnNorm(w) {
+  if (!w) return null;
+  const ev = w.eventType || {};
+  const mt = w.messageType || {};
+  // A warning that was cancelled is not shown any more.
+  const state = String(mt.code || w.state || '').toLowerCase();
+  if (state === 'cancel' || state === 'cancelled' || state === 'canceled') return null;
+  const title = w.headline || w.title || w.name || (ev.name ? ev.name : '') || '';
+  const text = w.description || w.text || w.content || w.criteria || '';
+  const instr = w.instruction || w.advice || '';
+  if (!title && !text && !instr) return null;
+  const color = (w.color && w.color.code) ? w.color.code : (w.colorCode || '');
+  const sev = w.severity || w.level || '';
+  return {
+    title: title,
+    text: text,
+    instruction: instr,
+    event: ev.name || w.event || '',
+    eventCode: ev.code || w.eventCode || '',
+    sender: w.senderName || w.sender || '',
+    severity: sev,
+    severityText: wxSeverityText(sev),
+    state: mt.code || w.state || '',
+    color: color,
+    colorHex: (w.color && w.color.red != null) ? 'rgb(' + w.color.red + ',' + w.color.green + ',' + w.color.blue + ')' : '',
+    effective: w.effectiveTime || w.start || w.startTime || '',
+    expire: w.expireTime || w.end || w.endTime || '',
+    issued: w.issuedTime || '',
+  };
+}
+function wxSeverityText(sev) {
+  const s = String(sev || '').toLowerCase();
+  if (!s) return '';
+  if (s === 'extreme') return tk('wx.sevExtreme');
+  if (s === 'severe') return tk('wx.sevSevere');
+  if (s === 'moderate') return tk('wx.sevModerate');
+  if (s === 'minor') return tk('wx.sevMinor');
+  if (s === 'unknown') return tk('wx.sevUnknown');
+  // Some services name the level after the colour of the warning.
+  if (s === 'red') return tk('wx.sevSevere');
+  if (s === 'orange') return tk('wx.sevModerate');
+  if (s === 'yellow') return tk('wx.sevMinor');
+  if (s === 'blue') return tk('wx.sevMinor');
+  return '';
+}
+function wxWarningCard(warnings) {
+  const list = (Array.isArray(warnings) ? warnings : []).map(wxWarnNorm).filter(Boolean);
+  if (!list.length) return '';
+  return `<div class="wx-card wx-alert">
+    <div class="wx-h">${wxIcon('storm')} <span>${tk('wx.alertTitle')}</span></div>
+    ${list.map(w => {
+      const head = w.event || w.title || tk('wx.alertTitle');
+      const sub = w.title && w.title !== head ? w.title : '';
+      const colorCls = w.color ? ' lv-' + String(w.color).toLowerCase() : '';
+      return `<details class="wx-alert-item${colorCls}"${w.colorHex ? ` style="--wx-alert-color:${w.colorHex}"` : ''}>
+        <summary>${escapeHtml(head)}${w.severityText ? ` <span class="wx-alert-lv">${escapeHtml(w.severityText)}</span>` : ''}
+          ${sub ? `<span class="wx-alert-sub">${escapeHtml(sub)}</span>` : ''}</summary>
+        ${w.text ? `<div class="wx-alert-text">${escapeHtml(w.text)}</div>` : ''}
+        ${w.instruction ? `<div class="wx-alert-text wx-alert-instr">${escapeHtml(w.instruction)}</div>` : ''}
+        <p class="wx-note2">${w.sender ? escapeHtml(w.sender) + ' · ' : ''}${w.effective ? escapeHtml(tk('wx.alertFrom')) + ' ' + escapeHtml(w.effective) : ''}${w.expire ? ' · ' + escapeHtml(tk('wx.alertTo')) + ' ' + escapeHtml(w.expire) : ''}</p>
+      </details>`;
+    }).join('')}
+  </div>`;
+}
+// The weather of a further city
+function wxCityHtml(place) {
+  const daily = wxCityDaily(place.id);
+  const today = isoDate(new Date());
+  const days = daily && Array.isArray(daily.days) ? daily.days.filter(d => d && d.date >= today).slice(0, 30) : [];
+  const t0 = days[0];
+  const cur = daily && daily.current;
+  const sky = wxSky(cur && cur.code != null ? cur.code : (t0 ? t0.code : 3));
+  const hero = `<div class="wx-hero sky-${sky}">
+    <div class="wx-hero-deco" aria-hidden="true">${weatherIconForCode(cur && cur.code != null ? cur.code : (t0 ? t0.code : 3))}</div>
+    <div class="wx-kicker">${wxIcon('pin')} <span>${tk('wx.cityWeather')}</span></div>
+    <div class="wx-place">${escapeHtml(place.title)}</div>
+    ${place.addition ? `<div class="wx-place-sub">${escapeHtml(place.addition)}</div>` : ''}
+    ${cur && cur.temp != null ? `<div class="wx-now"><b>${tDeg(cur.temp)}</b><span>${escapeHtml(wxDesc(cur.code))}</span></div>` : ''}
+    <div class="wx-hero-sub">${t0 ? `<span>↑ <b>${tDeg(t0.max)}</b></span><span>↓ <b>${tDeg(t0.min)}</b></span>` : ''}${cur && cur.feels != null ? `<span><span>${tk('wx.feelsLike')}</span> <b>${tDeg(cur.feels)}</b></span>` : ''}${cur && cur.wind != null ? `<span>${wxIcon('wind')} <b>${PINN_REGION.fmtSpeed(cur.wind)}</b></span>` : ''}</div>
+  </div>`;
+  let list = '';
+  if (!days.length) {
+    list = `<div class="wx-empty"><span>${wxState.err ? escapeHtml(wxState.err) : tk('wx.loadingWeather')}</span></div>`;
+  } else {
+    list = wxDaysHtml(days, 'city:' + place.id);
+  }
+  const tips = t0 ? wxTips(t0, daily && daily.aqi) : [];
+  return `${hero}${wxPlaceTabs()}<div class="wx-wrap">
+    ${tips.length ? `<div class="wx-card wx-tips"><div class="wx-h">${wxIcon('shirt')} <span>${tk('wx.whatWearToday')}</span></div>${tips.map(([i, t]) => `<div class="wx-tip"><span>${wxIcon(i)}</span><span>${escapeHtml(t)}</span></div>`).join('')}</div>` : ''}
+    ${wxAqiCard(daily && daily.aqi)}
+    ${wxWarningCard(daily && daily.warnings)}
+    <div class="wx-card"><div class="wx-h">${wxIcon('calendar')} <span>${tk('wx.n30Days')}</span></div>${list}</div>
+    ${daily && daily.ts ? `<p class="wx-note"><span>${tk('lists.item.status')}</span> ${escapeHtml(new Date(daily.ts).toLocaleString(sysLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }))} · ${escapeHtml(daily.attribution || 'QWeather')}</p>` : ''}
+  </div>`;
 }
 function wxDaysHtml(days, placeKey) {
   const lo = Math.min(...days.map(d => d.min != null ? d.min : d.max));
@@ -1682,9 +1913,9 @@ function wxDaysHtml(days, placeKey) {
   let lastKind = '';
   days.forEach((d, i) => {
     const idx = daysBetweenDateStrs(today, d.date);
-    const kind = d.source === 'climate' ? 'climate' : (idx >= 7 ? 'trend' : 'near');
+    const kind = idx >= 7 ? 'trend' : 'near';
     if (kind !== lastKind && (kind !== 'near' || lastKind)) {
-      html += `<div class="wx-sep">${kind === 'climate' ? (wxIcon('chart') + ' <span>' + tk('wx.typicalValuesAverageLast') + '</span>') : kind === 'trend' ? (wxIcon('trend') + ' <span>' + tk('wx.trendStillUncertain') + '</span>') : (wxIcon('far') + ' <span>' + tk('wx.forecast') + '</span>')}</div>`;
+      html += `<div class="wx-sep">${kind === 'trend' ? (wxIcon('trend') + ' <span>' + tk('wx.trendStillUncertain') + '</span>') : (wxIcon('far') + ' <span>' + tk('wx.forecast') + '</span>')}</div>`;
     }
     lastKind = kind;
     const mn = d.min != null ? d.min : d.max;
@@ -1708,12 +1939,6 @@ function wxTile(ic, label, value, sub) {
 }
 function wxDetailHtml(d, placeKey, kind) {
   const desc = wxDesc(d.code);
-  if (kind === 'climate') {
-    return `<p class="wx-dd"><span>${tk('wx.typicalValue')}</span> – <span>${tk('wx.whatDayWasLike')}</span>${d.years ? ` (${tk('wx.yearsN', { n: d.years })})` : ''}.</p>
-      <div class="wx-tiles">${wxTile(wxIcon('thermo'), tk('wx.avgHigh'), tDeg(d.max))}${wxTile(wxIcon('moon'), tk('wx.avgLow'), d.min != null ? tDeg(d.min) : null)}
-      ${wxTile(wxIcon('drop'), tk('wx.rain'), d.mm != null ? escapeHtml(PINN_REGION.fmtRain(d.mm)) : null, d.rain != null ? `<b>${d.rain}</b> % <span>${tk('wx.rainyDays')}</span>` : '')}
-      ${wxTile(wxIcon('sun'), tk('wx.sun'), d.sun != null ? escapeHtml(String(d.sun).replace('.', ',')) + ' h' : null)}</div>`;
-  }
   const arrow = d.direction != null ? `<span class="wx-arrow" style="transform:rotate(${(d.direction + 180) % 360}deg)">↑</span>` : '';
   const tiles = [
     wxTile(wxIcon('thermo'), tk('wx.feelsLike2'), d.feelsMax != null ? (d.feelsMin != null ? tDeg(d.feelsMin) + ' / ' : '') + tDeg(d.feelsMax) : null),
@@ -1722,7 +1947,6 @@ function wxDetailHtml(d, placeKey, kind) {
     wxTile(wxIcon('uv'), tk('wx.uvIndex'), d.uv != null ? String(Math.round(d.uv)) : null, d.uv != null ? escapeHtml(wxUvLabel(d.uv)) : ''),
     wxTile(wxIcon('sun'), tk('wx.sun'), d.sun != null ? escapeHtml(String(d.sun).replace('.', ',')) + ' h' : null),
     wxTile(wxIcon('sunrise'), tk('wx.sunriseSunset'), d.sunrise ? d.sunrise + ' · ' + (d.sunset || '') : null),
-    wxTile(wxIcon('water'), tk('wx.water'), d.water != null ? tDeg(d.water) : null),
   ].join('');
   const tips = wxTips(d);
   const key = (placeKey || 'home') + '|' + d.date;
@@ -1734,7 +1958,7 @@ function wxDetailHtml(d, placeKey, kind) {
     hours = `<div class="wx-hours">${rows.map(x => `<div class="wx-hour${x.isDay ? '' : ' night'}"><small>${escapeHtml(x.h)}</small><span>${x.isDay ? weatherIconForCode(x.code) : weatherIconForCode(x.code, true)}</span><b>${x.temp != null ? tDeg(x.temp) : ''}</b><i class="wx-hbar"><em style="height:${Math.min(100, x.rain || 0)}%"></em></i><small class="wx-hr">${x.rain ? x.rain + '%' : ''}</small></div>`).join('')}</div>`;
   } else if (h && h.err) {
     hours = '';
-  } else if (kind !== 'climate' && daysBetweenDateStrs(isoDate(new Date()), d.date) <= 15) {
+  } else if (daysBetweenDateStrs(isoDate(new Date()), d.date) <= 15) {
     hours = `<div class="wx-hours-load">${wxIcon('hourglass')} <span>${tk('wx.loadingHourlyForecast')}</span></div>`;
   }
   return `${desc ? `<p class="wx-dd"><b>${escapeHtml(desc)}</b>${d.uncertain || kind === 'trend' ? (' · <span>' + tk('wx.trend') + '</span>') : ''}</p>` : ''}
@@ -1748,7 +1972,9 @@ async function wxLoadHours(placeKey, date) {
   if (c && (c.loading || (Date.now() - c.ts < 30 * 60 * 1000))) return;
   wxHours[key] = { loading: true, ts: Date.now() };
   const payload = { date: date };
-  if (placeKey !== 'home') { const l = tripById(placeKey); if (!l) return; payload.lat = l.trip.place.lat; payload.lon = l.trip.place.lon; }
+  const cityId = wxCityId(placeKey);
+  if (cityId) { const p = wxCityById(cityId); if (!p) return; payload.lat = p.lat; payload.lon = p.lon; }
+  else if (placeKey !== 'home') { const l = tripById(placeKey); if (!l) return; payload.lat = l.trip.place.lat; payload.lon = l.trip.place.lon; }
   try {
     const res = await apiFetch('/api/pinn/residence/weather-day', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const body = await res.json().catch(() => ({}));
@@ -1791,10 +2017,8 @@ function wxTripHtml(l) {
         <div class="wx-sum-chips">
           <span class="wx-chip">${wxIcon(sum.rainDays ? 'rain' : 'part')} ${sum.rainDays ? `<b>${sum.rainDays}</b> <span>${sum.rainDays === 1 ? tk('wx.rainyDay') : tk('wx.rainyDays')}</span>` : ('<span>' + tk('wx.dry') + '</span>')}</span>
           ${sum.sun != null ? `<span class="wx-chip">${wxIcon('sun')} <b>${String(sum.sun).replace('.', ',')}</b> <span>${tk('wx.hrsSunDay')}</span></span>` : ''}
-          ${sum.water != null ? `<span class="wx-chip">${wxIcon('water')} <span>${tk('wx.water')}</span> <b>${tDeg(sum.water)}</b></span>` : ''}
           <span class="wx-chip">${wxIcon('thermo')} <b>${tDeg(sum.cold)}</b> – <b>${tDeg(sum.hot)}</b></span>
         </div>
-        ${sum.climate ? ('<p class="wx-note2">' + wxIcon('chart') + ' <span>' + tk('wx.stillTooFarOff') + '</span></p>') : sum.someClimate ? ('<p class="wx-note2">' + wxIcon('chart') + ' <span>' + tk('wx.laterDaysStillShown') + '</span></p>') : ''}
       </div>` : ''}
       ${tips.length ? `<div class="wx-card"><div class="wx-h">${wxIcon('backpack')} <span>${tk('wx.packWeather')}</span></div><div class="wx-pack">${tips.map(t => `<button type="button" class="wx-pack-chip" data-wxtip="${escapeHtml(t)}">＋ <span>${escapeHtml(t)}</span></button>`).join('')}</div>
         <button type="button" class="wx-btn" data-wxtipall="1">✓ <span>${tk('wx.addAllPackingList')}</span></button></div>` : ''}
@@ -1803,7 +2027,7 @@ function wxTripHtml(l) {
   }
   return `${hero}${wxPlaceTabs()}<div class="wx-wrap">${content}
     <button type="button" class="wx-btn ghost" data-wxlist="${escapeHtml(l.id)}">${wxIcon('suitcase')} <span>${tk('wx.packingList')}</span> ›</button>
-    <p class="wx-note">Open-Meteo</p></div>`;
+    <p class="wx-note">${escapeHtml(dailyAttribution())}</p></div>`;
 }
 (function wxWire() {
   const ov = document.getElementById('wxOverlay');
@@ -1911,7 +2135,7 @@ async function lsTripPreview() {
     if (seq !== lsTripWxSeq) return;
     const sum = tripSummary(data);
     if (!sum) { box.innerHTML = `<span class="text-ink/50">${escapeHtml(err || (data && data.over ? tk('wx.datesPast') : tk('wx.loadingHolidayWeather')))}</span>`; return; }
-    box.innerHTML = `<span class="ls-trip-wx-ic">${weatherIconForCode(sum.code)}</span><span class="min-w-0 flex-1"><b>${tDeg(sum.max)}</b> / ${tDeg(sum.min)} · <span>${sum.rainDays ? sum.rainDays + (sum.rainDays === 1 ? (' ' + tk('wx.rainyDay')) : (' ' + tk('wx.rainyDays'))) : tk('wx.dry')}</span>${sum.water != null ? ` · ${wxIcon('water')} ${tDeg(sum.water)}` : ''}<small>${sum.climate ? tk('wx.typicalValuesFromRecent') : tk('wx.forecastTrip')}</small></span>`;
+    box.innerHTML = `<span class="ls-trip-wx-ic">${weatherIconForCode(sum.code)}</span><span class="min-w-0 flex-1"><b>${tDeg(sum.max)}</b> / ${tDeg(sum.min)} · <span>${sum.rainDays ? sum.rainDays + (sum.rainDays === 1 ? (' ' + tk('wx.rainyDay')) : (' ' + tk('wx.rainyDays'))) : tk('wx.dry')}</span><small>${tk('wx.forecastTrip')}</small></span>`;
     const tips = tripPackTips(sum);
     const show = ctx.mode === 'new' && tips.length > 0;
     tipsWrap.classList.toggle('hidden', !show);
@@ -1985,7 +2209,7 @@ function lsTripCardHtml(l) {
   return `<button type="button" class="ls-trip-card sky-${sum ? sum.sky : 'part'}" data-tripwx="${escapeHtml(l.id)}">
     <span class="ls-trip-card-ic">${sum ? weatherIconForCode(sum.code) : wxIcon('suitcase')}</span>
     <span class="min-w-0 flex-1"><b>${wxIcon('pin')} ${escapeHtml(tripName(l))}</b><small>${escapeHtml(tripRangeText(l))} · ${escapeHtml(past ? tk('wx.over') : tripWhenText(l))}</small>
-      ${sum ? `<small class="ls-trip-card-w"><b>${tDeg(sum.max)}</b> / ${tDeg(sum.min)} · <span>${sum.rainDays ? sum.rainDays + (sum.rainDays === 1 ? (' ' + tk('wx.rainyDay')) : (' ' + tk('wx.rainyDays'))) : tk('wx.dry')}</span>${sum.water != null ? ' · ' + wxIcon('water') + ' ' + tDeg(sum.water) : ''}${sum.climate ? (' · <span>' + tk('wx.typicalValues') + '</span>') : ''}</small>` : ''}</span>
+      ${sum ? `<small class="ls-trip-card-w"><b>${tDeg(sum.max)}</b> / ${tDeg(sum.min)} · <span>${sum.rainDays ? sum.rainDays + (sum.rainDays === 1 ? (' ' + tk('wx.rainyDay')) : (' ' + tk('wx.rainyDays'))) : tk('wx.dry')}</span></small>` : ''}</span>
     <span class="ls-trip-card-go">${tips.length ? `<span class="ls-trip-badge">${wxIcon('backpack')} ${tips.length}</span>` : ''}›</span>
   </button>`;
 }
@@ -2017,7 +2241,6 @@ async function abTripCardsHtml(mondayIso, endIso) {
     let line = '';
     if (sum) {
       const bits = [`Ø ${tDeg(sum.max)} / ${tDeg(sum.min)}`, sum.rainDays ? abT(sum.rainDays === 1 ? 'tripRainDay' : 'tripRainDays', { n: sum.rainDays }) : abT('tripDry')];
-      if (sum.water != null) bits.push(abT('tripWater', { t: tNum(sum.water) }));
       if (sum.sun != null) bits.push(abT('tripSun', { h: window.PINN_REGION ? PINN_REGION.dec(String(sum.sun)) : String(sum.sun) }));
       line = bits.join(' · ');
     }
@@ -2025,7 +2248,6 @@ async function abTripCardsHtml(mondayIso, endIso) {
       <div class="ab-trip-head"><span class="ab-trip-ic">${sum ? weatherIconForCode(sum.code) : escapeHtml(l.icon || '🧳')}</span><span><b>${abEsc(tripName(l))}</b>${l.trip.place.addition ? `<small>${abEsc(l.trip.place.addition)}</small>` : ''}</span></div>
       ${line ? `<p class="ab-trip-line">${abEsc(line)}</p>` : `<p class="ab-note">${abEsc(abT('tripOffline'))}</p>`}
       ${days.length ? `<div class="ab-wx">${days.map(d => `<div class="ab-wx-d${wxRainy(d) ? ' rain' : ''}"><span>${abEsc(abFmt(d.date, { weekday: 'short' }))}</span><span class="i">${weatherIconForCode(d.code)}</span><b>${tDeg(d.max)}</b> <span>${d.min != null ? tDeg(d.min) : ''}</span></div>`).join('')}</div>` : ''}
-      ${sum && sum.someClimate ? `<p class="ab-note">${wxIcon('chart')} ${abEsc(abT('tripClimate'))}</p>` : ''}
       <div class="ab-foot" style="padding:6px 0 0"><button type="button" class="ab-btn ghost" data-abtrip="${abEsc(l.id)}">${wxIcon('part')} ${abEsc(abT('tripMore'))}</button></div>
     </div>`);
   }

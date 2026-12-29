@@ -11,7 +11,7 @@
     try {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-time.js`).view(e.auth.id)));
     } catch (err) {
-        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { zone: "Europe/Berlin", until: 0, isDefault: true, error: err.message }));
+        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { zone: require(`${__hooks}/pinn-time.js`).defaultZone(), until: 0, isDefault: true, error: err.message }));
     }
 }, $apis.requireAuth("profiles")));
 

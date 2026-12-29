@@ -13,9 +13,15 @@
 //
 // Which clock applies:
 //   1. clockOfUser(profileId, familyId)  - the table of that profile; without one the table of a family admin,
-//      then of any other profile of the family; without any table Europe/Berlin (like before 1.150.0).
+//      then of any other profile of the family; without any table the default zone of the server (see below).
 //   2. clockOfFamily(familyId)           - for messages that belong to the whole family (birthdays, pets ...).
-//   3. berlinClock()                     - fallback only.
+//   3. berlinClock()                     - fallback only (the default zone of the server).
+//
+// Default zone of the server (since 2.0.5): Europe/Berlin as before, but a server that runs in another country
+// can set it with the environment variable PINN_ZONE (e.g. "Asia/Shanghai") or TZ. Without a table of a profile
+// (e.g. a profile that never opened the app on a phone) the reminders then follow the country of the server
+// and not Germany. The zone name is only used for the display; the offset comes from the small table below,
+// because the JavaScript engine of PocketBase has no time zone database.
 //
 // A clock object: { zone, offsetMs(utcMs), wall(utcMs?) -> { y, m (0-11), d, wd (0 = Sunday), min, iso },
 //                   toUtc(y, m, d, minutes) -> utcMs }
@@ -32,6 +38,99 @@ const MAX_ENTRIES = 2000;
 const cache = { at: 0, data: null };
 const famCache = {};           // family id -> { at, table }; the lookup runs often (every cron run), so it is kept for a minute
 const FAM_TTL_MS = 60000;
+
+// Known zones: offset in minutes (standard time), the extra minutes in the summer time and the rule of the change
+//   "none" = no daylight saving time, "eu" = last Sunday of March/October (01:00 UTC),
+//   "us"  = 2nd Sunday of March (07:00 UTC) / 1st Sunday of November (06:00 UTC)
+const ZONES = {
+    "UTC": { off: 0, dst: 0, rule: "none" },
+    "Europe/Berlin": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Vienna": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Zurich": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Paris": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Madrid": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Rome": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Amsterdam": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Brussels": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Prague": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Warsaw": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Stockholm": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Oslo": { off: 60, dst: 60, rule: "eu" },
+    "Europe/Helsinki": { off: 120, dst: 60, rule: "eu" },
+    "Europe/Athens": { off: 120, dst: 60, rule: "eu" },
+    "Europe/Bucharest": { off: 120, dst: 60, rule: "eu" },
+    "Europe/London": { off: 0, dst: 60, rule: "eu" },
+    "Europe/Lisbon": { off: 0, dst: 60, rule: "eu" },
+    "Europe/Moscow": { off: 180, dst: 0, rule: "none" },
+    "Asia/Shanghai": { off: 480, dst: 0, rule: "none" },
+    "Asia/Hong_Kong": { off: 480, dst: 0, rule: "none" },
+    "Asia/Macau": { off: 480, dst: 0, rule: "none" },
+    "Asia/Taipei": { off: 480, dst: 0, rule: "none" },
+    "Asia/Singapore": { off: 480, dst: 0, rule: "none" },
+    "Asia/Kuala_Lumpur": { off: 480, dst: 0, rule: "none" },
+    "Asia/Tokyo": { off: 540, dst: 0, rule: "none" },
+    "Asia/Seoul": { off: 540, dst: 0, rule: "none" },
+    "Asia/Kolkata": { off: 330, dst: 0, rule: "none" },
+    "Asia/Dubai": { off: 240, dst: 0, rule: "none" },
+    "Australia/Perth": { off: 480, dst: 0, rule: "none" },
+    "Australia/Brisbane": { off: 600, dst: 0, rule: "none" },
+    "America/New_York": { off: -300, dst: 60, rule: "us" },
+    "America/Chicago": { off: -360, dst: 60, rule: "us" },
+    "America/Denver": { off: -420, dst: 60, rule: "us" },
+    "America/Los_Angeles": { off: -480, dst: 60, rule: "us" },
+    "America/Sao_Paulo": { off: -180, dst: 0, rule: "none" },
+};
+const DEFAULT_ZONE = "Europe/Berlin";
+const zoneCache = { at: 0, name: "" };
+
+// The zone of the server: PINN_ZONE (e.g. "Asia/Shanghai"), then TZ (only if it names a known zone and is not
+// the "UTC" of a container), then Europe/Berlin as before.
+function defaultZone() {
+    const now = Date.now();
+    if (zoneCache.at && now - zoneCache.at < 60000) return zoneCache.name;
+    let name = "";
+    try { name = String($os.getenv("PINN_ZONE") || "").trim(); } catch (e) { name = ""; }
+    if (!name) {
+        try { name = String($os.getenv("TZ") || "").trim(); } catch (e) { name = ""; }
+        if (name === "UTC") name = "";   // the container runs in UTC - that is not the country of the server
+    }
+    if (!ZONES[name]) name = DEFAULT_ZONE;
+    zoneCache.name = name;
+    zoneCache.at = now;
+    return name;
+}
+
+// 2nd Sunday of a month (UTC)
+function secondSundayUtc(year, month) {
+    const first = new Date(Date.UTC(year, month, 1));
+    const day = 1 + ((7 - first.getUTCDay()) % 7) + 7;
+    return Date.UTC(year, month, day, 1, 0, 0);
+}
+// 1st Sunday of a month (UTC)
+function firstSundayUtc(year, month) {
+    const first = new Date(Date.UTC(year, month, 1));
+    const day = 1 + ((7 - first.getUTCDay()) % 7);
+    return Date.UTC(year, month, day, 1, 0, 0);
+}
+// Offset of a known zone at this moment (ms)
+function zoneOffsetMs(zone, utcMs) {
+    const z = ZONES[String(zone || "")];
+    if (!z) return 0;
+    let off = z.off;
+    if (z.dst) {
+        const y = new Date(utcMs).getUTCFullYear();
+        let start = 0, end = 0;
+        if (z.rule === "us") {
+            start = secondSundayUtc(y, 2) + 6 * 3600000;    // 07:00 UTC
+            end = firstSundayUtc(y, 10) + 5 * 3600000;      // 06:00 UTC
+        } else {
+            start = lastSundayUtc(y, 2);                    // 01:00 UTC
+            end = lastSundayUtc(y, 9);                     // 01:00 UTC
+        }
+        if (utcMs >= start && utcMs < end) off = z.off + z.dst;
+    }
+    return off * 60000;
+}
 
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
@@ -70,13 +169,14 @@ function cleanTable(r) {
     return { zone, transitions: out, until: until };
 }
 
-// Clock of a table (null table -> Berlin)
+// Clock of a table (null table -> the default zone of the server)
 function makeClock(table) {
     const t = table && table.transitions;
     const has = Array.isArray(t) && t.length > 0;
     const until = has ? Math.max(Number(table.until) || 0, t[t.length - 1][0]) : 0;
+    const defZone = has ? table.zone : defaultZone();
     function offsetMs(utcMs) {
-        if (!has) return berlinOffsetMs(utcMs);
+        if (!has) return zoneOffsetMs(defZone, utcMs);
         let s = Math.floor(utcMs / 1000);
         if (s > until) s -= Math.ceil((s - until) / YEAR_S) * YEAR_S;
         let off = t[0][1];
@@ -94,9 +194,10 @@ function makeClock(table) {
         const local = Date.UTC(y, m, d, 0, minutes, 0, 0);
         return local - offsetMs(local - offsetMs(local));
     }
-    return { zone: has ? table.zone : "Europe/Berlin", offsetMs, wall, toUtc, until: has ? until : 0, standard: !has };
+    return { zone: defZone, offsetMs, wall, toUtc, until: has ? until : 0, standard: !has };
 }
 
+// Fallback clock of the server (without a table of a profile): the zone of the server (PINN_ZONE / TZ / Europe/Berlin)
 function berlinClock() { return makeClock(null); }
 
 // ---------------------------------------------------------------------------------------------
@@ -166,14 +267,14 @@ function clockOfFamily(familyId) {
 // Wall clock in the shape the reminder modules use: { y, m (1-12), d, wd (0 = Sunday), hour, min, minutes (of the day), iso }
 // clock = result of clockOfUser / clockOfFamily (without one: Europe/Berlin)
 function wallOf(clock, utcMs) {
-    const w = (clock || berlinClock()).wall(utcMs);
+    const w = (clock || makeClock(null)).wall(utcMs);
     return { y: w.y, m: w.m + 1, d: w.d, wd: w.wd, hour: Math.floor(w.min / 60), min: w.min % 60, minutes: w.min, iso: w.iso };
 }
 
 // View for the app: { zone, until, isDefault }
 function view(userId) {
     const t = tableOf(userId);
-    return t ? { zone: t.zone, until: t.until, isDefault: false } : { zone: "Europe/Berlin", until: 0, isDefault: true };
+    return t ? { zone: t.zone, until: t.until, isDefault: false } : { zone: defaultZone(), until: 0, isDefault: true };
 }
 
 // Save the table of one profile (data: { zone, transitions, until }, former keys wechsel/bis of an older app as well); throws on an invalid table
@@ -202,4 +303,4 @@ function setForUser(userId, data) {
     return view(id);
 }
 
-module.exports = { FILE, cleanTable, makeClock, berlinClock, clockOfUser, clockOfFamily, wallOf, view, setForUser };
+module.exports = { FILE, cleanTable, makeClock, berlinClock, defaultZone, zoneOffsetMs, clockOfUser, clockOfFamily, wallOf, view, setForUser };

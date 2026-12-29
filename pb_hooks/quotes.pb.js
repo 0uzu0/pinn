@@ -12,7 +12,8 @@
     e.response.header().set("Cache-Control", "no-store");
     if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.guestNoFinance") }));
     try {
-        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { quotes: require(`${__hooks}/pinn-quotes.js`).getQuotes(require(`${__hooks}/pinn-routes.js`).input(e)) }));
+        const lang = require(`${__hooks}/pinn-lang.js`).langForRequest(e, require(`${__hooks}/pinn-users.js`).familyOf(e));
+        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { quotes: require(`${__hooks}/pinn-quotes.js`).getQuotes(require(`${__hooks}/pinn-routes.js`).input(e), lang) }));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { quotes: {}, error: err.message }));
     }

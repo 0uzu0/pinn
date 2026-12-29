@@ -36,7 +36,9 @@ function sysCanUse() {
   return isCurrentUserAdmin() || isCurrentUserMainAdmin();
 }
 function sysLocale() {
-  return (window.PINN_I18N && PINN_I18N.language && PINN_I18N.language.locale) || 'de-DE';
+  // The locale of the app language; without it the locale of the region (country) and otherwise English
+  return (window.PINN_I18N && PINN_I18N.language && PINN_I18N.language.locale)
+    || (window.PINN_REGION && window.PINN_REGION.locale) || 'en-GB';
 }
 function sysFmtWhen(sec) {
   if (!sec) return '';

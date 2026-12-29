@@ -88,10 +88,12 @@ function finExpenseModel(x) {
 let finTab = (() => { try { const t = PINN_VOCAB.value('finTab', localStorage.getItem(LS_FIN_TAB) || ''); return ['expenses', 'savings', 'allowance', 'contracts'].includes(t) ? t : 'expenses'; } catch (e) { return 'expenses'; } })();
 const FIN_SAVINGS_CATEGORY = 'savings';   // category IDs English since 2.0.0 (stage F2b, pinn-vocab.js finCategory)
 const FIN_KIDS_CATEGORY = 'children';
-const finEurFmt = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
-const finEurFmt0 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-function fmtEur(v) { return finEurFmt.format(Math.round((v || 0) * 100) / 100); }
-function fmtEur0(v) { return finEurFmt0.format(Math.round(v || 0)); }
+// Amounts in euro, written in the locale of the region (country) of the family
+function finLocale() { return (window.PINN_REGION && window.PINN_REGION.locale) || 'en-GB'; }
+function finEurFmt() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: 'EUR' }); }
+function finEurFmt0() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
+function fmtEur(v) { return finEurFmt().format(Math.round((v || 0) * 100) / 100); }
+function fmtEur0(v) { return finEurFmt0().format(Math.round(v || 0)); }
 
 // Amount from an input (name is historical – applies to every currency): comma or dot, thousands separator
 // and currency sign allowed, see PINN_REGION.parse. Calculations always use a dot.

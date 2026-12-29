@@ -51,6 +51,7 @@ const PREFIXES = [
     "/api/pinn/birthdays",
     "/api/pinn/residence/weather",
     "/api/pinn/residence/weather-day",
+    "/api/pinn/residence/weather-places",
     "/api/pinn/dashboard",
     "/api/pinn/sessions",
 ];

@@ -642,11 +642,11 @@ function loadHouseholdData(familyId) {
 function vocabValue(kind, v) { return require(`${__hooks}/pinn-vocab.js`).value(kind, v); }
 function wasteId(id) { return vocabValue("wasteKind", id); }
 const WASTE_TYPES = [
-    { id: 'general', icon: '\ud83d\uddd1\ufe0f', taskLabel: 'Restmüll', keywords: ['restmüll', 'restabfall', 'restmülltonne', 'hausmüll', 'graue tonne', 'schwarze tonne', 'rest-'] },
-    { id: 'organic', icon: '\ud83c\udf42', taskLabel: 'Biomüll', keywords: ['biomüll', 'bioabfall', 'biotonne', 'bio-tonne', 'braune tonne', 'grünabfall', 'kompost'] },
-    { id: 'paper', icon: '\ud83d\udce6', taskLabel: 'Papiermüll', keywords: ['papier', 'pappe', 'papiertonne', 'blaue tonne', 'altpapier', 'ppk'] },
-    { id: 'recycling', icon: '\u267b\ufe0f', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'gelbe säcke', 'verpackung', 'wertstoff', 'leichtverpackung', 'lvp'] },
-    { id: 'glass', icon: '\ud83c\udf7e', taskLabel: 'Altglas', keywords: ['altglas', 'glas'] },
+    { id: 'general', icon: '\ud83d\uddd1\ufe0f', taskLabel: 'Restmüll', keywords: ['restmüll', 'restabfall', 'restmülltonne', 'hausmüll', 'graue tonne', 'schwarze tonne', 'rest-', '其他垃圾', '干垃圾', '其它垃圾'] },
+    { id: 'organic', icon: '\ud83c\udf42', taskLabel: 'Biomüll', keywords: ['biomüll', 'bioabfall', 'biotonne', 'bio-tonne', 'braune tonne', 'grünabfall', 'kompost', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
+    { id: 'paper', icon: '\ud83d\udce6', taskLabel: 'Papiermüll', keywords: ['papier', 'pappe', 'papiertonne', 'blaue tonne', 'altpapier', 'ppk', '废纸', '纸张', '纸板'] },
+    { id: 'recycling', icon: '\u267b\ufe0f', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'gelbe säcke', 'verpackung', 'wertstoff', 'leichtverpackung', 'lvp', '可回收物', '可回收垃圾', '回收物', '分类垃圾'] },
+    { id: 'glass', icon: '\ud83c\udf7e', taskLabel: 'Altglas', keywords: ['altglas', 'glas', '玻璃', '废玻璃'] },
 ];
 const WEEKDAY_IDS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]; // index = getUTCDay() of the wall time (English since 2.0.0)
 

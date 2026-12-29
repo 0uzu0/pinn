@@ -5,7 +5,7 @@
    Contents: the weather tile (renderWeatherTile, daily forecast cache, day labels) and the header weather on iPad and computer
    (renderHeaderWeather). Loading the weather is in js/weather.js. */
 
-/* ---------- Tile: weather (data from fetchWeather, Open-Meteo) ---------- */
+/* ---------- Tile: weather (data from fetchWeather, the own server) ---------- */
 // "var" instead of "let": initWeather() may already run at start before these lines are reached
 var LS_WEATHER_DAILY = 'pinn.weatherForecast';
 var weatherDaily = null; // { label, ts, days: [{ date, code, max, min, rain, mm, uv, sunrise, sunset … }], past }

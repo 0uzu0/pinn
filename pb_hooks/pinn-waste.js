@@ -305,7 +305,15 @@ function summary(events) {
     };
 }
 
-// Loads an ICS file from the disposal company and evaluates it (throws on errors)
+// Loads an ICS file from the disposal company and evaluates it (throws on errors). lang: the language of
+// the family - the disposal company then answers in it (pages and calendar files are language dependent).
+function famLang() {
+    try { return require(`${__hooks}/pinn-lang.js`).langOfFamily(lastFamId()) || "en"; } catch (e) { return "en"; }
+}
+// The family of the running request or cron job is set before loading (see the callers)
+let LANG_FAMILY = "";
+function langFamilyOf(familyId) { LANG_FAMILY = String(familyId || ""); }
+function lastFamId() { return LANG_FAMILY; }
 function loadIcs(url, timeoutSec) {
     const u = normalizeUrl(url);
     if (!u) throw new Error(srvMsg("srv.wasteBadLink"));
@@ -314,7 +322,7 @@ function loadIcs(url, timeoutSec) {
         // Safe fetch (since 1.165.1): checks where the name really points to and every redirect
         res = require(`${__hooks}/pinn-safefetch.js`).fetch(u, {
             timeout: timeoutSec || 20, maxBytes: 5 * 1024 * 1024,
-            headers: { "User-Agent": UA_BROWSER, "Accept": "text/calendar,text/plain;q=0.9,*/*;q=0.5", "Accept-Language": "de-DE,de;q=0.9" },
+            headers: { "User-Agent": UA_BROWSER, "Accept": "text/calendar,text/plain;q=0.9,*/*;q=0.5", "Accept-Language": require(`${__hooks}/pinn-lang.js`).acceptLanguage(famLang()) },
         });
     } catch (err) {
         if (/not allowed|does not exist/.test(err.message)) throw new Error(srvMsg("srv.wasteBadLink")); // messages of pinn-safefetch.js
@@ -684,7 +692,7 @@ function icsLinksOnPage(url, deadline) {
     let res;
     try {
         res = require(`${__hooks}/pinn-safefetch.js`).fetch(url, { timeout: Math.min(10, left - 2), maxBytes: 4 * 1024 * 1024,
-            headers: { "User-Agent": UA_BROWSER, "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", "Accept-Language": "de-DE,de;q=0.9" } });
+            headers: { "User-Agent": UA_BROWSER, "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", "Accept-Language": require(`${__hooks}/pinn-lang.js`).acceptLanguage(famLang()) } });
     } catch (err) { return { links: [], base: "" }; }
     if (res.statusCode < 200 || res.statusCode >= 300) return { links: [], base: "" };
     const html = String(bodyText(res) || "").slice(0, 2 * 1024 * 1024);

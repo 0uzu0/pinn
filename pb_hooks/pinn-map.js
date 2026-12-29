@@ -15,6 +15,15 @@ function srvMsg(key, vals) { return require(`${__hooks}/pinn-messages.js`).msg(k
 const TILE_DIR = "/pb_data/pinn_tiles";
 const TILE_DIR_FORMER = "/pb_data/pinn_kacheln";   // until 2.0.0 - renamed once (pinn-datafiles.js)
 const UA = "pinn-familienapp/1.0 (selbst gehostet)";
+// Language for the address search: the language of the family (pinn-lang.js), English as a fallback
+function langLib() { return require(`${__hooks}/pinn-lang.js`); }
+function acceptOf(lang) {
+    try { return langLib().acceptLanguage(lang); } catch (e) { return "en-GB,en;q=0.8"; }
+}
+// "de" -> "de" for the accept-language parameter of Nominatim
+function langParam(lang) {
+    try { return langLib().cleanLang(lang) || "en"; } catch (e) { return "en"; }
+}
 
 function bodyText(res) {
     try { if (typeof res.raw === "string" && res.raw) return res.raw; } catch (e) { /* continue */ }
@@ -49,16 +58,17 @@ function ensureDir() {
 // ---------------------------------------------------------------------------------------------
 // Address search (Nominatim, via the server)
 // ---------------------------------------------------------------------------------------------
-function search(q, lat, lon) {
+function search(q, lat, lon, lang) {
     let url;
+    const al = langParam(lang);
     if (q) {
-        url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=de&q=" + encodeURIComponent(String(q).slice(0, 160));
+        url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=" + al + "&q=" + encodeURIComponent(String(q).slice(0, 160));
     } else if (isFinite(lat) && isFinite(lon)) {
-        url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=de&lat=" + Number(lat) + "&lon=" + Number(lon);
+        url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=" + al + "&lat=" + Number(lat) + "&lon=" + Number(lon);
     } else return { results: [] };
     const key = "pinnMapSearch:" + url;
     try { const c = $app.store().get(key); if (c && Date.now() - c.ts < 6 * 3600 * 1000) return c.data; } catch (e) { /* continue */ }
-    const res = $http.send({ url: url, method: "GET", headers: { "User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9" }, timeout: 15 });
+    const res = $http.send({ url: url, method: "GET", headers: { "User-Agent": UA, "Accept-Language": acceptOf(lang) }, timeout: 15 });
     if (res.statusCode !== 200) throw new Error(srvMsg("srv.addressSearchStatus", { status: res.statusCode }));
     const j = parseJson(res);
     const arr = Array.isArray(j) ? j : (j && j.lat ? [j] : []);
@@ -93,15 +103,16 @@ function tile(z, x, y) {
 // Short addresses (SOS, way home)
 // ---------------------------------------------------------------------------------------------
 // Short address ("Musterstraße 5, 12345 Musterstadt"), wait 5 seconds at most
-function shortAddress(lat, lon) {
+function shortAddress(lat, lon, lang) {
     if (!isFinite(lat) || !isFinite(lon)) return "";
-    const key = "pinnSosAddr:" + lat.toFixed(4) + "," + lon.toFixed(4);
+    const al = langParam(lang);
+    const key = "pinnSosAddr:" + lat.toFixed(4) + "," + lon.toFixed(4) + ":" + al;
     try { const c = $app.store().get(key); if (c && Date.now() - c.ts < 6 * 3600 * 1000) return c.name; } catch (e) { /* continue */ }
     let name = "";
     try {
         const res = $http.send({
-            url: "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=de&lat=" + Number(lat) + "&lon=" + Number(lon),
-            method: "GET", headers: { "User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9" }, timeout: 5,
+            url: "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=" + al + "&lat=" + Number(lat) + "&lon=" + Number(lon),
+            method: "GET", headers: { "User-Agent": UA, "Accept-Language": acceptOf(lang) }, timeout: 5,
         });
         if (res.statusCode === 200) {
             const j = parseJson(res) || {};
@@ -115,12 +126,12 @@ function shortAddress(lat, lon) {
     return name;
 }
 // Address of a moving point: only look it up again if the person has moved (spares Nominatim)
-function currentAddress(key, lat, lon) {
+function currentAddress(key, lat, lon, lang) {
     const k = "pinnSosCurrent:" + key;
     let c = null;
     try { c = $app.store().get(k); } catch (e) { c = null; }
     if (c && (distM(lat, lon, c.lat, c.lon) < 30 || Date.now() - c.ts < 20000)) return c.name;
-    const name = shortAddress(lat, lon) || (c ? c.name : "");
+    const name = shortAddress(lat, lon, lang) || (c ? c.name : "");
     try { $app.store().set(k, { lat: lat, lon: lon, name: name, ts: Date.now() }); } catch (e) { /* ignore */ }
     return name;
 }

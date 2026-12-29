@@ -101,12 +101,14 @@ function num(v) {
     const n = Number(v);
     return isFinite(n) ? n : NaN;
 }
-function httpJson(url) {
+function httpJson(url, lang) {
+    let accept = "en-GB,en;q=0.9";
+    try { accept = require(`${__hooks}/pinn-lang.js`).acceptLanguage(lang); } catch (e) { /* English */ }
     const res = $http.send({
         url: url,
         method: "GET",
         timeout: 20,
-        headers: { "User-Agent": UA, "Accept": "application/json, text/plain, */*", "Accept-Language": "de-DE,de;q=0.9" },
+        headers: { "User-Agent": UA, "Accept": "application/json, text/plain, */*", "Accept-Language": accept },
     });
     if (res.statusCode !== 200) throw new Error("HTTP " + res.statusCode);
     let data = null;
@@ -116,6 +118,12 @@ function httpJson(url) {
     }
     if (!data || typeof data !== "object") throw new Error("no valid answer");
     return data;
+}
+// justETF knows these languages; for all others English is used
+const JUSTETF_LOCALES = { de: "de", en: "en", fr: "fr", es: "es", it: "it", nl: "nl", pt: "pt" };
+function justEtfLocale(lang) {
+    const c = String(lang || "").slice(0, 2).toLowerCase();
+    return JUSTETF_LOCALES[c] || "en";
 }
 function parseHistory(raw) {
     try {
@@ -133,8 +141,8 @@ function mergeHistory(oldArr, newArr) {
 // ---------------------------------------------------------------------------------------------
 // Source 1: justETF (euro)
 // ---------------------------------------------------------------------------------------------
-function justEtfQuote(isin) {
-    const d = httpJson("https://www.justetf.com/api/etfs/" + isin + "/quote?locale=de&currency=EUR");
+function justEtfQuote(isin, lang) {
+    const d = httpJson("https://www.justetf.com/api/etfs/" + isin + "/quote?locale=" + justEtfLocale(lang) + "&currency=EUR", lang);
     const price = num(d.latestQuote);
     if (!(price > 0)) throw new Error("justETF: no price");
     const prev = num(d.previousQuote);
@@ -146,10 +154,10 @@ function justEtfQuote(isin) {
         source: "justETF" + (d.quoteTradingVenue ? " (" + String(d.quoteTradingVenue).slice(0, 20) + ")" : ""),
     };
 }
-function justEtfHistory(isin, from, to) {
-    const d = httpJson("https://www.justetf.com/api/etfs/" + isin + "/performance-chart?locale=de&currency=EUR" +
+function justEtfHistory(isin, from, to, lang) {
+    const d = httpJson("https://www.justetf.com/api/etfs/" + isin + "/performance-chart?locale=" + justEtfLocale(lang) + "&currency=EUR" +
         "&valuesType=MARKET_VALUE&reduceData=false&includeDividends=false&features=DIVIDENDS" +
-        "&dateFrom=" + from + "&dateTo=" + to);
+        "&dateFrom=" + from + "&dateTo=" + to, lang);
     const series = Array.isArray(d.series) ? d.series : (Array.isArray(d) ? d : []);
     const out = [];
     series.forEach(p => {
@@ -166,8 +174,8 @@ function justEtfHistory(isin, from, to) {
 // Source 2: Yahoo Finance
 // ---------------------------------------------------------------------------------------------
 const YAHOO_EUR_SUFFIX = [".DE", ".F", ".SG", ".MU", ".DU", ".BE", ".HM", ".HA", ".AS", ".PA", ".MI", ".VI", ".MC", ".BR", ".LS", ".IR"];
-function yahooFind(isin) {
-    const d = httpJson("https://query2.finance.yahoo.com/v1/finance/search?q=" + isin + "&quotesCount=15&newsCount=0&listsCount=0");
+function yahooFind(isin, lang) {
+    const d = httpJson("https://query2.finance.yahoo.com/v1/finance/search?q=" + isin + "&quotesCount=15&newsCount=0&listsCount=0", lang);
     const quotes = Array.isArray(d.quotes) ? d.quotes.filter(q => q && q.symbol) : [];
     if (!quotes.length) throw new Error("Yahoo: ISIN not found");
     let best = null;
@@ -178,11 +186,11 @@ function yahooFind(isin) {
     best = best || quotes[0];
     return { symbol: String(best.symbol), name: String(best.longname || best.shortname || "").slice(0, 200) };
 }
-function yahooChart(symbol, from) {
+function yahooChart(symbol, from, lang) {
     const p1 = Math.floor(new Date(from + "T00:00:00Z").getTime() / 1000);
     const p2 = Math.floor(Date.now() / 1000) + 86400;
     const d = httpJson("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(symbol) +
-        "?period1=" + p1 + "&period2=" + p2 + "&interval=1d&includePrePost=false");
+        "?period1=" + p1 + "&period2=" + p2 + "&interval=1d&includePrePost=false", lang);
     const r = d && d.chart && Array.isArray(d.chart.result) ? d.chart.result[0] : null;
     if (!r || !r.meta) throw new Error("Yahoo: no price data");
     const meta = r.meta;
@@ -220,7 +228,7 @@ function findRecord(isin) {
 
 // Fetches price and history of an ISIN (from the cache or anew) and delivers it for the app.
 // ab: the history is needed from this day on; bis: the app already has the history up to this day.
-function getQuote(isin, ab, until, fresh) {
+function getQuote(isin, ab, until, fresh, lang) {
     if (!findCol(QUOTES)) ensureSchema();
     let rec = findRecord(isin);
     const isNew = !rec;
@@ -252,17 +260,17 @@ function getQuote(isin, ab, until, fresh) {
         const from = needFull ? (histAb && histAb < need ? histAb : need)
             : addDays(history.length ? history[history.length - 1][0] : need, -10);
         let got = null, src = "";
-        try { got = justEtfHistory(isin, from, today); src = "justETF"; } catch (err) { errors.push(err.message); }
+        try { got = justEtfHistory(isin, from, today, lang); src = "justETF"; } catch (err) { errors.push(err.message); }
         if (!got) {
             try {
                 let sym = rec.getString("symbol");
                 if (!sym) {
-                    const f = yahooFind(isin);
+                    const f = yahooFind(isin, lang);
                     sym = f.symbol;
                     rec.set("symbol", sym);
                     if (!rec.getString("name") && f.name) rec.set("name", f.name);
                 }
-                const ch = yahooChart(sym, from);
+                const ch = yahooChart(sym, from, lang);
                 if (ch.history.length) {
                     got = ch.history;
                     src = "Yahoo";
@@ -291,17 +299,17 @@ function getQuote(isin, ab, until, fresh) {
     const quoteFresh = now - (Date.parse(rec.getString("fetched") || "") || 0) < FRESH_TTL_MS;
     if (needQuote && !quoteFresh) {
         let q = null;
-        try { q = justEtfQuote(isin); } catch (err) { errors.push(err.message); }
+        try { q = justEtfQuote(isin, lang); } catch (err) { errors.push(err.message); }
         if (!q) {
             try {
                 let sym = rec.getString("symbol");
                 if (!sym) {
-                    const f = yahooFind(isin);
+                    const f = yahooFind(isin, lang);
                     sym = f.symbol;
                     rec.set("symbol", sym);
                     if (!rec.getString("name") && f.name) rec.set("name", f.name);
                 }
-                const ch = yahooChart(sym, addDays(today, -7));
+                const ch = yahooChart(sym, addDays(today, -7), lang);
                 q = ch.quote;
             } catch (err) { errors.push(err.message); }
         }
@@ -319,7 +327,7 @@ function getQuote(isin, ab, until, fresh) {
     // Look up the name once (for display only)
     if (!rec.getString("name") && !paused && (isNew || changed)) {
         try {
-            const f = yahooFind(isin);
+            const f = yahooFind(isin, lang);
             if (f.name) { rec.set("name", f.name); changed = true; }
             if (!rec.getString("symbol")) rec.set("symbol", f.symbol);
         } catch (err) { /* the name is not important */ }
@@ -357,7 +365,7 @@ function getQuote(isin, ab, until, fresh) {
 }
 
 // body: { isins: [{ isin, from, until }], fresh } (former keys ab, bis, frisch as well)
-function getQuotes(body) {
+function getQuotes(body, lang) {
     // former (German) keys are accepted as well (add-ons not adapted to 2.0 call this directly)
     body = require(`${__hooks}/pinn-apikeys.js`).toNew(body || {});
     const list = Array.isArray(body && body.isins) ? body.isins.slice(0, 12) : [];
@@ -366,7 +374,7 @@ function getQuotes(body) {
         const isin = String((item && item.isin) || "").toUpperCase().trim();
         if (!isValidIsin(isin)) { out[isin || "?"] = { isin: isin, error: srvMsg("srv.invalidIsin") }; return; }
         try {
-            out[isin] = getQuote(isin, item.from !== undefined ? item.from : item.ab, item.until !== undefined ? item.until : item.bis, !!(body && body.fresh));
+            out[isin] = getQuote(isin, item.from !== undefined ? item.from : item.ab, item.until !== undefined ? item.until : item.bis, !!(body && body.fresh), lang);
         } catch (err) {
             out[isin] = { isin: isin, error: err.message };
         }

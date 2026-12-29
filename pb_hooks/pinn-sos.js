@@ -51,6 +51,10 @@ function findCol(name) {
 function cleanId(v) { const s = String(v || ""); return /^[A-Za-z0-9_-]{1,40}$/.test(s) ? s : ""; }
 function newId() { return $security.randomStringWithAlphabet(12, "abcdefghijklmnopqrstuvwxyz0123456789"); }
 function card() { return require(`${__hooks}/pinn-map.js`); }
+// Language of the family for the address search (the address is returned in the language of the family)
+function famLang(familyId) {
+    try { return require(`${__hooks}/pinn-lang.js`).langOfFamily(familyId) || "en"; } catch (e) { return "en"; }
+}
 function memberOf(e) {
     try { return e.auth ? e.auth.getString("member") : ""; } catch (err) { return ""; }
 }
@@ -185,12 +189,61 @@ function usersOfFamily(familyId) {
     return recs.filter(r => r.getString("role") !== "guest").map(r => ({ id: r.id, member: r.getString("member"), name: r.getString("username") }));
 }
 // Emergency numbers that a profile has set in pinn. (Settings → Language & region; they are stored
-// with the personal design in the profile). Without a setting: Germany (110/112).
+// with the personal design in the profile). Without a setting: the numbers of the country of the profile
+// (Germany 110/112/112, China 110/120/119), otherwise Germany.
+// police / rescue (ambulance) / fire
+const COUNTRY_EMERGENCY = {
+    CN: ["110", "120", "119"],   // 公安 / 急救 / 火警
+    TW: ["110", "119", "119"],   // 警察 / 消防救护
+    HK: ["999", "999", "999"],   // 警察 / 救护车 / 消防 (all via 999)
+    MO: ["999", "999", "999"],
+    SG: ["999", "995", "995"],   // police / ambulance / fire
+    MY: ["999", "999", "994"],   // police / ambulance / fire
+    TH: ["191", "1669", "199"],  // police / ambulance / fire
+    ID: ["110", "119", "113"],   // police / ambulance / fire
+    VN: ["113", "115", "114"],   // police / ambulance / fire
+    IN: ["112", "108", "101"],   // police / ambulance / fire
+    JP: ["110", "119", "119"],   // police / ambulance / fire
+    KR: ["112", "119", "119"],   // police / ambulance / fire
+    GB: ["999", "999", "999"],
+    IE: ["999", "999", "999"],
+    AU: ["000", "000", "000"],
+    NZ: ["111", "111", "111"],
+    CA: ["911", "911", "911"],
+    US: ["911", "911", "911"],
+    RU: ["112", "103", "101"],
+    UA: ["112", "103", "101"],
+    FR: ["17", "15", "18"],
+    IT: ["113", "118", "115"],
+    ES: ["091", "061", "080"],
+    PT: ["112", "112", "112"],
+    NL: ["112", "112", "112"],
+    BE: ["101", "112", "112"],
+    AT: ["133", "144", "122"],
+    CH: ["117", "144", "118"],
+    PL: ["997", "999", "998"],
+    CZ: ["158", "155", "150"],
+    SE: ["112", "112", "112"],
+    NO: ["112", "113", "110"],
+    DK: ["112", "112", "112"],
+    FI: ["112", "112", "112"],
+};
+// The numbers of a country, if the profile has not set any ("" if the country is unknown)
+function emergencyOfCountry(country) {
+    const c = String(country || "").trim().toUpperCase();
+    return (c && COUNTRY_EMERGENCY[c]) || null;
+}
 function emergencyCallFor(userId) {
     const ok = v => (typeof v === "string" && /^[0-9]{2,6}$/.test(v)) ? v : "";
     let w = {};
     try { w = require(`${__hooks}/pinn-design.js`).readDesign($app.findRecordById(USERS, userId)).values || {}; } catch (e) { w = {}; }
-    const police = ok(w.emergencyPolice) || "110", rescue = ok(w.emergencyRescue) || "112", fire = ok(w.emergencyFire) || rescue;
+    // The country of the profile decides the numbers if the profile has not set any itself
+    let country = "";
+    try { country = require(`${__hooks}/pinn-lang.js`).countryOfUser($app.findRecordById(USERS, userId)) || ""; } catch (e) { country = ""; }
+    const byCountry = emergencyOfCountry(country) || ["110", "112", "112"];   // Germany as the fallback
+    const police = ok(w.emergencyPolice) || byCountry[0];
+    const rescue = ok(w.emergencyRescue) || byCountry[1];
+    const fire = ok(w.emergencyFire) || byCountry[2] || rescue;
     const all = [police, rescue, fire].filter((x, i, a) => a.indexOf(x) === i);
     // the former keys for add-ons not adapted to 2.0 (polizei, rettung, feuer) – not enumerable
     return withFormerNames({ police: police, rescue: rescue, fire: fire, text: all.join("/") }, { police: "polizei", rescue: "rettung", fire: "feuer" });
@@ -278,7 +331,7 @@ function trigger(familyId, info) {
 
     // Address only now (the distress call is already saved) and add it
     if ((isNew || again || !a.address) && a.pos && isFinite(a.pos.lat)) {
-        const adr = card().shortAddress(Number(a.pos.lat), Number(a.pos.lon));
+        const adr = card().shortAddress(Number(a.pos.lat), Number(a.pos.lon), famLang(familyId));
         if (adr && adr !== a.address) {
             a.address = adr;
             try {
@@ -354,7 +407,7 @@ function addTest(familyId, userId, info) {
     const now = Date.now();
     const a = {
         id: newId(), device: cleanId(info.device), memberId: cleanId(info.memberId), name: memberName(familyId, cleanId(info.memberId), info.name || "") + " (Test)",
-        time: now, last: now, pos: pos, address: pos ? card().shortAddress(Number(pos.lat), Number(pos.lon)) : "", source: "test", count: 1, push: now, test: userId,
+        time: now, last: now, pos: pos, address: pos ? card().shortAddress(Number(pos.lat), Number(pos.lon), famLang(familyId)) : "", source: "test", count: 1, push: now, test: userId,
     };
     withLock(lockKey(familyId), () => {
         const d = load(familyId);
@@ -402,7 +455,7 @@ function list(e) {
             if (p && isFinite(p.lat) && (!a.pos || Number(p.time || 0) > Number(a.pos.time || 0))) {
                 const current = { lat: p.lat, lon: p.lon, accuracy: p.accuracy, time: p.time, battery: p.battery, speed: p.speed, address: "" };
                 if (a.pos && card().distM(p.lat, p.lon, Number(a.pos.lat), Number(a.pos.lon)) < 25) current.address = a.address || "";
-                else current.address = card().currentAddress(a.id, p.lat, p.lon);
+                else current.address = card().currentAddress(a.id, p.lat, p.lon, famLang(familyId));
                 row.current = current;
             }
         }

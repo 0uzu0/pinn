@@ -633,11 +633,14 @@ function berlinOffsetMs(utcMs) {
     const y = new Date(utcMs).getUTCFullYear();
     return (utcMs >= lastSundayUtc(y, 2) && utcMs < lastSundayUtc(y, 9)) ? 7200000 : 3600000;
 }
-// Offset of the plan's time zone at this moment (ms); table from the app, otherwise Berlin
+// Offset of the plan's time zone at this moment (ms); table from the app, otherwise the default zone of the server
 const YEAR_S = 31556952;   // average year in seconds (365.2425 days)
 function offsetMs(cfg, utcMs) {
     const t = cfg && cfg.transitions;
-    if (!Array.isArray(t) || !t.length) return berlinOffsetMs(utcMs);
+    if (!Array.isArray(t) || !t.length) {
+        try { return require(`${__hooks}/pinn-time.js`).zoneOffsetMs(require(`${__hooks}/pinn-time.js`).defaultZone(), utcMs); }
+        catch (e) { return berlinOffsetMs(utcMs); }
+    }
     let s = Math.floor(utcMs / 1000);
     const until = Math.max(Number(cfg.until) || 0, t[t.length - 1][0]);
     if (s > until) s -= Math.ceil((s - until) / YEAR_S) * YEAR_S;

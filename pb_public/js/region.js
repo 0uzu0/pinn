@@ -79,6 +79,7 @@
     ['EG', 'en-EG', 'EGP', '122', '123', '180', ''],
     ['MA', 'fr-MA', 'MAD', '19', '15', '15', ''],
     ['IN', 'en-IN', 'INR', '112', '108', '101', '112'],
+    // China: police 110, ambulance 120, fire brigade 119 (no general number of its own)
     ['CN', 'zh-CN', 'CNY', '110', '120', '119', ''],
     ['JP', 'ja-JP', 'JPY', '110', '119', '119', ''],
     ['KR', 'ko-KR', 'KRW', '112', '119', '119', ''],
@@ -119,7 +120,27 @@
   function readStored() {
     try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
   }
-  // Country of the device: „de-AT“ → AT; language only („de“) → typical country of that language; otherwise Germany
+  // Time zone of the device → country (only for time zones that are in the list; the country of the device
+  // is used if the language does not tell it, e.g. a German language on a Chinese device)
+  var TZ_COUNTRIES = {
+    'Asia/Shanghai': 'CN', 'Asia/Chongqing': 'CN', 'Asia/Harbin': 'CN', 'Asia/Urumqi': 'CN', 'Asia/Kashgar': 'CN',
+    'Asia/Hong_Kong': 'HK', 'Asia/Macau': 'MO', 'Asia/Taipei': 'TW', 'Asia/Tokyo': 'JP', 'Asia/Seoul': 'KR',
+    'Asia/Singapore': 'SG', 'Asia/Bangkok': 'TH', 'Asia/Jakarta': 'ID', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Manila': 'PH',
+    'Asia/Ho_Chi_Minh': 'VN', 'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA',
+    'Asia/Jerusalem': 'IL', 'Europe/Berlin': 'DE', 'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Europe/Paris': 'FR',
+    'Europe/Rome': 'IT', 'Europe/Madrid': 'ES', 'Europe/Lisbon': 'PT', 'Europe/Amsterdam': 'NL', 'Europe/Brussels': 'BE',
+    'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Warsaw': 'PL', 'Europe/Prague': 'CZ', 'Europe/Stockholm': 'SE',
+    'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK', 'Europe/Helsinki': 'FI', 'Europe/Athens': 'GR', 'Europe/Budapest': 'HU',
+    'Europe/Bucharest': 'RO', 'Europe/Sofia': 'BG', 'Europe/Kyiv': 'UA', 'Europe/Kiev': 'UA', 'Europe/Moscow': 'RU',
+    'Europe/Luxembourg': 'LU', 'Europe/Vaduz': 'LI', 'America/New_York': 'US', 'America/Chicago': 'US',
+    'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Toronto': 'CA', 'America/Vancouver': 'CA',
+    'America/Mexico_City': 'MX', 'America/Sao_Paulo': 'BR', 'America/Argentina/Buenos_Aires': 'AR',
+    'America/Santiago': 'CL', 'America/Bogota': 'CO', 'America/Lima': 'PE', 'Australia/Sydney': 'AU',
+    'Pacific/Auckland': 'NZ', 'Africa/Johannesburg': 'ZA', 'Africa/Cairo': 'EG', 'Africa/Casablanca': 'MA',
+  };
+  // Country of the device: „de-AT“ → AT; language only („de“) → typical country of that language;
+  // otherwise the country of the time zone; if that is unknown too, China (not Germany: the euro
+  // would be wrong on every device that does not speak German)
   function deviceCountry() {
     var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
     for (var i = 0; i < list.length; i++) {
@@ -128,7 +149,14 @@
     }
     var byLang = { de: 'DE', fr: 'FR', es: 'ES', it: 'IT', nl: 'NL', pt: 'PT', pl: 'PL', da: 'DK', sv: 'SE', nb: 'NO', fi: 'FI', cs: 'CZ', hu: 'HU', el: 'GR', tr: 'TR', ja: 'JP', zh: 'CN', ko: 'KR', ru: 'RU', uk: 'UA' };
     for (var j = 0; j < list.length; j++) { var l = String(list[j] || '').slice(0, 2).toLowerCase(); if (byLang[l]) return byLang[l]; }
-    return 'DE';
+    try {
+      var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz && TZ_COUNTRIES[tz] && findCountry(TZ_COUNTRIES[tz])) return TZ_COUNTRIES[tz];
+    } catch (e) { /* no time zone */ }
+    var stored = readStored();
+    var c = String((stored && stored.country) || '').toUpperCase();
+    if (c && findCountry(c)) return c;
+    return 'CN';
   }
   // Stored selection (device "pinn.region" and personal design): English keys since 2.0.0 (stage F2c) – the former
   // ones (land, waehrung, zahlen, temperatur, laenge, masse) of an older version are still understood
@@ -174,7 +202,8 @@
     catch (e) { return new NF(loc, { style: 'currency', currency: cur }); }
   }
   function compute(set) {
-    var row = findCountry(set.country) || findCountry(deviceCountry()) || COUNTRIES[0];
+    // the country of the device decides (no fallback to Germany: the euro would be wrong everywhere)
+    var row = findCountry(set.country) || findCountry(deviceCountry()) || findCountry('CN');
     var loc = localeOf(row);
     var cur = set.currency !== 'auto' ? set.currency : row[2];
     var g = '.', d = ',';
