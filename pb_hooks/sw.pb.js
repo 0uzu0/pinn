@@ -44,7 +44,7 @@ const META_CACHE = 'pinn-push-meta';
 const META_URL = '/__pinn-push-endpoint';
 
 // ---------- Offline start ----------
-const SHELL_CACHE = 'pinn-app-v4'; // v4: new logo - the old cache with the old icons is dropped
+const SHELL_CACHE = 'pinn-app-v5'; // v5: versioned assets are served cache-first - old shell cache is rebuilt once
 const IMG_CACHE = 'pinn-images-v1'; // until 2.0.0 'pinn-bilder-v1' (dropped on activation, the pictures load again)
 // 'pinn-data': calendar file for offline use (js/offline.js); 'pinn-daten' = its name until 2.0.0, kept until the app has taken it over
 const OWN_CACHES = [SHELL_CACHE, IMG_CACHE, META_CACHE, 'pinn-data', 'pinn-daten'];
@@ -152,6 +152,20 @@ async function staleWhileRevalidate(event, key) {
   return res || new Response('', { status: 504 });
 }
 
+// Versioned app files (?v=…) never change under the same address: answer from the cache first,
+// only go to the server when the file is not stored yet.
+async function cacheFirstAsset(event, key) {
+  const cache = await caches.open(SHELL_CACHE);
+  const cached = await cache.match(key);
+  if (cached) return cached;
+  const network = fetch(event.request).then(res => {
+    if (res && (res.ok || res.type === 'opaque')) cache.put(key, res.clone()).catch(() => { /* ignore */ });
+    return res;
+  }).catch(() => null);
+  const res = await network;
+  return res || new Response('', { status: 504 });
+}
+
 // Recipe images never change under the same address - once loaded, they stay visible offline
 async function cacheFirstImage(event) {
   const cache = await caches.open(IMG_CACHE);
@@ -183,12 +197,14 @@ self.addEventListener('fetch', (event) => {
     // Self-hosted libraries (pb_public/vendor/…): right away from the cache, refreshed in the
     // background. Stored under the path without version suffix (matches the precaching).
     if (url.pathname.indexOf('/vendor/') === 0) { event.respondWith(staleWhileRevalidate(event, url.search ? req.url : url.pathname)); return; }
+    // Versioned app files (?v=…): immutable under that address, so cache first and no extra request on every load.
+    const asset = url.searchParams.has('v') ? cacheFirstAsset : staleWhileRevalidate;
     // Language files (pb_public/lang/… and pb_public/i18n/…): loaded once per version (?v=…), then also available offline
-    if (url.pathname.indexOf('/lang/') === 0 || url.pathname.indexOf('/i18n/') === 0) { event.respondWith(staleWhileRevalidate(event, req.url)); return; }
+    if (url.pathname.indexOf('/lang/') === 0 || url.pathname.indexOf('/i18n/') === 0) { event.respondWith(asset(event, req.url)); return; }
     // App files (pb_public/js/…): stored per version (?v=…), right away from the cache
-    if (url.pathname.indexOf('/js/') === 0) { event.respondWith(staleWhileRevalidate(event, req.url)); return; }
+    if (url.pathname.indexOf('/js/') === 0) { event.respondWith(asset(event, req.url)); return; }
     // App styles (pb_public/css/…, since 1.96): same as the app files
-    if (url.pathname.indexOf('/css/') === 0) { event.respondWith(staleWhileRevalidate(event, req.url)); return; }
+    if (url.pathname.indexOf('/css/') === 0) { event.respondWith(asset(event, req.url)); return; }
     return; // everything else (mainly /api/...) goes straight to the server
   }
 });
