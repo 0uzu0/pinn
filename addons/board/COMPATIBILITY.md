@@ -11,11 +11,11 @@ the add-on must be adapted in the same step (new add-on version, `node .github/s
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, `former`, names and texts in 20 languages, page `board` (section `pinboardSection`, after `overview`), collection, data area `pinboard`, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, `former`, names and texts in English and Chinese, page `board` (section `pinboardSection`, after `overview`), collection, data area `pinboard`, files with SHA-256 |
 | `pb_public/js/boardpage.js` | page and pop-ups (HTML templates, mounted into `#pinboardSection`) |
 | `pb_public/js/board.js` | notes, lists, photos, polls, thank-yous, countdowns, archive, arranging, overview tile, shortcut, search, bell, links, registration |
 | `pb_public/css/board.css` | styles `pw-*` |
-| `pb_public/i18n/board.<code>.js` | texts in all 20 languages (keys `board.*`, `help.ch.board.*`, `shortcut.app.note`) |
+| `pb_public/i18n/board.<code>.js` | texts in both languages, English and Chinese (keys `board.*`, `help.ch.board.*`, `shortcut.app.note`) |
 | `pb_hooks/board.pb.js` | set-up of `board_images` (`onBootstrap`, also while switched off), schedule `pinnBoard` (every minute) |
 | `pb_hooks/pinn-board.js` | push messages (new notes, replies, reactions, votes, reminders), daily clean-up of photos without a note, bell entries |
 | `VERSION` | version |

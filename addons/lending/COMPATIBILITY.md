@@ -10,11 +10,11 @@ it on its own. It changes no file of pinn. If a pinn. change touches one of the 
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, `former`, names and texts in 20 languages, link, data, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, `former`, names and texts in English and Chinese, link, data, files with SHA-256 |
 | `pb_hooks/lending.pb.js` | cron `pinnLending` (every 10 minutes) – only while switched on |
 | `pb_hooks/pinn-lending.js` | server module: reminders of the lending list (state file `/pb_data/pinn_lending.json`, until 2.0.0 `pinn_ausleihe.json` – taken over once) |
 | `pb_public/js/lending.js` | the tab "Lending" (list, editor popup `#loanModal`, "got it back"), search and the registration with pinn. |
-| `pb_public/i18n/lending.<code>.js` | texts in all 20 languages (keys `loan.*`) |
+| `pb_public/i18n/lending.<code>.js` | texts in both languages, English and Chinese (keys `loan.*`) |
 | `VERSION` | version |
 
 Reserved names: add-on id `lending` (former `ausleihe`), list tab `loans` (former `leihe`), popup `#loanModal`, element ids `loan*`, globals

@@ -29,55 +29,8 @@
 window.PINN_LANGUAGES = [
   { code: 'en', name: 'English', locale: 'en-GB',
     flag: '<svg viewBox="0 0 60 30" aria-hidden="true"><clipPath id="fl-gb-c"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="fl-gb-t"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><g clip-path="url(#fl-gb-c)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#fl-gb-t)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg>' },
-  { code: 'fr', name: 'Français', locale: 'fr-FR',
-    flag: '<svg viewBox="0 0 3 2" aria-hidden="true"><path d="M0,0h3v2H0z" fill="#ED2939"/><path d="M0,0h2v2H0z" fill="#fff"/><path d="M0,0h1v2H0z" fill="#002395"/></svg>' },
-  { code: 'es', name: 'Español', locale: 'es-ES',
-    flag: '<svg viewBox="0 0 750 500" aria-hidden="true"><path d="M0,0h750v500H0z" fill="#AA151B"/><path d="M0,125h750v250H0z" fill="#F1BF00"/></svg>' },
-  { code: 'it', name: 'Italiano', locale: 'it-IT',
-    flag: '<svg viewBox=\"0 0 3 2\" aria-hidden=\"true\"><path d=\"M0,0h3v2H0z\" fill=\"#CE2B37\"/><path d=\"M0,0h2v2H0z\" fill=\"#fff\"/><path d=\"M0,0h1v2H0z\" fill=\"#009246\"/></svg>' },
-  { code: 'pt', name: 'Português', locale: 'pt-BR',
-    flag: '<svg viewBox=\"0 0 20 14\" aria-hidden=\"true\"><path d=\"M0,0h20v14H0z\" fill=\"#009C3B\"/><path d=\"M10,1.6L18,7L10,12.4L2,7z\" fill=\"#FFDF00\"/><circle cx=\"10\" cy=\"7\" r=\"3.1\" fill=\"#002776\"/></svg>' },
   { code: 'zh', name: '中文', locale: 'zh-CN',
     flag: '<svg viewBox=\"0 0 30 20\" aria-hidden=\"true\"><path d=\"M0,0h30v20H0z\" fill=\"#DE2910\"/><path d=\"M5,2.2l1.2,3.7h3.9l-3.1,2.3l1.2,3.7L5,9.6L1.9,11.9l1.2-3.7L0,5.9h3.9z\" fill=\"#FFDE00\"/></svg>' },
-  { code: 'ja', name: '日本語', locale: 'ja-JP',
-    flag: '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0,0h30v20H0z" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>' },
-  { code: 'ko', name: '한국어', locale: 'ko-KR',
-    flag: '<svg viewBox="0 0 36 24" aria-hidden="true"><path d="M0,0h36v24H0z" fill="#fff"/><path d="M12,12A6,6 0 0 1 24,12A3,3 0 0 1 18,12A3,3 0 0 0 12,12z" fill="#CD2E3A"/><path d="M24,12A6,6 0 0 1 12,12A3,3 0 0 1 18,12A3,3 0 0 0 24,12z" fill="#0047A0"/><g fill="#000"><g transform="translate(6.5,4.5) rotate(-57)"><rect x="-2.5" y="-2.0" width="5" height="0.8"/><rect x="-2.5" y="-0.4" width="5" height="0.8"/><rect x="-2.5" y="1.2000000000000002" width="5" height="0.8"/></g><g transform="translate(29.5,19.5) rotate(-57)"><rect x="-2.5" y="-2.0" width="2.1" height="0.8"/><rect x="0.4" y="-2.0" width="2.1" height="0.8"/><rect x="-2.5" y="-0.4" width="2.1" height="0.8"/><rect x="0.4" y="-0.4" width="2.1" height="0.8"/><rect x="-2.5" y="1.2000000000000002" width="2.1" height="0.8"/><rect x="0.4" y="1.2000000000000002" width="2.1" height="0.8"/></g><g transform="translate(29.5,4.5) rotate(57)"><rect x="-2.5" y="-2.0" width="2.1" height="0.8"/><rect x="0.4" y="-2.0" width="2.1" height="0.8"/><rect x="-2.5" y="-0.4" width="5" height="0.8"/><rect x="-2.5" y="1.2000000000000002" width="2.1" height="0.8"/><rect x="0.4" y="1.2000000000000002" width="2.1" height="0.8"/></g><g transform="translate(6.5,19.5) rotate(57)"><rect x="-2.5" y="-2.0" width="5" height="0.8"/><rect x="-2.5" y="-0.4" width="2.1" height="0.8"/><rect x="0.4" y="-0.4" width="2.1" height="0.8"/><rect x="-2.5" y="1.2000000000000002" width="5" height="0.8"/></g></g></svg>' },
-  { code: 'de', name: 'Deutsch', locale: 'de-DE',
-    flag: '<svg viewBox="0 0 5 3" aria-hidden="true"><path d="M0,0h5v3H0z"/><path d="M0,1h5v2H0z" fill="#D00"/><path d="M0,2h5v1H0z" fill="#FFCE00"/></svg>' },
-  // Being translated step by step (since 1.120.0), not offered until i18n/ru.i18n.js is complete
-  { code: 'ru', name: 'Русский', locale: 'ru-RU',
-    flag: '<svg viewBox="0 0 9 6" aria-hidden="true"><path d="M0,0h9v6H0z" fill="#fff"/><path d="M0,2h9v4H0z" fill="#0039A6"/><path d="M0,4h9v2H0z" fill="#D52B1E"/></svg>' },
-  // Being translated step by step (since 1.123.0), not offered until i18n/nl.i18n.js is complete
-  { code: 'nl', name: 'Nederlands', locale: 'nl-NL',
-    flag: '<svg viewBox="0 0 9 6" aria-hidden="true"><path d="M0,0h9v6H0z" fill="#21468B"/><path d="M0,0h9v4H0z" fill="#fff"/><path d="M0,0h9v2H0z" fill="#AE1C28"/></svg>' },
-  // Being translated step by step (since 1.130.0), not offered until i18n/tr.i18n.js is complete
-  { code: 'tr', name: 'Türkçe', locale: 'tr-TR',
-    flag: '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0,0h30v20H0z" fill="#E30A17"/><circle cx="10.5" cy="10" r="5" fill="#fff"/><circle cx="11.9" cy="10" r="4" fill="#E30A17"/><path d="M18.20,10.00 16.41,10.59 16.40,12.47 15.29,10.95 13.50,11.53 14.60,10.00 13.50,8.47 15.29,9.05 16.40,7.53 16.41,9.41z" fill="#fff"/></svg>' },
-  // Being translated step by step (since 1.132.0), not offered until i18n/pl.i18n.js is complete
-  { code: 'pl', name: 'Polski', locale: 'pl-PL',
-    flag: '<svg viewBox=\"0 0 8 5\" aria-hidden=\"true\"><path d=\"M0,0h8v5H0z\" fill=\"#fff\"/><path d=\"M0,2.5h8V5H0z\" fill=\"#DC143C\"/></svg>' },
-  // Being translated step by step (since 1.135.0), not offered until i18n/uk.i18n.js is complete
-  { code: 'uk', name: 'Українська', locale: 'uk-UA',
-    flag: '<svg viewBox=\"0 0 3 2\" aria-hidden=\"true\"><path d=\"M0,0h3v2H0z\" fill=\"#FFD500\"/><path d=\"M0,0h3v1H0z\" fill=\"#005BBB\"/></svg>' },
-  // Czech (since 1.155.0, offered in the app since 1.155.0)
-  { code: 'cs', name: 'Čeština', locale: 'cs-CZ',
-    flag: '<svg viewBox=\"0 0 3 2\" aria-hidden=\"true\"><path d=\"M0,0h3v1H0z\" fill=\"#fff\"/><path d=\"M0,1h3v1H0z\" fill=\"#D7141A\"/><path d=\"M0,0L1.5,1L0,2z\" fill=\"#11457E\"/></svg>' },
-  // Swedish (since 1.156.0, offered in the app since 1.156.0)
-  { code: 'sv', name: 'Svenska', locale: 'sv-SE',
-    flag: '<svg viewBox=\"0 0 16 10\" aria-hidden=\"true\"><path d=\"M0,0h16v10H0z\" fill=\"#006AA7\"/><path d=\"M5,0h2v10H5z\" fill=\"#FECC02\"/><path d=\"M0,4h16v2H0z\" fill=\"#FECC02\"/></svg>' },
-  // Danish (since 1.157.0, offered in the app since 1.157.0)
-  { code: 'da', name: 'Dansk', locale: 'da-DK',
-    flag: '<svg viewBox=\"0 0 37 28\" aria-hidden=\"true\"><path d=\"M0,0h37v28H0z\" fill=\"#C8102E\"/><path d=\"M12,0h4v28h-4z\" fill=\"#fff\"/><path d=\"M0,12h37v4H0z\" fill=\"#fff\"/></svg>' },
-  // Norwegian Bokmål (since 1.158.0, offered in the app since 1.158.0)
-  { code: 'nb', name: 'Norsk', locale: 'nb-NO',
-    flag: '<svg viewBox=\"0 0 22 16\" aria-hidden=\"true\"><path d=\"M0,0h22v16H0z\" fill=\"#BA0C2F\"/><path d=\"M6,0h4v16H6z\" fill=\"#fff\"/><path d=\"M0,6h22v4H0z\" fill=\"#fff\"/><path d=\"M7,0h2v16H7z\" fill=\"#00205B\"/><path d=\"M0,7h22v2H0z\" fill=\"#00205B\"/></svg>' },
-  // Finnish (since 1.159.0, offered in the app since 1.159.0)
-  { code: 'fi', name: 'Suomi', locale: 'fi-FI',
-    flag: '<svg viewBox=\"0 0 18 11\" aria-hidden=\"true\"><path d=\"M0,0h18v11H0z\" fill=\"#fff\"/><path d=\"M5,0h3v11H5z\" fill=\"#002F6C\"/><path d=\"M0,4h18v3H0z\" fill=\"#002F6C\"/></svg>' },
-  // Hungarian (since 1.160.0)
-  { code: 'hu', name: 'Magyar', locale: 'hu-HU',
-    flag: '<svg viewBox=\"0 0 18 11\" aria-hidden=\"true\"><path d=\"M0,0h18v4H0z\" fill=\"#CE2939\"/><path d=\"M0,4h18v3H0z\" fill=\"#fff\"/><path d=\"M0,7h18v4H0z\" fill=\"#477050\"/></svg>' },
 ];
 (function () {
   var KEY = 'pinn.language';

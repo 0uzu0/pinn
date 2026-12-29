@@ -8,7 +8,7 @@
    Every add-on lives in addons/<id>/ with its manifest addon.json and its files below pb_hooks/ and pb_public/ (the same paths
    they get on the server). The server (pb_hooks/pinn-addons.js) downloads addons/catalog.json from the branch main, then the
    manifest and every file of the tag addon-<id>-<version>, and compares the SHA-256 checksums - so the lists here must match the files
-   exactly. Checked: id = folder, version, minCore, names and texts in all 20 languages, allowed paths (the same rule as the server),
+   exactly. Checked: id = folder, version, minCore, names and texts in both languages (en, zh), allowed paths (the same rule as the server),
    every file listed with the right checksum and no file missing from the list, the files of the page (client.js/css) are part of the
    add-on, the catalogue entry matches the manifest (version, tag, checksum of addon.json). Private add-ons are never in the catalogue.
    Since 1.172.0 (interface version 2) also: the text files of client.i18n exist for all 20 languages with exactly the keys of the English
@@ -42,7 +42,7 @@ function cmpVersion(a, b) {
   for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1; }
   return 0;
 }
-const LANGS = ['de', 'en', 'fr', 'es', 'it', 'pt', 'zh', 'ja', 'ko', 'ru', 'nl', 'tr', 'pl', 'uk', 'cs', 'sv', 'da', 'nb', 'fi', 'hu'];
+const LANGS = ['en', 'zh'];
 const VERSION_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
 const vm = require('vm');
 // Emoji that have a line symbol (keys of SYM_MAP in pb_public/js/symbols*.js), without the variation selector
@@ -129,15 +129,15 @@ const KIT_DATA = kitData();
   else if (next !== text) { r.error('addons/pinn-addon.js: the block DATA is outdated (run check-addons.js --write)'); return; }
   // the tool has to accept what it creates – and to find mistakes
   const kit = require(KIT_FILE);
-  const base = { id: 'sampletool', name: { en: 'Sample', de: 'Beispiel' }, text: { en: 'A sample.', de: 'Ein Beispiel.' }, author: 'Someone' };
-  [{}, { languages: ['de'], regions: ['DE', 'AT'], server: true, tile: true, push: true, guests: true, kids: true }, { page: false, tile: true, languages: Object.keys(KIT_DATA.languages) },
+  const base = { id: 'sampletool', name: { en: 'Sample', zh: '示例' }, text: { en: 'A sample.', zh: '一个示例。' }, author: 'Someone' };
+  [{}, { languages: ['zh'], regions: ['DE', 'AT'], server: true, tile: true, push: true, guests: true, kids: true }, { page: false, tile: true, languages: Object.keys(KIT_DATA.languages) },
     { page: false, tile: true, server: true }, { server: true }].forEach((o, i) => {
     const files = kit.create(Object.assign({}, base, o)), res = kit.check(files);
     res.errors.forEach(e => r.error('addons/pinn-addon.js, sample ' + (i + 1) + ': ' + e));
     files.filter(f => f.path.endsWith('.js')).forEach(f => { try { new vm.Script(f.text, { filename: f.path }); } catch (e) { r.error('addons/pinn-addon.js, sample ' + (i + 1) + ', ' + f.path + ': ' + e.message); } });
     if (files.some(f => /\{\{[a-zA-Z]+\}\}/.test(f.text))) r.error('addons/pinn-addon.js, sample ' + (i + 1) + ': a placeholder was not filled in');
   });
-  const broken = kit.create(Object.assign({}, base, { languages: ['de'], server: true })).map(f => ({ path: f.path, text: f.text.replace('"sampletool.empty"', '"common.empty"').split('/api/pinn/sampletool/add').join('/api/pinn/areas') }));
+  const broken = kit.create(Object.assign({}, base, { languages: ['zh'], server: true })).map(f => ({ path: f.path, text: f.text.replace('"sampletool.empty"', '"common.empty"').split('/api/pinn/sampletool/add').join('/api/pinn/areas') }));
   if (kit.check(broken).errors.length < 3) r.error('addons/pinn-addon.js: check() does not find foreign text keys and routes');
 })();
 

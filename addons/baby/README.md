@@ -32,7 +32,7 @@ Every family member can log, several children are possible, and it works offline
 - **Children of the family** under 4 years are offered with name, birthday and picture from pinn.; only girl / boy is left to choose.
 - **Shortcuts** (version 1.0.2, pinn. 1.172.0 or newer): one per area – sleep, feeding, diaper, growth, tummy time, temperature, note – each with a
   small quick window (start/stop, a diaper with one tap, the forms for details). Offered only while a child has that area switched on.
-- **Texts** in all 20 languages of pinn.
+- **Texts** in both languages of pinn. (English and Chinese)
 
 Switch it on in **Settings → Add-ons** (admins). It needs pinn. **2.0.3** or newer (version 2.0.0; 1.2.0 needed pinn. 1.191.0 – pinn. 2.0.3
 updates it on its own, all entries stay). Switching off hides it everywhere; pinn. asks whether the
@@ -81,7 +81,7 @@ Temperatur und Notizen mit Foto. Alle in der Familie können eintragen, mehrere 
 - **Kinder der Familie** unter 4 Jahren werden mit Name, Geburtstag und Bild aus pinn. angeboten; nur Mädchen oder Junge muss man wählen.
 - **Kurzbefehle** (Version 1.0.2, pinn. 1.172.0 oder neuer): einer je Bereich – Schlaf, Füttern, Windeln, Wachstum, Bauchlage, Temperatur, Notiz –,
   jeweils mit kleinem Schnellfenster (Start/Stopp, Windel mit einem Tipp, die Formulare für Details). Nur, solange ein Kind den Bereich eingeschaltet hat.
-- **Texte** in allen 20 Sprachen von pinn.
+- **Texte** in den beiden Sprachen von pinn. (Englisch und Chinesisch)
 
 Einschalten unter **Einstellungen → Add-ons** (Admins). Braucht pinn. **2.0.3** oder neuer (Version 2.0.0; 1.2.0 brauchte pinn. 1.191.0 –
 pinn. 2.0.3 aktualisiert es selbst, alle Einträge bleiben). Ausschalten blendet es überall aus; pinn. fragt, ob

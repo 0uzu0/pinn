@@ -61,7 +61,7 @@ What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
 - Rooms straight from the areas of Home Assistant, one group per kind.
 - Long press moves rooms and groups.
 - Rooms can be released for children and guests; unlocking stays with the adults.
-- Offline: last known state, greyed out. Available in all 20 languages of pinn.
+- Offline: last known state, greyed out. Available in both languages of pinn. (English and Chinese)
 
 ---
 
@@ -126,4 +126,4 @@ nötigen Geräten, für die Klingel alle 4 Sekunden – jeweils nur, wenn sie ei
 - Räume direkt aus den Bereichen von Home Assistant, eine Gruppe je Art.
 - Lange drücken verschiebt Räume und Gruppen.
 - Räume lassen sich für Kinder und Gäste freigeben; Aufsperren bleibt bei den Erwachsenen.
-- Offline: letzter bekannter Stand, ausgegraut. In allen 20 Sprachen von pinn.
+- Offline: letzter bekannter Stand, ausgegraut. In den beiden Sprachen von pinn. (Englisch und Chinesisch)

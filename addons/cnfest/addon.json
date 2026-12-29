@@ -1,0 +1,51 @@
+{
+  "id": "cnfest",
+  "version": "1.0.0",
+  "minCore": "2.9.0",
+  "icon": "🎊",
+  "name": {
+    "en": "China Holidays",
+    "zh": "中国节假日"
+  },
+  "text": {
+    "en": "Legal holidays, make-up workdays and lunar festivals in the calendar, with a countdown tile, search and settings for what to show.",
+    "zh": "法定假日、调休补班与农历节日：日历自动标记，概览磁贴倒计时，支持搜索，并可设置显示内容。"
+  },
+  "client": {
+    "css": [
+      "css/cnfest.css"
+    ],
+    "js": [
+      "js/cnfest.js"
+    ],
+    "i18n": [
+      "cnfest"
+    ],
+    "links": []
+  },
+  "data": {
+    "collections": [],
+    "areas": [],
+    "localStorage": [
+      "pinn.cnfest.opts"
+    ]
+  },
+  "files": [
+    {
+      "path": "pb_public/css/cnfest.css",
+      "sha256": "77b15d49c7d8a93efdeae729286f52c113db49d47a731cb1e0110c95dbf3aad9"
+    },
+    {
+      "path": "pb_public/i18n/cnfest.en.js",
+      "sha256": "50e701e3706a3a715f643267d475b9c361e39e21c1e9af674a57b4c8207e17a5"
+    },
+    {
+      "path": "pb_public/i18n/cnfest.zh.js",
+      "sha256": "96337da2630e87c363f93189a5dd6813d1aa88f35b53bbb99ab3a43bbc08f2d3"
+    },
+    {
+      "path": "pb_public/js/cnfest.js",
+      "sha256": "763e3024b11624b78461175d66d2be5c02e3c1c57219324aa2ff3650515566ee"
+    }
+  ]
+}

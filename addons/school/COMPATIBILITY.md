@@ -10,10 +10,10 @@ version, `node .github/scripts/check-addons.js --write`).
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, names and texts in 20 languages, texts, data, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, names and texts in English and Chinese, texts, data, files with SHA-256 |
 | `pb_public/js/school.js` | school & daycare (profiles, timetable, days, homework, letters, closure days, AI photo) and the registration with pinn. |
 | `pb_public/css/school.css` | own classes `sk-*` and `kid-hw*` (the dark-mode rules stay in `css/family.css` of pinn.) |
-| `pb_public/i18n/school.<code>.js` | texts in all 20 languages (keys `school.*`, `qdone.letter*`, …) |
+| `pb_public/i18n/school.<code>.js` | texts in both languages, English and Chinese (keys `school.*`, `qdone.letter*`, …) |
 | `VERSION` | version |
 
 Reserved names: add-on id `school` (former `schule`), tab `school` of the family page, element ids `sk*`/`skq*`, globals `SK_*`, `sk*`,

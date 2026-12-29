@@ -15,8 +15,7 @@
    FORMS lists the categories every language file has to provide for a plural text.
 
    New language: add a rule to RULES and its categories to FORMS – in BOTH files (copy this file over the other).
-   Not included on purpose: the CLDR form "many" for round millions in fr, es, it and pt (only used for
-   compact numbers like "1 million de …") – these languages use one/other here. */
+   Only the languages pinn. offers are listed here (en, zh). */
 (function (root) {
   'use strict';
 
@@ -26,73 +25,16 @@
   function onlyOther() { return 'other'; }
 
   var RULES = {
-    de: oneIfOneInt,
     en: oneIfOneInt,
-    it: oneIfOneInt,
-    nl: oneIfOneInt,
-    sv: oneIfOneInt,
-    da: function (n) { return n === 1 || (n > 0 && n < 2 && n !== Math.floor(n)) ? 'one' : 'other'; },   // Danish (CLDR): 1 and decimals between 0 and 2 are singular
-    nb: function (n) { return n === 1 ? 'one' : 'other'; },   // Norwegian Bokmål (CLDR): only n = 1 is singular (1.0 too)
-    fi: oneIfOneInt,   // Finnish (CLDR): 1 is singular, fractions (also 1.0) are plural
-    hu: function (n) { return n === 1 ? 'one' : 'other'; },   // Hungarian (CLDR): only n = 1 is singular
-    tr: function (n) { return n === 1 ? 'one' : 'other'; },   // Turkish (CLDR): only 1 is singular
-    es: function (n) { return n === 1 ? 'one' : 'other'; },
-    fr: oneIfZeroOrOne,
-    pt: oneIfZeroOrOne,          // Brazilian Portuguese (CLDR "pt"): 0 and 1 are singular
     zh: onlyOther,
-    ja: onlyOther,
-    ko: onlyOther,
-    // Russian: 1, 21, 31 … → one · 2–4, 22–24 … → few · 0, 5–20, 25–30 … → many · fractions → other
-    ru: function (n, i, v) {
-      if (v !== 0) return 'other';
-      var m10 = i % 10, m100 = i % 100;
-      if (m10 === 1 && m100 !== 11) return 'one';
-      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'few';
-      return 'many';
-    },
-    // Ukrainian (CLDR): same pattern as Russian – 1, 21, 31 … → one · 2–4, 22–24 … → few · 0, 5–20, 25–30 … → many · fractions → other
-    uk: function (n, i, v) {
-      if (v !== 0) return 'other';
-      var m10 = i % 10, m100 = i % 100;
-      if (m10 === 1 && m100 !== 11) return 'one';
-      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'few';
-      return 'many';
-    },
-    // Polish (CLDR): 1 → one · 2–4, 22–24 … → few · 0, 5–21, 25–31 … → many · fractions → other
-    pl: function (n, i, v) {
-      if (v !== 0) return 'other';
-      if (i === 1) return 'one';
-      var m10 = i % 10, m100 = i % 100;
-      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'few';
-      return 'many';
-    },
-    // Czech (CLDR): 1 → one · 2–4 → few · 0, 5 and more → other · fractions: CLDR says "many", here they use "other" (like the other
-    // languages without a real "many" for round numbers) – the form of "other" (genitive plural) is also used for 0 and 5+
-    cs: function (n, i, v) {
-      if (v !== 0) return 'other';
-      if (i === 1) return 'one';
-      if (i >= 2 && i <= 4) return 'few';
-      return 'other';
-    },
   };
-
   // Categories a language file must contain for every plural text
   var FORMS = {
-    de: ['one', 'other'], en: ['one', 'other'], it: ['one', 'other'], es: ['one', 'other'], nl: ['one', 'other'], tr: ['one', 'other'],
-    fr: ['one', 'other'], pt: ['one', 'other'],
-    zh: ['other'], ja: ['other'], ko: ['other'],
-    ru: ['one', 'few', 'many'],   // "other" (fractions) is optional and falls back to "few" (genitive singular)
-    pl: ['one', 'few', 'many'],   // "other" (fractions) is optional and falls back to "many"
-    uk: ['one', 'few', 'many'],   // "other" (fractions) is optional and falls back to "few" (genitive singular)
-    sv: ['one', 'other'],
-    da: ['one', 'other'],
-    nb: ['one', 'other'],
-    fi: ['one', 'other'],
-    hu: ['one', 'other'],
-    cs: ['one', 'few', 'other'],  // "other" = 0, 5 and more and fractions (genitive plural)
+    en: ['one', 'other'],
+    zh: ['other'],
   };
   // Where to look when a form is missing in a text
-  var FALLBACK = { ru: { other: ['few', 'many'] }, pl: { other: ['many', 'few'] }, uk: { other: ['few', 'many'] } };
+  var FALLBACK = {};
 
   // Operands of a number: integer part, count of visible fraction digits, absolute value
   function operands(x) {

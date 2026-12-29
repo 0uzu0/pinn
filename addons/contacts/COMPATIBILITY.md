@@ -8,7 +8,7 @@ the same step (new add-on version, `node .github/scripts/check-addons.js --write
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, names and texts in 20 languages, page (guests `"ask"`), data, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, names and texts in English and Chinese, page (guests `"ask"`), data, files with SHA-256 |
 | `pb_hooks/contacts.pb.js` | routes `/api/pinn/contacts…`, cron `pinnContacts` (once a night, only while switched on) |
 | `pb_hooks/pinn-contacts.js` | server module: address book, merging, sources, doubles, birthdays, guests |
 | `pb_hooks/pinn-contacts-sources.js` | reading and writing accounts: CardDAV (iCloud, own server) and the Google People API |
@@ -21,7 +21,7 @@ the same step (new add-on version, `node .github/scripts/check-addons.js --write
 | `pb_public/js/contactssync.js` | writing into accounts, contradictions |
 | `pb_public/js/contactslinks.js` | emergency numbers, suggestions while typing, "entered as", place of an appointment |
 | `pb_public/css/contacts.css` | own classes `ct-*` |
-| `pb_public/i18n/contacts.<code>.js` | texts in all 20 languages (keys `contacts.*`) |
+| `pb_public/i18n/contacts.<code>.js` | texts in both languages, English and Chinese (keys `contacts.*`) |
 | `VERSION` | version |
 
 Reserved names: add-on id and page `contacts`, section `contactsSection`, globals `CTC_*`, `ctc*`, element ids `ct*`, tile `favourites`, settings

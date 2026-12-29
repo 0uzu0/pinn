@@ -22,25 +22,7 @@
 
 <p align="center">
   <a href="README.md">🇬🇧 English</a> ·
-  <a href="README.de.md">🇩🇪 Deutsch</a> ·
-  <a href="README.es.md">🇪🇸 Español</a> ·
-  <a href="README.fr.md">🇫🇷 Français</a> ·
-  <a href="README.it.md">🇮🇹 Italiano</a> ·
-  <a href="README.pt.md">🇧🇷 Português</a> ·
-  <b>🇨🇳 中文</b> ·
-  <a href="README.ja.md">🇯🇵 日本語</a> ·
-  <a href="README.ko.md">🇰🇷 한국어</a> ·
-  <a href="README.ru.md">🇷🇺 Русский</a> ·
-  <a href="README.nl.md">🇳🇱 Nederlands</a> ·
-  <a href="README.tr.md">🇹🇷 Türkçe</a> ·
-  <a href="README.pl.md">🇵🇱 Polski</a> ·
-  <a href="README.uk.md">🇺🇦 Українська</a> ·
-  <a href="README.cs.md">🇨🇿 Čeština</a> ·
-  <a href="README.sv.md">🇸🇪 Svenska</a> ·
-  <a href="README.da.md">🇩🇰 Dansk</a> ·
-  <a href="README.nb.md">🇳🇴 Norsk</a> ·
-  <a href="README.fi.md">🇫🇮 Suomi</a> ·
-  <a href="README.hu.md">🇭🇺 Magyar</a>
+  <b>🇨🇳 中文</b>
 </p>
 
 <p align="center">
@@ -336,7 +318,7 @@ Siri 和 Android 快捷指令（“把牛奶加到购物清单”）、iPhone �
 
 </details>
 
-pinn. 支持 **🇬🇧 English、🇩🇪 Deutsch、🇪🇸 Español、🇫🇷 Français、🇮🇹 Italiano、🇧🇷 Português、🇨🇳 中文、🇯🇵 日本語、🇰🇷 한국어、🇷🇺 Русский、🇳🇱 Nederlands、🇹🇷 Türkçe、🇵🇱 Polski、🇺🇦 Українська、🇨🇿 Čeština、🇸🇪 Svenska、🇩🇰 Dansk、🇳🇴 Norsk、🇫🇮 Suomi和 🇭🇺 Magyar**，会根据你所在的地区调整货币和紧急号码，并可在**家庭**和**合租**两种用语之间切换。一台服务器可以托管多个家庭，每个家庭有各自的管理员。
+pinn. 支持 **🇬🇧 English 和 🇨🇳 中文**，会根据你所在的地区调整货币和紧急号码，并可在**家庭**和**合租**两种用语之间切换。一台服务器可以托管多个家庭，每个家庭有各自的管理员。
 
 ## 工作原理
 
@@ -373,7 +355,7 @@ flowchart LR
    ```
    脚本会把每个文件复制到位，下载 PDF 导入和照片文字识别所需的库，并启动 pinn.。
 4. 打开 `http://<NAS-IP>:8090` → **以主管理员身份登录** → 密码 `Admin` → 设置你自己的密码。
-5. **设置向导**会带你完成其余步骤——HTTPS、通过 WireGuard 或 Tailscale 远程访问、Google、AI、位置和 Home Assistant——一步一步，支持二十种语言。
+5. **设置向导**会带你完成其余步骤——HTTPS、通过 WireGuard 或 Tailscale 远程访问、Google、AI、位置和 Home Assistant——一步一步，支持英语和中文。
 6. 在每部手机上通过 HTTPS 地址打开 pinn.，并添加到主屏幕：
    - **iPhone/iPad（Safari）：** 分享 → *添加到主屏幕*（通知需要 iOS 16.4 或更高版本）
    - **Android（Chrome）：** 设置 → 通知 → *将 pinn. 安装为应用*，或 Chrome 菜单 ⋮ → *安装应用*
@@ -494,7 +476,7 @@ pinn/
 │   ├── index.html              the app page, built from src/ – do not edit by hand
 │   ├── js/                     app code, plain <script> files without a build step (tasks.js, recipes.js, finance.js …)
 │   ├── css/                    styles, plain CSS (base.css, mobile.css, finance.css …)
-│   ├── i18n/                   texts by key, one file per language (20) – English is the reference
+│   ├── i18n/                   texts by key, one file per language (2: en, zh) – English is the reference
 │   ├── setupwizard.js          setup assistant · dataexport.js  data export
 │   └── vendor/                 pinn.css, pocketbase/ (pdf.js and Tesseract are downloaded by the setup)
 ├── addons/                     add-ons: one folder each (addon.json + files) and the list catalog.json – installed from Settings → Add-ons; guide for developers: addons/README.md
@@ -510,7 +492,7 @@ pinn/
 ├── pinn-wartung.sh             former name, hands over to pinn-maintenance.sh (older containers start it)
 ├── pinn-pocketbase-update.sh   update of PocketBase by hand
 ├── MIGRATION-2.0.md            what became what in 2.0, for add-on developers (migration-2.0.json: the same as data)
-└── README.md                   this page · README.<code>.md in 19 more languages
+└── README.md                   this page · README.zh.md in Chinese
 ```
 
 `pinn-setup.sh` 会把 `pb_hooks/`、`pb_public/` 和 `caddy/Caddyfile` 原样复制到项目文件夹；数据文件夹（`pb_data/`、`konfig/`、`backups/`、`caddy/data/` …）绝不会被改动。

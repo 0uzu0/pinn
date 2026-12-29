@@ -10,12 +10,12 @@ file of pinn. If a pinn. change touches one of the points below, the add-on must
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, names and texts in 20 languages, texts, link, data, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, names and texts in English and Chinese, texts, link, data, files with SHA-256 |
 | `pb_hooks/pets.pb.js` | crons `pinnPets` (every 5 minutes) and `pinnPetFeeder` (every 10 minutes) – only while switched on |
 | `pb_hooks/pinn-pets.js` | server module: care, birthday and pet-feeder reminders (state files `/pb_data/pinn_pets.json`, `/pb_data/pinn_pet_feeder.json`; those of 1.x, `pinn_haustiere.json` and `pinn_futter.json`, are taken over once) |
 | `pb_public/js/pets.js` | the pets (list, profile, care, diary, roster, weight, feeder, sitter, poster), its popup and the registration with pinn. |
 | `pb_public/css/pets.css` | own classes `pt-*` |
-| `pb_public/i18n/pets.<code>.js` | texts in all 20 languages (keys `pet.*`, `shortcut.app.pet`, `shortcut.sheet.pet*`, …) |
+| `pb_public/i18n/pets.<code>.js` | texts in both languages, English and Chinese (keys `pet.*`, `shortcut.app.pet`, `shortcut.sheet.pet*`, …) |
 | `VERSION` | version |
 
 Reserved names: add-on id `pets` (former `haustiere`), tab `pets` of the family page, popup `#ptModal`, element ids `pt*`, globals `PT_*`, `pt*`,

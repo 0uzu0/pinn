@@ -7,14 +7,14 @@
 // recipient with localize(userId, msg) – before it goes into the queue for the phone and under the 🔔 bell.
 // Since 2.0.0 the modules of pinn. build their texts in ENGLISH with text(key, values) of this file (the English text of a
 // "push.…" key). For every recipient the English text is recognised again by patterns that are made from the English texts
-// of the same keys, and rewritten in the recipient's language (German too). The German patterns of the old texts stay
+// of the same keys, and rewritten in the recipient's language (English or Chinese). The German patterns of the old texts stay
 // (DE_GROUPS) for add-ons and older modules that still send German texts.
 //
 // The texts are in the same language files as the app (pb_public/i18n/<code>.i18n.js, since 1.117.0). Plural forms and
 // placeholders are filled by pinn-textcore.js – the same table the app uses. A flat share uses the variant
 // "<key>#wg" of the language file (created by .github/scripts/i18n-keys.js from the TERMS of js/languages.js).
 //
-//  - Language: from the profile (personal design, value "sprache": de, en, fr, es, it, pt, zh, ja, ko, ru, nl, tr, pl, uk, cs, sv, da, nb, fi, hu). Without one: German.
+//  - Language: from the profile (personal design, value "language": en, zh). Without one or with a former language: English.
 //  - Household type: from the family settings (key "housing": 'family' or 'shared_flat'; until 2.0.0 "wohnform":
 //    'familie' or 'wg'). Only this one field is read
 //    via SQL (json_extract), not the big family data; the result stays cached until the family data changes.
@@ -22,7 +22,7 @@
 //    pattern stays as it is (English, German, or already translated by the module itself) – an unknown message is never lost.
 //    For a flat share such texts still get the flat share terms (applyTerms, same rules as TERMS in js/languages.js).
 
-const LANGS = ["de", "en", "fr", "es", "it", "pt", "zh", "ja", "ko", "ru", "nl", "tr", "pl", "uk", "cs", "sv", "da", "nb", "fi", "hu"];
+const LANGS = ["en", "zh"];
 
 // ---------------------------------------------------------------------------------------------
 // Language and household type of the recipient
@@ -31,24 +31,24 @@ function langOfUser(userRec) {
     try {
         const w = require(`${__hooks}/pinn-design.js`).readDesign(userRec).values || {};
         const c = String(w.language || "").slice(0, 2).toLowerCase();
-        return LANGS.indexOf(c) >= 0 ? c : (c ? "en" : "de");
-    } catch (e) { return "de"; }
+        return LANGS.indexOf(c) >= 0 ? c : "en";
+    } catch (e) { return "en"; }
 }
 
 // Language of a family = language of its first admin (texts the server writes for the whole family, e.g. the assignment
 // line of household tasks, since 1.185.1). Kept 10 minutes in the store.
 const FL_KEY = "pinnFamLang:";
 function langOfFamily(familyId) {
-    if (!familyId) return "de";
+    if (!familyId) return "en";
     try {
         const raw = $app.store().get(FL_KEY + familyId);
         if (raw) { const c = JSON.parse(String(raw)); if (c && Date.now() - c.t < 600000) return c.l; }
     } catch (e) { /* read again */ }
-    let lang = "de";
+    let lang = "en";
     try {
         const recs = $app.findRecordsByFilter("profiles", "family = {:f} && role = 'admin'", "created", 1, 0, { f: String(familyId) });
         if (recs && recs.length) lang = langOfUser(recs[0]);
-    } catch (e) { lang = "de"; }
+    } catch (e) { lang = "en"; }
     try { $app.store().set(FL_KEY + familyId, JSON.stringify({ l: lang, t: Date.now() })); } catch (e) { /* no cache */ }
     return lang;
 }

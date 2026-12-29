@@ -1,0 +1,73 @@
+{
+  "id": "cnwx",
+  "version": "1.5.1",
+  "minCore": "2.9.0",
+  "icon": "🌤",
+  "name": {
+    "en": "China Weather",
+    "zh": "中国天气"
+  },
+  "text": {
+    "en": "Multi-city weather cards with current conditions, air quality, hourly and multi-day outlooks, local tips and a QWeather option – Open-Meteo works without an API key.",
+    "zh": "多城市天气卡片：实况、空气质量、逐小时与多日趋势、本地生活提示，可选和风天气——Open-Meteo 无需 API Key。"
+  },
+  "client": {
+    "css": [
+      "css/cnwx.css"
+    ],
+    "js": [
+      "js/cnwx.js"
+    ],
+    "i18n": [
+      "cnwx"
+    ],
+    "view": {
+      "id": "cnwx",
+      "section": "cnwxSection",
+      "icon": "🌤",
+      "after": "calendar",
+      "guests": false,
+      "kids": true
+    },
+    "links": [
+      "cnwx"
+    ]
+  },
+  "server": {
+    "module": "pinn-cnwx.js"
+  },
+  "data": {
+    "collections": [
+      "cnwx_cities",
+      "cnwx_cfg"
+    ],
+    "areas": [],
+    "localStorage": []
+  },
+  "files": [
+    {
+      "path": "pb_hooks/cnwx.pb.js",
+      "sha256": "7d8f6becac9d5ebf0fc15ed05f16e31aa170acc91c58878db5f968b2e3e372a0"
+    },
+    {
+      "path": "pb_hooks/pinn-cnwx.js",
+      "sha256": "6367f45f8ac5cc3562f2745b5f04a444a75ed9ee36e951ee0c3e62cb8752d22d"
+    },
+    {
+      "path": "pb_public/css/cnwx.css",
+      "sha256": "d11e351ae9eb122185fdd68fd468e38a168f75a92cdb131f09d4f197fde58b7c"
+    },
+    {
+      "path": "pb_public/i18n/cnwx.en.js",
+      "sha256": "6b94f844c8f82a6e264d1d9361c753147dd9b17c04549daa1f7806cc28835a5c"
+    },
+    {
+      "path": "pb_public/i18n/cnwx.zh.js",
+      "sha256": "cc2b2dbeca1a0683513fcec50658f6a87c735c50be0ef89a205ca1fd9f67428a"
+    },
+    {
+      "path": "pb_public/js/cnwx.js",
+      "sha256": "fdce254101f29bc982b0bcd749c91bff9f6fe6ba67d8ec8d50626fbf3f061d1d"
+    }
+  ]
+}

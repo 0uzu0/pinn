@@ -11,14 +11,14 @@ touches one of the points below, the add-on must be adapted in the same step (ne
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest (names/texts in 20 languages, page, texts, server module, data prefix `chat_`, files with SHA-256) |
+| `addon.json` | manifest (names/texts in English and Chinese, page, texts, server module, data prefix `chat_`, files with SHA-256) |
 | `pb_hooks/chat.pb.js` | routes `/api/pinn/chat/*` (each POST route written out; the former German addresses `bild`, `vorschau`, `gruppe`, `gruppe-verlassen`, `gruppe-aufloesen`, `raum`, `modus` and the former request keys still work), start-up (collections, also while switched off), cron `pinnChatCleanup` 03:23 (only while on) |
 | `pb_hooks/pinn-chat.js` | server module (keys, messages, files, groups, push, clean-up, `unreadCountsForFamily` for the family dashboard) |
 | `pb_public/js/chat.js` | page, encryption (Web Crypto), reading/writing, menu badge, `window.pinnChat` |
 | `pb_public/js/chatmedia.js`, `chatvoice.js`, `chatextras.js`, `chatgroups.js` (until 1.0.1 `chatmedien.js`, `chatstimme.js`, `chatgruppen.js`) | photos/videos/PDF, voice messages, polls/locations/search/muting/mode, groups/pinning/pictures |
 | `pb_public/js/chatstart.js` | registration with pinn. – loaded last |
 | `pb_public/css/chat.css` | own classes `chat-*` |
-| `pb_public/i18n/chat.<code>.js` | texts in all 20 languages (keys `chat.*`, `board.pollClosed`, `board.votesN`, …) |
+| `pb_public/i18n/chat.<code>.js` | texts in both languages, English and Chinese (keys `chat.*`, `board.pollClosed`, `board.votesN`, …) |
 
 Reserved names: add-on id `chat`, view `chat` (menu entry after the board, otherwise after the overview), page container `#chatSection`
 with `#chatRoot`, `#navChatBadge`, `#chatPick`, collections `chat_keys`, `chat_messages`, `chat_files`, `chat_families`,

@@ -1,0 +1,26 @@
+/* Duty Roster texts (zh) — Duty Roster by DSH-Go */
+window.PINN_I18N && window.PINN_I18N.addKeys('zh', {
+  "zhiban.title": "值班表",
+  "zhiban.subtitle": "我的班次 · 白班/夜班 · ⭐着重标记",
+  "zhiban.tileNext": "下次值班",
+  "zhiban.tileToday": "今天值班",
+  "zhiban.tileDays": "还有 {n} 天",
+  "zhiban.tileNone": "近期无班",
+  "zhiban.team": "同组：{name} {phone}",
+  "zhiban.shiftDay": "白班",
+  "zhiban.shiftNight": "夜班",
+  "zhiban.set.title": "值班表设置",
+  "zhiban.set.sub": "只提醒我自己的班次",
+  "zhiban.set.notify": "手机推送提醒",
+  "zhiban.set.save": "保存",
+  "zhiban.set.saved": "已保存",
+  "zhiban.set.fixed": "固定为你的组：{name}",
+  "zhiban.view.month": "本月排班",
+  "zhiban.monthSummary": "本月我的班：{d} 个白班、{n} 个夜班",
+  "zhiban.help.quick": "打开「值班表」查看本月排班；概览磁贴显示下次值班倒计时。",
+  "zhiban.help.detail": "轮转::五组轮转，工作日夜班，周末/节假日白班+夜班，调休补班日按工作日只排1班。\n交叉::第5组内方桥与左浩按出现顺序交替（1/1方桥白班、1/3左浩夜班）。\n标记::只着重标出左浩本人的班次并只推送给他。\n提醒::每天20:30推明天值班。",
+  "zhiban.modeList": "列表视图",
+  "zhiban.modeGrid": "月历视图",
+  "zhiban.noGroup": "本月第5组无班次",
+  "zhiban.legendGrid": "⭐白/⭐夜＝我的白班/夜班　·　方白/方夜＝方桥的白班/夜班"
+});

@@ -12,12 +12,12 @@ add-on must be adapted in the same step (new add-on version, `node .github/scrip
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, `former`, names and texts in 20 languages, page `shifts` as a calendar page (`client.view.calendar`), collection `shift_plans`, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, `former`, names and texts in English and Chinese, page `shifts` as a calendar page (`client.view.calendar`), collection `shift_plans`, files with SHA-256 |
 | `pb_hooks/shifts.pb.js` | `onBootstrap` (collection, takes over the files of 1.x), schedule `pinnShifts` (every minute: waiting calendar writes, renamed members), routes `GET /api/pinn/shifts`, `POST /api/pinn/shifts/{action}` (the former addresses `/api/pinn/dienste…` with the German actions and keys still work) |
 | `pb_hooks/pinn-shifts.js` | server module: plans, sharing, stamping rules, rotation, calendar queue, conversion of plans stored with German keys (`toNew`) |
 | `pb_public/js/shifts.js` | bar of the calendar page, popups, settings card, entries and layer button for the calendar, shortcut, registration |
 | `pb_public/css/shifts.css` | styles `dp-*` |
-| `pb_public/i18n/shifts.<code>.js` | texts in all 20 languages (keys `dp.*`) |
+| `pb_public/i18n/shifts.<code>.js` | texts in both languages, English and Chinese (keys `dp.*`) |
 | `VERSION` | version |
 
 Reserved names: add-on id `shifts` (former `dienstplan`), view `shifts`, element ids `dp*` (inside `#calHostBar`, the popups and the settings

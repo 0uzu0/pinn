@@ -125,30 +125,11 @@ function hasFinances(u) {
 function langOf(u) {
     let w = {};
     try { w = require(`${__hooks}/pinn-design.js`).readDesign(u).values || {}; } catch (e) { w = {}; }
-    const s = String(w.language || "");
-    if (["de", "en", "fr", "es", "it", "pt", "zh", "ja", "ko", "ru", "nl", "tr", "pl", "uk", "cs", "sv", "da", "nb", "fi", "hu"].indexOf(s) >= 0) return s;
+    const s = String(w.language || "").slice(0, 2).toLowerCase();
+    if (s === "zh") return "zh";
     if (/^[a-z]{2}$/.test(s)) return "en";
     const country = String(w.country || "").toUpperCase();
-    if (["DE", "AT", "CH", "LI", "LU"].indexOf(country) >= 0) return "de";
-    if (["FR", "BE", "MC"].indexOf(country) >= 0) return "fr";
-    if (["ES", "MX", "AR", "CO", "CL", "PE"].indexOf(country) >= 0) return "es";
-    if (["IT", "SM", "VA"].indexOf(country) >= 0) return "it";
-    if (["BR", "PT", "AO", "MZ"].indexOf(country) >= 0) return "pt";
-    if (["CN"].indexOf(country) >= 0) return "zh";
-    if (["JP"].indexOf(country) >= 0) return "ja";
-    if (["KR"].indexOf(country) >= 0) return "ko";
-    if (["RU"].indexOf(country) >= 0) return "ru";
-    if (["NL", "SR", "AW", "CW", "SX"].indexOf(country) >= 0) return "nl";
-    if (["TR"].indexOf(country) >= 0) return "tr";
-    if (["PL"].indexOf(country) >= 0) return "pl";
-    if (["UA"].indexOf(country) >= 0) return "uk";
-    if (["CZ"].indexOf(country) >= 0) return "cs";
-    if (["SE", "AX"].indexOf(country) >= 0) return "sv";
-    if (["DK", "GL", "FO"].indexOf(country) >= 0) return "da";
-    if (["NO", "SJ"].indexOf(country) >= 0) return "nb";
-    if (["FI"].indexOf(country) >= 0) return "fi";
-    if (["HU"].indexOf(country) >= 0) return "hu";
-    return "en";
+    return country === "CN" ? "zh" : "en";
 }
 
 // ---------------------------------------------------------------------------------------------

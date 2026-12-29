@@ -11,10 +11,10 @@ be adapted in the same step (new add-on version, `node .github/scripts/check-add
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, `former`, names and texts in 20 languages, script, style, texts, links, collection, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, `former`, names and texts in English and Chinese, script, style, texts, links, collection, files with SHA-256 |
 | `pb_public/js/health.js` | tab "Health" of the family page (`ghPaneHtml`), the page of one person (`ghPersonHtml`) with all blocks, drink popup, medicine supply, photo/barcode of a pack, task "get a prescription" (`ghRunRxTasks`, `ghTaskAction`), link with the pantry (`ghSyncPantry`), push link, the shortcuts "Drinking", "Hand washing", "Medication" with their quick windows, search, the registration with pinn. |
 | `pb_public/css/health.css` | styles of the health page, the blocks and the drink choice (`hp-*`, without the sheet itself) |
-| `pb_public/i18n/health.<code>.js` | texts in all 20 languages (keys `gh.*`, `qdone.rx*`, `shortcut.app.drink` / `hands` / `meds`) |
+| `pb_public/i18n/health.<code>.js` | texts in both languages, English and Chinese (keys `gh.*`, `qdone.rx*`, `shortcut.app.drink` / `hands` / `meds`) |
 | `pb_hooks/health.pb.js` | own set-up of the collection (`onBootstrap`), routes `GET`/`POST /api/pinn/health` (the former address `/api/pinn/gesundheit` still works and answers in the former form), schedule `pinnHealth` (push reminders every 5 minutes) |
 | `pb_hooks/pinn-health.js` | collection `health` (until 2.0.0 `gesundheit`), who may see what, saving with conflict check, reminders (`runCron`, `dueReminders`) |
 | `VERSION` | version |

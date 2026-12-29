@@ -241,7 +241,7 @@ function simulate(opts) {
     PINN_TEXTKERN: K,
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    navigator: { languages: opts.device || ['de-DE'], language: 'de-DE' },
+    navigator: { languages: opts.device || ['en-GB'], language: (opts.device && opts.device[0]) || 'en-GB' },
     document, setTimeout: () => 0, console: { warn() {} },
     Date,
   };
@@ -256,20 +256,27 @@ function simulate(opts) {
   (listeners.DOMContentLoaded || []).forEach(fn => fn());
   return { api, src, els, waiting: classes.has('pinn-i18n-wait'), ctx };
 }
-if (K && en && data.de) {
+if (K && en && data.zh) {
   try {
-    const key = Object.keys(en).find(k => !k.includes('#') && typeof en[k] === 'string' && !/\{/.test(en[k]));
-    const de = simulate({ storage: { 'pinn.language': 'de' }, elements: [{ attrs: { 'data-tk': key, 'data-tk-attr': 'title:' + key }, text: en[key] }] });
-    if (de.src[0] !== 'i18n/de.i18n.js') r.fail('js/languages.js', 'German does not load i18n/de.i18n.js first (got ' + JSON.stringify(de.src) + ')');
-    if (de.src.length !== 1) r.fail('js/languages.js', 'German should load only its key file, got ' + JSON.stringify(de.src));
-    if (de.ctx.tk(key) !== data.de[key]) r.fail('js/languages.js', 'tk("' + key + '") does not return the German text');
-    if (de.els[0].textContent !== data.de[key] || de.els[0].attrs.title !== data.de[key]) r.fail('js/languages.js', 'data-tk / data-tk-attr not applied');
-    if (de.waiting) r.fail('js/languages.js', 'the page stays hidden after the texts are in place (German)');
-    if (de.ctx.tk('no.such.key') !== 'no.such.key') r.fail('js/languages.js', 'a missing key should show the key itself');
-    const fr = simulate({ storage: { 'pinn.language': 'fr' } });
-    if (fr.src[0] !== 'i18n/fr.i18n.js' || fr.src.length !== 1) r.fail('js/languages.js', 'French should load only i18n/fr.i18n.js (got ' + JSON.stringify(fr.src) + ')');
-    if (fr.waiting) r.fail('js/languages.js', 'the page stays hidden after the texts are in place (French)');
-    if (fr.src.concat(de.src).some(s => /(^|\/)lang\//.test(s))) r.fail('js/languages.js', 'still loads an old dictionary from lang/ (removed in 1.119.3)');
+    const key = Object.keys(en).find(k => !k.includes('#') && typeof en[k] === 'string' && !/\{/.test(en[k]) && typeof data.zh[k] === 'string');
+    const zh = simulate({ storage: { 'pinn.language': 'zh' }, elements: [{ attrs: { 'data-tk': key, 'data-tk-attr': 'title:' + key }, text: en[key] }] });
+    if (zh.src[0] !== 'i18n/zh.i18n.js') r.fail('js/languages.js', 'Chinese does not load i18n/zh.i18n.js first (got ' + JSON.stringify(zh.src) + ')');
+    if (zh.src.length !== 1) r.fail('js/languages.js', 'Chinese should load only its key file, got ' + JSON.stringify(zh.src));
+    if (zh.ctx.tk(key) !== data.zh[key]) r.fail('js/languages.js', 'tk("' + key + '") does not return the Chinese text');
+    if (zh.els[0].textContent !== data.zh[key] || zh.els[0].attrs.title !== data.zh[key]) r.fail('js/languages.js', 'data-tk / data-tk-attr not applied');
+    if (zh.waiting) r.fail('js/languages.js', 'the page stays hidden after the texts are in place (Chinese)');
+    if (zh.ctx.tk('no.such.key') !== 'no.such.key') r.fail('js/languages.js', 'a missing key should show the key itself');
+    const def = simulate({ elements: [{ attrs: { 'data-tk': key }, text: '' }] });
+    if (def.api.current !== 'en' || def.src[0] !== 'i18n/en.i18n.js' || def.src.length !== 1) r.fail('js/languages.js', 'English should be the default and load only i18n/en.i18n.js (got ' + JSON.stringify(def.src) + ')');
+    if (def.ctx.tk(key) !== en[key] || def.els[0].textContent !== en[key] || def.waiting) r.fail('js/languages.js', 'English texts are not applied');
+    const byDevice = simulate({ device: ['zh-CN', 'en-GB'] });
+    if (byDevice.api.current !== 'zh' || byDevice.src[0] !== 'i18n/zh.i18n.js' || byDevice.src.length !== 1) r.fail('js/languages.js', 'a Chinese device should get Chinese (got ' + JSON.stringify(byDevice.src) + ')');
+    for (const gone of ['de', 'fr', 'ja', 'ru']) {
+      const old = simulate({ storage: { 'pinn.language': gone }, device: [gone === 'de' ? 'de-DE' : gone === 'fr' ? 'fr-FR' : gone === 'ja' ? 'ja-JP' : 'ru-RU'] });
+      if (old.api.current !== 'en' || old.src[0] !== 'i18n/en.i18n.js' || old.src.length !== 1) r.fail('js/languages.js', 'removed language ' + gone + ' should fall back to English only (got ' + JSON.stringify(old.src) + ')');
+    }
+    if (zh.src.concat(def.src).some(s => /(^|\/)lang\//.test(s))) r.fail('js/languages.js', 'still loads an old dictionary from lang/ (removed in 1.119.3)');
+    if (langs.length !== 2 || langs.some(l => !['en', 'zh'].includes(l.code) || l.hidden)) r.fail('js/languages.js', 'PINN_LANGUAGES should offer exactly English and Chinese');
     for (const h of langs.filter(l => l.hidden)) {
       const s = simulate({ storage: { 'pinn.language': h.code }, device: [h.code] });
       if (s.api.current === h.code) r.fail('js/languages.js', 'hidden language ' + h.code + ' can be chosen');
@@ -285,10 +292,10 @@ if (K && en && data.de) {
         if (gap && all.ctx.tk(gap) !== en[gap]) r.fail('js/languages.js', 'unlocked hidden language ' + h.code + ': a key it does not have yet (' + gap + ') should show the English text');
       }
     }
-    const wgKey = Object.keys(data.de).find(k => /#wg$/.test(k));
+    const wgKey = Object.keys(data.zh).find(k => /#wg$/.test(k));
     if (wgKey) {
-      const wg = simulate({ storage: { 'pinn.language': 'de', 'pinn.livingType': 'wg' } });
-      if (wg.ctx.tk(wgKey.slice(0, -3)) !== data.de[wgKey]) r.fail('js/languages.js', 'flat share variant ' + wgKey + ' not used');
+      const wg = simulate({ storage: { 'pinn.language': 'zh', 'pinn.livingType': 'wg' } });
+      if (wg.ctx.tk(wgKey.slice(0, -3)) !== data.zh[wgKey]) r.fail('js/languages.js', 'flat share variant ' + wgKey + ' not used');
     }
   } catch (e) { r.fail('js/languages.js', 'simulation failed: ' + e.message); }
 }

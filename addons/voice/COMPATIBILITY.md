@@ -27,7 +27,7 @@ command: `shop`, `list`, `task`, `day`, `help` (former `kaufen`, `liste`, `aufga
 | `pb_hooks/voice.pb.js` | routes (new and former addresses), set-up, clean-up when a profile is deleted |
 | `pb_hooks/pinn-voice.js` | understanding the sentences (14 languages), answers, shopping list / tasks / day overview, widget data and ticking, former answers |
 | `pb_public/js/voice.js` | settings card "Voice control & widgets", Siri / Android / Scriptable set-up, widget scripts |
-| `pb_public/i18n/voice.<code>.js` | texts in all 20 languages |
+| `pb_public/i18n/voice.<code>.js` | texts in both languages (English and Chinese) |
 
 Reserved names: add-on id `voice` (former `sprache`), collection `voice_access`, store key `pinnVoice:`, settings card `voice`.
 

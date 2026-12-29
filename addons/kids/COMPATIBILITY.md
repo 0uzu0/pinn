@@ -10,12 +10,12 @@ change touches one of the points below, the add-on must be adapted in the same s
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, `former`, names and texts in 20 languages, links `stars` / `sterne`, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, `former`, names and texts in English and Chinese, links `stars` / `sterne`, files with SHA-256 |
 | `pb_public/js/kidspage.js` | pop-ups and the full-screen kids' page (KID_HTML), drawing, ticking off, celebration |
 | `pb_public/js/kidsroutine.js` | member settings and the routine editor (times of day, tasks per period) |
 | `pb_public/js/stars.js` | stars and rewards (shop, approvals, pocket-money payout), push link, Finance → Pocket money, registration |
 | `pb_public/css/kidspage.css` | styles of the kids' page (classes `kid-morning` … `kid-night`) |
-| `pb_public/i18n/kids.<code>.js` | texts in all 20 languages |
+| `pb_public/i18n/kids.<code>.js` | texts in both languages (English and Chinese) |
 | `VERSION` | version |
 
 Reserved names: add-on id `kids` (former `kinder`), element ids `kid*`, globals `kid*` / `KID_*` of these files, link `?stars=<member>` (the

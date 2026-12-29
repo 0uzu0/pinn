@@ -10,11 +10,11 @@ adapted in the same step (new add-on version, `node .github/scripts/check-addons
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, `former`, names and texts in 20 languages, link, data, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, `former`, names and texts in English and Chinese, link, data, files with SHA-256 |
 | `pb_hooks/polls.pb.js` | route `POST /api/pinn/polls/push` (signed in, no guests; the former address `/api/pinn/abstimmung/push` still works) – answers `{ success: false, off: true }` while switched off |
 | `pb_hooks/pinn-polls.js` | server module: push messages of a poll, each sent once (state file `/pb_data/pinn_polls.json`, until 2.0.0 `pinn_abstimmung.json` – taken over once) |
 | `pb_public/js/polls.js` | list and editor of the polls inside the event window of pinn., voting, search and the registration with pinn. |
-| `pb_public/i18n/polls.<code>.js` | texts in all 20 languages (keys `poll.*` – `poll.title` stays in pinn., the calendar button uses it) |
+| `pb_public/i18n/polls.<code>.js` | texts in both languages, English and Chinese (keys `poll.*` – `poll.title` stays in pinn., the calendar button uses it) |
 | `VERSION` | version |
 
 Reserved names: add-on id `polls` (former `abstimmung`), element ids `poll*` (inside `#addEventPollPane`), globals `POLL_*`, `poll*`, link

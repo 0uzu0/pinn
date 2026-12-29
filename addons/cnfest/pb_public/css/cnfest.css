@@ -1,0 +1,13 @@
+/* China Holidays styles — China Holidays by DSH-Go */
+.cnfest-tile { cursor: pointer; border: 1px solid rgba(127,127,127,.16); border-radius: 14px; padding: 10px 12px; background: rgba(127,127,127,.05); }
+html.dark .cnfest-tile { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+.cnfest-tk { font-size: 12px; font-weight: 700; opacity: .7; }
+.cnfest-tbig { font-size: 24px; font-weight: 800; margin: 4px 0 2px; }
+.cnfest-trange { font-size: 12px; opacity: .8; }
+.cnfest-twork { font-size: 11px; opacity: .65; margin-top: 4px; color: #B85C2B; }
+html.dark .cnfest-twork { color: #E8A25C; }
+.cnfest-modal { font-size: 13px; line-height: 1.7; max-height: 60vh; overflow-y: auto; }
+.cnfest-modal b { display: block; margin-top: 8px; }
+.cnfest-modal .c { color: #C0392B; }
+.cnfest-modal .w { color: #7A8A99; }
+.cnfest-modal .f { color: #B9842E; }

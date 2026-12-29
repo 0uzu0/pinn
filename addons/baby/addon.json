@@ -29,48 +29,12 @@
   },
   "icon": "👶",
   "name": {
-    "de": "Baby",
     "en": "Baby",
-    "fr": "Bébé",
-    "es": "Bebé",
-    "it": "Bebè",
-    "pt": "Bebê",
-    "zh": "宝宝",
-    "ja": "ベビー",
-    "ko": "아기",
-    "ru": "Малыш",
-    "nl": "Baby",
-    "tr": "Bebek",
-    "pl": "Niemowlę",
-    "uk": "Малюк",
-    "cs": "Miminko",
-    "sv": "Bebis",
-    "da": "Baby",
-    "nb": "Baby",
-    "fi": "Vauva",
-    "hu": "Baba"
+    "zh": "宝宝"
   },
   "text": {
-    "de": "Schlaf mit Schlaffenstern, Stillen und Fläschchen, Windeln, Wachstum (WHO) – für Babys und Kleinkinder.",
     "en": "Sleep with predicted nap windows, breastfeeding and bottles, diapers, growth (WHO) – for babies and toddlers.",
-    "fr": "Sommeil avec fenêtres de sieste prévues, allaitement et biberons, couches, croissance (OMS) – pour bébés et tout-petits.",
-    "es": "Sueño con ventanas de siesta previstas, lactancia y biberones, pañales, crecimiento (OMS) – para bebés y niños pequeños.",
-    "it": "Sonno con finestre del pisolino previste, allattamento e biberon, pannolini, crescita (OMS) – per neonati e bambini piccoli.",
-    "pt": "Sono com janelas de soneca previstas, amamentação e mamadeiras, fraldas, crescimento (OMS) – para bebês e crianças pequenas.",
-    "zh": "睡眠（预测小睡时段）、母乳与奶瓶喂养、尿布、生长曲线（WHO）——适合婴幼儿。",
-    "ja": "お昼寝の予測つき睡眠、授乳とミルク、おむつ、成長曲線（WHO）――赤ちゃんと幼児向け。",
-    "ko": "낮잠 시간 예측이 있는 수면, 모유·분유 수유, 기저귀, 성장(WHO) – 아기와 유아를 위해.",
-    "ru": "Сон с прогнозом окон для дневного сна, кормление грудью и из бутылочки, подгузники, рост (ВОЗ) – для малышей.",
-    "nl": "Slaap met voorspelde dutjesvensters, borst- en flesvoeding, luiers, groei (WHO) – voor baby's en peuters.",
-    "tr": "Tahmini uyku pencereli uyku, emzirme ve biberon, bez, büyüme (DSÖ) – bebekler ve küçük çocuklar için.",
-    "pl": "Sen z przewidywanymi oknami drzemek, karmienie piersią i butelką, pieluchy, wzrost (WHO) – dla niemowląt i maluchów.",
-    "uk": "Сон із прогнозом вікон для денного сну, годування груддю та з пляшечки, підгузки, ріст (ВООЗ) – для малюків.",
-    "cs": "Spánek s předpovědí oken pro zdřímnutí, kojení a lahve, pleny, růst (WHO) – pro miminka a batolata.",
-    "sv": "Sömn med förutsagda tuppluresfönster, amning och flaska, blöjor, tillväxt (WHO) – för bebisar och småbarn.",
-    "da": "Søvn med forventede lurvinduer, amning og flaske, bleer, vækst (WHO) – til babyer og småbørn.",
-    "nb": "Søvn med forventede hvilevinduer, amming og flaske, bleier, vekst (WHO) – for babyer og småbarn.",
-    "fi": "Uni ennustetuilla päiväuni-ikkunoilla, imetys ja pullo, vaipat, kasvu (WHO) – vauvoille ja taaperoille.",
-    "hu": "Alvás előre jelzett szunyókálási ablakokkal, szoptatás és cumisüveg, pelenkák, növekedés (WHO) – babáknak és kisgyerekeknek."
+    "zh": "睡眠（预测小睡时段）、母乳与奶瓶喂养、尿布、生长曲线（WHO）——适合婴幼儿。"
   },
   "client": {
     "css": [
@@ -116,83 +80,11 @@
     },
     {
       "path": "pb_public/css/sleep.css",
-      "sha256": "bd8d0ab1c7475ec04c38b7bf5f486c1284d4c701ea038207a830784b1c02f30b"
-    },
-    {
-      "path": "pb_public/i18n/sleep.cs.js",
-      "sha256": "aac60c9e07ed1ebaa594c4bf6287b98a70ba3825d06e551098dd1f71127a5887"
-    },
-    {
-      "path": "pb_public/i18n/sleep.da.js",
-      "sha256": "5b76a8cd1b4025860e0c14e583de267a5ad29bfaa205c8ef4ef109e4370704f9"
-    },
-    {
-      "path": "pb_public/i18n/sleep.de.js",
-      "sha256": "da5cba007eff44ce3a882a9a70d0a2d1d4f937cb96635731c09fafecad80f653"
+      "sha256": "67cf8290dba82d745987619cf4fdaea79b6670fff23f24defda2648f991cdbac"
     },
     {
       "path": "pb_public/i18n/sleep.en.js",
       "sha256": "e99ae0e79799d0c2978a7be23dd111ca54f40fea63f529b2d29200451684b817"
-    },
-    {
-      "path": "pb_public/i18n/sleep.es.js",
-      "sha256": "9409385c269b0d377375d1ad9a24880c50587cd2403653ff215e6b7bbb19d208"
-    },
-    {
-      "path": "pb_public/i18n/sleep.fi.js",
-      "sha256": "5a18ea8d5c18bba39bb5cfa02d861f9a7c08b156dd52430f6491afd85abd4fa7"
-    },
-    {
-      "path": "pb_public/i18n/sleep.fr.js",
-      "sha256": "cb4106fa0b5e10e9d22742a284d788a127f51506b76bd30f9239da7d9952bac1"
-    },
-    {
-      "path": "pb_public/i18n/sleep.hu.js",
-      "sha256": "31d4158fdb443675cac07ba2325398f044d1000e84a7eafb13c0582325f9e3de"
-    },
-    {
-      "path": "pb_public/i18n/sleep.it.js",
-      "sha256": "6b1406dc176285ebfa031b88099998590da7113d75f2970272351aa745984308"
-    },
-    {
-      "path": "pb_public/i18n/sleep.ja.js",
-      "sha256": "4bc20dcca209c6c5350244bda4283cfc0be43e3f1201c75a9b09e312c61af767"
-    },
-    {
-      "path": "pb_public/i18n/sleep.ko.js",
-      "sha256": "b0e9d14c29b191c063e132bf44afb5811ab5eabd14e9ebb6fcdf8c3f535d5b41"
-    },
-    {
-      "path": "pb_public/i18n/sleep.nb.js",
-      "sha256": "292fb6797d2648bbb01cde517dc561bf7aa127cad212635c6f659fe6a27e1aba"
-    },
-    {
-      "path": "pb_public/i18n/sleep.nl.js",
-      "sha256": "b42a0402e9ea0ac58cb68462c78ef40eda82a77b4777760bae45129fa98529dd"
-    },
-    {
-      "path": "pb_public/i18n/sleep.pl.js",
-      "sha256": "9ab6ce7ceb59788eecaf0e4abdf67175926e3975183b1f0c9cdd08af070e665b"
-    },
-    {
-      "path": "pb_public/i18n/sleep.pt.js",
-      "sha256": "59d342551df56acafb9728ff8a9b14ed635fef512eafd6a7a388aa0c359f3da2"
-    },
-    {
-      "path": "pb_public/i18n/sleep.ru.js",
-      "sha256": "3afea27d8c9ca9e4dbe116f6a998fe6112a0ded002c36601ddd27b6b5ee658a7"
-    },
-    {
-      "path": "pb_public/i18n/sleep.sv.js",
-      "sha256": "83e15f6f02da70303fe45fc727c5c9c89d7d8404d696c949721f936a92d362f3"
-    },
-    {
-      "path": "pb_public/i18n/sleep.tr.js",
-      "sha256": "ca6122bc577624100be75818c3cd74d1a314f8c730c4efa0ab1500373d6b1c89"
-    },
-    {
-      "path": "pb_public/i18n/sleep.uk.js",
-      "sha256": "22e6f61fad6183a3f7039c147f5bd84a92c6c24a6362aaaa3c6f193fe5cbd9c1"
     },
     {
       "path": "pb_public/i18n/sleep.zh.js",
@@ -224,7 +116,7 @@
     },
     {
       "path": "pb_public/js/sleep.js",
-      "sha256": "082742d6367e54b25785cebbf5e43ac2d832e1e8094b7f1fb03f29c07f84ccda"
+      "sha256": "bd2e6cf30b706b7e93172dacaffcac0721e8a0d505e04c8aca051276c9804f63"
     }
   ]
 }

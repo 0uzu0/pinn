@@ -1,0 +1,101 @@
+/* Duty Roster styles — Duty Roster by DSH-Go (phone / tablet / desktop) */
+.zb-scroll { flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.zb-root { padding: 0 12px 32px; max-width: 980px; margin: 0 auto; box-sizing: border-box; width: 100%; }
+.zb-page-head { padding: 8px 0 4px; }
+.zb-title { font-size: 20px; font-weight: 700; margin: 6px 0 4px; }
+.zb-sub { font-size: 12px; opacity: .65; margin-bottom: 10px; }
+.zb-card { border: 1px solid rgba(127,127,127,.2); border-radius: 14px; padding: 12px; margin-bottom: 10px; background: rgba(127,127,127,.05); box-sizing: border-box; }
+.zb-big { font-size: 24px; font-weight: 800; }
+.zb-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px dashed rgba(127,127,127,.2); font-size: 13px; }
+.zb-row:first-child { border-top: none; }
+.zb-b { font-weight: 700; }
+.zb-night { color: #5B4B8A; font-weight: 700; }
+.zb-day { color: #2F6F8F; font-weight: 700; }
+html.dark .zb-night { color: #A99CD8; }
+html.dark .zb-day { color: #84B6D8; }
+.zb-tile { cursor: pointer; border: 1px solid rgba(127,127,127,.16); border-radius: 14px; padding: 10px 12px; background: rgba(127,127,127,.05); }
+html.dark .zb-tile { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+.zb-tk { font-size: 12px; font-weight: 700; opacity: .7; }
+.zb-tbig { font-size: 22px; font-weight: 800; margin: 4px 0 2px; }
+.zb-sm { font-size: 12px; opacity: .8; }
+.zb-select { border: 1px solid rgba(127,127,127,.3); border-radius: 9px; padding: 6px 10px; font-size: 14px; background: transparent; color: inherit; }
+.zb-btn { border: 1px solid rgba(127,127,127,.3); border-radius: 9px; padding: 5px 12px; font-size: 13px; background: transparent; color: inherit; cursor: pointer; }
+.zb-btn.primary { background: var(--c-pine, #2f6f5e); border-color: var(--c-pine, #2f6f5e); color: #fff; }
+
+/* Month calendar grid */
+.zb-month-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.zb-month-title { font-size: 17px; font-weight: 700; }
+.zb-weekrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+.zb-weekrow > div { text-align: center; font-size: 11px; font-weight: 700; opacity: .55; }
+.zb-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.zb-cell { min-height: 58px; border-radius: 10px; padding: 5px 4px; background: rgba(127,127,127,.05); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.zb-cell.empty { background: transparent; }
+.zb-cell.today { outline: 2px solid var(--c-pine, #2f6f5e); }
+.zb-cell.duty { background: rgba(47,111,94,.09); }
+html.dark .zb-cell { background: rgba(255,255,255,.05); }
+html.dark .zb-cell.empty { background: transparent; }
+html.dark .zb-cell.duty { background: rgba(47,111,94,.22); }
+.zb-dnum { font-size: 13px; font-weight: 700; line-height: 1.1; }
+.zb-chip { display: inline-block; font-size: 10px; line-height: 1.3; padding: 1px 5px; border-radius: 999px; background: rgba(255,255,255,.75); white-space: nowrap; }
+html.dark .zb-chip { background: rgba(0,0,0,.28); }
+.zb-summary { margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(127,127,127,.2); font-size: 12px; opacity: .8; text-align: center; }
+
+/* Tablet & desktop */
+@media (min-width: 640px) {
+  .zb-root { padding: 16px 24px 36px; max-width: 860px; }
+  .zb-title { font-size: 24px; }
+  .zb-sub { font-size: 13px; }
+  .zb-card { padding: 18px 20px; border-radius: 18px; margin-bottom: 14px; }
+  .zb-month-title { font-size: 20px; }
+  .zb-grid, .zb-weekrow { gap: 8px; }
+  .zb-cell { min-height: 96px; padding: 9px 6px; border-radius: 12px; }
+  .zb-dnum { font-size: 16px; }
+  .zb-chip { font-size: 12px; padding: 2px 9px; }
+  .zb-summary { font-size: 13px; }
+}
+@media (min-width: 1024px) {
+  .zb-root { max-width: 960px; }
+  .zb-cell { min-height: 112px; }
+}
+
+.zb-chip.mine { font-weight: 800; border: 1.5px solid currentColor; background: rgba(255,255,255,.92); }
+html.dark .zb-chip.mine { background: rgba(0,0,0,.4); }
+.zb-cell.duty { box-shadow: inset 0 0 0 1px rgba(192,57,43,.25); }
+
+.zb-chip.other { font-weight: 500; opacity: .72; border: 1px solid rgba(127,127,127,.25); background: transparent; }
+
+/* v1.3.2 mobile adaptation: list-first on phones, grid on tablet/desktop */
+.zb-modebar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.zb-cell { overflow: hidden; min-width: 0; }
+.zb-grid { min-width: 0; }
+.zb-cell .zb-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 9px; padding: 1px 3px; }
+.zb-list { display: flex; flex-direction: column; }
+.zb-list-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 8px; border-bottom: 1px solid rgba(127,127,127,.12); border-radius: 8px; }
+.zb-list-row:last-child { border-bottom: none; }
+.zb-list-row.is-today { background: rgba(47,111,94,.1); }
+.zb-l-date { flex: 0 0 auto; font-weight: 700; font-size: 14px; }
+.zb-l-date small { font-weight: 400; font-size: 12px; opacity: .65; margin-left: 4px; }
+.zb-l-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.zb-l-chips .zb-chip { font-size: 12px; padding: 3px 9px; }
+.zb-nav { min-width: 40px; min-height: 36px; }
+@media (max-width: 639px) {
+  .zb-root { padding: 0 8px 28px !important; }
+  .zb-card { padding: 10px !important; border-radius: 14px; }
+  .zb-month-title { font-size: 16px; }
+  .zb-tbig { font-size: 20px !important; }
+}
+@media (min-width: 640px) {
+  .zb-cell .zb-chip { font-size: 11px; padding: 2px 6px; }
+}
+
+/* v1.3.3: short labels must never truncate in 45px cells */
+.zb-cell { padding: 4px 2px !important; min-height: 56px !important; }
+.zb-cell .zb-chip { font-size: 11px !important; padding: 2px 4px !important; max-width: none !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; letter-spacing: 0; }
+.zb-chip.other { opacity: .9; border-style: dashed; }
+.zb-chip.mine { border-width: 1.5px; font-weight: 800; }
+.zb-legend { margin-top: 10px; font-size: 11.5px; line-height: 1.6; opacity: .8; text-align: center; }
+@media (min-width: 640px) {
+  .zb-cell { padding: 8px 6px !important; min-height: 96px !important; }
+  .zb-cell .zb-chip { font-size: 12px !important; padding: 2px 9px !important; }
+  .zb-legend { font-size: 13px; }
+}

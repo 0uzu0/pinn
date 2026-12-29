@@ -10,11 +10,11 @@ version, `node .github/scripts/check-addons.js --write`).
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, names and texts in 20 languages, page, link, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, names and texts in English and Chinese, page, link, files with SHA-256 |
 | `pb_public/js/plates.js` | how a number plate looks, per country (`FZ_PLATE_STYLES`, `fzPlateHtml`, `fzPlateNode`) |
 | `pb_public/js/vehicles.js` | the vehicles (list, detail, balance, calculators, log, deadlines, automatic tasks, documents), the page and the registration |
 | `pb_public/css/vehiclespage.css` | own styles: tabs, street scene, number plate, calculators (the shared form styles `fz-*` stay in `css/vehicles.css` of pinn.) |
-| `pb_public/i18n/vehicles.<code>.js` | texts in all 20 languages (keys `vehicle.*`, `help.ch.vehicles.*`, `nav.vehicles`, …) |
+| `pb_public/i18n/vehicles.<code>.js` | texts in both languages, English and Chinese (keys `vehicle.*`, `help.ch.vehicles.*`, `nav.vehicles`, …) |
 | `VERSION` | version |
 
 Reserved names: add-on id `vehicles` (former `fahrzeuge`), page `vehicles` with the container `#vehiclesSection`, element ids `fz*` of the page and its popups,

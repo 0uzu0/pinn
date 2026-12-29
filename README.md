@@ -22,25 +22,7 @@
 
 <p align="center">
   <b>🇬🇧 English</b> ·
-  <a href="README.de.md">🇩🇪 Deutsch</a> ·
-  <a href="README.es.md">🇪🇸 Español</a> ·
-  <a href="README.fr.md">🇫🇷 Français</a> ·
-  <a href="README.it.md">🇮🇹 Italiano</a> ·
-  <a href="README.pt.md">🇧🇷 Português</a> ·
-  <a href="README.zh.md">🇨🇳 中文</a> ·
-  <a href="README.ja.md">🇯🇵 日本語</a> ·
-  <a href="README.ko.md">🇰🇷 한국어</a> ·
-  <a href="README.ru.md">🇷🇺 Русский</a> ·
-  <a href="README.nl.md">🇳🇱 Nederlands</a> ·
-  <a href="README.tr.md">🇹🇷 Türkçe</a> ·
-  <a href="README.pl.md">🇵🇱 Polski</a> ·
-  <a href="README.uk.md">🇺🇦 Українська</a> ·
-  <a href="README.cs.md">🇨🇿 Čeština</a> ·
-  <a href="README.sv.md">🇸🇪 Svenska</a> ·
-  <a href="README.da.md">🇩🇰 Dansk</a> ·
-  <a href="README.nb.md">🇳🇴 Norsk</a> ·
-  <a href="README.fi.md">🇫🇮 Suomi</a> ·
-  <a href="README.hu.md">🇭🇺 Magyar</a>
+  <a href="README.zh.md">🇨🇳 中文</a>
 </p>
 
 <p align="center">
@@ -332,7 +314,7 @@ Siri and Android shortcuts (“milk on the shopping list”), widgets for iPhone
 
 </details>
 
-pinn. speaks **🇬🇧 English, 🇩🇪 Deutsch, 🇪🇸 Español, 🇫🇷 Français, 🇮🇹 Italiano, 🇧🇷 Português, 🇨🇳 中文, 🇯🇵 日本語, 🇰🇷 한국어, 🇷🇺 Русский, 🇳🇱 Nederlands, 🇹🇷 Türkçe, 🇵🇱 Polski, 🇺🇦 Українська, 🇨🇿 Čeština, 🇸🇪 Svenska, 🇩🇰 Dansk, 🇳🇴 Norsk, 🇫🇮 Suomi and 🇭🇺 Magyar**, adapts currency and emergency numbers to your region, and switches between **family** and **flatshare** wording. One server can host several families, each with its own admins.
+pinn. speaks **🇬🇧 English and 🇨🇳 中文**, adapts currency and emergency numbers to your region, and switches between **family** and **flatshare** wording. One server can host several families, each with its own admins.
 
 ## How it works
 
@@ -367,7 +349,7 @@ Everything runs as Docker containers on one machine. HTTPS works **without port 
    ```
    The script copies every file into place, downloads the libraries for PDF import and photo text recognition, and starts pinn.
 4. Open `http://<NAS-IP>:8090` → **Log in as main admin** → password `Admin` → choose your own password.
-5. The **setup assistant** walks you through the rest – HTTPS, remote access via WireGuard or Tailscale, Google, AI, location and Home Assistant – step by step, in twenty languages.
+5. The **setup assistant** walks you through the rest – HTTPS, remote access via WireGuard or Tailscale, Google, AI, location and Home Assistant – step by step, in English or Chinese.
 6. Open pinn. via its HTTPS address on each phone and add it to the home screen:
    - **iPhone/iPad (Safari):** Share → *Add to Home Screen* (iOS 16.4 or later for notifications)
    - **Android (Chrome):** Settings → Notifications → *Install pinn. as an app*, or Chrome menu ⋮ → *Install app*
@@ -484,7 +466,7 @@ pinn/
 │   ├── index.html              the app page, built from src/ – do not edit by hand
 │   ├── js/                     app code, plain <script> files without a build step (tasks.js, recipes.js, finance.js …)
 │   ├── css/                    styles, plain CSS (base.css, mobile.css, finance.css …)
-│   ├── i18n/                   texts by key, one file per language (20) – English is the reference
+│   ├── i18n/                   texts by key, one file per language (2: en, zh) – English is the reference
 │   ├── setupwizard.js          setup assistant · dataexport.js  data export
 │   └── vendor/                 pinn.css, pocketbase/ (pdf.js and Tesseract are downloaded by the setup)
 ├── addons/                     add-ons: one folder each (addon.json + files) and the list catalog.json – installed from Settings → Add-ons; guide for developers: addons/README.md
@@ -500,7 +482,7 @@ pinn/
 ├── pinn-wartung.sh             former name, hands over to pinn-maintenance.sh (older containers start it)
 ├── pinn-pocketbase-update.sh   update of PocketBase by hand
 ├── MIGRATION-2.0.md            what became what in 2.0, for add-on developers (migration-2.0.json: the same as data)
-└── README.md                   this page · README.<code>.md in 19 more languages
+└── README.md                   this page · README.zh.md in Chinese
 ```
 
 `pinn-setup.sh` copies `pb_hooks/`, `pb_public/` and `caddy/Caddyfile` 1:1 into the project folder; data folders (`pb_data/`, `konfig/`, `backups/`, `caddy/data/` …) are never touched.

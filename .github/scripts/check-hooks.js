@@ -312,20 +312,20 @@ const eq = (got, want) => (JSON.stringify(got) === JSON.stringify(want) ? '' : '
   if (!lib) return;
   test('cleanAuthor() – nobody can call an add-on one of pinn.', () => eq([lib.cleanAuthor({ name: ' Bob ', github: 'bob-1' }), lib.cleanAuthor('Eve'), lib.cleanAuthor({ name: 'pinn.' }), lib.cleanAuthor({ name: 'Bob', github: 'pinn-shost' }), lib.cleanAuthor({ name: '<b>x</b>' }).name, lib.cleanAuthor(null)],
     [{ name: 'Bob', github: 'bob-1' }, { name: 'Eve', github: '' }, null, null, 'bx/b', null]));
-  test('cleanLanguages() / cleanRegions()', () => eq([lib.cleanLanguages(['de']), lib.cleanLanguages(undefined), lib.cleanLanguages(lib.LANGS), lib.cleanLanguages(['xx']), lib.cleanRegions(['de', 'AT', 'AT', 'x', 5])],
-    [['de', 'en'], [], [], ['en'], ['DE', 'AT']]));
+  test('cleanLanguages() / cleanRegions()', () => eq([lib.cleanLanguages(['zh']), lib.cleanLanguages(['en', 'de']), lib.cleanLanguages(undefined), lib.cleanLanguages(lib.LANGS), lib.cleanLanguages(['xx']), lib.cleanRegions(['de', 'AT', 'AT', 'x', 5])],
+    [[], ['en'], [], [], ['en'], ['DE', 'AT']]));
   test('cleanManifest() – cleaning a stored manifest again changes nothing (all languages stay all languages)', () => {
     const texts = Object.fromEntries(lib.LANGS.map(l => [l, 'Garden']));
-    return eq([lib.LANGS, ['en', 'de'], ['en'], undefined].map(languages => {
+    return eq([lib.LANGS, ['en', 'de'], ['en'], ['zh'], undefined].map(languages => {
       const once = lib.cleanManifest({ id: 'garden', version: '1.0.0', minCore: '2.6.0', name: texts, text: texts, author: { name: 'Bob', github: 'bob' }, languages, regions: ['DE'], link: 'https://github.com/pinn-shost/pinn/discussions/1' }, 'garden');
       const twice = lib.cleanManifest(JSON.parse(JSON.stringify(once)), 'garden');
-      return [JSON.stringify(once) === JSON.stringify(twice), twice.languages, lib.fitsProfile(twice, { language: 'de', country: 'DE' })];
-    }), [[true, [], true], [true, ['de', 'en'], true], [true, ['en'], false], [true, [], true]]);
+      return [JSON.stringify(once) === JSON.stringify(twice), twice.languages, lib.fitsProfile(twice, { language: 'zh', country: 'DE' })];
+    }), [[true, [], true], [true, ['en'], false], [true, ['en'], false], [true, [], true], [true, [], true]]);
   });
   test('fitsProfile() – hidden for other languages and countries, unless the profile shows all', () => {
-    const man = { languages: ['de', 'en'], regions: ['DE', 'AT'] };
-    return eq([{ language: 'de', country: 'DE' }, { language: 'es', country: 'DE' }, { language: 'de', country: 'CH' }, { language: 'es', country: 'ES', addonsAnywhere: true }, {}].map(w => lib.fitsProfile(man, w))
-      .concat([lib.fitsProfile({ languages: [], regions: [] }, { language: 'es', country: 'ES' }), lib.fitsProfile({ languages: ['en', 'de'] }, { language: 'de', country: 'BR' })]),
+    const man = { languages: ['zh', 'en'], regions: ['DE', 'AT'] };
+    return eq([{ language: 'zh', country: 'DE' }, { language: 'es', country: 'DE' }, { language: 'zh', country: 'CH' }, { language: 'es', country: 'ES', addonsAnywhere: true }, {}].map(w => lib.fitsProfile(man, w))
+      .concat([lib.fitsProfile({ languages: [], regions: [] }, { language: 'es', country: 'ES' }), lib.fitsProfile({ languages: ['en', 'zh'] }, { language: 'zh', country: 'BR' })]),
     [true, false, false, true, true, true, true]);
   });
 })();
@@ -538,75 +538,65 @@ if (exists(path.join(HOOKS, 'pinn-pushtext.js'))) {
     return pt.tk('en', 'push.sos.title', { name: 'Anna' }) === 'SOS: Anna needs help!' ? '' : 'push.sos.title not found in en.i18n.js';
   });
   if (pt) {
-    test('push messages in English, French and Japanese (plural forms, names, dates)', () => {
+    test('push messages in English and Chinese (plural forms, names, dates)', () => {
       const m = { tag: 'sos-1', titel: 'SOS: Anna braucht Hilfe!', text: 'Deine Familie wurde alarmiert (1 Gerät) und sieht deinen Standort.' };
       const t = { tag: 'termin-1', titel: 'Zahnarzt um 14:30', text: 'In 15 Minuten · mit Anna, Ben und Carla' };
-      return eq([pt.translateFor('en', 'familie', m).text, pt.translateFor('fr', 'familie', t).text, pt.translateFor('ja', 'familie', { tag: 'tagesuebersicht-1', titel: 'Mo, 03.11. 09:00' }).titel],
-        ['Your family has been alerted (1 device) and can see your location.', 'Dans 15 minutes · avec Anna, Ben et Carla', '11月3日（月） 09:00']);
+      return eq([pt.translateFor('en', 'familie', m).text, pt.translateFor('zh', 'familie', t).text, pt.translateFor('zh', 'familie', { tag: 'tagesuebersicht-1', titel: 'Mo, 03.11. 09:00' }).titel],
+        ['Your family has been alerted (1 device) and can see your location.', '15 分钟后 · 与 Anna, Ben和Carla', '周一 11月3日 09:00']);
+    });
+    test('a former language such as German falls back to English', () => {
+      const m = { tag: 'sos-1', titel: 'SOS: Anna braucht Hilfe!', text: 'Deine Familie wurde alarmiert (1 Gerät) und sieht deinen Standort.' };
+      return eq(pt.translateFor('de', 'familie', m).text, 'Your family has been alerted (1 device) and can see your location.');
     });
     test('flat share: the "#wg" variant is used, texts without a pattern keep their words', () => {
       const m = { tag: 'sos-1', titel: 'Dein Hilferuf wurde gesendet', text: 'Deine Familie wurde alarmiert (2 Geräte) und sieht deinen Standort.' };
-      return eq([pt.translateFor('de', 'wg', m).text, pt.translateFor('en', 'wg', { tag: 'x', titel: 'Everything for the family' }).titel],
-        ['Deine WG wurde alarmiert (2 Geräte) und sieht deinen Standort.', 'Everything for the flatshare']);
+      const r = pt.translateFor('zh', 'wg', m);
+      return eq([r.titel, r.text, pt.translateFor('en', 'wg', { tag: 'x', titel: 'Everything for the family' }).titel],
+        ['你的求救已发送', '你的家人已收到提醒（2 台设备），并能看到你的位置。', 'Everything for the flatshare']);
     });
     test('security warning with visitor details (since 1.152.0) is translated line by line', () => {
       const m = { tag: 'sicherheit-ipsperre-server', titel: '🚨 Sicherheitswarnung', text: 'Viele falsche Anmeldeversuche von einer Adresse – sie ist vorübergehend gesperrt.\nAdresse: 203.0.113.7 (aus dem Internet)\nGerät: iPhone · Safari\nVersuche: 20\nAlle Angaben im Fehlerprotokoll (Sicherheit).' };
       const r = pt.translateFor('en', 'familie', m);
-      return eq([r.titel, r.text], ['🚨 Security warning', 'Many wrong sign-in attempts from one address – it is locked for now.\nAddress: 203.0.113.7 (from the internet)\nDevice: iPhone · Safari\nAttempts: 20\nAll details in the error log (Security).']);
+      const z = pt.translateFor('zh', 'familie', m);
+      return eq([r.titel, r.text, z.titel], ['🚨 Security warning', 'Many wrong sign-in attempts from one address – it is locked for now.\nAddress: 203.0.113.7 (from the internet)\nDevice: iPhone · Safari\nAttempts: 20\nAll details in the error log (Security).', '🚨 安全警告']);
     });
     test('update notice for admins (since 1.118.1) is translated', () => {
       const m = { tag: 'update-1.119.0', titel: '🆕 pinn. 1.119.0 ist da', text: 'Installiert ist 1.118.1. Antippen, um das Update unter Einstellungen → System zu installieren.' };
       const r = pt.translateFor('en', 'familie', m);
       return eq([r.titel, r.text], ['🆕 pinn. 1.119.0 is here', 'Installed: 1.118.1. Tap to install the update under Settings → System.']);
     });
-    // Russian (since 1.120.9): three plural forms, dates, quotation marks «…», flat share terms with Cyrillic endings
-    test('push messages in Russian (plural forms one/few/many, dates, names stay unchanged)', () => {
-      const sos = n => pt.translateFor('ru', 'familie', { tag: 'sos-1', titel: 'SOS: Anna braucht Hilfe!', text: 'Deine Familie wurde alarmiert (' + n + ' Gerät' + (n === 1 ? '' : 'e') + ') und sieht deinen Standort.' });
-      const pantry = pt.translateFor('ru', 'familie', { tag: 'vorrat-1', titel: '3 Vorrats-Artikel laufen bald ab', text: 'Milch (in 2 Tagen) · Joghurt (seit 21 Tagen abgelaufen) · Käse (seit gestern abgelaufen)' });
-      const day = pt.translateFor('ru', 'familie', { tag: 'tagesuebersicht-1', titel: 'Mo, 03.11. 09:00', text: 'Mittag: Pizza' });
-      const board = pt.translateFor('ru', 'familie', { tag: 'pinnwand-1', titel: 'Noch 21 Tage – Urlaub', text: 'Einfach so. 💛' });
-      const ev = pt.translateFor('ru', 'familie', { tag: 'termin-1', titel: 'Zahnarzt um 14:30', text: 'In 15 Minuten · mit Anna, Ben und Carla' });
-      const kid = pt.translateFor('ru', 'familie', { tag: 'kind-1', titel: 'Max hat alles geschafft! 🏆', text: 'Alle Aufgaben für heute Abend sind erledigt – zuletzt „Zähne putzen“.' });
-      return eq([sos(1).text, sos(3).text, sos(5).text, pantry.titel, pantry.text, day.titel + ' / ' + day.text, board.titel, ev.titel + ' / ' + ev.text, kid.text],
-        ['Ваша семья оповещена (1 устройство) и видит ваше местоположение.', 'Ваша семья оповещена (3 устройства) и видит ваше местоположение.', 'Ваша семья оповещена (5 устройств) и видит ваше местоположение.',
-          '3 позиции в запасах: срок годности скоро истекает', 'Milch (через 2 дня) · Joghurt (срок истёк 21 день назад) · Käse (срок истёк вчера)',
-          'Пн, 3.11. 09:00 / Обед: Pizza', 'Остался 21 день – Urlaub', 'Zahnarzt в 14:30 / Через 15 минут · участники: Anna, Ben и Carla',
-          'Все задачи выполнены (сегодня вечером) – последняя: «Zähne putzen».']);
+    test('push messages in Chinese (plural forms, dates, names, flat share terms)', () => {
+      const sos = n => pt.translateFor('zh', 'familie', { tag: 'sos-1', titel: 'SOS: Anna braucht Hilfe!', text: 'Deine Familie wurde alarmiert (' + n + ' Gerät' + (n === 1 ? '' : 'e') + ') und sieht deinen Standort.' });
+      const pantry = pt.translateFor('zh', 'familie', { tag: 'vorrat-1', titel: '3 Vorrats-Artikel laufen bald ab', text: 'Milch (in 2 Tagen) · Joghurt (seit 21 Tagen abgelaufen) · Käse (seit gestern abgelaufen)' });
+      const day = pt.translateFor('zh', 'familie', { tag: 'tagesuebersicht-1', titel: 'Mo, 03.11. 09:00', text: 'Mittag: Pizza' });
+      const board = pt.translateFor('zh', 'familie', { tag: 'pinnwand-1', titel: 'Noch 21 Tage – Urlaub', text: 'Einfach so. 💛' });
+      const ev = pt.translateFor('zh', 'familie', { tag: 'termin-1', titel: 'Zahnarzt um 14:30', text: 'In 15 Minuten · mit Anna, Ben und Carla' });
+      const kid = pt.translateFor('zh', 'familie', { tag: 'kind-1', titel: 'Max hat alles geschafft! 🏆', text: 'Alle Aufgaben für heute Abend sind erledigt – zuletzt „Zähne putzen“.' });
+      const wg = pt.translateFor('zh', 'wg', { tag: 'sos-1', titel: 'x', text: 'Kein Gerät deiner Familie ist für Push angemeldet – bitte zusätzlich anrufen (112).' });
+      return eq([sos(1).text, sos(3).text, sos(5).text, pantry.titel, pantry.text, day.titel, board.titel, ev.titel, kid.titel, wg.text],
+        ['你的家人已收到提醒（1 台设备），并能看到你的位置。', '你的家人已收到提醒（3 台设备），并能看到你的位置。', '你的家人已收到提醒（5 台设备），并能看到你的位置。',
+          '3 项储藏物品即将过期', 'Milch（2 天后） · Joghurt（21 天前已过期） · Käse（昨天已过期）', '周一 11月3日 09:00', '还有 21 天 – Urlaub', 'Zahnarzt 14:30', 'Max 全部完成了！🏆', '你合租中没有任何设备注册了通知——请同时拨打电话（112）。']);
     });
-    test('push messages of the add-on "board" (English since 2.0.4, tags board-…) are translated', () => {
-      const r1 = pt.translateFor('de', 'family', { tag: 'board-reply-n1', title: '💬 Anna replied', text: '“Milk” – ok' });
-      const r2 = pt.translateFor('de', 'family', { tag: 'board-n1', title: '📌 Anna pinned something', text: 'Tap to view.' });
-      const r3 = pt.translateFor('de', 'family', { tag: 'board-vote-n1', title: '📊 New votes', text: 'Ben voted – “Pizza?”' });
-      const r4 = pt.translateFor('de', 'family', { tag: 'board-reminder-n1', title: '⏰ Reminder from the board', text: 'Reminder from the board' });
-      return eq([r1.title || r1.titel, r2.title || r2.titel, r2.text, r3.title || r3.titel, r3.text, r4.text], 
-        ['💬 Anna hat geantwortet', '📌 Anna hat etwas angepinnt', 'Tippe zum Ansehen.', '📊 Neue Stimmen', 'Ben hat abgestimmt – „Pizza?“', 'Erinnerung von der Pinnwand']);
+    test('push messages of the add-on "board" (English since 2.0.4, tags board-…) are translated into Chinese', () => {
+      const r1 = pt.translateFor('zh', 'family', { tag: 'board-reply-n1', title: '💬 Anna replied', text: '“Milk” – ok' });
+      const r2 = pt.translateFor('zh', 'family', { tag: 'board-n1', title: '📌 Anna pinned something', text: 'Tap to view.' });
+      const r3 = pt.translateFor('zh', 'family', { tag: 'board-vote-n1', title: '📊 New votes', text: 'Ben voted – “Pizza?”' });
+      const r4 = pt.translateFor('zh', 'family', { tag: 'board-reminder-n1', title: '⏰ Reminder from the board', text: 'Reminder from the board' });
+      return eq([r1.title || r1.titel, r2.title || r2.titel, r2.text, r3.title || r3.titel, r3.text, r4.text],
+        ['💬 Anna 回复了', '📌 Anna 钉上了一些东西', '点按查看。', '📊 新的投票', 'Ben 投了票——“Pizza?”', '来自留言板的提醒']);
     });
-    test('Russian contract notice: the month count uses the plural form of the number', () => {
-      const c = n => pt.translateFor('ru', 'familie', { tag: 'vertrag-1', titel: 'x', text: 'Kündigung bis 30.11.2026 (in 5 Tagen) zum 31.12.2026 – sonst verlängert er sich um ' + (n === 1 ? 'einen Monat' : n + ' Monate') + '.' }).text;
-      return eq([c(1), c(3), c(12)], [
-        'Расторгните до 30.11.2026 (через 5 дней), чтобы договор закончился 31.12.2026, – иначе он продлится ещё на 1 месяц.',
-        'Расторгните до 30.11.2026 (через 5 дней), чтобы договор закончился 31.12.2026, – иначе он продлится ещё на 3 месяца.',
-        'Расторгните до 30.11.2026 (через 5 дней), чтобы договор закончился 31.12.2026, – иначе он продлится ещё на 12 месяцев.']);
-    });
-    test('Russian flat share: "#wg" variants and the Cyrillic flat share terms (cases are kept, "семейный врач" stays)', () => {
-      const m = { tag: 'sos-1', titel: 'x', text: 'Kein Gerät deiner Familie ist für Push angemeldet – bitte zusätzlich anrufen (112).' };
-      const free = pt.translateFor('ru', 'wg', { tag: 'x', titel: 'Члены семьи и семейный врач', text: 'Вся семья, всей семье, семьёй. Семейный бюджет и Семейные дела' });
-      return eq([pt.translateFor('ru', 'wg', m).text, free.titel, free.text, pt.applyTerms('Для семьи: новые члены семьи', 'ru'), pt.applyTerms('Член семьи, членов семьи', 'ru'), pt.applyTerms('Семья и членам семьи', 'ru')],
-        ['Ни одно устройство вашей квартиры не подключено к уведомлениям – позвоните дополнительно (112).', 'Соседи и семейный врач', 'Вся квартира, всей квартире, квартирой. Семейный бюджет и Общие дела',
-          'Для квартиры: новые соседи', 'Сосед, соседей', 'Квартира и соседям']);
-    });
-    test('every push text of English exists as its own text in the Russian language file', () => {
+    test('every push text of English exists as its own text in the Chinese language file', () => {
       const keysOf = code => new Set((fs.readFileSync(path.join(ROOT, 'pb_public/i18n/' + code + '.i18n.js'), 'utf8').match(/^  "push\.[^"#]+":/gm) || []).map(x => x.replace(/^\s*"|":$/g, '')));
-      const en = keysOf('en'), ru = keysOf('ru');
-      const missing = [...en].filter(k => !ru.has(k));
-      return missing.length ? 'missing in ru: ' + missing.slice(0, 5).join(', ') : '';
+      const en = keysOf('en'), zh = keysOf('zh');
+      const missing = [...en].filter(k => !zh.has(k));
+      return missing.length ? 'missing in zh: ' + missing.slice(0, 5).join(', ') : '';
     });
     test('every key of the push patterns exists in every language file', () => {
       const keys = new Set();
       pt.GROUPS.forEach(g => g.rules.forEach(rule => { if (typeof rule[1] === 'string') keys.add(rule[1]); }));
       pt.SHARED.forEach(rule => { if (typeof rule[1] === 'string') keys.add(rule[1]); });
       Object.keys(pt.EXACT).forEach(w => keys.add(pt.EXACT[w]));
-      const langs = ['de', 'en', 'fr', 'es', 'it', 'pt', 'zh', 'ja', 'ko', 'ru', 'nl'];
+      const langs = ['en', 'zh'];
       const missing = [];
       keys.forEach(k => langs.forEach(l => { if (pt.tk(l, k, { n: 2 }, false) === null) missing.push(l + ':' + k); }));
       return missing.length ? 'missing ' + missing.slice(0, 5).join(', ') : '';
@@ -722,397 +712,6 @@ function hookFile(name) {
   const dir = path.join(ROOT, 'addons');
   const id = exists(dir) ? fs.readdirSync(dir).find(d => exists(path.join(dir, d, 'pb_hooks', name))) : '';
   return id ? path.join(dir, id, 'pb_hooks', name) : '';
-}
-
-// Dutch (since 1.123.12): every hook with its own language list or text table must know "nl", otherwise it sends English
-{
-  const hooksWithTexts = {
-    'pinn-outlook.js': [/"ru", "nl"(?:, "tr")?(?:, "pl")?(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    nl: \["januari"/, /lang === "nl"\) return \{ (?:title|titel): "🗓️/, /lang === "nl"\) return \{ (?:title|titel): "💶/],
-    'pinn-family-birthdays.js': [/"ru", "nl"(?:, "tr")?(?:, "pl")?(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /nl: " en "/, /lang === "nl"\) return \{ (?:title|titel): "🎂 " \+ n/, /lang === "nl"\) return \{ (?:title|titel): "🎂 Vandaag jarig/],
-    'pinn-pets.js': [/"ru", "nl"(?:, "tr")?(?:, "pl")?(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    nl: \{ feeder:/],
-    'pinn-location.js': [/\n    nl: \{ at:/],
-    'pinn-whereareyou.js': [/\n    nl: \{ home:/, /nl: "Iemand"/, /lang === "nl"\) return \{ (?:title|titel): "📍 " \+ n \+ " vraagt/, /lang === "nl"\) return \{ (?:title|titel): "📍 " \+ n \+ " heeft geantwoord/],
-    'pinn-packinglist.js': [/\n    nl: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    nl: \{ t: "⭐ Beloning/],
-  };
-  Object.keys(hooksWithTexts).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Dutch (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithTexts[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithTexts[name].length + ' Dutch parts missing' : '';
-    });
-  });
-  test('country codes of the Dutch-speaking regions give Dutch (NL), Belgium stays French', () => {
-    const src = read(path.join(HOOKS, 'pinn-outlook.js'));
-    return /\["NL", "SR", "AW", "CW", "SX"\]\.indexOf\(country\) >= 0\) return "nl"/.test(src) && /\["FR", "BE", "MC"\]/.test(src) ? '' : 'country mapping for nl missing';
-  });
-}
-
-// Turkish (since 1.130.11): the same hooks must know "tr" (language list, country TR and the texts)
-{
-  const hooksWithTurkish = {
-    'pinn-outlook.js': [/"nl", "tr"(?:, "pl")?(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    tr: \["Ocak"/, /lang === "tr"\) return \{ (?:title|titel): "🗓️/, /lang === "tr"\) return \{ (?:title|titel): "💶/, /\["TR"\]\.indexOf\((?:land|country)\) >= 0\) return "tr"/],
-    'pinn-family-birthdays.js': [/"nl", "tr"(?:, "pl")?(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /tr: " ve "/, /lang === "tr"\) return \{ (?:title|titel): "🎂 Bugün doğum günü: "/, /lang === "tr"\) return \{ (?:title|titel): "🎂 Bugün doğum günü olanlar/, /\["TR"\]\.indexOf\((?:land|country)\) >= 0\) return "tr"/],
-    'pinn-pets.js': [/"nl", "tr"(?:, "pl")?(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    tr: \{ feeder:/],
-    'pinn-location.js': [/\n    tr: \{ at:/],
-    'pinn-whereareyou.js': [/\n    tr: \{ home:/, /tr: "Biri"/, /lang === "tr"\) return \{ (?:title|titel): "📍 " \+ n \+ " soruyor/, /lang === "tr"\) return \{ (?:title|titel): "📍 " \+ n \+ " yanıtladı/],
-    'pinn-packinglist.js': [/\n    tr: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    tr: \{ t: "⭐ Ödül/],
-    'pinn-chat.js': [/"nl", "tr"(?:, "pl")?(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    tr: \{ group:/],   // the country → language rule of the chat is pinn-pushtext.js langOfUser since add-on 2.0.0
-    'pinn-pushtext.js': [/"nl", "tr"(?:, "pl")?(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    tr: \{ keep:/, /TR_HOME/, /TR_MATE/],
-  };
-  Object.keys(hooksWithTurkish).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Turkish (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithTurkish[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithTurkish[name].length + ' Turkish parts missing' : '';
-    });
-  });
-}
-
-// Polish (since 1.132.16): the same hooks must know "pl" (language list, country PL and the texts)
-{
-  const hooksWithPolish = {
-    'pinn-outlook.js': [/"tr", "pl"(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    pl: \["styczeń"/, /lang === "pl"\) return \{ (?:title|titel): "🗓️/, /lang === "pl"\) return \{ (?:title|titel): "💶/, /\["PL"\]\.indexOf\((?:land|country)\) >= 0\) return "pl"/, /MONTHS_PL_GEN/, /MONTHS_PL_LOC/],
-    'pinn-family-birthdays.js': [/"tr", "pl"(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /pl: " i "/, /lang === "pl"\) return \{ (?:title|titel): "🎂 Dziś urodziny: "/, /lang === "pl"\) return \{ (?:title|titel): "🎂 Dziś urodziny mają/, /\["PL"\]\.indexOf\((?:land|country)\) >= 0\) return "pl"/],
-    'pinn-pets.js': [/"tr", "pl"(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    pl: \{ feeder:/],
-    'pinn-location.js': [/\n    pl: \{ at:/],
-    'pinn-whereareyou.js': [/\n    pl: \{ home:/, /pl: "Ktoś"/, /lang === "pl"\) return \{ (?:title|titel): "📍 " \+ n \+ " pyta/, /lang === "pl"\) return \{ (?:title|titel): "📍 " \+ n \+ ": odpowiedź/],
-    'pinn-packinglist.js': [/\n    pl: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    pl: \{ t: "⭐ Prośba/],
-    'pinn-chat.js': [/"tr", "pl"(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    pl: \{ group:/],   // the country → language rule of the chat is pinn-pushtext.js langOfUser since add-on 2.0.0
-    'pinn-pushtext.js': [/"tr", "pl"(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    pl: \{ keep:/, /PL_HOME/, /PL_MATE/, /plDet/],
-    'pinn-setupwizard.js': [/"tr", "pl"(?:, "uk")?(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?, ""\]/],
-  };
-  Object.keys(hooksWithPolish).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Polish (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithPolish[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithPolish[name].length + ' Polish parts missing' : '';
-    });
-  });
-  // The flat share rules for Polish must work without lookbehind (the pattern engine of PocketBase has none)
-  test('pinn-pushtext.js: Polish flat share rules work (case endings, determiners, "w" -> "we")', () => {
-    const src = read(path.join(HOOKS, 'pinn-pushtext.js'));
-    const a = src.indexOf('function cap('), b = src.indexOf('function applyTerms');
-    if (a < 0 || b < 0) return 'rules not found';
-    let T;
-    try { T = (new Function(src.slice(a, b) + ';return {TERMS, TERM_HINT};'))(); } catch (e) { return 'rules not runnable: ' + e.message; }
-    const run = (s) => { const x = T.TERMS.pl; if (!T.TERM_HINT.test(s)) return s; const kept = []; s = s.replace(x.keep, m => { kept.push(m); return '\u0001' + (kept.length - 1) + '\u0002'; }); x.rules.forEach(q => { s = s.replace(q[0], q[1]); }); return s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]); };
-    const cases = [
-      ['Rodzina ma nowego członka rodziny.', 'Wspólne mieszkanie ma nowego współlokatora.'],
-      ['Wszyscy członkowie rodziny w rodzinie.', 'Wszyscy współlokatorzy we wspólnym mieszkaniu.'],
-      ['Dla całej rodziny: kalendarz rodzinny.', 'Dla całego wspólnego mieszkania: kalendarz wspólny.'],
-      ['Każda rodzina ma lekarz rodzinny.', 'Każde wspólne mieszkanie ma lekarz rodzinny.'],
-    ];
-    for (const c of cases) { const got = run(c[0]); if (got !== c[1]) return 'got "' + got + '" instead of "' + c[1] + '"'; }
-    return '';
-  });
-}
-
-// Ukrainian (since 1.135.16): the same hooks must know "uk" (language list, country UA and the texts)
-{
-  const hooksWithUkrainian = {
-    'pinn-outlook.js': [/"pl", "uk"(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    uk: \["січень"/, /lang === "uk"\) return \{ (?:title|titel): "🗓️/, /lang === "uk"\) return \{ (?:title|titel): "💶/, /\["UA"\]\.indexOf\((?:land|country)\) >= 0\) return "uk"/, /MONTHS_UK_GEN/, /MONTHS_UK_LOC/],
-    'pinn-family-birthdays.js': [/"pl", "uk"(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /uk: " і "/, /lang === "uk"\) return \{ (?:title|titel): "🎂 Сьогодні день народження: " \+ n/, /lang === "uk"\) return \{ (?:title|titel): "🎂 Сьогодні день народження: " \+ names/, /\["UA"\]\.indexOf\((?:land|country)\) >= 0\) return "uk"/],
-    'pinn-pets.js': [/"pl", "uk"(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    uk: \{ feeder:/],
-    'pinn-location.js': [/\n    uk: \{ at:/],
-    'pinn-whereareyou.js': [/\n    uk: \{ home:/, /uk: "Хтось"/, /lang === "uk"\) return \{ (?:title|titel): "📍 " \+ n \+ " питає/, /lang === "uk"\) return \{ (?:title|titel): "📍 " \+ n \+ ": відповідь/],
-    'pinn-packinglist.js': [/\n    uk: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    uk: \{ t: "⭐ Запит/],
-    'pinn-chat.js': [/"pl", "uk"(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    uk: \{ group:/],   // the country → language rule of the chat is pinn-pushtext.js langOfUser since add-on 2.0.0
-    'pinn-pushtext.js': [/"pl", "uk"(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    uk: \{ keep:/, /UK_MATE/, /UK_FLAT/],
-    'pinn-setupwizard.js': [/"pl", "uk"(?:, "cs")?(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?, ""\]/],
-  };
-  Object.keys(hooksWithUkrainian).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Ukrainian (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithUkrainian[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithUkrainian[name].length + ' Ukrainian parts missing' : '';
-    });
-  });
-  // The flat share rules for Ukrainian must work without lookbehind (the pattern engine of PocketBase has none)
-  test('pinn-pushtext.js: Ukrainian flat share rules work (case endings, locative, "з" -> "зі")', () => {
-    const src = read(path.join(HOOKS, 'pinn-pushtext.js'));
-    const a = src.indexOf('function cap('), b = src.indexOf('function applyTerms');
-    if (a < 0 || b < 0) return 'rules not found';
-    let T;
-    try { T = (new Function(src.slice(a, b) + ';return {TERMS, TERM_HINT};'))(); } catch (e) { return 'rules not runnable: ' + e.message; }
-    const run = (s) => { const x = T.TERMS.uk; if (!T.TERM_HINT.test(s)) return s; const kept = []; s = s.replace(x.keep, m => { kept.push(m); return '\u0001' + (kept.length - 1) + '\u0002'; }); x.rules.forEach(q => { s = s.replace(q[0], q[1]); }); return s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]); };
-    const cases = [
-      ['Сім’я має нового члена сім’ї.', 'Квартира має нового співмешканця.'],
-      ['Усі члени сім’ї у сім’ї.', 'Усі співмешканці у квартирі.'],
-      ['Для вашої сім’ї: сімейний календар.', 'Для вашої квартири: спільний календар.'],
-      ['Разом з членами сім’ї.', 'Разом зі співмешканцями.'],
-      ['Кожна сім’я має сімейний лікар.', 'Кожна квартира має сімейний лікар.'],
-    ];
-    for (const c of cases) { const got = run(c[0]); if (got !== c[1]) return 'got "' + got + '" instead of "' + c[1] + '"'; }
-    return '';
-  });
-}
-
-// Czech (since 1.155.0): the same hooks must know "cs" (language list, country CZ and the texts)
-{
-  const hooksWithCzech = {
-    'pinn-outlook.js': [/"uk", "cs"(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    cs: \["leden"/, /lang === "cs"\) return \{ (?:title|titel): "🗓️/, /lang === "cs"\) return \{ (?:title|titel): "💶/, /\["CZ"\]\.indexOf\((?:land|country)\) >= 0\) return "cs"/, /MONTHS_CS_GEN/, /MONTHS_CS_LOC/],
-    'pinn-family-birthdays.js': [/"uk", "cs"(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /cs: " a "/, /lang === "cs"\) return \{ (?:title|titel): "🎂 Dnes má narozeniny: " \+ n/, /lang === "cs"\) return \{ (?:title|titel): "🎂 Dnes mají narozeniny: " \+ names/, /\["CZ"\]\.indexOf\((?:land|country)\) >= 0\) return "cs"/],
-    'pinn-pets.js': [/"uk", "cs"(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    cs: \{ feeder:/],
-    'pinn-location.js': [/\n    cs: \{ at:/],
-    'pinn-whereareyou.js': [/\n    cs: \{ home:/, /cs: "Někdo"/, /lang === "cs"\) return \{ (?:title|titel): "📍 " \+ n \+ " se ptá/, /lang === "cs"\) return \{ (?:title|titel): "📍 " \+ n \+ ": odpověď/],
-    'pinn-packinglist.js': [/\n    cs: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    cs: \{ t: "⭐ Žádost/],
-    'pinn-chat.js': [/"uk", "cs"(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    cs: \{ group:/],   // the country → language rule of the chat is pinn-pushtext.js langOfUser since add-on 2.0.0
-    'pinn-pushtext.js': [/"uk", "cs"(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    cs: \{ keep:/, /CS_HOME/, /CS_MATE/],
-    'pinn-setupwizard.js': [/"uk", "cs"(?:, "sv")?(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?, ""\]/],
-  };
-  Object.keys(hooksWithCzech).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Czech (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithCzech[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithCzech[name].length + ' Czech parts missing' : '';
-    });
-  });
-  // The flat share rules for Czech must work without lookbehind (the pattern engine of PocketBase has none)
-  test('pinn-pushtext.js: Czech flat share rules work (case endings, "v/s/z/k" + "e")', () => {
-    const src = read(path.join(HOOKS, 'pinn-pushtext.js'));
-    const a = src.indexOf('function cap('), b = src.indexOf('function applyTerms');
-    if (a < 0 || b < 0) return 'rules not found';
-    let T;
-    try { T = (new Function(src.slice(a, b) + ';return {TERMS, TERM_HINT};'))(); } catch (e) { return 'rules not runnable: ' + e.message; }
-    const run = (s) => { const x = T.TERMS.cs; if (!T.TERM_HINT.test(s)) return s; const kept = []; s = s.replace(x.keep, m => { kept.push(m); return '\u0001' + (kept.length - 1) + '\u0002'; }); x.rules.forEach(q => { s = s.replace(q[0], q[1]); }); return s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]); };
-    const cases = [
-      ['Rodina má nového člena rodiny.', 'Domácnost má nového spolubydlícího.'],
-      ['Společný kalendář rodiny.', 'Společný kalendář domácnosti.'],
-      ['Pro tvou rodinu: rodinný kalendář.', 'Pro tvou domácnost: společný kalendář.'],
-      ['S členy rodiny.', 'Se spolubydlícími.'],
-      ['Rodinný lékař a rodinné auto.', 'Rodinný lékař a rodinné auto.'],
-    ];
-    for (const c of cases) { const got = run(c[0]); if (got !== c[1]) return 'got "' + got + '" instead of "' + c[1] + '"'; }
-    return '';
-  });
-}
-
-// Swedish (since 1.156.0): the same hooks must know "sv" (language list, country SE and the texts)
-{
-  const hooksWithSwedish = {
-    'pinn-outlook.js': [/"uk", "cs", "sv"(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    sv: \["januari"/, /lang === "sv"\) return \{ (?:title|titel): "🗓️/, /lang === "sv"\) return \{ (?:title|titel): "💶/, /\["SE", "AX"\]\.indexOf\((?:land|country)\) >= 0\) return "sv"/],
-    'pinn-family-birthdays.js': [/"uk", "cs", "sv"(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /sv: " och "/, /lang === "sv"\) return \{ (?:title|titel): "🎂 " \+ n/, /lang === "sv"\) return \{ (?:title|titel): "🎂 Födelsedagar i dag: " \+ names/, /\["SE", "AX"\]\.indexOf\((?:land|country)\) >= 0\) return "sv"/],
-    'pinn-pets.js': [/"uk", "cs", "sv"(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    sv: \{ feeder:/],
-    'pinn-location.js': [/\n    sv: \{ at:/],
-    'pinn-whereareyou.js': [/\n    sv: \{ home:/, /sv: "Någon"/, /lang === "sv"\) return \{ (?:title|titel): "📍 " \+ n \+ " frågar/, /lang === "sv"\) return \{ (?:title|titel): "📍 " \+ n \+ ": svar/],
-    'pinn-packinglist.js': [/\n    sv: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    sv: \{ t: "⭐ Önskemål/],
-    'pinn-chat.js': [/"uk", "cs", "sv"(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    sv: \{ group:/],   // the country → language rule of the chat is pinn-pushtext.js langOfUser since add-on 2.0.0
-    'pinn-pushtext.js': [/"uk", "cs", "sv"(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    sv: \{ keep:/, /SV_END/, /SV_DET/],
-    'pinn-setupwizard.js': [/"uk", "cs", "sv"(?:, "da")?(?:, "nb")?(?:, "fi")?(?:, "hu")?, ""\]/],
-  };
-  Object.keys(hooksWithSwedish).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Swedish (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithSwedish[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithSwedish[name].length + ' Swedish parts missing' : '';
-    });
-  });
-  // The flat share rules for Swedish must work without lookbehind (the pattern engine of PocketBase has none)
-  test('pinn-pushtext.js: Swedish flat share rules work (neuter forms, endings, compounds)', () => {
-    const src = read(path.join(HOOKS, 'pinn-pushtext.js'));
-    const a = src.indexOf('function cap('), b = src.indexOf('function applyTerms');
-    if (a < 0 || b < 0) return 'rules not found';
-    let T;
-    try { T = (new Function(src.slice(a, b) + ';return {TERMS, TERM_HINT};'))(); } catch (e) { return 'rules not runnable: ' + e.message; }
-    const run = (s) => { const x = T.TERMS.sv; if (!T.TERM_HINT.test(s)) return s; const kept = []; s = s.replace(x.keep, m => { kept.push(m); return '\u0001' + (kept.length - 1) + '\u0002'; }); x.rules.forEach(q => { s = s.replace(q[0], q[1]); }); return s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]); };
-    const cases = [
-      ['Familjen har en ny familjemedlem.', 'Hushållet har en ny medboende.'],
-      ['Din familj ser kalendern.', 'Ditt hushåll ser kalendern.'],
-      ['Det här är familjens kalender.', 'Det här är hushållets kalender.'],
-      ['Den här familjen är ny.', 'Det här hushållet är ny.'],
-      ['Familjekalender för alla familjer.', 'Hushållskalender för alla hushåll.'],
-      ['Familjeläkare och familjebil.', 'Familjeläkare och familjebil.'],
-    ];
-    for (const c of cases) { const got = run(c[0]); if (got !== c[1]) return 'got "' + got + '" instead of "' + c[1] + '"'; }
-    return '';
-  });
-}
-
-// Danish (since 1.157.0): the same hooks must know "sv" (language list, country SE and the texts)
-{
-  const hooksWithDanish = {
-    'pinn-outlook.js': [/"cs", "sv", "da"(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    da: \["januar"/, /lang === "da"\) return \{ (?:title|titel): "🗓️/, /lang === "da"\) return \{ (?:title|titel): "💶/, /\["DK", "GL", "FO"\]\.indexOf\((?:land|country)\) >= 0\) return "da"/],
-    'pinn-family-birthdays.js': [/"cs", "sv", "da"(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /da: " og "/, /lang === "da"\) return \{ (?:title|titel): "🎂 " \+ n/, /lang === "da"\) return \{ (?:title|titel): "🎂 Fødselsdage i dag: " \+ names/, /\["DK", "GL", "FO"\]\.indexOf\((?:land|country)\) >= 0\) return "da"/],
-    'pinn-pets.js': [/"cs", "sv", "da"(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    da: \{ feeder:/],
-    'pinn-location.js': [/\n    da: \{ at:/],
-    'pinn-whereareyou.js': [/\n    da: \{ home:/, /da: "Nogen"/, /lang === "da"\) return \{ (?:title|titel): "📍 " \+ n \+ " spørger/, /lang === "da"\) return \{ (?:title|titel): "📍 " \+ n \+ ": svar/],
-    'pinn-packinglist.js': [/\n    da: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    da: \{ t: "⭐ Ønske/],
-    'pinn-chat.js': [/"cs", "sv", "da"(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    da: \{ group:/],   // the country → language rule of the chat is pinn-pushtext.js langOfUser since add-on 2.0.0
-    'pinn-pushtext.js': [/"cs", "sv", "da"(?:, "nb")?(?:, "fi")?(?:, "hu")?\]/, /\n    da: \{ keep:/, /DA_HOME/, /DA_MATE/, /DA_DET/],
-    'pinn-setupwizard.js': [/"sv", "da"(?:, "nb")?(?:, "fi")?(?:, "hu")?, ""\]/],
-  };
-  Object.keys(hooksWithDanish).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Danish (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithDanish[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithDanish[name].length + ' Danish parts missing' : '';
-    });
-  });
-  // The flat share rules for Swedish must work without lookbehind (the pattern engine of PocketBase has none)
-  test('pinn-pushtext.js: Danish flat share rules work (neuter forms, endings, compounds)', () => {
-    const src = read(path.join(HOOKS, 'pinn-pushtext.js'));
-    const a = src.indexOf('function cap('), b = src.indexOf('function applyTerms');
-    if (a < 0 || b < 0) return 'rules not found';
-    let T;
-    try { T = (new Function(src.slice(a, b) + ';return {TERMS, TERM_HINT};'))(); } catch (e) { return 'rules not runnable: ' + e.message; }
-    const run = (s) => { const x = T.TERMS.da; if (!T.TERM_HINT.test(s)) return s; const kept = []; s = s.replace(x.keep, m => { kept.push(m); return '\u0001' + (kept.length - 1) + '\u0002'; }); x.rules.forEach(q => { s = s.replace(q[0], q[1]); }); return s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]); };
-    const cases = [
-      ['Familien har et nyt familiemedlem.', 'Husstanden har en ny bofælle.'],
-      ['Din familie ser kalenderen.', 'Din husstand ser kalenderen.'],
-      ['Det er familiens kalender.', 'Det er husstandens kalender.'],
-      ['Det nye familiemedlem er klar.', 'Den nye bofælle er klar.'],
-      ['Familiekalender for alle familier.', 'Husstandskalender for alle husstande.'],
-      ['Familiemedlemmerne og familierne.', 'Bofællerne og husstandene.'],
-      ['Familielæge og familiebil.', 'Familielæge og familiebil.'],
-    ];
-    for (const c of cases) { const got = run(c[0]); if (got !== c[1]) return 'got "' + got + '" instead of "' + c[1] + '"'; }
-    return '';
-  });
-}
-
-// Norwegian Bokmål (since 1.158.0): the same hooks must know "nb" (language list, countries NO/SJ and the texts)
-{
-  const hooksWithNorwegian = {
-    'pinn-outlook.js': [/"sv", "da", "nb"(?:, "fi")?(?:, "hu")?\]/, /\n    nb: \["januar"/, /lang === "nb"\) return \{ (?:title|titel): "🗓️/, /lang === "nb"\) return \{ (?:title|titel): "💶/, /\["NO", "SJ"\]\.indexOf\((?:land|country)\) >= 0\) return "nb"/],
-    'pinn-family-birthdays.js': [/"sv", "da", "nb"(?:, "fi")?(?:, "hu")?\]/, /nb: " og "/, /lang === "nb"\) return \{ (?:title|titel): "🎂 " \+ n/, /lang === "nb"\) return \{ (?:title|titel): "🎂 Bursdager i dag: " \+ names/, /\["NO", "SJ"\]\.indexOf\((?:land|country)\) >= 0\) return "nb"/],
-    'pinn-pets.js': [/"sv", "da", "nb"(?:, "fi")?(?:, "hu")?\]/, /\n    nb: \{ feeder:/],
-    'pinn-location.js': [/\n    nb: \{ at:/],
-    'pinn-whereareyou.js': [/\n    nb: \{ home:/, /nb: "Noen"/, /lang === "nb"\) return \{ (?:title|titel): "📍 " \+ n \+ " spør/, /lang === "nb"\) return \{ (?:title|titel): "📍 " \+ n \+ ": svar/],
-    'pinn-packinglist.js': [/\n    nb: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    nb: \{ t: "⭐ Ønske/],
-    'pinn-chat.js': [/"sv", "da", "nb"(?:, "fi")?(?:, "hu")?\]/, /\n    nb: \{ group:/],   // the country → language rule of the chat is pinn-pushtext.js langOfUser since add-on 2.0.0
-    'pinn-pushtext.js': [/"sv", "da", "nb"(?:, "fi")?(?:, "hu")?\]/, /\n    nb: \{ keep:/, /NB_HOME/, /NB_MATE/, /NB_DET/],
-    'pinn-setupwizard.js': [/"da", "nb"(?:, "fi")?(?:, "hu")?, ""\]/],
-  };
-  Object.keys(hooksWithNorwegian).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Norwegian (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithNorwegian[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithNorwegian[name].length + ' Norwegian parts missing' : '';
-    });
-  });
-  // The flat share rules for Norwegian must work without lookbehind (the pattern engine of PocketBase has none)
-  test('pinn-pushtext.js: Norwegian flat share rules work (neuter forms, endings, compounds)', () => {
-    const src = read(path.join(HOOKS, 'pinn-pushtext.js'));
-    const a = src.indexOf('function cap('), b = src.indexOf('function applyTerms');
-    if (a < 0 || b < 0) return 'rules not found';
-    let T;
-    try { T = (new Function(src.slice(a, b) + ';return {TERMS, TERM_HINT};'))(); } catch (e) { return 'rules not runnable: ' + e.message; }
-    const run = (s) => { const x = T.TERMS.nb; if (!T.TERM_HINT.test(s)) return s; const kept = []; s = s.replace(x.keep, m => { kept.push(m); return '\u0001' + (kept.length - 1) + '\u0002'; }); x.rules.forEach(q => { s = s.replace(q[0], q[1]); }); return s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]); };
-    const cases = [
-      ['Familien har et nytt familiemedlem.', 'Husstanden har en ny bofelle.'],
-      ['Din familie ser kalenderen.', 'Din husstand ser kalenderen.'],
-      ['Det er familiens kalender.', 'Det er husstandens kalender.'],
-      ['Det nye familiemedlemmet er klart.', 'Den nye bofellen er klart.'],
-      ['Familiekalender for alle familier.', 'Husstandskalender for alle husstander.'],
-      ['Familiemedlemmene og familiene.', 'Bofellene og husstandene.'],
-      ['Familielege og familiebil.', 'Familielege og familiebil.'],
-    ];
-    for (const c of cases) { const got = run(c[0]); if (got !== c[1]) return 'got "' + got + '" instead of "' + c[1] + '"'; }
-    return '';
-  });
-}
-
-// Finnish (since 1.159.0): the same hooks must know "fi" (language list, country FI and the texts)
-{
-  const hooksWithFinnish = {
-    'pinn-outlook.js': [/"da", "nb", "fi"(?:, "hu")?\]/, /\n    fi: \["tammikuu"/, /lang === "fi"\) return \{ (?:title|titel): "🗓️/, /lang === "fi"\) \{\n[^\n]*\n        return \{ (?:title|titel): "💶/, /\["FI"\]\.indexOf\((?:land|country)\) >= 0\) return "fi"/],
-    'pinn-family-birthdays.js': [/"da", "nb", "fi"(?:, "hu")?\]/, /lang === "fi"\) return \{ (?:title|titel): "🎂 " \+ n/, /lang === "fi"\) return \{ (?:title|titel): "🎂 Tänään syntymäpäivää/, /\["FI"\]\.indexOf\((?:land|country)\) >= 0\) return "fi"/],
-    'pinn-pets.js': [/"da", "nb", "fi"(?:, "hu")?\]/, /\n    fi: \{ feeder:/],
-    'pinn-location.js': [/\n    fi: \{ at:/],
-    'pinn-whereareyou.js': [/\n    fi: \{ home:/, /lang === "fi"\) return \{ (?:title|titel): "📍 " \+ n \+ " kysyy/, /lang === "fi"\) return \{ (?:title|titel): "📍 " \+ n \+ ": vastaus/],
-    'pinn-packinglist.js': [/\n    fi: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    fi: \{ t: "⭐ Palkintotoive/],
-    'pinn-chat.js': [/"da", "nb", "fi"(?:, "hu")?\]/, /\n    fi: \{ group:/],
-    'pinn-pushtext.js': [/"da", "nb", "fi"(?:, "hu")?\]/, /\n    fi: \{ keep:/, /FI_HOME/, /FI_MATE/],
-    'pinn-setupwizard.js': [/"da", "nb", "fi"(?:, "hu")?, ""\]/],
-  };
-  Object.keys(hooksWithFinnish).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Finnish (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithFinnish[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithFinnish[name].length + ' Finnish parts missing' : '';
-    });
-  });
-  // The flat share rules for Finnish must work without lookbehind (the pattern engine of PocketBase has none)
-  test('pinn-pushtext.js: Finnish flat share rules work (case endings, compounds, kept words)', () => {
-    const src = read(path.join(HOOKS, 'pinn-pushtext.js'));
-    const a = src.indexOf('function cap('), b = src.indexOf('function applyTerms');
-    if (a < 0 || b < 0) return 'rules not found';
-    let T;
-    try { T = (new Function(src.slice(a, b) + ';return {TERMS, TERM_HINT};'))(); } catch (e) { return 'rules not runnable: ' + e.message; }
-    const run = (s) => { const x = T.TERMS.fi; if (!T.TERM_HINT.test(s)) return s; const kept = []; s = s.replace(x.keep, m => { kept.push(m); return '\u0001' + (kept.length - 1) + '\u0002'; }); x.rules.forEach(q => { s = s.replace(q[0], q[1]); }); return s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]); };
-    const cases = [
-      ['Perhe on valmis.', 'Kotitalous on valmis.'],
-      ['Perheen kalenteri.', 'Kotitalouden kalenteri.'],
-      ['Perheessä on uusi perheenjäsen.', 'Kotitaloudessa on uusi asukas.'],
-      ['Perhekalenteri kaikille perheille.', 'Kotitalouskalenteri kaikille kotitalouksille.'],
-      ['Perhelääkäri ja perheauto.', 'Perhelääkäri ja perheauto.'],
-    ];
-    for (const c of cases) { const got = run(c[0]); if (got !== c[1]) return 'got "' + got + '" instead of "' + c[1] + '"'; }
-    return '';
-  });
-}
-
-// Hungarian (since 1.160.0): the same hooks must know "hu" (language list, country HU and the texts)
-{
-  const hooksWithHungarian = {
-    'pinn-outlook.js': [/"da", "nb", "fi", "hu"\]/, /\n    hu: \["január"/, /lang === "hu"\) return \{ (?:title|titel): "🗓️/, /lang === "hu"\) \{\n[^\n]*\n[^\n]*return \{ (?:title|titel): "💶/, /\["HU"\]\.indexOf\((?:land|country)\) >= 0\) return "hu"/],
-    'pinn-family-birthdays.js': [/"da", "nb", "fi", "hu"\]/, /lang === "hu"\) return \{ (?:title|titel): "🎂 " \+ n/, /lang === "hu"\) return \{ (?:title|titel): "🎂 Ma születésnapos/, /\["HU"\]\.indexOf\((?:land|country)\) >= 0\) return "hu"/],
-    'pinn-pets.js': [/"da", "nb", "fi", "hu"\]/, /\n    hu: \{ feeder:/],
-    'pinn-location.js': [/\n    hu: \{ at:/],
-    'pinn-whereareyou.js': [/\n    hu: \{ home:/, /lang === "hu"\) return \{ (?:title|titel): "📍 " \+ n \+ " kérdezi/, /lang === "hu"\) return \{ (?:title|titel): "📍 " \+ n \+ ": válasz/],
-    'pinn-packinglist.js': [/\n    hu: \{ (?:title|titel):/],
-    'pinn-tasks.js': [/\n    hu: \{ t: "⭐ /],
-    'pinn-chat.js': [/"da", "nb", "fi", "hu"\]/, /\n    hu: \{ group:/],
-    'pinn-pushtext.js': [/"da", "nb", "fi", "hu"\]/, /\n    hu: \{ keep:/, /huRest/, /huMate/],
-    'pinn-setupwizard.js': [/"da", "nb", "fi", "hu", ""\]/],
-  };
-  Object.keys(hooksWithHungarian).forEach(name => {
-    if (!hookFile(name)) return;
-    test(name + ' knows Hungarian (language list and texts)', () => {
-      const src = read(hookFile(name));
-      const missing = hooksWithHungarian[name].filter(re => !re.test(src)).length;
-      return missing ? missing + ' of ' + hooksWithHungarian[name].length + ' Hungarian parts missing' : '';
-    });
-  });
-  // The flat share rules for Hungarian must work without lookbehind (the pattern engine of PocketBase has none)
-  test('pinn-pushtext.js: Hungarian flat share rules work (suffixes, compounds, kept words)', () => {
-    const src = read(path.join(HOOKS, 'pinn-pushtext.js'));
-    const a = src.indexOf('function cap('), b = src.indexOf('function applyTerms');
-    if (a < 0 || b < 0) return 'rules not found';
-    let T;
-    try { T = (new Function(src.slice(a, b) + ';return {TERMS, TERM_HINT};'))(); } catch (e) { return 'rules not runnable: ' + e.message; }
-    const run = (s) => { const x = T.TERMS.hu; if (!T.TERM_HINT.test(s)) return s; const kept = []; s = s.replace(x.keep, m => { kept.push(m); return '\u0001' + (kept.length - 1) + '\u0002'; }); x.rules.forEach(q => { s = s.replace(q[0], q[1]); }); return s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]); };
-    const cases = [
-      ['A család kész.', 'A háztartás kész.'],
-      ['A család naptára.', 'A háztartás naptára.'],
-      ['A családban van egy új családtag.', 'A háztartásban van egy új lakótárs.'],
-      ['Családi naptár minden családnak.', 'Háztartási naptár minden háztartásnak.'],
-      ['Az új családtagot hozzáadtuk.', 'Az új lakótársat hozzáadtuk.'],
-      ['A családtagok és a családok.', 'A lakótársak és a háztartások.'],
-      ['Családod látja a naptárt.', 'Háztartásod látja a naptárt.'],
-      ['Családorvos és családi autó.', 'Családorvos és családi autó.'],
-    ];
-    for (const c of cases) { const got = run(c[0]); if (got !== c[1]) return 'got "' + got + '" instead of "' + c[1] + '"'; }
-    return '';
-  });
 }
 
 r.info(tests + ' unit tests');

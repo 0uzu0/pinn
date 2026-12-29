@@ -29,7 +29,7 @@ The add-ons in this folder are real, working examples – read them side by side
 | [`health`](health/) | the content of a tab of a core page while the core keeps its own fallback there (`family.pane.health`), shortcuts with a number under the icon and an own quick window (`badge`, `sheet`, `sheetWire`), a service a core feature asks (`health.travelMeds`), own collection + cron |
 | [`home`](home/) | a former core page as an add-on: own page at the old menu position (`before: "home"`), the data stays in the core, services for core pages (`house.*`), a card on a core page (`data-addon-only`), shortcut with a quick window, search, task actions |
 | [`security`](security/) | no page of its own: an overview tile with its old id (`legacyId`), a card inside the settings of the core and a bar on the family dashboard that the core keeps empty (`data-addon-only`) and asks for (`security.*`), also on the profile selection before sign-in; own collection, schedule and routes that use a service of the core (smart home) |
-| [`baby`](baby/) | own page with its own text files and loader, own collections, offline queue, push reminders in 20 languages, appointments in a calendar of the family (`calAddonEventSave`), a service of another add-on with a way back (`health.openMeds`) |
+| [`baby`](baby/) | own page with its own text files and loader, own collections, offline queue, push reminders in English and Chinese, appointments in a calendar of the family (`calAddonEventSave`), a service of another add-on with a way back (`health.openMeds`) |
 | [`shifts`](shifts/) | a calendar page (`view.calendar`: the calendar of pinn. with an own bar on top), own entries and a layer button in the calendar (`calendar.events`, `calendar.hide`, `calendar.layers`), popups of the core (`fzOpenModal`), own collection, a schedule that writes into calendars of pinn. |
 | [`homeassistant`](homeassistant/) | own page with rooms and groups that the server fills from Home Assistant through the smart home connection of pinn. (`haOf`, `haRequest` of `pinn-smarthome.js`), rights for children and guests on the server, long press to move cards, `back.depth` / `back.step`, pictures through an own route (`e.blob`) |
 | [`contacts`](contacts/) | a page guests only see after a release (`guests: "ask"`), services for the core (`event.links`, `contacts.name`, `sos.below`), suggestions in input fields of the core (`data-contact`), a server module that answers the core (`birthdays`), own collections with an offline queue, accounts of the calendar used for CardDAV and Google contacts |
@@ -40,13 +40,13 @@ The add-ons in this folder are real, working examples – read them side by side
 addons/<id>/
 ├── addon.json          manifest (see 2.)
 ├── VERSION             the version, e.g. 1.0.0 (same as in addon.json)
-├── README.md           what it does – English first, then German
+├── README.md           what it does – English first, then a second language (Chinese; older add-ons German)
 ├── COMPATIBILITY.md    which names of pinn. it uses (see 7.)
 ├── pb_hooks/           server part (optional): <name>.pb.js (routes, crons, hooks) + pinn-<name>.js (module)
 └── pb_public/
     ├── js/             scripts of the app
     ├── css/            styles
-    ├── i18n/           texts: <name>.<language>.js for all 20 languages
+    ├── i18n/           texts: <name>.<language>.js for English (en) and Chinese (zh)
     └── img/            pictures (svg)
 ```
 
@@ -65,8 +65,8 @@ addons/<id>/
   "version": "1.0.0",
   "minCore": "2.0.4",
   "icon": "🌱",
-  "name": { "de": "Garten", "en": "Garden", "…": "all 20 languages" },
-  "text": { "de": "Beete, Gießplan und Ernte.", "en": "Beds, watering plan and harvest.", "…": "all 20 languages" },
+  "name": { "en": "Garden", "zh": "花园" },
+  "text": { "en": "Beds, watering plan and harvest.", "zh": "花坛、浇水计划和收获。" },
   "client": {
     "css": ["css/garden.css"],
     "js": ["js/garden.js"],
@@ -82,7 +82,8 @@ addons/<id>/
 }
 ```
 
-- `minCore`: the oldest pinn. version it runs on. The 20 languages are `de en fr es it pt zh ja ko ru nl tr pl uk cs sv da nb fi hu`.
+- `minCore`: the oldest pinn. version it runs on. pinn. speaks two languages: English (`en`) and Chinese (`zh`). `name` and `text` need
+  both, and the `i18n` files exist only for these two.
 - `former` (since pinn. 2.0.2): what the add-on was called before – `{ "id": "<former ID>", "collections": [["<former name>", "<new name>",
   { "<former field>": "<new field>" }]] }`. pinn. replaces an add-on installed under the former ID by this one on its own (switched on or off
   as before) and renames those collections with their fields, rules and indexes before the new hooks start. Only needed when an add-on gets
@@ -248,21 +249,28 @@ field and the add-on `contacts` suggests matching contacts there while typing. O
 the number and the address: `data-contact-tel="<id of the number field>"`, `data-contact-address="<id of the address field>"`;
 `data-contact-urgent` prefers the emergency number. The fields get normal `input` and `change` events. Without the add-on nothing happens.
 
-## 4. Texts in 20 languages
+## 4. Texts in English and Chinese
 
-`pb_public/i18n/<name>.<language>.js`, one file per language with exactly the keys of the English file:
+`pb_public/i18n/<name>.<language>.js`, one file per language (`en` and `zh`) with exactly the keys of the English file:
 
 ```js
-window.PINN_I18N && window.PINN_I18N.addKeys('de', {
-  "garden.title": "Garten",
-  "garden.beds": { "one": "{n} Beet", "other": "{n} Beete" }
+// garden.en.js – the reference
+window.PINN_I18N && window.PINN_I18N.addKeys('en', {
+  "garden.title": "Garden",
+  "garden.beds": { "one": "{n} bed", "other": "{n} beds" }
+});
+
+// garden.zh.js – same keys, Chinese text
+window.PINN_I18N && window.PINN_I18N.addKeys('zh', {
+  "garden.title": "花园",
+  "garden.beds": { "other": "{n} 个花坛" }
 });
 ```
 
 - In the code: `tk('garden.title')`, in HTML: `data-tk="garden.title"` (English text inside the element) and `PINN_I18N.apply(el)`.
 - English is the reference and the fallback. Keys of pinn. always win – start your keys with your id.
-- Plural forms per language: `ru`/`pl`/`uk` `one`/`few`/`many`, `cs` `one`/`few`/`other`, `zh`/`ja`/`ko` only `other`.
-- Dates and numbers with `PINN_I18N.language.locale` (or `sysLocale()`), never a fixed `'de-DE'`; times in the time zone of the device.
+- Plural forms: `en` uses `one` and `other`, `zh` only `other`. Both languages have a file each; pinn. loads no third language.
+- Dates and numbers with `PINN_I18N.language.locale` (or `sysLocale()`), never a fixed `'en-US'`; times in the time zone of the device.
 
 ## 5. Server part (optional)
 
@@ -341,7 +349,7 @@ node .github/scripts/check-addons.js --write   # file list with SHA-256 checksum
 node .github/scripts/check-all.js              # all checks (the same as GitHub Actions "Checks")
 ```
 
-`check-addons.js` checks the manifest, the 20 languages of name and text, the allowed paths, the checksums, `node --check` of every script,
+`check-addons.js` checks the manifest, the two languages of name and text, the allowed paths, the checksums, `node --check` of every script,
 that every text key you use exists, and the catalogue (`addons/catalog.json`; `addons/katalog.json` is the frozen catalogue of pinn. versions
 before 2.0.2 and is never written again).
 
@@ -406,18 +414,18 @@ Like in 2., with these fields:
   "version": "1.0.0",
   "minCore": "2.6.0",
   "author": { "name": "Blacky25", "github": "Blacky25" },
-  "languages": ["en", "de"],
-  "regions": ["DE", "AT"],
+  "languages": ["en", "zh"],
+  "regions": ["CN"],
   "link": "https://github.com/pinn-shost/pinn/discussions/123",
-  "name": { "en": "Garden", "de": "Garten" },
-  "text": { "en": "Beds, watering plan and harvest.", "de": "Beete, Gießplan und Ernte." }
+  "name": { "en": "Garden", "zh": "花园" },
+  "text": { "en": "Beds, watering plan and harvest.", "zh": "花坛、浇水计划和收获。" }
 }
 ```
 
 - `author.name`: shown behind the name, at most 40 characters; `author.github` is optional.
-- `languages`: the languages it is translated into. **English is always one of them.** `name`, `text` and the text files have exactly these languages.
-- `regions`: countries it is made for, `[]` = every country. Language and country are independent: an add-on for a German tax form can have
-  `["de", "en"]` and `["DE"]`, a garden planner in English and German `["en", "de"]` and `[]`.
+- `languages`: the languages it is translated into, taken from what pinn. speaks: `en` and `zh`. **English is always one of them.** `name`, `text` and the text files have exactly these languages.
+- `regions`: countries it is made for, `[]` = every country. Language and country are independent: an add-on for Chinese holidays can have
+  `["zh", "en"]` and `["CN"]`, a garden planner in English and Chinese `["en", "zh"]` and `[]`.
 - `link` (optional): your discussion. You know the address only after opening it, so add it with the next version.
 - `files` is not needed, pinn. computes the checksums itself.
 
@@ -445,7 +453,7 @@ the ID. Is an add-on of somebody else with the same ID installed, it asks before
 5. An add-on runs with the rights of pinn. on somebody's own server. Keep it readable (no minified code), load nothing from other servers, name what it does in
    `permissions`.
 
-An add-on many people use can move into this repository later (9.): `author`, `languages` and `link` go, all 20 languages and `files` come.
+An add-on many people use can move into this repository later (9.): `author`, `languages` and `link` go, English and Chinese texts and `files` come.
 
 ---
 
@@ -464,7 +472,7 @@ ein Add-on ändern muss – steht in [MIGRATION-2.0.md](../MIGRATION-2.0.md) (al
 Die Add-ons in diesem Ordner sind echte, laufende Beispiele – am besten neben dieser Anleitung lesen (Tabelle oben: wofür welches ein gutes
 Beispiel ist).
 
-**1. Ordner** – `addons/<id>/` mit `addon.json`, `VERSION`, `README.md` (erst Englisch, dann Deutsch), `COMPATIBILITY.md`, optional `pb_hooks/` und
+**1. Ordner** – `addons/<id>/` mit `addon.json`, `VERSION`, `README.md` (erst Englisch, dann eine zweite Sprache – bei neuen Add-ons Chinesisch, bei älteren Deutsch), `COMPATIBILITY.md`, optional `pb_hooks/` und
 `pb_public/(js|css|i18n|img)/`. Die Dateien behalten ihre Pfade auf dem Server; erlaubt sind nur `pb_hooks/<name>.js` und
 `pb_public/(js|css|i18n|img)/<name>.(js|css|json|svg)`. Dateien von pinn. oder anderen Add-ons werden nie überschrieben – eindeutige Namen wählen.
 Dateinamen klein, App-Dateien ohne Bindestrich, nie Wörter, die Werbeblocker sperren (`ad`, `push`, `track`, `analytics` …). Hook-Dateien mit
@@ -472,7 +480,7 @@ Punkt: `garden.pb.js`.
 
 **2. Manifest** – siehe Beispiel oben: `id`, `version`, `minCore` (älteste passende pinn.-Version), `former` (seit pinn. 2.0.2: frühere ID und
 umbenannte Sammlungen – pinn. ersetzt ein unter der früheren ID installiertes Add-on selbst und benennt die Sammlungen um, seit 2.0.5 auch bei
-privaten Add-ons aus einer ZIP), `icon`, `name` und `text` in allen 20 Sprachen,
+privaten Add-ons aus einer ZIP), `icon`, `name` und `text` auf Englisch und Chinesisch,
 `client` (Skripte, Styles, Texte, eigene Seite mit Position im Menü `after`/`before`, Gäste/Kinder, Links), `server.module`, `data` (Sammlungen,
 Datenbereiche, Browser-Speicher – für „Daten löschen“, immer mit Sicherung). `files` füllt das Prüfskript. Seit 1.181.0 braucht eine eigene Seite ein Symbol
 (`client.view.icon`), für das pinn. ein Linien-Symbol hat (`SYM_MAP` in `pb_public/js/symbols*.js`) – die Menüleiste unten zeigt nur Symbole.
@@ -532,9 +540,9 @@ Manifest: `"requires": { "<add-on>": "<älteste Version>" }` = baut auf anderen 
 beim Ausschalten der Grundlage nach Rückfrage mit aus); `"permissions": ["tasks", "calendar", "shopping", "push", "smarthome", "location", "network"]` = was das
 Add-on darf, der Admin sieht die Liste vor dem Einschalten. `check-addons.js` prüft beides.
 
-**4. Texte in 20 Sprachen** – `pb_public/i18n/<name>.<sprache>.js` mit `PINN_I18N.addKeys`, genau die Schlüssel der englischen Datei; im Code
+**4. Texte auf Englisch und Chinesisch** – `pb_public/i18n/<name>.<sprache>.js` für `en` und `zh` mit `PINN_I18N.addKeys`, genau die Schlüssel der englischen Datei; im Code
 `tk('…')`, im HTML `data-tk`. Englisch ist Vorlage und Rückfall, Schlüssel von pinn. gewinnen – eigene Schlüssel mit der Add-on-ID beginnen.
-Mehrzahlformen je Sprache beachten; Datum mit `PINN_I18N.language.locale`, Uhrzeiten in der Zeitzone des Geräts.
+Mehrzahlformen beachten (Englisch `one`/`other`, Chinesisch nur `other`); Datum mit `PINN_I18N.language.locale`, Uhrzeiten in der Zeitzone des Geräts.
 
 **5. Server-Teil (optional)** – Routen, Crons und Hooks in `<name>.pb.js` (keine Deklarationen auf oberster Ebene), gemeinsamer Code im Modul
 `pinn-<name>.js`. Eigene Sammlungen im eigenen `onBootstrap` anlegen (auch ausgeschaltet), Crons fragen `isOn("<id>")` und bleiben sonst ruhig.
@@ -587,10 +595,10 @@ node pinn-addon.js pack garden              # schreibt garden-1.0.1.zip und gard
 Das neue Add-on läuft sofort: Seite, Kachel, Texte und auf Wunsch ein Server-Teil mit eigener Sammlung und Mitteilungen. `DEVELOP.md` im Ordner fasst die Regeln
 zusammen, auch für eine KI, die dir hilft.
 
-*Manifest* (Beispiel oben): `author` (`name`, höchstens 40 Zeichen, `github` optional), `languages` = Sprachen, in die es übersetzt ist – **Englisch ist immer
-dabei**, `name`, `text` und die Textdateien haben genau diese Sprachen –, `regions` = Länder, für die es gemacht ist (`[]` = überall), `link` = deine Diskussion
-(optional). Sprache und Land sind unabhängig: ein Add-on zur deutschen Steuer kann `["de", "en"]` und `["DE"]` haben, ein Gartenplaner auf Englisch und Deutsch
-`["en", "de"]` und `[]`.
+*Manifest* (Beispiel oben): `author` (`name`, höchstens 40 Zeichen, `github` optional), `languages` = Sprachen, in die es übersetzt ist, aus dem, was pinn.
+spricht: `en` und `zh` – **Englisch ist immer dabei**, `name`, `text` und die Textdateien haben genau diese Sprachen –, `regions` = Länder, für die es
+gemacht ist (`[]` = überall), `link` = deine Diskussion (optional). Sprache und Land sind unabhängig: ein Add-on für chinesische Feiertage kann `["zh", "en"]`
+und `["CN"]` haben, ein Gartenplaner auf Englisch und Chinesisch `["en", "zh"]` und `[]`.
 
 *Wer es sieht:* Profile mit einer anderen Sprache oder einem anderen Land bekommen das Add-on nicht: kein Menüpunkt, keine Dateien, keine Mitteilungen. Jeder kann das
 für sein Profil ändern: Einstellungen → Add-ons → „Add-ons für andere Sprachen und Länder anzeigen“. Ohne Übersetzung erscheinen die Texte auf Englisch.

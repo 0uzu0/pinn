@@ -74,7 +74,7 @@ const ID_RE = /^[a-z][a-z0-9]{1,23}$/;
 const VER_RE = /^[0-9]+(\.[0-9]+){0,3}([-.][0-9A-Za-z.]{1,20})?$/;
 const PERMS = ["tasks", "calendar", "shopping", "push", "smarthome", "location", "network"];
 const MAX_PRIVATE_TOTAL = 12 * 1024 * 1024;
-const LANGS = ["de", "en", "fr", "es", "it", "pt", "zh", "ja", "ko", "ru", "nl", "tr", "pl", "uk", "cs", "sv", "da", "nb", "fi", "hu"];
+const LANGS = ["en", "zh"];
 
 // Add-ons that were part of the core until the given version ("since" = first core version without them). An installation that
 // already ran an older version keeps them: pinn-setup.sh installs them from the same release folder (addons/<id>/), and if that did not

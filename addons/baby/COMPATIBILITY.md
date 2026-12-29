@@ -11,18 +11,18 @@ one of the points below, the add-on must be adapted in the same step (new add-on
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, names and texts in 20 languages, files with SHA-256, page, data |
+| `addon.json` | manifest: version, `minCore`, names and texts in English and Chinese, files with SHA-256, page, data |
 | `pb_hooks/sleep.pb.js` | start-up hook, reminders (cron `pinnSleepNotify`, */2, only while switched on), clean-up on delete |
-| `pb_hooks/pinn-sleep.js` | collections, access rules, reminder push in 20 languages, `addonOn()` (`require`d, not a hook itself) |
+| `pb_hooks/pinn-sleep.js` | collections, access rules, reminder push in English and Chinese, `addonOn()` (`require`d, not a hook itself) |
 | `pb_public/js/sleep.js` | core: children, page, sleep model, time wheel, areas on/off, offline queue, reminders, registration with pinn. (own names `sl*` / `SL_*`) |
 | `pb_public/js/sleep-baby.js` | feeding (forecast), pumping, diapers, growth, tummy time, temperature, notes, overview |
 | `pb_public/js/sleep-med.js` | tab "Medicine": doctors, doctor's appointments (calendar of the family), link to the medication of the add-on "Gesundheit" (1.1.0) |
 | `pb_public/js/sleep-more.js` | bath, activities, milestones and medicine doses (1.2.0); plugs into `SL_X` of `sleep.js` |
 | `pb_public/js/sleep-night.js` | night view for the nursery (1.2.0, ported from the private add-on "Kinderzimmer"); offers the services `kidpage.*` through `window.SL_NIGHT` |
-| `pb_hooks/pinn-sleepmsg.js` | push when somebody logs something, warning thresholds every 5 minutes (cron `pinnSleepWarn`), texts in 20 languages (1.2.0) |
+| `pb_hooks/pinn-sleepmsg.js` | push when somebody logs something, warning thresholds every 5 minutes (cron `pinnSleepWarn`), texts in English and Chinese (1.2.0) |
 | `pb_public/js/sleep-who.js` | WHO LMS tables 0–24 months (`window.SL_WHO`) |
 | `pb_public/css/sleep.css` | own classes `sl-*` |
-| `pb_public/i18n/sleep.<code>.js` | texts of the page in the 20 languages of pinn. (own loader `SL_I18N.keys`, English is the fallback) – not `client.i18n`, so the keys never mix with keys of pinn. |
+| `pb_public/i18n/sleep.<code>.js` | texts of the page in the two languages of pinn. (English and Chinese) (own loader `SL_I18N.keys`, English is the fallback) – not `client.i18n`, so the keys never mix with keys of pinn. |
 | `VERSION` | version |
 
 Reserved names: add-on id `baby`, view id `sleep`, element `#sleepSection`, collections `sleep_children`, `sleep_logs`, `baby_entries`,

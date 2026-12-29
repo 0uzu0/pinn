@@ -11,13 +11,13 @@ It changes no file of pinn. If a pinn. change touches one of the points below, t
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, `former`, names and texts in 20 languages, collection, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, `former`, names and texts in English and Chinese, collection, files with SHA-256 |
 | `pb_hooks/security.pb.js` | set-up (`onBootstrap`), schedule `pinnSecurityEvening`, routes `/api/pinn/security/…` and the former `/api/pinn/sicherheit/…` |
 | `pb_hooks/pinn-security-routes.js` | one handler per route (new and former address) |
 | `pb_hooks/pinn-security.js` | settings, states from Home Assistant (15 s cache), groups and levels, lock, evening check, former answers (`toFormer`) |
 | `pb_public/js/security.js` | settings card content, group editor, overview tile, dashboard bar, registration |
 | `pb_public/css/security.css` | styles `sec-*`, levels `lvl-ok|warn|alarm|off|info|offline` |
-| `pb_public/i18n/security.<code>.js` | texts in all 20 languages (`security.*`, kinds `security.kind.opening` …) |
+| `pb_public/i18n/security.<code>.js` | texts in both languages, English and Chinese (`security.*`, kinds `security.kind.opening` …) |
 | `VERSION` | version |
 
 Reserved names: add-on id `security` (former `sicherheit`), collection `security`, schedule `pinnSecurityEvening`, store key `pinnSecurity:`,

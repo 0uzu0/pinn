@@ -10,11 +10,11 @@ step.
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest (`former`, names/texts in 20 languages, server module, files with SHA-256) |
+| `addon.json` | manifest (`former`, names/texts in English and Chinese, server module, files with SHA-256) |
 | `pb_hooks/pinn-review.js` | server module: `outlookPush(lang, "year", year)` – text of the push on 28 December, already in the language of the recipient |
 | `pb_public/js/review.js` | the page (expenses, meals, trips, appointments & tasks, birthdays) and the registration as an outlook page |
 | `pb_public/css/review.css` | classes `ab-y*`, `ab-ph*` (the rest of the page uses the outlook classes `ab-*` of pinn.) |
-| `pb_public/i18n/review.<code>.js` | texts in all 20 languages (keys `outlook.y*`, `outlook.bY*`) |
+| `pb_public/i18n/review.<code>.js` | texts in both languages, English and Chinese (keys `outlook.y*`, `outlook.bY*`) |
 
 Reserved names: add-on id `review` (former `rueckblick`), outlook page `year` (former `jahr`; server: "seen"/"sent" kind `year`, push
 link `?outlook=year`), globals `RB_KEYS`, `rbT`, `rbBoardOn`, `abYearKey`, `abYearDefault`, `abYear*`, `abTripPhotos`, `abFillTripPhotos`,

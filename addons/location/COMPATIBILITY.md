@@ -16,7 +16,7 @@ of the notices at the top (`hwLayout`, `hwBannerOffset` in `js/notices.js`).
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, names and texts in 20 languages, links, server module, data, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, names and texts in English and Chinese, links, server module, data, files with SHA-256 |
 | `pb_hooks/location.pb.js` | routes `/api/pinn/location/…` (status, device, device-delete, sharing, share, share-once, position, place, place-delete, shop, plans, way, track, sos-test, log) and the former `/api/pinn/ortung/…`, OsmAnd reports, schedule `pinnLocation` every minute, `onBootstrap` (collection `locations`) |
 | `pb_hooks/pinn-location-routes.js` | one handler for all routes of the add-on (new and former address) |
 | `pb_hooks/pinn-location.js` | server module: positions, Traccar, places, way home, shops, distress calls of devices; asked by the core: `sosLivePos`, `sosButtonPos`, `sosExtras`, `syncHome`; `toNew` / `toFormer` for data and requests of 1.x |
@@ -26,7 +26,7 @@ of the notices at the top (`hwLayout`, `hwBannerOffset` in `js/notices.js`).
 | `pb_public/js/wayhome.js` | way home (banner, popup, SOS countdown, bell section), shopping notice ("Going shopping?") – adds `#hwOverlay`, `#hwBanner`, `#lpBanner` |
 | `pb_public/js/location.js` | tab "Location", sharing, devices, places, services for the core and the registration with pinn. |
 | `pb_public/css/location.css` | styles of the way home, the location tiles, "Where are you?", the map slot and the setup steps |
-| `pb_public/i18n/location.<code>.js` | texts in all 20 languages (keys `loc.*`, `wb.*`, `bell.hw.*`, `bell.shop.*`, `shop.addr.*`, `family.*` of the location …) |
+| `pb_public/i18n/location.<code>.js` | texts in both languages, English and Chinese (keys `loc.*`, `wb.*`, `bell.hw.*`, `bell.shop.*`, `shop.addr.*`, `family.*` of the location …) |
 | `VERSION` | version |
 
 Files in `pb_data/`: `pinn_location_state.json` (until 1.0.1 `pinn_ortung_status.json`), `pinn_positions.json` (`pinn_positionen.json`),

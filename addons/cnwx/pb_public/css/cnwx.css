@@ -1,0 +1,199 @@
+/* China Weather custom classes (wx-* reused read-only from pinn weather.css) — China Weather by DSH-Go */
+.cnwx-scroll { flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.cnwx-inner { max-width: 680px; margin: 0 auto; padding: 10px 12px 32px; box-sizing: border-box; }
+.cnwx-actionbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+.cnwx-pill-btn { border: 1px solid rgba(47,111,94,.3); background: rgba(47,111,94,.07); color: var(--c-pine, #2f6f5e); border-radius: 9999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.cnwx-pill-btn.primary { background: var(--c-pine, #2f6f5e); color: #fff; border-color: var(--c-pine, #2f6f5e); }
+.cnwx-sheet { border: 1px solid rgba(37,35,31,.09); border-radius: 20px; overflow: hidden; background: #fff; }
+html.dark .cnwx-sheet { background: #24221F; border-color: rgba(255,255,255,.1); }
+.cnwx-sheet .wx-hero { position: relative; }
+.cnwx-search-card { background: rgba(127,127,127,.05); border: 1px solid rgba(127,127,127,.2); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.cnwx-search-row { display: flex; gap: 8px; }
+.cnwx-search-input { flex: 1; min-width: 0; border: 1px solid rgba(127,127,127,.3); border-radius: 10px; padding: 8px 10px; font-size: 14px; background: transparent; color: inherit; }
+.cnwx-results { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.cnwx-result { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(127,127,127,.08); font-size: 13px; }
+.cnwx-result small { opacity: .65; margin-left: 6px; }
+.cnwx-qw-box { background: rgba(127,127,127,.05); border: 1px solid rgba(127,127,127,.2); border-radius: 16px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }
+.cnwx-field-label { font-size: 12px; font-weight: 700; opacity: .8; display: block; margin-bottom: 4px; }
+.cnwx-input, .cnwx-select { width: 100%; box-sizing: border-box; border: 1px solid rgba(127,127,127,.3); border-radius: 10px; padding: 8px 10px; font-size: 14px; background: transparent; color: inherit; }
+.cnwx-field-hint { font-size: 11px; opacity: .65; margin-top: 4px; line-height: 1.4; }
+.cnwx-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.cnwx-sm-btn { border: 1px solid rgba(127,127,127,.3); border-radius: 9px; padding: 6px 12px; font-size: 12.5px; background: transparent; color: inherit; cursor: pointer; }
+.cnwx-sm-btn.primary { background: var(--c-pine, #2f6f5e); color: #fff; border-color: var(--c-pine, #2f6f5e); }
+.cnwx-warn-card { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.3); }
+.cnwx-warn-item { border-top: 1px solid rgba(220,38,38,.14); padding: 8px 0 2px; font-size: 12.5px; }
+.cnwx-warn-item:first-of-type { border-top: none; }
+.cnwx-warn-item summary { font-weight: 700; color: #dc2626; cursor: pointer; }
+.cnwx-warn-text { margin-top: 6px; opacity: .85; line-height: 1.55; }
+.cnwx-aqi-badge { display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,.2); color: #fff; }
+.cnwx-sub { font-size: 12px; opacity: .65; }
+
+/* v1.3.1 hard mobile layout overrides — scoped to add-on only */
+.cnwx-scroll { overflow-y: auto !important; overflow-x: hidden !important; }
+.cnwx-inner { width: 100% !important; max-width: 680px; box-sizing: border-box !important; padding: 10px 10px 32px !important; overflow: hidden; }
+.cnwx-sheet { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; overflow: hidden !important; }
+.cnwx-sheet .wx-hero { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; padding: 20px 16px 16px !important; overflow: hidden; }
+.cnwx-sheet .wx-place { font-size: 22px !important; }
+.cnwx-sheet .wx-now b { font-size: 46px !important; }
+.cnwx-sheet .wx-hero-deco { font-size: 90px !important; right: -8px !important; }
+.cnwx-sheet .wx-hero-deco svg { width: 88px !important; height: 88px !important; }
+.cnwx-sheet .wx-tabs { width: 100% !important; box-sizing: border-box !important; padding: 10px 10px 0 !important; overflow-x: auto !important; }
+.cnwx-sheet .wx-tab { font-size: 13px !important; }
+.cnwx-sheet .wx-wrap { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 10px 10px 4px !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; min-width: 0 !important; }
+.cnwx-sheet .wx-card { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; min-width: 0 !important; padding: 10px !important; border-radius: 14px !important; overflow: hidden; }
+
+.cnwx-sheet .wx-row { display: grid !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important;
+  grid-template-columns: 44px 24px 40px 28px minmax(30px, 1fr) 28px !important; gap: 4px !important;
+  padding: 9px 2px !important; margin: 0 !important; min-height: 42px !important; align-items: center !important; text-align: left !important; border-radius: 10px !important; }
+.cnwx-sheet .wx-d { min-width: 0 !important; overflow: hidden; }
+.cnwx-sheet .wx-d b { font-size: 13px !important; }
+.cnwx-sheet .wx-d small { font-size: 10px !important; }
+.cnwx-sheet .wx-ic { display: flex !important; align-items: center !important; justify-content: center !important; width: 24px; text-align: center; }
+.cnwx-sheet .wx-ic svg { width: 20px !important; height: 20px !important; }
+.cnwx-sheet .wx-rain { font-size: 10px !important; white-space: nowrap; overflow: hidden; text-align: right; min-width: 0; color: #2F78B5 !important; }
+.cnwx-sheet .wx-mn, .cnwx-sheet .wx-mx { font-size: 12px !important; white-space: nowrap; overflow: hidden; min-width: 0; }
+.cnwx-sheet .wx-range { min-width: 0 !important; width: 100%; }
+
+.cnwx-sheet .wx-detail { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; min-width: 0 !important; overflow: hidden !important; padding: 6px 0 8px !important; }
+.cnwx-sheet .wx-hours { display: flex !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box; overflow-x: auto !important; gap: 5px !important; }
+.cnwx-sheet .wx-hour { flex: 0 0 44px !important; width: 44px !important; min-width: 0 !important; box-sizing: border-box; padding: 6px 1px !important; min-height: 0 !important; gap: 2px !important; }
+.cnwx-sheet .wx-hour span svg { width: 17px !important; height: 17px !important; }
+
+.cnwx-sheet .wx-tiles { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-auto-rows: auto !important; align-items: start !important; gap: 6px !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+@media (max-width: 350px) { .cnwx-sheet .wx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+.cnwx-sheet .wx-tile { display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; height: auto !important; min-height: 0 !important; width: 100% !important; box-sizing: border-box !important; padding: 8px !important; border-radius: 10px !important; gap: 2px !important; overflow: hidden; }
+.cnwx-sheet .wx-tile-ic { font-size: 13px !important; line-height: 16px !important; }
+.cnwx-sheet .wx-tile-ic svg { width: 14px !important; height: 14px !important; }
+.cnwx-sheet .wx-tile-l { font-size: 11px !important; line-height: 14px !important; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cnwx-sheet .wx-tile > b { font-size: 13px !important; line-height: 17px !important; white-space: normal !important; word-break: break-word; max-width: 100%; }
+.cnwx-sheet .wx-tile > small { font-size: 11px !important; line-height: 14px !important; white-space: normal !important; }
+
+/* v1.3.1 rich overview tile */
+.cnwx-tile-box { cursor: pointer; border: 1px solid rgba(127,127,127,.16); border-radius: 14px; padding: 10px 12px; background: rgba(127,127,127,.05); }
+html.dark .cnwx-tile-box { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+.cnwx-tw { font-size: 12px; font-weight: 700; color: #dc2626; margin-bottom: 6px; line-height: 1.4; }
+.cnwx-tw small { font-weight: 600; opacity: .8; }
+.cnwx-trow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cnwx-tico { flex: 0 0 auto; font-size: 30px; line-height: 1; display: inline-flex; }
+.cnwx-tico svg { width: 30px; height: 30px; }
+.cnwx-ttemp { flex: 0 0 auto; font-size: 30px; font-weight: 800; line-height: 1; }
+.cnwx-ttext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.cnwx-ttext b { font-size: 13px; line-height: 1.3; }
+.cnwx-ttext small { font-size: 11px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cnwx-taqi { flex: 0 0 auto; color: #fff; font-size: 11px; font-weight: 700; border-radius: 9999px; padding: 3px 9px; white-space: nowrap; }
+.cnwx-tstats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; opacity: .85; margin-top: 8px; }
+.cnwx-thours { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cnwx-th { flex: 0 0 auto; min-width: 46px; text-align: center; font-size: 11px; background: rgba(127,127,127,.09); border-radius: 9px; padding: 5px 6px; display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
+.cnwx-th svg { width: 16px; height: 16px; }
+.cnwx-th b { font-size: 11px; font-weight: 700; }
+.cnwx-th i { font-style: normal; font-size: 10px; color: #2F78B5; min-height: 13px; line-height: 13px; }
+html.dark .cnwx-th i { color: #7DB8E8; }
+.cnwx-tdays { display: flex; gap: 6px; margin-top: 6px; }
+.cnwx-td { flex: 1 1 0; min-width: 0; display: inline-flex; flex-direction: column; align-items: center; font-size: 11px; background: rgba(127,127,127,.09); border-radius: 9px; padding: 5px 4px; gap: 1px; }
+.cnwx-td svg { width: 16px; height: 16px; }
+.cnwx-td b { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.cnwx-td small { opacity: .7; white-space: nowrap; }
+.cnwx-topen { margin-top: 8px; font-size: 12px; color: var(--c-pine, #2f6f5e); font-weight: 600; }
+
+/* v1.4.0 mini-hero overview tile */
+.cnwx-tile-box { padding: 0 !important; overflow: hidden; border-radius: 16px; border: 1px solid rgba(127,127,127,.16); background: #fff; }
+html.dark .cnwx-tile-box { background: #24221F; border-color: rgba(255,255,255,.12); }
+.cnwx-tile-hero { padding: 12px 14px 12px !important; border-radius: 0 !important; }
+.cnwx-tile-hero .wx-kicker { font-size: 10px !important; }
+.cnwx-tile-hero .wx-place { font-size: 18px !important; margin-top: 2px !important; padding-right: 56px !important; }
+.cnwx-tile-hero .wx-now { margin-top: 4px !important; }
+.cnwx-tile-hero .wx-now b { font-size: 40px !important; }
+.cnwx-tile-hero .wx-hero-sub { margin-top: 6px !important; font-size: 12px !important; gap: 4px 10px !important; }
+.cnwx-tile-hero .wx-hero-deco { font-size: 62px !important; top: 4px !important; right: -4px !important; opacity: .3 !important; }
+.cnwx-tile-hero .wx-hero-deco svg { width: 58px !important; height: 58px !important; }
+.cnwx-tile-hero .cnwx-aqi-badge { margin-top: 8px !important; }
+.cnwx-tile-body { padding: 8px 12px 12px; }
+.cnwx-tlab { font-size: 11px; font-weight: 700; opacity: .55; margin: 8px 0 5px; }
+.cnwx-t3row { display: grid; grid-template-columns: 52px 26px 1fr auto; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px dashed rgba(127,127,127,.18); font-size: 12.5px; }
+.cnwx-t3d { opacity: .75; }
+.cnwx-t3ic { display: inline-flex; }
+.cnwx-t3ic svg { width: 18px; height: 18px; }
+.cnwx-t3t { font-weight: 700; text-align: right; }
+.cnwx-t3r { font-size: 11px; opacity: .7; min-width: 48px; text-align: right; }
+
+/* v1.5.0 detail hourly rebuild */
+.cnwx-h24 { display: flex; overflow-x: auto; gap: 6px; padding: 2px 0 6px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.cnwx-h24i { flex: 0 0 auto; min-width: 46px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px; border-radius: 10px; background: rgba(127,127,127,.08); font-size: 12px; box-sizing: border-box; }
+.cnwx-h24i.n { background: rgba(44,60,100,.12); }
+.cnwx-h24i small { font-size: 10px; opacity: .6; }
+.cnwx-h24i em { font-style: normal; font-size: 16px; line-height: 1; display: inline-flex; }
+.cnwx-h24i em svg { width: 18px; height: 18px; }
+.cnwx-h24i b { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cnwx-h24i span { font-style: normal; font-size: 10px; color: #2F78B5; min-height: 13px; line-height: 13px; }
+html.dark .cnwx-h24i span { color: #7DB8E8; }
+
+
+/* v1.5.1 Tablet & Desktop responsive layout (override v1.3.1 mobile !important rules by specificity+order) */
+@media (min-width: 640px) {
+  .cnwx-scroll .cnwx-inner { max-width: 880px !important; padding: 16px 20px 40px !important; overflow: visible !important; }
+  .cnwx-scroll .cnwx-actionbar { gap: 8px; margin-bottom: 12px; }
+  .cnwx-scroll .cnwx-pill-btn { font-size: 13.5px; padding: 8px 15px; }
+  .cnwx-sheet { border-radius: 22px; }
+  .cnwx-sheet .wx-hero { padding: 26px 26px 20px !important; }
+  .cnwx-sheet .wx-place { font-size: 26px !important; }
+  .cnwx-sheet .wx-place-sub { font-size: 13px !important; }
+  .cnwx-sheet .wx-now b { font-size: 58px !important; }
+  .cnwx-sheet .wx-hero-sub { font-size: 13.5px !important; gap: 6px 16px !important; }
+  .cnwx-sheet .wx-hero-deco { font-size: 120px !important; right: 10px !important; }
+  .cnwx-sheet .wx-hero-deco svg { width: 112px !important; height: 112px !important; }
+  .cnwx-sheet .wx-tabs { padding: 12px 14px 0 !important; gap: 8px !important; flex-wrap: wrap; overflow-x: visible !important; }
+  .cnwx-sheet .wx-tab { font-size: 14px !important; padding: 8px 16px !important; }
+
+  /* Two-column card grid on tablet */
+  .cnwx-scroll .cnwx-sheet .wx-wrap {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: start !important; gap: 14px !important; padding: 14px 14px 8px !important;
+  }
+  .cnwx-sheet .wx-card { padding: 14px !important; border-radius: 16px !important; margin: 0 !important; width: 100% !important; }
+  .cnwx-sheet .wx-card.cnwx-warn-card { grid-column: 1 / -1; }
+  .cnwx-sheet .cnwx-forecast-slot { grid-column: 1 / -1; min-width: 0; }
+  .cnwx-sheet .cnwx-forecast-slot .wx-card { width: 100% !important; }
+  .cnwx-sheet .wx-note { grid-column: 1 / -1; margin: 0; text-align: center; }
+
+  .cnwx-sheet .wx-h { font-size: 14px !important; margin-bottom: 10px; }
+  .cnwx-sheet .wx-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .cnwx-sheet .wx-tile { padding: 10px !important; }
+  .cnwx-sheet .wx-tile-l { font-size: 12px !important; line-height: 16px !important; }
+  .cnwx-sheet .wx-tile > b { font-size: 14.5px !important; line-height: 20px !important; }
+
+  /* 7-day rows: wider comfortable columns */
+  .cnwx-sheet .wx-row { grid-template-columns: 58px 30px 52px 38px minmax(60px, 1fr) 38px !important; gap: 8px !important; padding: 10px 6px !important; min-height: 48px !important; }
+  .cnwx-sheet .wx-d b { font-size: 14px !important; }
+  .cnwx-sheet .wx-d small { font-size: 11.5px !important; }
+  .cnwx-sheet .wx-ic svg { width: 24px !important; height: 24px !important; }
+  .cnwx-sheet .wx-rain { font-size: 11.5px !important; }
+  .cnwx-sheet .wx-mn, .cnwx-sheet .wx-mx { font-size: 14px !important; }
+  .cnwx-sheet .cnwx-h24i { min-width: 52px; padding: 8px 5px; }
+  .cnwx-sheet .cnwx-h24i em svg { width: 22px !important; height: 22px !important; }
+  .cnwx-sheet .cnwx-h24i b { font-size: 13px !important; }
+  .cnwx-qw-box { max-width: 640px; }
+}
+
+@media (min-width: 1024px) {
+  .cnwx-scroll .cnwx-inner { max-width: 1120px !important; padding: 20px 28px 48px !important; }
+  .cnwx-sheet .wx-hero { padding: 30px 32px 24px !important; }
+  .cnwx-sheet .wx-place { font-size: 30px !important; }
+  .cnwx-sheet .wx-now b { font-size: 66px !important; }
+  .cnwx-sheet .wx-hero-deco { font-size: 150px !important; right: 18px !important; }
+  .cnwx-sheet .wx-hero-deco svg { width: 138px !important; height: 138px !important; }
+
+  /* Three-column card grid on desktop: tips (1) + metrics (2), forecast full width */
+  .cnwx-scroll .cnwx-sheet .wx-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) !important;
+    gap: 16px !important; padding: 16px 16px 10px !important;
+  }
+  .cnwx-sheet .wx-card.wx-tips { grid-column: 1; }
+  .cnwx-sheet .wx-card:not(.wx-tips):not(.cnwx-warn-card) { grid-column: 2; }
+  .cnwx-sheet .wx-card.cnwx-warn-card { grid-column: 1 / -1; }
+  .cnwx-sheet .cnwx-forecast-slot { grid-column: 1 / -1; }
+  .cnwx-sheet .wx-note { grid-column: 1 / -1; }
+  .cnwx-sheet .wx-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .cnwx-sheet .wx-row { grid-template-columns: 72px 34px 64px 44px minmax(120px, 1fr) 44px !important; gap: 10px !important; padding: 11px 10px !important; min-height: 52px !important; }
+  .cnwx-sheet .wx-d b { font-size: 15px !important; }
+  .cnwx-sheet .wx-mn, .cnwx-sheet .wx-mx { font-size: 15px !important; }
+}

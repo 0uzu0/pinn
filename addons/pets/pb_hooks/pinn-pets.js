@@ -126,7 +126,7 @@ function duesToday(familyId, status, w) {
 // Texts (language of the profile)
 // ---------------------------------------------------------------------------------------------
 // (the rule of pinn.: language of the personal design, without one German)
-const LANGS = ["de", "en", "fr", "es", "it", "pt", "zh", "ja", "ko", "ru", "nl", "tr", "pl", "uk", "cs", "sv", "da", "nb", "fi", "hu"];
+const LANGS = ["en", "zh"];
 function langOf(u) {
     const l = require(`${__hooks}/pinn-pushtext.js`).langOfUser(u);
     return LANGS.indexOf(l) >= 0 ? l : "en";

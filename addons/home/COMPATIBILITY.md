@@ -10,10 +10,10 @@ pinn. If a pinn. change touches one of the points below, the add-on must be adap
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, names and texts in 20 languages, script, style, texts, the page `home`, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, names and texts in English and Chinese, script, style, texts, the page `home`, files with SHA-256 |
 | `pb_public/js/home.js` | the page (`HS_PAGE`, `hsEnsurePage`, `renderHouse`) with overview, defects, costs & renovation, meters & forecast, maintenance plan, garden & plants, keys, contracts and documents of a home; the popups; the scene in the header; "read meters" and "maintenance done" (`hsTaskAction`); the card on the household page (`renderHouseholdMaintenance`); the shortcut "Plants" with its quick window; the search; the registration with pinn. |
 | `pb_public/css/home.css` | styles of the page: tabs, the parts of the house and city scene, purchase costs, building blocks, plants, smart home button |
-| `pb_public/i18n/home.<code>.js` | texts in all 20 languages (keys `home.*` that only the add-on uses, `help.ch.home.*`, `shortcut.app.plants`, `shortcut.sheet.home*`) |
+| `pb_public/i18n/home.<code>.js` | texts in both languages, English and Chinese (keys `home.*` that only the add-on uses, `help.ch.home.*`, `shortcut.app.plants`, `shortcut.sheet.home*`) |
 | `VERSION` | version |
 
 Reserved names: add-on id `home` (former `zuhause`), page `home` (former `haus`), container `houseSection`, elements `hsTabs`, `hsScroll`, `hsPane`, `hsHeaderBtn`, `fundPillHs`,

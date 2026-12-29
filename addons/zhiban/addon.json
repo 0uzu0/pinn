@@ -1,0 +1,75 @@
+{
+  "id": "zhiban",
+  "version": "1.3.3",
+  "minCore": "2.9.0",
+  "icon": "🛡",
+  "name": {
+    "en": "Duty Roster",
+    "zh": "值班表"
+  },
+  "text": {
+    "en": "My shifts at a glance: 5-team rotation roster with day and night shifts, month list and calendar views, overview tile, calendar marks and push reminders.",
+    "zh": "我的班次一目了然：五组轮转排班（白班/夜班）、本月列表与月历视图、概览磁贴、日历标记和推送提醒。"
+  },
+  "client": {
+    "css": [
+      "css/zhiban.css"
+    ],
+    "js": [
+      "js/zhiban.js"
+    ],
+    "i18n": [
+      "zhiban"
+    ],
+    "view": {
+      "id": "zhiban",
+      "section": "zhibanSection",
+      "icon": "🛡",
+      "after": "calendar",
+      "guests": false,
+      "kids": false
+    },
+    "links": [
+      "zhiban"
+    ]
+  },
+  "server": {
+    "module": "pinn-zhiban.js"
+  },
+  "permissions": [
+    "push"
+  ],
+  "data": {
+    "collections": [
+      "zhiban_cfg"
+    ],
+    "areas": [],
+    "localStorage": []
+  },
+  "files": [
+    {
+      "path": "pb_hooks/pinn-zhiban.js",
+      "sha256": "fb4fbf2914973396a62babe14f4adc91774298fae680b7248ff7942b9bfae86b"
+    },
+    {
+      "path": "pb_hooks/zhiban.pb.js",
+      "sha256": "fc6a1ac74b7aa58b152abee76fd337488ae414921ca26c71bb01a6b3f8037a69"
+    },
+    {
+      "path": "pb_public/css/zhiban.css",
+      "sha256": "3e43abac53a005c85d464362845ea20876d744b4290964f55a5647830eac976e"
+    },
+    {
+      "path": "pb_public/i18n/zhiban.en.js",
+      "sha256": "7954b478eb9e7e4a043e211f11d8e49b0261628eb0a7398643b37b0d40c3958d"
+    },
+    {
+      "path": "pb_public/i18n/zhiban.zh.js",
+      "sha256": "8f6ecc12ae3c4967826e60e0c9032c16726a3b1be8a4d243e56fd6da49d41007"
+    },
+    {
+      "path": "pb_public/js/zhiban.js",
+      "sha256": "edab04647df52829f76ca54eb232441f957e5e442dca10891e66946cc83d0be9"
+    }
+  ]
+}

@@ -10,18 +10,18 @@ adapted in the same step (new add-on version, `node .github/scripts/check-addons
 
 | File | Purpose |
 |---|---|
-| `addon.json` | manifest: version, `minCore`, names and texts in 20 languages, page (`client.view`), script, style, texts, link, collection, browser storage, files with SHA-256 |
+| `addon.json` | manifest: version, `minCore`, names and texts in English and Chinese, page (`client.view`), script, style, texts, link, collection, browser storage, files with SHA-256 |
 | `pb_public/js/homeassistant.js` | the page (rooms, groups, filter chips, favourites, scenes), long press to move, editors (room, group, scenes), device window, camera pictures, search, deep link, help, registration |
 | `pb_public/js/homeassistanthouse.js` | since 2.1.0: picture of the house (drawn once, then only classes and numbers change), energy figures and tiles |
 | `pb_public/js/homeassistantwall.js` | since 2.1.0: settings window (house, energy, alerts, own dashboard), overview tile, wall view, frame of the own dashboard |
 | `pb_public/css/homeassistant.css` | styles (`hass-*`), dark mode |
 | `pb_public/css/homeassistanthouse.css` | since 2.1.0: styles of the picture (`h-*`, `hw-*` inside `.hass-house`), energy, wall view |
-| `pb_public/i18n/homeassistant.<code>.js` | texts in all 20 languages (keys `homeassistant.*`) |
+| `pb_public/i18n/homeassistant.<code>.js` | texts in both languages, English and Chinese (keys `homeassistant.*`) |
 | `pb_hooks/homeassistant.pb.js` | own set-up of the collection (`onBootstrap`), routes `/api/pinn/homeassistant/*` (data, states, switch, favorites, camera, entities, save, areas) and the former addresses (daten, zustaende, schalten, favoriten, kamera, entitaeten, speichern, bereiche) |
 | `pb_hooks/pinn-homeassistant-routes.js` | one handler for all routes (new and former address) |
 | `pb_hooks/pinn-homeassistant.js` | collection `homeassistant`, kinds of devices, rights (adults / guests / children), states from Home Assistant (one call, kept 2.5 s), switching, areas of Home Assistant, camera picture; `toNew` / `toFormer` for data and requests of version 1.0.0 |
 | `pb_hooks/pinn-homeassistant-house.js` | since 2.1.0: settings of house, energy, alerts and own dashboard (`cleanExtras`), detection of the sensors (`detect`, `rolesOf`, kept 10 minutes) |
-| `pb_hooks/pinn-homeassistant-alerts.js` | since 2.1.0: alerts (cron `pinnHomeAssistant`), doorbell (cron `pinnHomeAssistantBell`), door picture, texts of the messages in 20 languages |
+| `pb_hooks/pinn-homeassistant-alerts.js` | since 2.1.0: alerts (cron `pinnHomeAssistant`), doorbell (cron `pinnHomeAssistantBell`), door picture, texts of the messages in English and Chinese |
 | `VERSION` | version |
 
 Reserved names: add-on id and page `homeassistant`, section `homeAssistantSection`, collection `homeassistant`, routes `/api/pinn/homeassistant/*`,
