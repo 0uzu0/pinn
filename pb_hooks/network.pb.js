@@ -17,6 +17,14 @@
 routerUse((e) => {
     let path = "";
     try { path = String(e.request.url.path || ""); } catch (err) { return e.next(); }
+    // Versioned app assets are immutable: browsers and reverse proxies may keep them for a year.
+    // index.html and API responses stay uncached so updates and live data still arrive at once.
+    try {
+        if (String(e.request.method || "").toUpperCase() === "GET" && /^\/(js|css|i18n|lang)\//.test(path) &&
+            String(e.request.url.query().get("v") || "")) {
+            e.response.header().set("Cache-Control", "public, max-age=31536000, immutable");
+        }
+    } catch (err) { /* ignore */ }
     const admin = path === "/_" || path.indexOf("/_/") === 0;
     const pbApi = /^\/api\/(settings|backups|logs|crons)(\/|$)/.test(path) ||
         /^\/api\/collections\/?$/.test(path) ||
@@ -73,19 +81,6 @@ routerUse((e) => {
         h.set("Content-Security-Policy", "frame-ancestors 'self'" + (extra.length ? " " + extra.join(" ") : ""));
         if (!extra.length) h.set("X-Frame-Options", "SAMEORIGIN");
         if (!h.get("X-Content-Type-Options")) h.set("X-Content-Type-Options", "nosniff");
-    } catch (err) { /* ignore */ }
-    return e.next();
-});
-
-// Versioned app assets are immutable: browsers and reverse proxies may keep them for a year.
-// index.html and API responses stay uncached so updates and live data still arrive at once.
-routerUse((e) => {
-    try {
-        if (String(e.request.method || "").toUpperCase() !== "GET") return e.next();
-        const path = String(e.request.url.path || "");
-        if (!/^\/(js|css|i18n|lang)\//.test(path)) return e.next();
-        const v = String(e.request.url.query().get("v") || "");
-        if (v) e.response.header().set("Cache-Control", "public, max-age=31536000, immutable");
     } catch (err) { /* ignore */ }
     return e.next();
 });
