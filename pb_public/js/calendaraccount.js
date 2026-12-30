@@ -1084,13 +1084,8 @@ function renderAppleCalendarSummary() {
   listEl.innerHTML = '';
   try { renderPinnCalLegacy(); } catch (e) { /* settings not built yet */ }
   if (!calendarsUsable()) return;
-  // Show event calendars; the task calendar is ALWAYS listed too, even if it is not
-  // additionally selected as a normal event calendar – otherwise it would be missing here entirely.
+  // Show the event calendars selected by the user.
   const namesToShow = [...appleCalendar.selectedCalendars];
-  // COMMENTED OUT (tasks now live on the NAS):
-  // if (appleCalendar.taskCalendarName && !namesToShow.includes(appleCalendar.taskCalendarName)) {
-  //   namesToShow.push(appleCalendar.taskCalendarName);
-  // }
   if (!namesToShow.length) {
     listEl.innerHTML = `<li class="text-xs text-ink/40 italic">${escapeHtml(tk('calLink.noneSelected'))}</li>`;
     return;
@@ -1211,7 +1206,6 @@ function renderAppleCalList(names) {
     document.getElementById('showTaskCalendarAsEventsCheckbox').checked = pendingShowTaskCalendarAsEvents;
     syncTaskCalendarCheckbox();
   };
-  // COMMENTED OUT (tasks now live on the NAS): document.getElementById('taskCalendarWrap').classList.remove('hidden');
 }
 
 async function loadAppleCalendarList() {

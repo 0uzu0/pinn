@@ -1,57 +1,37 @@
 // pb_hooks/pinn-pushtext.js
 // Not a *.pb.js file -> PocketBase does NOT load it as a hook by itself, it is only included with require().
 //
-// Push texts of the server in the recipient's language and matching the household type (family or flat share).
+// Push texts of the server in Chinese and matching the household type (family or flat share).
 //
 // Every push of the server goes through pinn-push.js#notifyUserDetailed. There each message is rewritten once per
-// recipient with localize(userId, msg) – before it goes into the queue for the phone and under the 🔔 bell.
-// Since 2.0.0 the modules of pinn. build their texts in ENGLISH with text(key, values) of this file (the English text of a
-// "push.…" key). For every recipient the English text is recognised again by patterns that are made from the English texts
-// of the same keys, and rewritten in the recipient's language (English or Chinese). The German patterns of the old texts stay
-// (DE_GROUPS) for add-ons and older modules that still send German texts.
+// recipient with localize(userId, msg) - before it goes into the queue for the phone and under the notification bell.
+// This fork ships Chinese only: text(key, values) builds the Chinese text of a "push." key, and every recipient gets
+// Chinese texts. The German patterns of the old texts stay (DE_GROUPS) for add-ons and older modules that still send
+// German texts; they are translated into Chinese. Chinese texts built from the same keys are recognised again by
+// patterns made from the Chinese source texts (zhTables) and rewritten for the household type.
 //
-// The texts are in the same language files as the app (pb_public/i18n/<code>.i18n.js, since 1.117.0). Plural forms and
-// placeholders are filled by pinn-textcore.js – the same table the app uses. A flat share uses the variant
-// "<key>#wg" of the language file (created by .github/scripts/i18n-keys.js from the TERMS of js/languages.js).
+// The texts are in pb_public/i18n/zh.i18n.js. Plural forms and placeholders are filled by pinn-textcore.js - the same
+// table the app uses. A flat share uses the variant "<key>#wg" of the language file (created by
+// .github/scripts/i18n-keys.js from the TERMS of js/languages.js).
 //
-//  - Language: from the profile (personal design, value "language": en, zh). Without one or with a former language: English.
+//  - Language: Chinese only; langOfUser and langOfFamily always return "zh".
 //  - Household type: from the family settings (key "housing": 'family' or 'shared_flat'; until 2.0.0 "wohnform":
 //    'familie' or 'wg'). Only this one field is read
 //    via SQL (json_extract), not the big family data; the result stays cached until the family data changes.
 //  - Freely entered content (names, event titles, note texts, addresses) stays unchanged. Whatever matches no
-//    pattern stays as it is (English, German, or already translated by the module itself) – an unknown message is never lost.
-//    For a flat share such texts still get the flat share terms (applyTerms, same rules as TERMS in js/languages.js).
+//    pattern stays as it is (Chinese, German, or already translated by the module itself) - an unknown message is never lost.
+//    For a flat share such texts still get the Chinese flat share terms (applyTerms, same rules as TERMS in js/languages.js).
 
-const LANGS = ["zh"];
+const LANG = "zh";
 
 // ---------------------------------------------------------------------------------------------
 // Language and household type of the recipient
 // ---------------------------------------------------------------------------------------------
-function langOfUser(userRec) {
-    try {
-        const w = require(`${__hooks}/pinn-design.js`).readDesign(userRec).values || {};
-        const c = String(w.language || "").slice(0, 2).toLowerCase();
-        return LANGS.indexOf(c) >= 0 ? c : "zh";
-    } catch (e) { return "en"; }
-}
+function langOfUser(userRec) { return LANG; }
 
-// Language of a family = language of its first admin (texts the server writes for the whole family, e.g. the assignment
-// line of household tasks, since 1.185.1). Kept 10 minutes in the store.
-const FL_KEY = "pinnFamLang:";
-function langOfFamily(familyId) {
-    if (!familyId) return "zh";
-    try {
-        const raw = $app.store().get(FL_KEY + familyId);
-        if (raw) { const c = JSON.parse(String(raw)); if (c && Date.now() - c.t < 600000) return c.l; }
-    } catch (e) { /* read again */ }
-    let lang = "zh";
-    try {
-        const recs = $app.findRecordsByFilter("profiles", "family = {:f} && role = 'admin'", "created", 1, 0, { f: String(familyId) });
-        if (recs && recs.length) lang = langOfUser(recs[0]);
-    } catch (e) { lang = "zh"; }
-    try { $app.store().set(FL_KEY + familyId, JSON.stringify({ l: lang, t: Date.now() })); } catch (e) { /* no cache */ }
-    return lang;
-}
+// Language of a family: Chinese only (texts the server writes for the whole family, e.g. the assignment line of
+// household tasks). No profile lookup or cache needed.
+function langOfFamily(familyId) { return LANG; }
 
 const WF_KEY = "pinnLivingType:";
 // -> "family" | "shared_flat"
@@ -83,301 +63,20 @@ function livingTypeOf(familyId) {
 // ---------------------------------------------------------------------------------------------
 // Flat share terms for texts without a text key (same rules as the app: js/languages.js → TERMS)
 // ---------------------------------------------------------------------------------------------
-function cap(up, s) { return up ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 const FAM_EMOJI = /\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67(?:\u200D\uD83D\uDC66)?/g;
 const WG_EMOJI = "\uD83E\uDDD1\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1";
-// Russian (since 1.120.9): the endings of "член семьи" / "семья" / "семейный" map case by case to "сосед" / "квартира" / "общий"
-// (same tables as .github/scripts/i18n-keys.js). The pattern engine of PocketBase has no Unicode lookbehind and no \p{L},
-// so the rules use explicit Cyrillic classes: a captured character in front (re-inserted) and a lookahead behind the word.
-const RU_NEIGHBOUR = { "": "", "а": "а", "у": "у", "ом": "ом", "е": "е", "ы": "и", "ов": "ей", "ам": "ям", "ами": "ями", "ах": "ях" };
-const RU_FLAT = { "ья": "а", "ьи": "ы", "ье": "е", "ью": "у", "ьёй": "ой", "ьей": "ой", "ей": "", "ьям": "ам", "ьями": "ами", "ьях": "ах" };
-const RU_COMMON = { "ый": "ий", "ая": "ая", "ое": "ее", "ые": "ие", "ого": "его", "ому": "ему", "ой": "ей", "ом": "ем", "ых": "их", "ым": "им", "ую": "ую", "ыми": "ими" };
-// Turkish endings (same tables as .github/scripts/i18n-keys.js): aile + ending -> ev + ending
-const TR_HOME = { nin: "in", ndeki: "indeki", nde: "inde", nden: "inden", ne: "ine", ni: "ini", n: "in",
-    sinin: "inin", sine: "ine", sini: "ini", sinde: "inde", sinden: "inden", si: "i", ye: "e", yi: "i", yle: "le" };
-const TR_MATE = { si: "ı", leri: "ları", sinin: "ının", lerinin: "larının", sine: "ına", lerine: "larına", sini: "ını", lerini: "larını",
-    sinde: "ında", lerinde: "larında", sinden: "ından", lerinden: "larından" };
-// Polish (since 1.132.16): "rodzina" + case ending -> "wspolne mieszkanie" in the same case, "czlonek rodziny" -> "wspollokator"
-// (same tables as .github/scripts/i18n-keys.js). No Unicode lookbehind and no \\p{L} in this engine: explicit Polish letter classes,
-// a captured character in front (re-inserted) and a lookahead behind the word.
-const PL_HOME = { "": "wspólnych mieszkań", a: "wspólne mieszkanie", y: "wspólnego mieszkania", ie: "wspólnym mieszkaniu", "ę": "wspólne mieszkanie",
-    "ą": "wspólnym mieszkaniem", o: "wspólne mieszkanie", om: "wspólnym mieszkaniom", ami: "wspólnymi mieszkaniami", ach: "wspólnych mieszkaniach" };
-const PL_MATE = { ek: "współlokator", ka: "współlokatora", kowi: "współlokatorowi", kiem: "współlokatorem", ku: "współlokatorze",
-    kowie: "współlokatorzy", "ków": "współlokatorów", kom: "współlokatorom", kami: "współlokatorami", kach: "współlokatorach" };
-// A feminine determiner in front of "rodzina" (twoja, cala, kazda, ta ...) becomes neuter in the case of the noun
-function plDet(stem, end) {
-    const kind = end === undefined || end === "a" || end === "o" || end === "ę" ? "nom" : end === "y" ? "gen" : "loc";
-    if (kind === "nom") return stem === "t" ? "to" : stem === "jedn" ? "jedno" : stem + "e";
-    if (kind === "gen") return stem + "ego";
-    return stem === "twoj" ? "twoim" : stem + "ym";
-}
-const PL_L = "A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9";
-// Czech (since 1.155.0): "rodina" -> "domácnost", "člen rodiny" -> "spolubydlící", "rodinný" -> "společný" in the same case
-// (same tables as .github/scripts/i18n-keys.js). No lookbehind and no \p{L} in this engine: explicit letter class,
-// a captured character in front (re-inserted) and a lookahead behind the word.
-const CS_HOME = { "": "domácností", a: "domácnost", u: "domácnost", y: "domácnosti", "ě": "domácnosti", o: "domácnosti", ou: "domácností",
-    "ám": "domácnostem", "ách": "domácnostech", ami: "domácnostmi" };
-const CS_MATE = { "": "spolubydlící", a: "spolubydlícího", u: "spolubydlícímu", ovi: "spolubydlícímu", em: "spolubydlícím", "ové": "spolubydlící",
-    y: "spolubydlící", "ů": "spolubydlících", "ům": "spolubydlícím", ech: "spolubydlících" };
-// Swedish (since 1.156.0): "familj" -> "hushåll" (neuter: "en familj" -> "ett hushåll", "familjen" -> "hushållet"), "familjemedlem" -> "medboende",
-// "familje-" (compound prefix) -> "hushålls-" (same tables as .github/scripts/i18n-keys.js). Explicit letter class and a captured prefix instead of lookbehind.
-const SV_END = { "": "hushåll", en: "hushållet", ens: "hushållets", er: "hushåll", erna: "hushållen", ernas: "hushållens" };
-const SV_DET = { en: "ett", din: "ditt", min: "mitt", sin: "sitt", er: "ert", "vår": "vårt", ny: "nytt", annan: "annat", ingen: "inget", "någon": "något", denna: "detta" };
-// Danish (since 1.157.0): "familie" -> "husstand", "familiemedlem" -> "bofælle" (neuter -> common gender: "et familiemedlem" -> "en bofælle"),
-// "familie-" (compound prefix) -> "husstands-" (same tables as .github/scripts/i18n-keys.js). Explicit letter class and a captured prefix instead of lookbehind.
-const DA_HOME = { "": "husstand", n: "husstanden", ns: "husstandens", r: "husstande", rne: "husstandene", rnes: "husstandenes", rs: "husstandes" };
-const DA_MATE = { "": "bofælle", met: "bofællen", mer: "bofæller", merne: "bofællerne", mets: "bofællens", mers: "bofællers", mernes: "bofællernes" };
-const DA_DET = { et: "en", dit: "din", mit: "min", sit: "sin", hvert: "hver", ethvert: "enhver", intet: "ingen", noget: "nogen", andet: "anden", nyt: "ny", dette: "denne" };
-// Norwegian Bokmål (since 1.158.0): "familie" -> "husstand", "familiemedlem" (neuter) -> "bofelle" (masculine: "et familiemedlem" -> "en bofelle"),
-// "familie-" (compound prefix) -> "husstands-" (same tables as .github/scripts/i18n-keys.js). Explicit letter class and a captured prefix instead of lookbehind.
-const NB_HOME = { "": "husstand", en: "husstanden", ens: "husstandens", er: "husstander", ene: "husstandene", enes: "husstandenes", ers: "husstanders" };
-const NB_MATE = { "": "bofelle", met: "bofellen", mer: "bofeller", mene: "bofellene", mets: "bofellens", mers: "bofellers", menes: "bofellenes" };
-const NB_DET = { et: "en", ditt: "din", mitt: "min", sitt: "sin", hvert: "hver", ethvert: "enhver", intet: "ingen", annet: "annen", nytt: "ny", dette: "denne" };
-// Hungarian (since 1.160.0): "család" -> "háztartás", "családtag" -> "lakótárs". Both stems have back vowels, so the suffixes stay the same;
-// only "j" of the possessive is dropped ("családja" -> "háztartása") and "d" of "-dal/-dá" becomes "s" ("családdal" -> "háztartással").
-function huRest(r) {
-    if (/^j/.test(r)) r = r.slice(1);
-    else if (/^d(al|el|á|é)/.test(r)) r = "s" + r.slice(1);
-    return r;
-}
-function huMate(r) {
-    // "családtag" -> "lakótárs": plural/accusative vowels follow the new stem ("-ok" -> "-ak", "-ot" -> "-at"), "-gal" -> "-sal"
-    if (/^j/.test(r)) r = r.slice(1);
-    else if (/^gal/.test(r)) r = "s" + r.slice(1);
-    else if (/^o(k|t)/.test(r)) r = "a" + r.slice(1);
-    return r;
-}
-// Finnish (since 1.159.0): "perhe" -> "kotitalous", "perheenjäsen" -> "asukas" (case endings are mapped one by one, the stems differ), "perhe-" (compound prefix) -> "kotitalous-".
-// Same tables as .github/scripts/i18n-keys.js. Explicit letter class and a captured prefix instead of lookbehind. Write source texts without possessive suffixes on "perheenjäsen".
-const FI_HOME = { "": "kotitalous", en: "kotitalouden", ttä: "kotitaloutta", essä: "kotitaloudessa", estä: "kotitaloudesta", eseen: "kotitalouteen", ellä: "kotitaloudella", eltä: "kotitaloudelta", elle: "kotitaloudelle", enä: "kotitaloutena", eksi: "kotitaloudeksi", et: "kotitaloudet", iden: "kotitalouksien", itä: "kotitalouksia", issä: "kotitalouksissa", istä: "kotitalouksista", isiin: "kotitalouksiin", illä: "kotitalouksilla", iltä: "kotitalouksilta", ille: "kotitalouksille", iksi: "kotitalouksiksi", inä: "kotitalouksina", esi: "kotitaloutesi", emme: "kotitaloutemme", enne: "kotitaloutenne" };
-const FI_MATE = { "": "asukas", en: "asukkaan", tä: "asukasta", essä: "asukkaassa", estä: "asukkaasta", een: "asukkaaseen", ellä: "asukkaalla", eltä: "asukkaalta", elle: "asukkaalle", enä: "asukkaana", eksi: "asukkaaksi", et: "asukkaat", ten: "asukkaiden", iä: "asukkaita", issä: "asukkaissa", istä: "asukkaista", iin: "asukkaisiin", illä: "asukkailla", iltä: "asukkailta", ille: "asukkaille", inä: "asukkaina", iksi: "asukkaiksi" };
-// Ukrainian (since 1.135.16): "сім’я" -> "квартира", "член сім’ї" -> "співмешканець" in the same case (same tables as
-// .github/scripts/i18n-keys.js). No Unicode lookbehind and no \p{L} in this engine: explicit Cyrillic letter class,
-// a captured character in front (re-inserted) and a lookahead behind the word.
-const UK_MATE = { "": "співмешканець", "а": "співмешканця", "у": "співмешканцю", "ом": "співмешканцем", "і": "співмешканці", "ові": "співмешканцеві",
-    "и": "співмешканці", "ів": "співмешканців", "ам": "співмешканцям", "ами": "співмешканцями", "ах": "співмешканцях" };
-const UK_FLAT = { "я": "а", "ї": "и", "ю": "у", "єю": "ою", "ям": "ам", "ями": "ами", "ях": "ах", "ей": "" };
-const UK_L = "А-Яа-яЁёІіЇїЄєҐґ";
+// Chinese flat share terms (same rules as the app: js/languages.js -> TERMS.zh)
 const TERMS = {
-    de: { keep: /Familienstammbuch|Familienkutsche/g, rules: [
-        [/\b([Jj])edes Familienmitglied\b/g, "$1eder Mitbewohner"],
-        [/\b([Dd])as Familienmitglied\b/g, "$1er Mitbewohner"],
-        [/\b([Ee])in weiteres Familienmitglied\b/g, "$1inen weiteren Mitbewohner"],
-        [/\b(an|für|über|Bitte|bitte) ein Familienmitglied\b/g, "$1 einen Mitbewohner"],
-        [/\b([Nn])eues Familienmitglied\b/g, "$1euer Mitbewohner"],
-        [/Familienmitgliedern/g, "Mitbewohnern"],
-        [/Familienmitglieds/g, "Mitbewohners"],
-        [/Familienmitglieder/g, "Mitbewohner"],
-        [/Familienmitglied/g, "Mitbewohner"],
-        [/\b(den|allen|zwischen) Familien(?![-\wÄÖÜäöüß])/g, "$1 Haushalten"],
-        [/\bFamilien(?![-\wÄÖÜäöüß])/g, "Haushalte"],
-        [/\b[Ff]amilien-(?=[A-Za-zÄÖÜäöü])/g, "WG-"],
-        [/\b([Ff])amilien([a-zäöüß])/g, (m, f, c) => "WG-" + (f === "F" ? c.toUpperCase() : c)],
-        [/\b[Ff]amilie\b/g, "WG"],
-    ] },
-    en: { keep: /family register|[Ff]amily bus/g, rules: [
-        [/\b([Ff])amily members\b/g, (m, f) => cap(f === "F", "flatmates")],
-        [/\b([Ff])amily member\b/g, (m, f) => cap(f === "F", "flatmate")],
-        [/\b([Ff])amilies\b/g, (m, f) => cap(f === "F", "households")],
-        [/\b([Ff])amily\b/g, (m, f) => cap(f === "F", "flatshare")],
-    ] },
-    fr: { keep: /livret de famille|nom de famille|voiture familiale/g, rules: [
-        [/\b([Mm])embres de (?:la|ta|votre|cette) famille\b/g, (m, f) => cap(f === "M", "colocataires")],
-        [/\b([Mm])embre de (?:la|ta|votre|cette) famille\b/g, (m, f) => cap(f === "M", "colocataire")],
-        [/\b([Tt])outes les familles\b/g, "$1ous les foyers"],
-        [/\b([Ff])amilles\b/g, (m, f) => cap(f === "F", "foyers")],
-        [/\bfamili(?:aux|ales|ale|al)\b/g, "de la colocation"],
-        [/\b([Ff])amille\b/g, (m, f) => cap(f === "F", "colocation")],
-    ] },
-    es: { keep: /libro de familia|coche familiar/g, rules: [
-        [/\b([Mm])iembros de (?:la|tu|esta) familia\b/g, (m, f) => cap(f === "M", "compañeros de piso")],
-        [/\b([Mm])iembro de (?:la|tu|esta) familia\b/g, (m, f) => cap(f === "M", "compañero de piso")],
-        [/\b([Tt])odas las familias\b/g, "$1odos los hogares"],
-        [/\b([Ll])as familias\b/g, "$1os hogares"],
-        [/\b([Ff])amilias\b/g, (m, f) => cap(f === "F", "hogares")],
-        [/\bde la familia\b/g, "del piso compartido"],
-        [/\ba la familia\b/g, "al piso compartido"],
-        [/\b([Tt])oda la familia\b/g, "$1odo el piso compartido"],
-        [/\b([Ll])a familia\b/g, (m, f) => cap(f === "L", "el piso compartido")],
-        [/\b([Uu])na familia\b/g, (m, f) => cap(f === "U", "un piso compartido")],
-        [/\b([Ee])sta familia\b/g, (m, f) => cap(f === "E", "este piso compartido")],
-        [/\b([Oo])tra familia\b/g, (m, f) => cap(f === "O", "otro piso compartido")],
-        [/\b([Nn])inguna familia\b/g, (m, f) => cap(f === "N", "ningún piso compartido")],
-        [/\bfamiliares\b/g, "del piso"],
-        [/\bfamiliar\b/g, "del piso"],
-        [/\b([Ff])amilia\b/g, (m, f) => cap(f === "F", "piso compartido")],
-    ] },
-    it: { keep: /libro di famiglia|auto di famiglia/g, rules: [
-        [/\b([Mm])embri della famiglia\b/g, (m, f) => cap(f === "M", "coinquilini")],
-        [/\b([Mm])embro della famiglia\b/g, (m, f) => cap(f === "M", "coinquilino")],
-        [/\b([Tt])utta la famiglia\b/g, "$1utta la casa"],
-        [/\b([Tt])utte le famiglie\b/g, "$1utte le case"],
-        [/\b([Ll])e famiglie\b/g, "$1e case"],
-        [/\b([Ff])amiglie\b/g, (m, f) => cap(f === "F", "case")],
-        [/\bfamiliari\b/g, "coinquilini"],
-        [/\bfamiliare\b/g, "della casa"],
-        [/\b([Ff])amiglia\b/g, (m, f) => cap(f === "F", "casa condivisa")],
-    ] },
-    pt: { keep: /livro de família|carro de família|carro da família/g, rules: [
-        [/\b([Mm])embros da família\b/g, (m, f) => cap(f === "M", "colegas de casa")],
-        [/\b([Mm])embro da família\b/g, (m, f) => cap(f === "M", "colega de casa")],
-        [/\b([Tt])oda a família\b/g, "$1oda a casa"],
-        [/\b([Tt])odas as famílias\b/g, "$1odas as casas"],
-        [/\b([Ff])amília toda\b/g, (m, f) => cap(f === "F", "casa toda")],
-        [/\b([Ff])amílias\b/g, (m, f) => cap(f === "F", "casas")],
-        [/\bfamiliares\b/g, "da casa"],
-        [/\bfamiliar\b/g, "da casa"],
-        [/\b([Ff])amília\b/g, (m, f) => cap(f === "F", "casa compartilhada")],
-    ] },
     zh: { keep: /家庭医生/g, rules: [
         [/家庭成员/g, "室友"],
         [/全家/g, "整个合租"],
         [/家庭/g, "合租"],
     ] },
-    ja: { keep: /家族登録簿/g, rules: [
-        [/家族メンバー/g, "ルームメイト"],
-        [/家族全員/g, "ルームシェア全員"],
-        [/家族/g, "ルームシェア"],
-    ] },
-    ko: { keep: /가족관계 등록부|가족용 밴/g, rules: [
-        [/가족 구성원이/g, "룸메이트가"],
-        [/가족 구성원은/g, "룸메이트는"],
-        [/가족 구성원을/g, "룸메이트를"],
-        [/가족 구성원과/g, "룸메이트와"],
-        [/가족 구성원으로/g, "룸메이트로"],
-        [/가족 구성원/g, "룸메이트"],
-        [/온 가족/g, "셰어하우스 전체"],
-        [/가족 전체/g, "셰어하우스 전체"],
-        [/가족이/g, "셰어하우스가"],
-        [/가족은/g, "셰어하우스는"],
-        [/가족을/g, "셰어하우스를"],
-        [/가족과/g, "셰어하우스와"],
-        [/가족으로/g, "셰어하우스로"],
-        [/가족/g, "셰어하우스"],
-    ] },
-    ru: { keep: /[Сс]емейн[А-Яа-яЁё]*\s+(?:врач|автомобил|бюджет)[А-Яа-яЁё]*/g, rules: [
-        [/(^|[^А-Яа-яЁё0-9])([Чч])лен(|а|у|ом|е|ы|ов|ам|ами|ах)(\s+(?:вашей|твоей|нашей|этой|своей|всей)?\s*)семьи(?![А-Яа-яЁё0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "Ч", "сосед" + RU_NEIGHBOUR[end])],
-        [/(^|[^А-Яа-яЁё0-9])([Сс])ем(ья|ьи|ье|ью|ьёй|ьей|ей|ьям|ьями|ьях)(?![А-Яа-яЁё0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "С", "квартир" + RU_FLAT[end])],
-        [/(^|[^А-Яа-яЁё0-9])([Сс])емейн(ый|ая|ое|ые|ого|ому|ой|ом|ых|ым|ую|ыми)(?![А-Яа-яЁё0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "С", "общ" + RU_COMMON[end])],
-    ] },
-    // Turkish (since 1.130.11): "aile" -> "ortak ev", "aile üyesi" -> "ev arkadaşı". Turkish adds endings to the word, so the
-    // endings of "aile" are mapped to the matching endings of "ev" ("ailenin" -> "ortak evin", "aileye" -> "ortak eve",
-    // "ailesi" -> "ortak evi"). No Unicode lookbehind here: a captured character in front (re-inserted) and a lookahead behind.
-    tr: { keep: /[Aa]ile\s+(?:doktor|hekim|araba|bütçe)[A-Za-zÇĞİÖŞÜçğıöşüâîû]*/g, rules: [
-        [/(^|[^A-Za-zÇĞİÖŞÜçğıöşüâîû0-9])([Aa])ile üye(sinin|lerinin|sine|lerine|sini|lerini|sinde|lerinde|sinden|lerinden|leri|si)(?![A-Za-zÇĞİÖŞÜçğıöşüâîû0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "A", "ev arkadaş" + TR_MATE[end])],
-        [/(^|[^A-Za-zÇĞİÖŞÜçğıöşüâîû0-9])([Tt])üm aile(?![A-Za-zÇĞİÖŞÜçğıöşüâîû0-9])/g,
-            (m, pre, c) => pre + cap(c === "T", "tüm ev")],
-        [/(^|[^A-Za-zÇĞİÖŞÜçğıöşüâîû0-9])([Aa])ile(nin|ndeki|nde|nden|ne|ni|n|sinin|sine|sini|sinde|sinden|si|ye|yi|yle|de|den|deki|ler|lerin|lere|leri|lerde)?(?![A-Za-zÇĞİÖŞÜçğıöşüâîû0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "A", "ortak " + (end === undefined ? "ev" : "ev" + (TR_HOME[end] === undefined ? end : TR_HOME[end])))],
-    ] },
-    // Polish (since 1.132.16): same rules as the app (TERMS.pl in .github/scripts/i18n-keys.js), written without lookbehind
-    pl: { keep: /[Rr]odzinn[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]*\s+(?:lekarz|samoch|budżet)[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]*|(?:lekarz|samoch|budżet)[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]*\s+rodzinn[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]*/g, rules: [
-        [/(^|[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])([Cc])złon(ek|ka|kowi|kiem|ku|kowie|ków|kom|kami|kach)\s+(?:(?:Twojej|twojej|waszej|naszej|tej|całej)\s+)?rodziny(?![A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "C", PL_MATE[end])],
-        [/(^|[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])([Tt]woj|[Cc]ał|[Kk]ażd|[Nn]asz|[Ww]asz|[Jj]edn|[Żż]adn)(?:a|ą|ej)\s+[Rr]odzin(a|y|ie|ę|ą|o)?(?![A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])/g,
-            (m, pre, stem, end) => pre + cap(stem.charAt(0) === stem.charAt(0).toUpperCase(), plDet(stem.toLowerCase(), end)) + " " + PL_HOME[end === undefined ? "" : end]],
-        [/(^|[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])([Tt])(?:a|ę|ą|ej)\s+[Rr]odzin(a|y|ie|ę|ą|o)?(?![A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])/g,
-            (m, pre, t, end) => pre + cap(t === "T", plDet("t", end)) + " " + PL_HOME[end === undefined ? "" : end]],
-        [/(^|[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])([Rr])odzin(a|y|ie|ę|ą|o|om|ami|ach)?(?![A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "R", PL_HOME[end === undefined ? "" : end])],
-        [/(^|[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])([Rr])odzinn(y|a|e|ego|ej|emu|ym|ą|ych|ymi)(?![A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "R", "wspóln" + end)],
-        // "w" / "z" in front of the new words need a vowel ("w wspolnym" -> "we wspolnym")
-        [/(^|[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])([WwZz]) (wspóln[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]*|współlokator[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]*)/g, (m, pre, c, word) => pre + c + "e " + word],
-    ] },
-    // Ukrainian (since 1.135.16): same rules as the app (TERMS.uk in .github/scripts/i18n-keys.js), written without lookbehind
-    uk: { keep: /[Сс]імейн[А-Яа-яЁёІіЇїЄєҐґ]*\s+(?:лікар|автомобіл|авто|бюджет)[А-Яа-яЁёІіЇїЄєҐґ]*/g, rules: [
-        [/(^|[^А-Яа-яЁёІіЇїЄєҐґ0-9])([Чч])лен(|а|у|ом|і|ові|и|ів|ам|ами|ах)(\s+(?:вашої|твоєї|нашої|цієї|своєї|усієї|всієї|цілої|кожної)?\s*)сім[’'ʼ]ї(?![А-Яа-яЁёІіЇїЄєҐґ0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "Ч", UK_MATE[end])],
-        [/(^|[^А-Яа-яЁёІіЇїЄєҐґ0-9])([Уу]|[Вв]|[Пп]ри|[Нн]а|[Пп]о)(\s+(?:вашій|твоїй|нашій|цій|своїй|усій|всій|цілій|кожній)?\s*)сім[’'ʼ]ї(?![А-Яа-яЁёІіЇїЄєҐґ0-9])/g,
-            (m, pre, prep, det) => pre + prep + det + "квартирі"],
-        [/(^|[^А-Яа-яЁёІіЇїЄєҐґ0-9])([Сс])ім[’'ʼ](я|ї|ю|єю|ям|ями|ях)(?![А-Яа-яЁёІіЇїЄєҐґ0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "С", "квартир" + UK_FLAT[end])],
-        [/(^|[^А-Яа-яЁёІіЇїЄєҐґ0-9])([Сс])імей(?![А-Яа-яЁёІіЇїЄєҐґ0-9])/g, (m, pre, c) => pre + cap(c === "С", "квартир")],
-        [/(^|[^А-Яа-яЁёІіЇїЄєҐґ0-9])([Сс])імейн(ий|а|е|і|ого|ому|ої|ій|ім|им|их|у|ою|ими)(?![А-Яа-яЁёІіЇїЄєҐґ0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "С", "спільн" + end)],
-        // "з" before the new words needs a vowel ("з співмешканцями" -> "зі співмешканцями")
-        [/(^|[^А-Яа-яЁёІіЇїЄєҐґ0-9])([Зз]) (співмешканц[А-Яа-яЁёІіЇїЄєҐґ]*|спільн[А-Яа-яЁёІіЇїЄєҐґ]*)/g, (m, pre, c, word) => pre + c + "і " + word],
-    ] },
-    // Czech (since 1.155.0): same rules as the app (TERMS.cs in .github/scripts/i18n-keys.js), written without lookbehind
-    cs: { keep: /[Rr]odinn[A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]*\s+(?:lékař|auto|rozpočet|doktor)[A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]*|(?:lékař|auto|rozpočet|doktor)[A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]*\s+rodinn[A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]*/g, rules: [
-        // instrumental plural ("s členy rodiny" -> "se spolubydlícími"; the plural accusative "členy" is handled below)
-        [/(^|[^A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])([Ss]) členy(\s+(?:vaší|tvé|naší|své|této|celé|každé)?\s*)rodiny(?![A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])/g, (m, pre, c) => pre + c + "e spolubydlícími"],
-        [/(^|[^A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])([Čč])len(|a|u|ovi|em|ové|y|ů|ům|ech)(\s+(?:vaší|tvé|naší|své|této|celé|každé)?\s*)rodiny(?![A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "Č", CS_MATE[end])],
-        [/(^|[^A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])([Rr])odin(ou|ám|ách|ami|a|u|y|ě|o)?(?![A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "R", CS_HOME[end === undefined ? "" : end])],
-        [/(^|[^A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])([Rr])odinn(ý|á|é|í|ého|ému|ém|ým|ou|ých|ými)(?![A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])/g,
-            (m, pre, c, end) => pre + cap(c === "R", "společn" + end)],
-        // v / s / z / k in front of the new words need a vowel ("s společnou" -> "se společnou")
-        [/(^|[^A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž0-9])([VvSsZzKk]) (spolubydl[A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]*|společn[A-Za-zÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]*)/g, (m, pre, c, word) => pre + c + "e " + word],
-    ] },
-    // Swedish (since 1.156.0): same rules as the app (TERMS.sv in .github/scripts/i18n-keys.js), written without lookbehind
-    sv: { keep: /familjeläkare[A-Za-zÅÄÖåäöÉéÈèÜüÆæØø]*|familjebil[A-Za-zÅÄÖåäöÉéÈèÜüÆæØø]*|familjebuss[A-Za-zÅÄÖåäöÉéÈèÜüÆæØø]*/gi, rules: [
-        [/(^|[^A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])([Ff])amiljemedlem(men|mar|marna|mens|mars|marnas)?(?![A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])/g,
-            (m, pre, f, end) => pre + cap(f === "F", "medboende") + (end && end.slice(-1) === "s" ? "s" : "")],
-        // a neuter noun needs the neuter form of the word in front ("din familj" -> "ditt hushåll")
-        [/(^|[^A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])(en|din|min|sin|er|vår|ny|annan|ingen|någon|denna)(\s+)familj(?![A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])/gi,
-            (m, pre, d, sp) => { const r = SV_DET[d.toLowerCase()]; return pre + (d.charAt(0) === d.charAt(0).toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r) + sp + "hushåll"; }],
-        [/(^|[^A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])([Dd])en (här|nya|andra|valda|aktuella) familjen(?![A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])/g,
-            (m, pre, c, w) => pre + (c === "D" ? "Det " : "det ") + w + " hushållet"],
-        [/(^|[^A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])([Ff])amilj(ernas|erna|er|ens|en)?(?![A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])/g,
-            (m, pre, f, end) => pre + cap(f === "F", SV_END[end === undefined ? "" : end])],
-        [/(^|[^A-Za-zÅÄÖåäöÉéÈèÜüÆæØø0-9])([Ff])amilje(?=[A-Za-zÅÄÖåäöÉéÈèÜüÆæØø])/g, (m, pre, f) => pre + cap(f === "F", "hushålls")],
-    ] },
-    // Danish (since 1.157.0): same rules as the app (TERMS.da in .github/scripts/i18n-keys.js), written without lookbehind
-    da: { keep: /familielæge[A-Za-zÆØÅæøåÉéÈèÜüÄäÖö]*|familiebil[A-Za-zÆØÅæøåÉéÈèÜüÄäÖö]*|familiebus[A-Za-zÆØÅæøåÉéÈèÜüÄäÖö]*/gi, rules: [
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Ee]t)(\s+)(nyt|andet)(\s+)familiemedlem(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/g,
-            (m, pre, d, sp, adj, sp2) => pre + (d.charAt(0) === "E" ? "En" : "en") + sp + DA_DET[adj] + sp2 + "bofælle"],
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Dd])et (nye|valgte|aktuelle|andre|øvrige) familiemedlem(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/g,
-            (m, pre, c, w) => pre + (c === "D" ? "Den " : "den ") + w + " bofælle"],
-        // a common-gender noun needs the common-gender form of the word in front ("dit familiemedlem" -> "din bofælle")
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])(et|dit|mit|sit|hvert|ethvert|intet|noget|andet|nyt|dette)(\s+)familiemedlem(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/gi,
-            (m, pre, d, sp) => { const r = DA_DET[d.toLowerCase()]; return pre + (d.charAt(0) === d.charAt(0).toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r) + sp + "bofælle"; }],
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Ff])amiliemedlem(met|mer|merne|mets|mers|mernes)?(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/g,
-            (m, pre, f, end) => pre + cap(f === "F", DA_MATE[end === undefined ? "" : end])],
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Ff])amili(en|ens|e|erne|ernes|ers|er)(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/g,
-            (m, pre, f, end) => pre + cap(f === "F", DA_HOME[end === "e" ? "" : end.slice(1)])],
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Ff])amilie(?=[A-Za-zÆØÅæøåÉéÈèÜüÄäÖö])/g, (m, pre, f) => pre + cap(f === "F", "husstands")],
-    ] },
-    // Norwegian Bokmål (since 1.158.0): same rules as the app (TERMS.nb in .github/scripts/i18n-keys.js), written without lookbehind
-    nb: { keep: /familielege[A-Za-zÆØÅæøåÉéÈèÜüÄäÖö]*|familiebil[A-Za-zÆØÅæøåÉéÈèÜüÄäÖö]*|familiebuss[A-Za-zÆØÅæøåÉéÈèÜüÄäÖö]*/gi, rules: [
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Ee]t)(\s+)(nytt|annet)(\s+)familiemedlem(?:met)?(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/g,
-            (m, pre, d, sp, adj, sp2) => pre + (d.charAt(0) === "E" ? "En" : "en") + sp + NB_DET[adj] + sp2 + "bofelle"],
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Dd])et (nye|valgte|aktuelle|andre|øvrige) familiemedlem(?:met)?(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/g,
-            (m, pre, c, w) => pre + (c === "D" ? "Den " : "den ") + w + " bofellen"],
-        // a masculine noun needs the masculine form of the word in front ("ditt familiemedlem" -> "din bofelle")
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])(et|ditt|mitt|sitt|hvert|ethvert|intet|annet|nytt|dette)(\s+)familiemedlem(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/gi,
-            (m, pre, d, sp) => { const r = NB_DET[d.toLowerCase()]; return pre + (d.charAt(0) === d.charAt(0).toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r) + sp + "bofelle"; }],
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Ff])amiliemedlem(met|mer|mene|mets|mers|menes)?(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/g,
-            (m, pre, f, end) => pre + cap(f === "F", NB_MATE[end === undefined ? "" : end])],
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Ff])amili(ens|en|ene|enes|ers|er|e)(?![A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])/g,
-            (m, pre, f, end) => pre + cap(f === "F", NB_HOME[end === "e" ? "" : end])],
-        [/(^|[^A-Za-zÆØÅæøåÉéÈèÜüÄäÖö0-9])([Ff])amilie(?=[A-Za-zÆØÅæøåÉéÈèÜüÄäÖö])/g, (m, pre, f) => pre + cap(f === "F", "husstands")],
-    ] },
-    // Finnish (since 1.159.0): same rules as the app (TERMS.fi in .github/scripts/i18n-keys.js), written without lookbehind
-    fi: { keep: /perhelääkäri[A-Za-zÆØÅæøåÄäÖöÉéÈèÜü]*|perheauto[A-Za-zÆØÅæøåÄäÖöÉéÈèÜü]*|perhekirja[A-Za-zÆØÅæøåÄäÖöÉéÈèÜü]*/gi, rules: [
-        [/(^|[^A-Za-zÆØÅæøåÄäÖöÉéÈèÜü0-9])([Pp])erheenjäsen(en|tä|essä|estä|een|ellä|eltä|elle|enä|eksi|et|ten|iä|issä|istä|iin|illä|iltä|ille|inä|iksi)?(?![A-Za-zÆØÅæøåÄäÖöÉéÈèÜü0-9])/g,
-            (m, pre, f, end) => pre + cap(f === "P", FI_MATE[end === undefined ? "" : end])],
-        [/(^|[^A-Za-zÆØÅæøåÄäÖöÉéÈèÜü0-9])([Pp])erhe(en|ttä|essä|estä|eseen|ellä|eltä|elle|enä|eksi|et|iden|itä|issä|istä|isiin|illä|iltä|ille|iksi|inä|esi|emme|enne)?(?![A-Za-zÆØÅæøåÄäÖöÉéÈèÜü0-9])/g,
-            (m, pre, f, end) => pre + cap(f === "P", FI_HOME[end === undefined ? "" : end])],
-        [/(^|[^A-Za-zÆØÅæøåÄäÖöÉéÈèÜü0-9])([Pp])erhe(?=[A-Za-zÆØÅæøåÄäÖöÉéÈèÜü])/g, (m, pre, f) => pre + cap(f === "P", "kotitalous")],
-    ] },
-    // Hungarian (since 1.160.0): same rules as the app (TERMS.hu in .github/scripts/i18n-keys.js), written without lookbehind
-    hu: { keep: /csal[aá]dorvos[A-Za-zÆØÅæøåÄäÖöÉéÈèÜüÁáÍíÓóŐőÚúŰű]*|csal[aá]dn[eé]v[A-Za-zÆØÅæøåÄäÖöÉéÈèÜüÁáÍíÓóŐőÚúŰű]*|csal[aá]dfa[A-Za-zÆØÅæøåÄäÖöÉéÈèÜüÁáÍíÓóŐőÚúŰű]*|csal[aá]di\s+(?:orvos|aut[oó])[A-Za-zÆØÅæøåÄäÖöÉéÈèÜüÁáÍíÓóŐőÚúŰű]*/gi, rules: [
-        [/(^|[^A-Za-zÆØÅæøåÄäÖöÉéÈèÜüÁáÍíÓóŐőÚúŰű0-9])([Cc])sal[aá]dtag([A-Za-zÆØÅæøåÄäÖöÉéÈèÜüÁáÍíÓóŐőÚúŰű]*)/g,
-            (m, pre, f, r) => pre + (f === "C" ? "L" : "l") + "akótárs" + huMate(r)],
-        [/(^|[^A-Za-zÆØÅæøåÄäÖöÉéÈèÜüÁáÍíÓóŐőÚúŰű0-9])([Cc])sal[aá]d([A-Za-zÆØÅæøåÄäÖöÉéÈèÜüÁáÍíÓóŐőÚúŰű]*)/g,
-            (m, pre, f, r) => pre + (f === "C" ? "H" : "h") + "áztartás" + huRest(r)],
-    ] },
 };
-const TERM_HINT = /[Pp]erhe|[Cc]sal[a\u00E1]d|[Aa]ile|[Ff]amil|[Ff]am\u00EDli|[Ff]amigli|\u5BB6\u5EAD|\u5168\u5BB6|\u5BB6\u65CF|\uAC00\uC871|\uD83D\uDC68\u200D\uD83D\uDC69|[\u0421\u0441]\u0435\u043C|[\u0427\u0447]\u043B\u0435\u043D|[Rr]odzin|[Rr]odin|[\u010C\u010D]len|[Cc]z\u0142on|[\u0421\u0441]\u0456\u043C/;
+const TERM_HINT = /\u5BB6\u5EAD|\u5168\u5BB6|\uD83D\uDC68\u200D\uD83D\uDC69/;
 function applyTerms(s, lang) {
-    const T = TERMS[lang] || TERMS.de;
+    // Chinese terms only; lang stays in the signature for existing callers.
+    const T = TERMS.zh;
     if (!s || !TERM_HINT.test(s)) return s;
     const kept = [];
     s = s.replace(T.keep, m => { kept.push(m); return "\u0001" + (kept.length - 1) + "\u0002"; });
@@ -386,15 +85,14 @@ function applyTerms(s, lang) {
     if (kept.length) s = s.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]);
     return s;
 }
-
 // ---------------------------------------------------------------------------------------------
-// Language files (pb_public/i18n/<code>.i18n.js) – only the keys "push.…" are kept
+// Language files (pb_public/i18n/zh.i18n.js) – only the keys "push.…" are kept
 // ---------------------------------------------------------------------------------------------
 const CORE = require(`${__hooks}/pinn-textcore.js`);
 const PREFIX = "push.";
 // Inside the container pb_public is /pb_public; next to the hooks for tests and other set-ups
 const I18N_DIRS = ["/pb_public/i18n", `${__hooks}/../pb_public/i18n`];
-const STORE_KEY = "pinnPushTexts:";
+const STORE_KEY = "pinnPushTexts:" + LANG;
 let LOADED = {};   // per JavaScript engine of PocketBase; the shared app store keeps it for the others
 
 function bytesText(raw) {
@@ -423,35 +121,31 @@ function parseLangFile(src) {
     for (const k in data) if (Object.prototype.hasOwnProperty.call(data, k) && k.indexOf(PREFIX) === 0) out[k] = data[k];
     return out;
 }
-function texts(code) {
-    if (LOADED[code]) return LOADED[code];
+function texts() {
+    if (LOADED[LANG]) return LOADED[LANG];
     let t = null;
-    try { const raw = $app.store().get(STORE_KEY + code); if (raw) t = JSON.parse(String(raw)); } catch (e) { t = null; }
+    try { const raw = $app.store().get(STORE_KEY); if (raw) t = JSON.parse(String(raw)); } catch (e) { t = null; }
     if (!t) {
-        t = parseLangFile(readLangFile(code));
-        if (t && Object.keys(t).length) { try { $app.store().set(STORE_KEY + code, JSON.stringify(t)); } catch (e) { /* never mind */ } }
+        t = parseLangFile(readLangFile(LANG));
+        if (t && Object.keys(t).length) { try { $app.store().set(STORE_KEY, JSON.stringify(t)); } catch (e) { /* never mind */ } }
         else t = {};
     }
-    LOADED[code] = t;
+    LOADED[LANG] = t;
     return t;
 }
 // Forget the cached texts (after an update of the language files without a restart, and for tests)
 function resetTexts() {
     LOADED = {};
-    EN_CACHE = null;
-    for (let i = 0; i < LANGS.length; i++) { try { $app.store().remove(STORE_KEY + LANGS[i]); } catch (e) { /* never mind */ } }
+    ZH_CACHE = null;
+    try { $app.store().remove(STORE_KEY); } catch (e) { /* never mind */ }
 }
 
-// Text of a key in a language; null if neither the language nor English has it.
+// Chinese text of a key; null if the key does not exist. The language code is ignored (Chinese only).
 // wg = flat share: the variant "<key>#wg" wins.
 function tk(code, key, vals, wg) {
-    const order = code === "zh" ? ["zh"] : [code, "zh"];
-    for (let i = 0; i < order.length; i++) {
-        const t = texts(order[i]);
-        const e = wg && t[key + "#wg"] !== undefined ? t[key + "#wg"] : t[key];
-        if (e !== undefined) return CORE.text(e, order[i], vals || {});
-    }
-    return null;
+    const t = texts();
+    const e = wg && t[key + "#wg"] !== undefined ? t[key + "#wg"] : t[key];
+    return e !== undefined ? CORE.text(e, LANG, vals || {}) : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -723,22 +417,22 @@ const DE_GROUPS = [
 ];
 
 // ---------------------------------------------------------------------------------------------
-// English source texts (since 2.0.0)
+// Chinese source texts (the keys "push." of pb_public/i18n/zh.i18n.js)
 // ---------------------------------------------------------------------------------------------
-// The English text of a key – what the modules send. Unknown key: the key itself (never an empty message).
+// The Chinese text of a key – what the modules send. Unknown key: the key itself (never an empty message).
 function text(key, vals) {
-    const r = tk("zh", key, vals || {}, false);
+    const r = tk(LANG, key, vals || {}, false);
     return r === null ? String(key) : r;
 }
-// A list of names: "A, B and C" (recognised again by the patterns, every language writes its own list)
+// A list of names: "A, B and C" (recognised again by the patterns; the Chinese list uses push.namesAnd)
 function names(list) {
     const l = (list || []).map(x => String(x || "")).filter(Boolean);
     if (l.length <= 1) return l.join("");
     return text("push.namesAnd", { a: l.slice(0, -1).join(", "), b: l[l.length - 1] });
 }
 
-// Patterns made from the English texts. Every German rule names its key and how each placeholder is handled; the English
-// rule of the same key uses the same handling. Extra rules for keys without a German pattern: EN_EXTRA (tag → [key, spec]).
+// Patterns made from the Chinese source texts. Every German rule names its key and how each placeholder is handled; the
+// Chinese rule of the same key uses the same handling. Extra rules for keys without a German pattern: ZH_EXTRA (tag → [key, spec]).
 // Placeholders with numbers or times only match numbers or times, so that a general text cannot swallow a whole message.
 const NUM_SLOTS = { n: 1, d: 1, m: 1, y: 1, h: 1, min: 1, ml: 1, goal: 1, count: 1, uv: 1, lat: 1, lon: 1, age: 1 };
 const EMPTY_SLOTS = { rest: 1, accuracy: 1 };
@@ -755,7 +449,7 @@ function slotPattern(name) {
 function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 // modes: { name: "<" | "{" | "[" } · fixed: values that are not part of the text (e.g. n: 1 of a singular form)
 function templateRules(key, modes, fixed) {
-    const entry = texts("zh")[key];
+    const entry = texts()[key];
     if (entry === undefined || entry === null) return [];
     const forms = typeof entry === "string" ? [entry] : Object.keys(entry).map(f => entry[f]).filter(x => typeof x === "string");
     const out = [];
@@ -805,14 +499,14 @@ function buildRules(list) {
         if (seen[key]) return;
         seen[key] = true;
         const mf = modesOf(spec);
-        delete mf.fixed.n;  // the English text says the number itself
+        delete mf.fixed.n;  // the Chinese text says the number itself
         all = all.concat(templateRules(key, mf.modes, mf.fixed));
     });
     all.sort((a, b) => b.literal - a.literal);
     return all.map(x => x.rule);
 }
-// Rules without a German pattern (texts that were never German, or new in 2.0.0)
-const EN_EXTRA = [
+// Rules without a German pattern (keys of the Chinese source texts that never had a German pattern)
+const ZH_EXTRA = [
     { tag: /^birthday-/, rules: [
         ["push.birthday.one", { name: "<" }], ["push.birthday.oneAge", { name: "<", age: "<" }],
         ["push.birthday.many", { names: "[" }], ["push.birthday.congrats", {}],
@@ -834,16 +528,16 @@ const EN_EXTRA = [
     { tag: /^location-once-/, rules: [["push.share.sentOnce", { name: "<" }], ["push.share.where", { where: "<" }]] },
     { tag: /^test$/, rules: [["push.test.title", {}]] },
 ];
-const EN_SHARED_SPEC = [
+const ZH_SHARED_SPEC = [
     ["push.date.weekdayTime", { wd: "{" }], ["push.date.weekday", { wd: "{" }], ["push.date.full", {}], ["push.time", {}],
     ["push.inMinutes", {}], ["push.inHours", {}], ["push.tomorrowComma", { when: "{" }], ["push.inDays", {}],
     ["push.durHM", {}], ["push.durMin", {}],
 ];
-let EN_CACHE = null;
-function enTables() {
-    if (EN_CACHE) return EN_CACHE;
+let ZH_CACHE = null;
+function zhTables() {
+    if (ZH_CACHE) return ZH_CACHE;
     const groups = DE_GROUPS.map(g => ({ tag: g.tag, rules: buildRules(g.rules.filter(r => typeof r[1] === "string").map(r => [r[1], r[2]])) }));
-    EN_EXTRA.forEach(x => {
+    ZH_EXTRA.forEach(x => {
         const extra = buildRules(x.rules);
         const g = groups.find(y => String(y.tag) === String(x.tag));
         // in front: "location-addon-" has to win over the general group "location-"
@@ -854,8 +548,8 @@ function enTables() {
         const t = tk("zh", key, {}, false);
         if (t !== null && !Object.prototype.hasOwnProperty.call(exact, t)) exact[t] = key;
     });
-    EN_CACHE = { groups: groups, shared: buildRules(EN_SHARED_SPEC), exact: exact };
-    return EN_CACHE;
+    ZH_CACHE = { groups: groups, shared: buildRules(ZH_SHARED_SPEC), exact: exact };
+    return ZH_CACHE;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -865,7 +559,7 @@ const LETTER = /[A-Za-zÄÖÜäöüßÀ-ÿ0-9]/;
 // Edges without letters (emojis, ❗, spaces) that are cut off for the second attempt
 const EDGE = /^([^A-Za-zÄÖÜäöüßÀ-ÿ0-9„"“(¡¿]*)([\s\S]*?)([^A-Za-zÄÖÜäöüßÀ-ÿ0-9“”"').!?…]*)$/;
 
-// The tag as sent, in English and in its former spelling (add-ons not adapted to 2.0 still send former tags; the
+// The tag as sent and in its former spelling (add-ons not adapted to 2.0 still send former tags; the
 // groups of add-ons keep the tags of their add-on)
 function groupIn(list, tag) {
     const t = String(tag || "");
@@ -877,22 +571,18 @@ function groupIn(list, tag) {
 }
 function groupFor(tag) { return groupIn(DE_GROUPS, tag); }
 
-// German patterns are only needed when the text may be German and the recipient does not read the German original:
-// every language except German, and German in a flat share (other terms).
-function makeTranslator(lang, tag, wg) {
-    const en = enTables();
-    const useDe = lang !== "de" || wg;
-    const enGroup = groupIn(en.groups, tag);
-    const deGroup = useDe ? groupFor(tag) : null;
-    const enRules = (enGroup ? enGroup.rules : []).concat(en.shared);
+// German patterns translate older German messages (add-ons, queued texts) into Chinese; the Chinese source-text
+// patterns rewrite Chinese messages for the household type and translate embedded parts.
+function makeTranslator(tag, wg) {
+    const zh = zhTables();
+    const zhGroup = groupIn(zh.groups, tag);
+    const deGroup = groupFor(tag);
+    const zhRules = (zhGroup ? zhGroup.rules : []).concat(zh.shared);
     // Former German texts first: their patterns are precise (e.g. "<title> um <time>"), a template of the
     // Chinese source texts would otherwise swallow parts of the German sentence into a placeholder.
-    const rules = (deGroup ? deGroup.rules : []).concat(enGroup ? enGroup.rules : [], en.shared, useDe ? SHARED : []);
-    const k = (key, vals) => {
-        const r = tk(lang, key, vals, wg);
-        return r === null ? null : r;
-    };
-    // „A, B und C“ / "A, B and C" → the list of names of the language
+    const rules = (deGroup ? deGroup.rules : []).concat(zhGroup ? zhGroup.rules : [], zh.shared, SHARED);
+    const k = (key, vals) => tk(LANG, key, vals, wg);
+    // "A, B und C" / "A, B and C" -> the list of names of the language
     const listOf = s => {
         let i = s.lastIndexOf(" and "), len = 5;
         if (i < 0) { i = s.lastIndexOf(" und "); len = 5; }
@@ -915,12 +605,12 @@ function makeTranslator(lang, tag, wg) {
         }
         return k(rule[1], vals);
     }
-    // onlyEn: only the English patterns (their placeholders never run across " · ")
-    function core(s, depth, onlyEn) {
+    // onlyZh: only the Chinese source-text patterns (their placeholders never run across " · ")
+    function core(s, depth, onlyZh) {
         if (!s || !LETTER.test(s)) return null;
-        if (Object.prototype.hasOwnProperty.call(en.exact, s)) return k(en.exact[s], {});
-        if (!onlyEn && useDe && Object.prototype.hasOwnProperty.call(EXACT, s)) return k(EXACT[s], {});
-        const list = onlyEn ? enRules : rules;
+        if (Object.prototype.hasOwnProperty.call(zh.exact, s)) return k(zh.exact[s], {});
+        if (!onlyZh && Object.prototype.hasOwnProperty.call(EXACT, s)) return k(EXACT[s], {});
+        const list = onlyZh ? zhRules : rules;
         for (let i = 0; i < list.length; i++) {
             const m = list[i][0].exec(s);
             if (m) return fill(list[i], m, depth + 1);
@@ -928,13 +618,13 @@ function makeTranslator(lang, tag, wg) {
         return null;
     }
     // Whole text, otherwise without emojis/signs at the edges
-    function loose(s, depth, onlyEn) {
+    function loose(s, depth, onlyZh) {
         if (depth > 6) return null;
-        const r = core(s, depth, onlyEn);
+        const r = core(s, depth, onlyZh);
         if (r !== null) return r;
         const m = EDGE.exec(s);
         if (m && (m[1] || m[3]) && m[2]) {
-            const c = core(m[2], depth, onlyEn);
+            const c = core(m[2], depth, onlyZh);
             if (c !== null) return m[1] + c + m[3];
         }
         return null;
@@ -944,7 +634,7 @@ function makeTranslator(lang, tag, wg) {
         const r = loose(String(v || ""), depth);
         return r === null ? String(v || "") : r;
     }
-    // Whole message text: as a whole, otherwise line by line and part by part („ · “).
+    // Whole message text: as a whole, otherwise line by line and part by part (" · ").
     // Pieces without a pattern keep their text (flat share: with the flat share terms).
     function whole(s, depth) {
         // Lines are always separate parts; parts joined with " · " too, when every part is known on its own
@@ -960,15 +650,14 @@ function makeTranslator(lang, tag, wg) {
         if (r !== null) return r;
         if (s.indexOf("\n") >= 0) return s.split("\n").map(x => whole(x, depth + 1)).join("\n");
         if (s.indexOf(" · ") >= 0) return s.split(" · ").map(x => whole(x, depth + 1)).join(" · ");
-        return wg ? applyTerms(s, lang) : s;
+        return wg ? applyTerms(s, LANG) : s;
     }
     return s => whole(String(s || ""), 0);
 }
-
 function translateFor(lang, livingType, msg) {
     const out = Object.assign({}, msg);
     const wg = livingType === "shared_flat" || livingType === "wg";
-    const tr = makeTranslator(LANGS.indexOf(lang) >= 0 ? lang : "zh", msg.tag, wg);
+    const tr = makeTranslator(msg.tag, wg);
     if (msg.title) out.title = tr(msg.title);
     if (msg.titel) out.titel = tr(msg.titel);   // former key (a message that did not pass pinn-vocab.js pushToNew)
     if (msg.text) out.text = tr(msg.text);
@@ -1001,7 +690,8 @@ function fallbackForEndpoint(endpoint) {
     } catch (e) { return null; }
 }
 
-module.exports = { localize, translateFor, fallbackForEndpoint, livingTypeOf, langOfUser, langOfFamily, applyTerms, tk, text, names, resetTexts, DE_GROUPS, SHARED, EXACT, EN_EXTRA, enTables };
+// EN_EXTRA and enTables keep their former export names; they hold the Chinese source-text rules and tables.
+module.exports = { localize, translateFor, fallbackForEndpoint, livingTypeOf, langOfUser, langOfFamily, applyTerms, tk, text, names, resetTexts, DE_GROUPS, SHARED, EXACT, EN_EXTRA: ZH_EXTRA, enTables: zhTables };
 
 // GROUPS = the German patterns (name before 2.0.0)
 module.exports.GROUPS = DE_GROUPS;

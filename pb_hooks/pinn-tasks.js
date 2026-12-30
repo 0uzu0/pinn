@@ -1,9 +1,8 @@
 // pb_hooks/pinn-tasks.js
 // Not a *.pb.js file -> it is NOT loaded automatically as a hook, only pulled in via require().
 //
-// Tasks now live directly on the NAS in the PocketBase collection "aufgaben" - no longer in the
-// Apple tasks calendar. The former calendar variant is commented out in calendar-sync.js
-// (search for "AUSGEKLAMMERT") in case it is needed once more.
+// Tasks live directly on the NAS in the PocketBase collection "aufgaben" - no longer in the
+// Apple tasks calendar.
 //
 // Gentle on CPU and memory:
 //  - no iCloud access: creating, ticking off, editing and deleting are single database accesses

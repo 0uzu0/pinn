@@ -1,15 +1,20 @@
-# pinn. – builds the ready-made Docker image for Portainer / Docker (since 1.151.0)
+# pinn. (fork 0uzu0/pinn) – ready-made Docker image for Portainer / plain Docker
 #
-# Runs when a release of pinn. itself is published (tag v<version>) and on request via "Run workflow".
-# Releases of add-ons (tag addon-<id>-<version>) are skipped: they carry no image (since 1.179.0; before, the job failed there with
-# "tag is needed when pushing to registry", because such a tag is no version number):
-#   1. builds the image (docker/Dockerfile) for the PC/NAS processor (amd64) and starts it once:
-#      /api/health must answer, so a broken image is never published
-#   2. builds it for amd64 and arm64 and publishes it as ghcr.io/<owner>/<repo> with the tags
-#      <version> (e.g. 1.151.0), <major>.<minor> (1.151) and – for finished versions – latest
-# The versions of PocketBase and the PDF/OCR libraries are read from docker-compose.yaml and pinn-setup.sh,
-# so they are maintained in one place only.
-# ONCE after the first run: GitHub → your profile/organisation → Packages → "pinn" → Package settings →
+# Published as ghcr.io/0uzu0/pinn for amd64 (PC/NAS) and arm64.
+#
+# How to release:
+#   1. Bring the release state into the branch you deploy from (main).
+#   2. GitHub → Releases → "Draft a new release" → new tag vX.Y.Z (e.g. v2.9.0-cn) → "Publish release".
+#   3. This workflow builds the image (docker/Dockerfile), starts it once as a smoke test and only then pushes:
+#        :X.Y.Z (version)  :sha-<short commit>  :latest  – and :X.Y (major.minor) for a stable release.
+#        "latest" and "X.Y" are only moved by a published release that is NOT marked as pre-release.
+#   Manual run ("Run workflow", any branch): pushes :manual, :<branch> and :sha-<short commit>, never :latest.
+#   Switch off "Push the image" for a test build only (the smoke test still runs).
+#
+# The versions of PocketBase (docker-compose.yaml) and the PDF/OCR libraries (pinn-setup.sh) are read from
+# those files, so they are maintained in one place only.
+#
+# ONCE after the first successful run: GitHub → your profile → Packages → "pinn" → Package settings →
 # "Change visibility" → Public (otherwise Portainer cannot pull the image without a login).
 
 name: Image
@@ -18,6 +23,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      push:
+        description: "Push the image to ghcr.io (off = test build only)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -27,15 +37,20 @@ concurrency:
   group: image-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+
 jobs:
   image:
     name: Build, test and publish the image
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - name: Get the code
         uses: actions/checkout@v5
+
+      - name: Lower-case image name (Docker requires it)
+        run: echo "IMAGE_NAME=$(echo '${{ env.IMAGE_NAME }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
       - name: Read the versions (PocketBase, PDF.js, Tesseract)
         id: v
@@ -65,11 +80,17 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ env.IMAGE_NAME }}
+          flavor: |
+            latest=false
           tags: |
             type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
             type=raw,value=manual,enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=ref,event=branch,enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=sha,prefix=sha-,format=short
 
       - name: Build for the test (amd64)
         uses: docker/build-push-action@v6
@@ -122,6 +143,7 @@ jobs:
           docker rm -f pinn-user
 
       - name: Log in to ghcr.io
+        if: github.event_name == 'release' || inputs.push
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -129,6 +151,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build for amd64 and arm64 and publish
+        if: github.event_name == 'release' || inputs.push
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -144,3 +167,17 @@ jobs:
             TESSERACT_CORE_VERSION=${{ steps.v.outputs.core }}
             TESSERACT_DEU_VERSION=${{ steps.v.outputs.deu }}
           cache-from: type=gha
+
+      - name: Summary
+        run: |
+          {
+            echo "### pinn. image"
+            if [ "${{ github.event_name }}" = "release" ] || [ "${{ inputs.push }}" = "true" ]; then
+              echo "Pushed tags:"
+            else
+              echo "Test build only – nothing was pushed. Tags that would have been used:"
+            fi
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

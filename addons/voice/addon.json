@@ -42,7 +42,7 @@
   "files": [
     {
       "path": "pb_hooks/pinn-voice.js",
-      "sha256": "eb3deef99f747bc94e89e19b1f43d76641075f1c0912b452e1c63f305efa103c"
+      "sha256": "57f627691d066ca6b1b87bcabd1d3af21d2e14d5ba6b811d41813e58c28759be"
     },
     {
       "path": "pb_hooks/voice.pb.js",

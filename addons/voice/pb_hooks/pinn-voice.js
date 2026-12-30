@@ -1079,7 +1079,7 @@ function widgetLists(data, W) {
     });
 }
 // The add-on is switched off (Settings → Add-ons): the links stay, but answer nothing (since 1.172.0)
-const OFF_TEXT = "Voice control is switched off in pinn. (Settings → Add-ons). / Die Sprachsteuerung ist in pinn. ausgeschaltet (Einstellungen → Add-ons).";
+const OFF_TEXT = "语音控制已在 pinn. 中关闭（设置 → 管理 → 扩展）。";
 function addonOff() {
     try { return !require(`${__hooks}/pinn-addons.js`).isOn("voice"); } catch (e) { return false; }
 }

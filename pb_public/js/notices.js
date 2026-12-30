@@ -223,8 +223,10 @@ function ntSeenVersion() {
   let v = '';
   try { v = localStorage.getItem(LS_NT_SEEN) || ''; } catch (e) { v = ''; }
   if (!v) {
-    // First start with the bell: only show the newest version as new
-    v = PINN_CHANGELOG[1] ? PINN_CHANGELOG[1].v : '0';
+    // First start with the bell: only show the newest version as new (possible once the version log has arrived)
+    const all = changelogData();
+    if (all.length < 2) return '';
+    v = all[1].v;
     try { localStorage.setItem(LS_NT_SEEN, v); } catch (e) { /* ignore */ }
   }
   return v;
@@ -237,10 +239,21 @@ function ntHiddenAdd(key, id, max) {
   list.push(String(id));
   try { localStorage.setItem(key, JSON.stringify(list.slice(-(max || 60)))); } catch (e) { /* ignore */ }
 }
+// The version log entries are loaded on demand (js/versionlog.js -> i18n/versionlog.zh.js). The bell asks for
+// them once so that the badge can count unread news; when they have arrived the bell is drawn again.
+let ntNewsAsked = false;
+function ntNewsEnsure() {
+  if (changelogData().length || ntNewsAsked) return;
+  ntNewsAsked = true;
+  changelogLoadTexts().then(ok => { ntNewsAsked = false; if (ok) ntRefresh(); });
+}
 function ntNews() {
+  const all = changelogData();
+  if (!all.length) { ntNewsEnsure(); return []; }
   const seen = ntSeenVersion();
+  if (!seen) return [];
   const hidden = new Set(ntHiddenRead(LS_NT_HIDDEN_NEWS));
-  return PINN_CHANGELOG.map(changelogEntry).filter(e => !e.recap && ntCmpVer(e.v, seen) > 0 && !hidden.has(e.v));
+  return all.map(changelogEntry).filter(e => ntCmpVer(e.v, seen) > 0 && !hidden.has(e.v));
 }
 function ntMarkNewsRead() {
   try { localStorage.setItem(LS_NT_SEEN, APP_VERSION); localStorage.removeItem(LS_NT_HIDDEN_NEWS); } catch (e) { /* ignore */ }
@@ -976,9 +989,6 @@ function ntAddonCardHtml(n) {
 }
 function ntNewsHtml(e) {
   const sym = { new: '+', info: '~', fix: '*' };
-  // Version log in Chinese (js/versionlog.js); the texts are loaded once, then drawn again
-  const clGlobal = 'PINN_CHANGELOG_ZH';
-  if (!window[clGlobal]) changelogLoadTexts().then(() => { if (window[clGlobal]) ntRenderPanel(); });
   const L = changelogText(e);
   return `<div class="nt-card news" data-ntact="log" data-ntkey="news:${escapeHtml(e.v)}" role="button" tabindex="0" title="${escapeHtml(tk('bell.viewInLog'))}">
     <button type="button" class="nt-del" data-ntact="del" aria-label="${escapeHtml(tk('bell.removeNotice'))}" title="${escapeHtml(tk('common.remove'))}">×</button>

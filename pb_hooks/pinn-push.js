@@ -1430,18 +1430,6 @@ function buildDigest(person, ctx, events, taskCal, dayWall, hour, clk) {
             eventsValue.push({ w: w, text: (ev.start.allDay ? "" : wallHHMM(w) + " ") + ev.title, allDay: ev.start.allDay });
         });
     });
-    /* ===== COMMENTED OUT: tasks from the tasks calendar =====
-    events.forEach(ev => {
-        const isTask = taskCal && ev.calName === taskCal;
-        if (isTask && ev.title.indexOf(DONE_PREFIX) === 0) return;
-        const assign = assigneesFromText(ev.description, ctx.members);
-        if (!isRelevantFor(person, assign)) return;
-        occurrencesInRange(ev, dayWall, dayEnd).forEach(w => {
-            if (isTask) aufgaben.push(ev.title);
-            else termine.push({ w: w, text: (ev.start.allDay ? "" : wallHHMM(w) + " ") + ev.title, allDay: ev.start.allDay });
-        });
-    });
-    ===== END COMMENTED OUT ===== */
     // Tasks of the day from the database (open ones only)
     let taskRecs = [];
     if (ctx.familyId) try { taskRecs = $app.findRecordsByFilter("tasks", "family = {:f} && due = {:d} && done = false", "time_from", 0, 0, { f: ctx.familyId, d: iso }); } catch (e) { taskRecs = []; }

@@ -14,14 +14,17 @@
       or has an unknown form, a placeholder {name} is missing or unknown, a "<key>#wg" variant has no plain key.
    5. A key used in the code – tk('key') in pb_public/js/ and pb_public/*.js (abT('id') of the outlook = outlook.<id>), data-tk="key", data-tk-html="key",
       data-tk-attr="name:key" in src/, key literals ("push.…") in pb_hooks/ (since 1.117.0: push texts of the
-      server, pinn-pushtext.js) – does not exist in Chinese; the text written inside an element
+      server, pinn-pushtext.js) and the keys of the main dictionary used in add-ons (tk('…') in addons/<id>/pb_public/js,
+      "push.…" and "srv.…" in addons/<id>/pb_hooks) – does not exist in Chinese; the text written inside an element
       with data-tk in src/ differs from zh.i18n.js (the HTML keeps the reference text, so it stays readable).
    6. js/languages.js does not work as expected in a small simulated page (tk, data-tk, flat share variants,
       every language loads only its i18n file – the old dictionaries in lang/ are gone since 1.119.3).
    7. Server messages (since 2.0.0): pb_public/js/servermessages.js and pb_hooks/pinn-messages.js are not exactly what
       i18n-keys.js writes from the keys srv.* of zh.i18n.js (run  node .github/scripts/i18n-keys.js format), or a hook
       calls srvMsg("srv.…") with a key that does not exist. srvMsg keys count as used.
-   Warnings: keys in zh.i18n.js that no code uses, texts of the reference. */
+   Warnings: keys in zh.i18n.js that no code uses, texts of the reference. Keys the code builds from a literal prefix
+   (tk('ride.' + kind), T.tk(lang, "push.ride." + kind), memberSelfTk(m, 'clash.busy') → clash.busy / clash.busyMe)
+   count as used. abT() is excluded from the prefix rule: outlook.* keeps its own rules, so keys nobody asks for stay visible. */
 
 'use strict';
 const fs = require('fs');
@@ -144,27 +147,45 @@ else {
 /* 5. keys in the code */
 const used = new Map();   // key -> first place
 const note = (key, where) => { if (!used.has(key)) used.set(key, where); };
-const codeFiles = walk(path.join(ROOT, 'pb_public', 'js'), n => n.endsWith('.js'))
+const hasKey = k => !!en && Object.prototype.hasOwnProperty.call(en, k);
+// Marks every key below a prefix as used: the code builds these keys as tk('prefix.' + id)
+const notePrefix = (prefix, where) => { if (en) for (const k of Object.keys(en)) if (k.indexOf('#') < 0 && k.startsWith(prefix)) note(k, where); };
+const hookFiles = walk(path.join(ROOT, 'pb_hooks'), n => n.endsWith('.js'));
+// The generated message tables (i18n-keys.js) list every srv.* key – they are checked below and must not count as usage
+const generated = [MSG_APP, MSG_HOOK].map(f => path.resolve(f));
+const scanned = list => list.filter(f => generated.indexOf(path.resolve(f)) < 0);
+const codeFiles = scanned(walk(path.join(ROOT, 'pb_public', 'js'), n => n.endsWith('.js'))
   .concat(['setupwizard.js', 'dataexport.js'].map(n => path.join(ROOT, 'pb_public', n)).filter(exists))
   // Server: the hooks read the same language files (pinn-pushtext.js → tk(lang, "push.…", …))
-  .concat(walk(path.join(ROOT, 'pb_hooks'), n => n.endsWith('.js')));
-for (const file of codeFiles) {
+  .concat(hookFiles));
+// Add-ons bring their own texts (addons/<id>/pb_public/i18n/<name>.<lang>.js), but their pages and hooks also use the keys
+// of the main dictionary: tk('home.amountPerMonth') in a page, "push.health.…" in a hook (translated by pinn-pushtext.js)
+const ADDONS = path.join(ROOT, 'addons');
+const addonDirs = exists(ADDONS) ? fs.readdirSync(ADDONS, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => path.join(ADDONS, d.name)) : [];
+const addonClient = addonDirs.reduce((out, d) => out.concat(walk(path.join(d, 'pb_public', 'js'), n => n.endsWith('.js'))), []);
+const addonHooks = addonDirs.reduce((out, d) => out.concat(walk(path.join(d, 'pb_hooks'), n => n.endsWith('.js'))), []);
+// 5a. tk('key') in the app, the hooks and the add-on hooks – also as receiver: T.tk(lang, "push.…", …), PT.tk(…).
+// In add-ons only keys of the main dictionary are noted; their own keys live in their own i18n files.
+for (const file of codeFiles.concat(addonHooks)) {
   const src = read(file);
-  const re = /(?:^|[^\w.$])tk\(\s*(['"])([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)\1/g;
+  const addon = addonHooks.indexOf(file) >= 0;
+  const re = /\btk\(\s*(['"])([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)\1/g;
   let m;
-  while ((m = re.exec(src))) note(m[2], rel(file));
+  while ((m = re.exec(src))) if (!addon || hasKey(m[2])) note(m[2], rel(file));
 }
-// Keys handed over through a helper: a string literal that is a known key in a file using tk() counts as used
-const keyLike = /(['"])([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)\1/g;
-for (const file of codeFiles) {
+// 5b. Keys handed over through a helper: a string literal that is a known key in a file using tk() counts as used.
+// Add-on pages and hooks count too: tk('home.…') in a page, "push.health.…" / "srv.…" passed to a text helper in a hook.
+for (const file of codeFiles.concat(addonClient, addonHooks)) {
   const src = read(file);
-  if (!/(?:^|[^\w.$])tk\(/.test(src)) continue;
+  if (!/\btk\(/.test(src)) continue;
   let m;
+  const keyLike = /(['"])([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)\1/g;
   while ((m = keyLike.exec(src))) if (en && Object.prototype.hasOwnProperty.call(en, m[2])) note(m[2], rel(file));
 }
-// Outlook (since 2.0.0): abT('id') reads tk('outlook.<id>') – a literal abT('…') must exist; in a file using abT() every
-// literal that is the suffix of an outlook key counts as used (IDs handed over through chip(n, 'id', …) and ternaries)
-for (const file of codeFiles) {
+// 5c. Outlook (since 2.0.0): abT('id') reads tk('outlook.<id>') – a literal abT('…') must exist; in a file using abT() every
+// literal that is the suffix of an outlook key counts as used (IDs handed over through chip(n, 'id', …) and ternaries).
+// Add-on pages draw outlook cards too (pets: abT('petDue')).
+for (const file of codeFiles.concat(addonClient)) {
   const src = read(file);
   if (!/\babT\(/.test(src)) continue;
   let m;
@@ -173,12 +194,36 @@ for (const file of codeFiles) {
   const reLit = /(['"])([A-Za-z][A-Za-z0-9]*)\1/g;
   while ((m = reLit.exec(src))) if (en && Object.prototype.hasOwnProperty.call(en, 'outlook.' + m[2])) note('outlook.' + m[2], rel(file));
 }
-// Server messages: srvMsg("srv.…") in pb_hooks/ (since 2.0.0)
-for (const file of walk(path.join(ROOT, 'pb_hooks'), n => n.endsWith('.js'))) {
+// abT(mealTypeInfo(…).id): the meal types of js/uistate.js (MEAL_TYPES) reach outlook.breakfast / lunch / dinner
+{
+  const outlookJs = path.join(ROOT, 'pb_public', 'js', 'outlook.js'), uistateJs = path.join(ROOT, 'pb_public', 'js', 'uistate.js');
+  if (exists(outlookJs) && exists(uistateJs) && /\babT\(\s*mealTypeInfo\(/.test(read(outlookJs))) {
+    const table = /const MEAL_TYPES = \[([\s\S]*?)\];/.exec(read(uistateJs));
+    for (const m of (table ? table[1].matchAll(/\bid:\s*(['"])([A-Za-z]+)\1/g) : [])) note('outlook.' + m[2], 'js/outlook.js');
+  }
+}
+// 5d. Server messages (since 2.0.0): srvMsg("srv.…") in pb_hooks/; hooks also hand the key over as a constant or helper
+// argument (msg("srv.…"), giveUp(…, "srv.vacErrorAbort", …)), so in a hook file every literal that is a known srv.* key counts as used.
+for (const file of scanned(hookFiles).concat(addonHooks)) {
   const src = read(file);
   const re = /\bsrvMsg\(\s*(['"])(srv\.[A-Za-z0-9.]+)\1/g;
   let m;
   while ((m = re.exec(src))) note(m[2], rel(file));
+  const reLit = /(['"])(srv\.[A-Za-z0-9.]+)\1/g;
+  while ((m = reLit.exec(src))) if (hasKey(m[2])) note(m[2], rel(file));
+}
+// 5e. Keys built from a literal prefix: tk('ride.' + kind), T.tk(lang, "push.ride." + kind), tk('rp.diet.' + id) …
+// Every key below the prefix counts as used. abT() is left out on purpose: outlook.* keeps its rules above and must keep
+// showing keys nobody asks for. memberSelfTk(m, 'clash.busy') reads the key and the key + 'Me' (js/members.js).
+for (const file of codeFiles.concat(addonClient, addonHooks)) {
+  const src = read(file);
+  let m;
+  const rePlain = /\btk\(\s*(['"`])([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*\.)\1\s*\+/g;
+  while ((m = rePlain.exec(src))) if (m[2] !== 'outlook.') notePrefix(m[2], rel(file));
+  const reRecv = /\btk\(\s*(?:[^,()]|\([^()]*\))+,\s*(['"`])([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*\.)\1\s*\+/g;
+  while ((m = reRecv.exec(src))) if (m[2] !== 'outlook.') notePrefix(m[2], rel(file));
+  const reSelf = /\bmemberSelfTk\(\s*(?:[^,()]|\([^()]*\))+,\s*(['"])([A-Za-z][A-Za-z0-9.]*)\1/g;
+  while ((m = reSelf.exec(src))) { note(m[2], rel(file)); note(m[2] + 'Me', rel(file)); }
 }
 if (en) {
   const want = serverMessagesSource(en);

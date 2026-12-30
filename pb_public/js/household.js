@@ -534,7 +534,6 @@ document.getElementById('saveRoomSchedule').addEventListener('click', async () =
     } else { statusEl.textContent = tk('household.needCategoryFirst'); return; }
   }
   if (!category) { statusEl.textContent = tk('household.needCategory'); return; }
-  // COMMENTED OUT (tasks calendar): if (!appleCalendar.taskCalendarName) { statusEl.textContent = 'Bitte zuerst einen Aufgaben-Kalender in den Einstellungen festlegen.'; return; }
 
   let weekdays = [];
   let intervalDays = null;
@@ -752,62 +751,6 @@ document.getElementById('deleteHouseholdTasksBtn').addEventListener('click', asy
     btn.textContent = originalText;
   }
 });
-
-/* ===== COMMENTED OUT: regenerate/delete via the Apple tasks calendar =====
-document.getElementById('regenerateHouseholdTasksBtn_calendar').addEventListener('click', async () => {
-  const btn = document.getElementById('regenerateHouseholdTasksBtn');
-  const statusEl = document.getElementById('householdTasksMaintenanceStatus');
-  const originalText = btn.textContent;
-  btn.disabled = true;
-  btn.classList.add('opacity-60', 'cursor-not-allowed');
-  btn.textContent = 'Wird gestartet …';
-  statusEl.textContent = '';
-  const pollId = pollHouseholdProgress(btn, statusEl, 'Wird neu generiert …');
-  try {
-    await apiFetch('/api/sync-calendar-now', { method: 'POST' });
-    await syncAppleCalendarFile(false);
-    clearInterval(pollId);
-    const res = await apiFetch('/api/household-tasks-progress');
-    const p = await res.json();
-    statusEl.textContent = i18nT(p.label) ? i18nT(p.label) + '.' : 'Erledigt.';
-  } catch (err) {
-    clearInterval(pollId);
-    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk pr\u00fcfen.';
-  } finally {
-    btn.disabled = false;
-    btn.classList.remove('opacity-60', 'cursor-not-allowed');
-    btn.textContent = originalText;
-  }
-});
-
-document.getElementById('deleteHouseholdTasksBtn_calendar').addEventListener('click', async () => {
-  if (!confirm('Wirklich alle automatisch erzeugten Haushalts-Aufgaben (Reinigung/Aufr\u00e4umen/M\u00fclleimer rausbringen) l\u00f6schen? Normale, selbst angelegte Aufgaben bleiben erhalten.')) return;
-  const btn = document.getElementById('deleteHouseholdTasksBtn');
-  const statusEl = document.getElementById('householdTasksMaintenanceStatus');
-  const originalText = btn.textContent;
-  btn.disabled = true;
-  btn.classList.add('opacity-60', 'cursor-not-allowed');
-  btn.textContent = 'Wird gestartet …';
-  statusEl.textContent = '';
-  const pollId = pollHouseholdProgress(btn, statusEl, 'Wird gel\u00f6scht \u2026');
-  try {
-    const res = await apiFetch('/api/delete-household-tasks', { method: 'POST' });
-    const result = await res.json();
-    clearInterval(pollId);
-    if (result.error) { statusEl.textContent = 'Fehler: ' + result.error; return; }
-    statusEl.textContent = `${result.deletedCount} von ${result.deletedCount} gel\u00f6scht.`;
-    await syncAppleCalendarFile(false);
-  } catch (err) {
-    clearInterval(pollId);
-    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk pr\u00fcfen.';
-  } finally {
-    btn.disabled = false;
-    btn.classList.remove('opacity-60', 'cursor-not-allowed');
-    btn.textContent = originalText;
-  }
-});
-
-===== END COMMENTED OUT ===== */
 
 // Marks this file as loaded – the start check in index.html reports missing app files
 (window.PINN_PARTS = window.PINN_PARTS || []).push('household');

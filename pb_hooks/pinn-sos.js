@@ -190,10 +190,11 @@ function usersOfFamily(familyId) {
 }
 // Emergency numbers that a profile has set in pinn. (Settings → Language & region; they are stored
 // with the personal design in the profile). Without a setting: the numbers of the country of the profile
-// (Germany 110/112/112, China 110/120/119), otherwise Germany.
+// (China 110/120/119, Germany 110/112/112), otherwise China (this fork is for Chinese families).
 // police / rescue (ambulance) / fire
 const COUNTRY_EMERGENCY = {
     CN: ["110", "120", "119"],   // 公安 / 急救 / 火警
+    DE: ["110", "112", "112"],   // 警察 / 急救 / 火警
     TW: ["110", "119", "119"],   // 警察 / 消防救护
     HK: ["999", "999", "999"],   // 警察 / 救护车 / 消防 (all via 999)
     MO: ["999", "999", "999"],
@@ -240,7 +241,7 @@ function emergencyCallFor(userId) {
     // The country of the profile decides the numbers if the profile has not set any itself
     let country = "";
     try { country = require(`${__hooks}/pinn-lang.js`).countryOfUser($app.findRecordById(USERS, userId)) || ""; } catch (e) { country = ""; }
-    const byCountry = emergencyOfCountry(country) || ["110", "112", "112"];   // Germany as the fallback
+    const byCountry = emergencyOfCountry(country) || ["110", "120", "119"];   // China as the fallback (unknown / no country set)
     const police = ok(w.emergencyPolice) || byCountry[0];
     const rescue = ok(w.emergencyRescue) || byCountry[1];
     const fire = ok(w.emergencyFire) || byCountry[2] || rescue;
@@ -374,7 +375,7 @@ function raise(e, body) {
     const familyId = lib.familyOf(e);
     const me = memberOf(e);
     const b = require(`${__hooks}/pinn-apikeys.js`).toNew(body || {});
-    const nr = e.auth ? emergencyCallFor(e.auth.id).text : "110/112";
+    const nr = e.auth ? emergencyCallFor(e.auth.id).text : "110/120/119";
     if (!familyId || !me) throw new Error(srvMsg("srv.sosNotLinked", { nr: nr }));
     const now = Date.now();
     let pos = null, device = "", name = "";

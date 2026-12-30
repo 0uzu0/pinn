@@ -3,14 +3,12 @@
    it is loaded right after the inline script of index.html and before the other files in js/
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
    Contents: the task constants (TASK_ALL, DONE_EMOJI), loading the tasks from the NAS (loadTaskRecords – cached state
-   first, offline queue, no redraw when nothing changed), deriveTasks, assigneesForTask and fmtDateTime. The old variant
-   via the Apple tasks calendar is kept commented out. The task list and popup are in js/tasks.js, the server logic
-   in pb_hooks/pinn-tasks.js. */
+   first, offline queue, no redraw when nothing changed), deriveTasks, assigneesForTask and fmtDateTime.
+   The task list and popup are in js/tasks.js, the server logic in pb_hooks/pinn-tasks.js. */
 
 /* ==========================================================
-   Tasks - now stored directly on the NAS (PocketBase collection "aufgaben", server logic in
-   pb_hooks/pinn-tasks.js). No more iCloud access when creating, checking off or deleting.
-   The earlier variant via the Apple tasks calendar is commented out below.
+   Tasks - stored directly on the NAS (PocketBase collection "aufgaben", server logic in
+   pb_hooks/pinn-tasks.js). No iCloud access when creating, checking off or deleting.
    ========================================================== */
 const TASK_ALL = '__all__';
 const DONE_EMOJI = '\u2705 ';
@@ -72,30 +70,6 @@ function deriveTasks() {
     pending: !!a.pending,
   }));
 }
-
-/* ===== COMMENTED OUT: tasks from the Apple tasks calendar =====
-// Derives the task list directly from the loaded calendar events (no separate
-// sync/storage needed) - only events from the calendar marked as "Aufgaben-Kalender" (tasks calendar).
-function deriveTasksFromEvents() {
-  if (!appleCalendar.taskCalendarName) return [];
-  return events
-    .filter(ev => ev.pinnCalName === appleCalendar.taskCalendarName)
-    .map(ev => {
-      const done = ev.title.startsWith(DONE_EMOJI);
-      return {
-        id: ev.id,
-        pinnHref: ev.pinnHref,
-        title: done ? ev.title.slice(DONE_EMOJI.length) : ev.title,
-        description: ev.description,
-        dueDate: ev.date,
-        hasTimeWindow: !ev.fullDayFiller && !!ev.time,
-        fromTime: ev.time,
-        toTime: ev.endTime,
-        done: done,
-      };
-    });
-}
-===== END COMMENTED OUT ===== */
 
 function assigneesForTask(task) {
   return getAssignedMembersForEvent(task);

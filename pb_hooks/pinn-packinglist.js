@@ -119,7 +119,7 @@ function tx(lang, k, vars) {
     return s;
 }
 function langOf(u) {
-    try { return require(`${__hooks}/pinn-pushtext.js`).langOfUser(u) || "de"; } catch (e) { return "de"; }
+    try { return require(`${__hooks}/pinn-pushtext.js`).langOfUser(u) || "zh"; } catch (e) { return "zh"; }
 }
 
 // ---------------------------------------------------------------------------------------------

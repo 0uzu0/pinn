@@ -5,7 +5,7 @@
    Contents: the task list (renderTasks – sorting, counter, missed count, smart-home start buttons, shopping and input
    tasks), checking off (toggleTaskDone – queue, planned shopping → Finance, celebration animation, "On check-off"
    smart-home action), the "all tasks done" celebration and the task popup (openTaskModal, openEditTaskModal, saving –
-   also offline). Two old variants for the Apple tasks calendar are kept commented out.
+   also offline).
    openTaskModal and openEditTaskModal are wrapped by the child lock in index.html (wrapEditorsForChildLock), which
    only runs on DOMContentLoaded, after all files in js/ have loaded – so it is safe that they live here. */
 
@@ -34,14 +34,6 @@ function renderTasks() {
     return ad.localeCompare(bd);
   }).sort((a, b) => memberFilterSortWeight(a) - memberFilterSortWeight(b));
 
-  /* COMMENTED OUT (tasks calendar):
-  if (!appleCalendar.taskCalendarName) {
-    count.textContent = '';
-    empty.textContent = 'Noch kein Aufgaben-Kalender eingerichtet - siehe Einstellungen -> Kalender-Import.';
-    empty.classList.remove('hidden');
-    return;
-  }
-  */
   if (!taskRecordsLoaded) {
     count.textContent = '';
     empty.textContent = tk('tasks.loading');
@@ -235,68 +227,6 @@ async function toggleTaskDone(task, opts = {}) {
   await flushOutbox();
 }
 
-/* ===== COMMENTED OUT: checking off/changing via the Apple tasks calendar =====
-// Makes a real change in iCloud, based on the freshly loaded raw data
-// (so it keeps repeat/reminder/link, which our form does not know) - only the title and
-// any other fields passed in are overwritten.
-async function updateTaskEvent(task, overrides) {
-  const res = await apiFetch('/api/get-calendar-event-raw', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ href: task.pinnHref }),
-  });
-  const result = await res.json();
-  if (result.error) throw new Error(result.error);
-  if (!result.ics) throw new Error('Server hat keinen Termin-Text zur\u00fcckgegeben.');
-  const parsed = parseRawEventForEdit(result.ics);
-  const payload = {
-    title: parsed.title,
-    calendarName: appleCalendar.taskCalendarName,
-    allDay: parsed.allDay,
-    startDate: parsed.startDate, startTime: parsed.startTime,
-    endDate: parsed.endDate, endTime: parsed.endTime,
-    location: parsed.location,
-    notes: buildAssignedNotes(parsed.notes, parsed.assigneeIds),
-    url: parsed.url,
-    repeat: parsed.repeat, repeatInterval: parsed.repeatInterval, repeatEnd: parsed.repeatEnd, repeatCount: parsed.repeatCount, repeatUntil: parsed.repeatUntil,
-    alert: parsed.alert,
-    ...overrides,
-    href: task.pinnHref,
-    uid: parsed.uid,
-  };
-  const updateRes = await apiFetch('/api/update-calendar-event', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const updateResult = await updateRes.json();
-  if (updateResult.error) throw new Error(updateResult.error);
-}
-
-
-async function toggleTaskDone(task) {
-  if (!task.pinnHref || pendingTaskToggles.has(task.pinnHref)) return;
-  pendingTaskToggles.add(task.pinnHref);
-  const newTitle = task.done ? task.title : (DONE_EMOJI + task.title);
-
-  // Re-sort and show right away instead of waiting for iCloud (that takes several seconds).
-  taskDoneOverrides.set(task.pinnHref, !task.done);
-  renderTasks();
-
-  try {
-    await updateTaskEvent(task, { title: newTitle });
-    await syncAppleCalendarFile(false);
-    taskDoneOverrides.delete(task.pinnHref);
-    pendingTaskToggles.delete(task.pinnHref);
-    renderTasks();
-  } catch (err) {
-    taskDoneOverrides.delete(task.pinnHref);
-    pendingTaskToggles.delete(task.pinnHref);
-    renderTasks();
-    alert('Fehler beim Aktualisieren: ' + err.message);
-  }
-}
-
-===== END COMMENTED OUT ===== */
-
 function renderTaskAssigneeOptions() {
   const wrap = document.getElementById('taskAssigneeList');
   wrap.innerHTML = '';
@@ -352,8 +282,6 @@ function openTaskModal() {
   tsLoadForm(null);
   quickFieldReset('task');
 
-  // COMMENTED OUT (tasks calendar): the notice "no tasks calendar" is no longer needed.
-  document.getElementById('taskNoListHint').classList.add('hidden');
   document.getElementById('saveTask').disabled = false;
 
   document.getElementById('taskModal').classList.remove('hidden');
@@ -404,7 +332,6 @@ function openEditTaskModal(task) {
   const plan = shoppingPlanForTask(a.id);
   setTaskShoppingMode(!!plan, plan ? plan.listIds.filter(id => getShoppingList(id)) : []);
   taskTitleAuto = false;
-  document.getElementById('taskNoListHint').classList.add('hidden');
   document.getElementById('saveTask').disabled = false;
   document.getElementById('taskModal').classList.remove('hidden');
   armModalSnapshot('taskModal');
@@ -465,120 +392,6 @@ document.getElementById('saveTask').addEventListener('click', async () => {
   await flushOutbox();
   notifyIfQueuedOffline();
 });
-
-/* ===== COMMENTED OUT: editing/saving via the Apple tasks calendar =====
-async function openEditTaskModal(task) {
-  if (!task || !task.pinnHref) {
-    alert('Diese Aufgabe kann nicht bearbeitet werden (keine iCloud-Adresse bekannt).');
-    return;
-  }
-  document.getElementById('taskModalTitle').textContent = 'Aufgabe wird geladen …';
-  document.getElementById('saveTask').disabled = true;
-  document.getElementById('taskModal').classList.remove('hidden');
-  try {
-    const res = await apiFetch('/api/get-calendar-event-raw', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ href: task.pinnHref }),
-    });
-    const result = await res.json();
-    if (result.error) {
-      alert('Aufgabe konnte nicht geladen werden: ' + result.error);
-      document.getElementById('taskModal').classList.add('hidden');
-      return;
-    }
-    const parsed = parseRawEventForEdit(result.ics);
-    editingTaskHref = task.pinnHref;
-    editingTaskUid = parsed.uid;
-    const isDone = parsed.title.startsWith(DONE_EMOJI);
-    document.getElementById('taskTitleInput').value = isDone ? parsed.title.slice(DONE_EMOJI.length) : parsed.title;
-    document.getElementById('taskNotesInput').value = parsed.notes;
-    document.getElementById('taskDueDate').value = parsed.endDate;
-    const hasTimeWindow = !parsed.allDay;
-    document.getElementById('taskTimeWindowCheckbox').checked = hasTimeWindow;
-    document.getElementById('taskTimeWindowFields').classList.toggle('hidden', !hasTimeWindow);
-    document.getElementById('taskFromTime').value = hasTimeWindow ? parsed.startTime : '';
-    document.getElementById('taskToTime').value = hasTimeWindow ? parsed.endTime : '';
-    pendingTaskAssignees = parsed.assigneeIds;
-    renderTaskAssigneeOptions();
-    document.getElementById('taskNoListHint').classList.add('hidden');
-    document.getElementById('taskModalTitle').textContent = 'Aufgabe bearbeiten';
-    document.getElementById('saveTask').textContent = '\u00c4nderungen speichern';
-    document.getElementById('taskFormStatus').textContent = '';
-    armModalSnapshot('taskModal');
-  } catch (err) {
-    alert('Verbindung fehlgeschlagen. Bitte NAS/Netzwerk pr\u00fcfen.');
-    document.getElementById('taskModal').classList.add('hidden');
-  } finally {
-    document.getElementById('saveTask').disabled = false;
-  }
-}
-
-document.getElementById('saveTask_calendar').addEventListener('click', async () => {
-  const title = document.getElementById('taskTitleInput').value.trim();
-  if (!title) return;
-  const notes = buildAssignedNotes(document.getElementById('taskNotesInput').value.trim(), pendingTaskAssignees);
-  const dueDate = document.getElementById('taskDueDate').value;
-  const hasTimeWindow = document.getElementById('taskTimeWindowCheckbox').checked;
-  const fromTime = document.getElementById('taskFromTime').value;
-  const toTime = document.getElementById('taskToTime').value;
-  const statusEl = document.getElementById('taskFormStatus');
-
-  if (!appleCalendar.taskCalendarName) { statusEl.textContent = 'Bitte zuerst einen Aufgaben-Kalender in den Einstellungen festlegen.'; return; }
-  if (!dueDate) { statusEl.textContent = tk('tasks.needDue'); return; }
-  if (hasTimeWindow && (!fromTime || !toTime)) { statusEl.textContent = tk('tasks.needWindow'); return; }
-
-  const isEditing = !!editingTaskHref;
-  const payload = hasTimeWindow ? {
-    title,
-    calendarName: appleCalendar.taskCalendarName,
-    allDay: false,
-    startDate: dueDate, startTime: fromTime,
-    endDate: dueDate, endTime: toTime,
-    location: '', notes, url: '',
-    repeat: 'none', repeatInterval: 1, repeatEnd: 'never', repeatCount: 10, repeatUntil: '',
-    alert: 'none',
-  } : {
-    title,
-    calendarName: appleCalendar.taskCalendarName,
-    allDay: true,
-    startDate: dueDate, startTime: '09:00',
-    endDate: dueDate, endTime: '09:00',
-    location: '', notes, url: '',
-    repeat: 'none', repeatInterval: 1, repeatEnd: 'never', repeatCount: 10, repeatUntil: '',
-    alert: 'none',
-  };
-
-  const btn = document.getElementById('saveTask');
-  btn.disabled = true;
-  statusEl.textContent = isEditing ? '\u00c4nderungen werden in iCloud gespeichert \u2026' : 'Wird in iCloud angelegt \u2026';
-
-  try {
-    let url = '/api/create-calendar-event';
-    let body = payload;
-    if (isEditing) {
-      url = '/api/update-calendar-event';
-      body = { ...payload, href: editingTaskHref, uid: editingTaskUid };
-    }
-    const res = await apiFetch(url, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const result = await res.json();
-    if (result.error) {
-      statusEl.textContent = 'Fehler: ' + result.error;
-      btn.disabled = false;
-      return;
-    }
-    document.getElementById('taskModal').classList.add('hidden');
-    await syncAppleCalendarFile(false);
-  } catch (err) {
-    statusEl.textContent = 'Verbindung fehlgeschlagen. Bitte NAS/Netzwerk pr\u00fcfen.';
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-===== END COMMENTED OUT ===== */
 
 // Marks this file as loaded – the start check in index.html reports missing app files
 (window.PINN_PARTS = window.PINN_PARTS || []).push('tasks');

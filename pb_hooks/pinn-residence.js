@@ -110,11 +110,12 @@ function cacheSet(key, data) {
 function httpGet(url, timeout) {
     return $http.send({ url: url, method: "GET", headers: { "User-Agent": UA, "Accept": "application/json" }, timeout: timeout || 12 });
 }
-// The language of the family for the address search (Photon knows only a few languages, Nominatim any)
+// The language for the address search: always Chinese (Nominatim accept-language "zh")
 function searchLang(familyId) {
-    try { return require(`${__hooks}/pinn-lang.js`).cleanLang(require(`${__hooks}/pinn-lang.js`).langOfFamily(familyId)) || "en"; } catch (e) { return "en"; }
+    return "zh";
 }
-// Photon: de, en, fr, it - everything else in English; Nominatim: accept-language with the language of the family
+// Photon knows only de, en, fr and it - everything else (including Chinese) falls back to English;
+// Nominatim gets the language as accept-language parameter (Chinese, see searchLang)
 const PHOTON_LANGS = ["de", "en", "fr", "it"];
 function photonLang(lang) { return PHOTON_LANGS.indexOf(lang) >= 0 ? lang : "en"; }
 
@@ -452,14 +453,12 @@ function reverse(lat, lon, lang) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Weather (QWeather v1, via the server) - the only weather source. The family's language is used for the texts.
+// Weather (QWeather v1, via the server) - the only weather source. The texts are always Simplified Chinese.
 const FORECAST_DAYS = 30;        // QWeather daily: up to 30 days ahead
 const HOURLY_DAYS = 9;           // the hourly endpoint covers 240 hours (about 10 days)
 const PAST_KEEP_DAYS = 40;       // own history (the daily forecast is remembered day by day)
 const DAY_MS = 24 * 60 * 60 * 1000;
 const QWEATHER_DEFAULT_HOST = "https://api.qweather.com";
-// Languages the weather service answers in
-const QW_LANGS = ["zh-hans", "zh-hant", "en", "ja", "ko", "de", "fr", "es", "it", "pt", "ru", "nl", "pl", "tr", "ar", "vi", "th", "id"];
 // Public weather settings for the app: never include the API key
 function publicWeather(d) {
     const w = (d && d.weather && typeof d.weather === "object") ? d.weather : {};
@@ -482,19 +481,32 @@ function validQWeatherHost(value) {
     if (!/^https:\/\/[a-z0-9][a-z0-9.-]*\.(qweather\.com|qweatherapi\.com)$/i.test(h)) throw new Error(srvMsg("srv.qweatherHostInvalid"));
     return h;
 }
+// Dates of the weather (forecast boundary, past days): calendar days in China (UTC+8)
+function isoDay(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : ""; }
+function addDays(iso, n) {
+    const p = iso.split("-").map(Number);
+    const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]) + n * DAY_MS);
+    return d.toISOString().slice(0, 10);
+}
+function daysBetween(a, b) {
+    const pa = a.split("-").map(Number), pb = b.split("-").map(Number);
+    return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / DAY_MS);
+}
+function todayIso() { return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10); }
+// The place of the weather: the family's Home, otherwise the given coordinates (if valid)
+function placeOf(familyId, fallbackLat, fallbackLon) {
+    const home = familyId ? get(familyId) : null;
+    if (home) return { lat: home.lat, lon: home.lon, label: home.city || home.title || "家", home: true };
+    if (validCoords(fallbackLat, fallbackLon)) return { lat: Number(fallbackLat), lon: Number(fallbackLon), label: "", home: false };
+    return null;
+}
 
 // ==========================================================
 // QWeather v1: the requests and the answers
 // ==========================================================
-// The language of the family (the texts of the weather service come in it). The service knows "zh-hans"
-// (simplified Chinese) and "zh-hant" (traditional Chinese); other languages directly, unknown ones stay empty.
+// The weather texts are always Simplified Chinese; "zh-hans" is the QWeather API language code for it.
 function qwLang(familyId) {
-    try {
-        const l = require(`${__hooks}/pinn-lang.js`).cleanLang(require(`${__hooks}/pinn-lang.js`).langOfFamily(familyId));
-        if (l === "zh") return "zh-hans";
-        if (l && QW_LANGS.indexOf(l) >= 0) return l;
-    } catch (e) { /* English */ }
-    return "";
+    return "zh-hans";
 }
 function qwHttp(url, headers, timeout) {
     const res = $http.send({

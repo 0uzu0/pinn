@@ -32,7 +32,7 @@ x-pinn-config: &pinn-config
 services:
 
   pinn:
-    image: ghcr.io/pinn-shost/pinn:${PINN_IMAGE_TAG:-latest}
+    image: ghcr.io/0uzu0/pinn:${PINN_IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *pinn-config
@@ -191,7 +191,7 @@ services:
   # and never downloads or runs anything else. Remove this block if you back up the volumes yourself in another way –
   # then pinn. shows a hint instead of the backup list.
   wartung:
-    image: ghcr.io/pinn-shost/pinn:${PINN_IMAGE_TAG:-latest}
+    image: ghcr.io/0uzu0/pinn:${PINN_IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       TZ: "${TZ:-Europe/Berlin}"

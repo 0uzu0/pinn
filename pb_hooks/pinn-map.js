@@ -15,14 +15,14 @@ function srvMsg(key, vals) { return require(`${__hooks}/pinn-messages.js`).msg(k
 const TILE_DIR = "/pb_data/pinn_tiles";
 const TILE_DIR_FORMER = "/pb_data/pinn_kacheln";   // until 2.0.0 - renamed once (pinn-datafiles.js)
 const UA = "pinn-familienapp/1.0 (selbst gehostet)";
-// Language for the address search: the language of the family (pinn-lang.js), English as a fallback
+// Language for the address search: Chinese only (pinn-lang.js) - whatever language a caller passes
 function langLib() { return require(`${__hooks}/pinn-lang.js`); }
 function acceptOf(lang) {
-    try { return langLib().acceptLanguage(lang); } catch (e) { return "en-GB,en;q=0.8"; }
+    try { return langLib().acceptLanguage(lang); } catch (e) { return "zh-CN,zh;q=0.9,en;q=0.6"; }
 }
-// "de" -> "de" for the accept-language parameter of Nominatim
+// "zh" for the accept-language parameter of Nominatim (also for former languages such as "de")
 function langParam(lang) {
-    try { return langLib().cleanLang(lang) || "en"; } catch (e) { return "en"; }
+    try { return langLib().cleanLang(lang) || "zh"; } catch (e) { return "zh"; }
 }
 
 function bodyText(res) {

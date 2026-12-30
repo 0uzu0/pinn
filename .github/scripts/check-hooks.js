@@ -682,6 +682,169 @@ if (exists(path.join(HOOKS, 'pinn-voice.js'))) {
   }
 }
 
+// This fork (Chinese only): language of requests, emergency numbers, map language and the only weather source (QWeather)
+(function forkZhOnly() {
+  // --- Language: Chinese only, outbound requests ask for Chinese; the country of the profile is still read
+  let lang = null;
+  test('pinn-lang.js loads without the server', () => {
+    lang = loadModule('pinn-lang.js', { $app: forbidden('$app'), $os: forbidden('$os'), $http: forbidden('$http') });
+  });
+  if (lang) {
+    const prof = { get: k => (k === 'design_settings' ? { values: { country: 'cn' } } : undefined), getString: () => '', collection: () => ({ name: 'profiles' }) };
+    const other = { get: () => ({ values: { country: 'deutschland' } }) };
+    test('pinn-lang.js – Chinese only: former languages fall back to Chinese, country still read from the profile', () => eq([
+      lang.cleanLang('zh-Hans'), lang.cleanLang('zh_CN'), lang.cleanLang('de'), lang.cleanLang('en-GB'), lang.cleanLang(null),
+      lang.langOfUser({ get: () => ({ values: { language: 'de', country: 'DE' } }) }), lang.langOfFamily('fam-1'), lang.langForRequest(null, 'fam-1'), lang.localeOf('de'),
+      lang.acceptLanguage('de'), lang.langOfAuth({ auth: prof }), lang.langOfAuth({ auth: { collection: () => ({ name: 'admins' }) } }), lang.langOfAuth(null),
+      lang.countryOfUser(prof), lang.countryOfUser(other),
+    ], ['zh', 'zh', '', '', '', 'zh', 'zh', 'zh', 'zh-CN', 'zh-CN,zh;q=0.9,en;q=0.6', 'zh', '', '', 'CN', '']));
+  }
+
+  // --- Map: address search and short addresses ask for Chinese names, whatever language the caller passes
+  let mp = null;
+  const mapCalls = [], mapStore = new Map();
+  test('pinn-map.js loads with a stub for the map service', () => {
+    mp = loadModule('pinn-map.js', {
+      $app: { store: () => ({ get: k => mapStore.get(k), set: (k, v) => mapStore.set(k, v) }) },
+      $http: {
+        send: o => {
+          mapCalls.push(o);
+          const u = String(o.url);
+          return { statusCode: 200, raw: JSON.stringify(u.includes('/search?') ? [{ display_name: '北京市', lat: '39.9', lon: '116.4' }] : { address: { road: '长安街', house_number: '1', city: '北京市', postcode: '100000' } }) };
+        },
+      },
+      $os: forbidden('$os'),
+    });
+  });
+  if (mp) {
+    test('map search: accept-language zh in URL and header, no former language leaks into the request', () => {
+      const r = mp.search('北京', NaN, NaN, 'de');
+      const c = mapCalls[0] || {};
+      const u = String(c.url);
+      return eq([r.results.length, r.results[0] && r.results[0].name, /[?&]accept-language=zh(&|$)/.test(u), /[?&]accept-language=de(&|$)/.test(u), c.headers && c.headers['Accept-Language']], [1, '北京市', true, false, 'zh-CN,zh;q=0.9,en;q=0.6']);
+    });
+    test('short address: Chinese address, cached per language parameter', () => {
+      const a = mp.shortAddress(39.9042, 116.4074, 'zh');
+      const b = mp.shortAddress(39.9042, 116.4074, 'de');
+      const c = mapCalls[1] || {};
+      return eq([a, b, mapCalls.length, /[?&]accept-language=zh&/.test(String(c.url)), c.headers && c.headers['Accept-Language']], ['长安街 1, 100000 北京市', '长安街 1, 100000 北京市', 2, true, 'zh-CN,zh;q=0.9,en;q=0.6']);
+    });
+  }
+
+  // --- SOS: emergency numbers follow the country of the profile, China as the fallback for this fork
+  let sos = null;
+  let designValues = {};
+  test('pinn-sos.js loads with stubbed profiles', () => {
+    sos = loadModule('pinn-sos.js', {
+      $app: { findRecordById: (col, id) => ({ id: id, get: k => (k === 'design_settings' ? { values: designValues } : undefined) }) },
+      $http: forbidden('$http'), $os: forbidden('$os'),
+    });
+  });
+  if (sos) {
+    const at = c => {
+      designValues = c === null ? {} : { country: c };
+      const r = sos.emergencyCallFor('u1');
+      return r.text + '|' + r.police + '/' + r.rescue + '/' + r.fire;
+    };
+    test('emergency numbers by country: China 110/120/119, Germany 110/112, USA 911, unknown -> China (not Germany)', () => eq([at('CN'), at(null), at('DE'), at('US'), at('AT')], [
+      '110/120/119|110/120/119', '110/120/119|110/120/119', '110/112|110/112/112', '911|911/911/911', '133/144/122|133/144/122',
+    ]));
+    test('emergency numbers set by the profile win over the country table', () => {
+      designValues = { country: 'CN', emergencyPolice: '991', emergencyRescue: '992' };
+      return eq(sos.emergencyCallFor('u1').text, '991/992/119');
+    });
+  }
+
+  // --- Weather: QWeather is the only source. No key -> clear message and no request; the key never leaves the server.
+  function weatherEnv() {
+    const mem = new Map();
+    let data = '';
+    const calls = [];
+    const reply = (statusCode, obj) => ({ statusCode: statusCode, raw: JSON.stringify(obj) });
+    const http = {
+      send: o => {
+        calls.push(o);
+        const u = String(o.url);
+        if (u.includes('/weather/v1/current/')) return reply(200, { now: { temp: { value: 18 }, feelsLike: { value: 17 }, condition: { code: '101' }, wind: { speed: { value: 2, unit: 'm/s' } }, humidity: { value: 0.45 }, uvIndex: { value: 4 } }, metadata: { attributions: ['QWeather'] } });
+        if (u.includes('/weather/v1/daily/')) return reply(200, { days: [{ forecastStartTime: '2026-12-30T00:00+08:00', temperatureMax: 6, temperatureMin: -4, daytime: { forecastStartTime: '2026-12-30T08:00+08:00', condition: { code: '101' }, temperatureMax: 6, precipitation: { probability: 0.2, amount: 0 }, wind: { speed: { value: 2, unit: 'm/s' }, direction: { degree: 180 } }, windGustMax: { value: 5, unit: 'm/s' }, uvIndexMax: 2, astro: { sunrise: '2026-12-30T07:31+08:00', sunset: '2026-12-30T16:58+08:00' } }, nighttime: { condition: { code: '150' }, temperatureMin: -4 } }] });
+        if (u.includes('/weather/v1/hourly/')) return reply(200, { hours: [{ forecastTime: new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10) + 'T09:00+08:00', temperature: { value: 12 }, feelsLike: { value: 11 }, condition: { code: '100' }, precipitation: { probability: 0 }, wind: { speed: { value: 1, unit: 'm/s' } } }] });
+        if (u.includes('/airquality/')) return reply(200, { indexes: [], pollutants: [] });
+        if (u.includes('/weatheralert/')) return reply(200, { alerts: [] });
+        return reply(404, {});
+      },
+    };
+    const app = {
+      store: () => ({ get: k => mem.get(k), set: (k, v) => mem.set(k, v), remove: k => mem.delete(k) }),
+      findCollectionByNameOrId: n => ({ name: n }),
+      findFirstRecordByFilter: () => {
+        if (!data) throw new Error('no record');
+        return { getString: k => (k === 'data' ? data : ''), set: (k, v) => { if (k === 'data') data = String(v); } };
+      },
+      save: rec => { data = rec.getString('data'); },
+    };
+    const globals = { $app: app, $http: http, $os: forbidden('$os'), Record: class { constructor() { this.v = {}; } set(k, v) { this.v[k] = v; } getString(k) { return this.v[k] == null ? '' : String(this.v[k]); } } };
+    return { globals, calls, seed: obj => { data = JSON.stringify(obj); }, read: () => JSON.parse(data || '{}') };
+  }
+  let wr = null, wx = null;
+  test('pinn-residence.js loads with a fake residence collection and weather service', () => {
+    wr = weatherEnv();
+    wx = loadModule('pinn-residence.js', wr.globals);
+  });
+  if (wx && wr) {
+    const admin = { auth: { id: 'u1', collection: () => ({ name: 'profiles' }), getString: k => ({ role: 'admin', family: 'fam-1' }[k] || '') } };
+    const member = { auth: { id: 'u2', collection: () => ({ name: 'profiles' }), getString: k => ({ role: 'member', family: 'fam-1' }[k] || '') } };
+    const throwsWith = (fn, part) => { try { fn(); return 'no error'; } catch (e) { return e.message.includes(part) ? '' : ('wrong error: ' + e.message); } };
+    test('weather without a QWeather key: clear message, no request at all', () => {
+      wr.seed({ lat: 39.9042, lon: 116.4074, city: '北京', title: '家', weather: {} });
+      return throwsWith(() => wx.weather('fam-1'), '目前无法获取天气预报。') || eq(wr.calls.length, 0);
+    });
+    test('weather settings: admins only, invalid host refused, the key never leaves the server', () => {
+      const bad = [];
+      const m1 = throwsWith(() => wx.setWeatherConfig(member, { apiKey: 'k' }), '只有家庭管理员');
+      if (m1) bad.push('member: ' + m1);
+      const m2 = throwsWith(() => wx.setWeatherConfig(admin, { apiHost: 'http://evil.example' }), 'qweather.com');
+      if (m2) bad.push('host: ' + m2);
+      const res = wx.setWeatherConfig(admin, { apiHost: 'https://abc123.re.qweatherapi.com/', apiKey: ' secret-key-123 ' });
+      const o = res.options.weather;
+      if (JSON.stringify(res).includes('secret-key-123')) bad.push('key in answer');
+      if (!(o.provider === 'qweather' && o.hasKey === true && o.apiHost === 'https://abc123.re.qweatherapi.com')) bad.push('options ' + JSON.stringify(o));
+      if (wr.read().weather.apiKey !== 'secret-key-123') bad.push('key not stored');
+      if (wx.optionsOf('fam-1').weather.apiKey !== undefined) bad.push('optionsOf leaks key');
+      return bad.join('; ');
+    });
+    test('weather: QWeather only (host, path, key header, zh-hans), Chinese rows mapped, cached, no Open-Meteo', () => {
+      const w = wx.weather('fam-1');
+      const urls = wr.calls.map(c => String(c.url));
+      const host = 'https://abc123.re.qweatherapi.com/';
+      const bad = [];
+      if (w.source !== 'qweather') bad.push('source ' + w.source);
+      if (!(w.current.temp === 18 && w.current.feels === 17 && w.current.code === 1 && w.current.humidity === 45 && w.current.wind === 7)) bad.push('current ' + JSON.stringify(w.current));
+      if (!(w.days.length === 1 && w.days[0].date === '2026-12-30' && w.days[0].code === 1 && w.days[0].max === 6 && w.days[0].min === -4 && w.days[0].rain === 20 && w.days[0].wind === 7 && w.days[0].gusts === 18 && w.days[0].direction === 180 && w.days[0].sunrise === '' && w.days[0].sunset === '')) bad.push('day ' + JSON.stringify(w.days[0]));
+      if (w.attribution !== 'QWeather · QWeather') bad.push('attribution ' + w.attribution);
+      if (urls.length !== 4 || !urls.every(u => u.startsWith(host))) bad.push('urls ' + urls.join(' '));
+      if (urls.some(u => /open-meteo|meteoblue|met\.no/i.test(u))) bad.push('other source');
+      if (urls.some(u => !/[?&]lang=zh-hans(&|$)/.test(u))) bad.push('lang missing: ' + urls.join(' '));
+      if (!wr.calls.every(c => c.headers && c.headers['X-QW-Api-Key'] === 'secret-key-123')) bad.push('key header');
+      const n = wr.calls.length;
+      wx.weather('fam-1');
+      if (wr.calls.length !== n) bad.push('second call not cached');
+      return bad.join('; ');
+    });
+    test('weatherDay: hours of a day in range come from QWeather hourly, days before today have no hours', () => {
+      const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      const h = wx.weatherDay('fam-1', today, NaN, NaN);
+      const past = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)) - 3)).toISOString().slice(0, 10);
+      const p = wx.weatherDay('fam-1', past, NaN, NaN);
+      return eq([h.hours && h.hours.length, h.hours && h.hours[0] && h.hours[0].h, h.hours && h.hours[0] && h.hours[0].temp, h.hours && h.hours[0] && h.hours[0].code, h.hours && h.hours[0] && h.hours[0].isDay, p.hours.length, p.outOfRange],
+        [1, '09', 12, 0, true, 0, true]);
+    });
+    test('removing the home address keeps the weather settings (the key stays on the server)', () => {
+      const r = wx.remove(admin);
+      return eq([r.home, r.options.weather.hasKey, wr.read().weather.apiKey], [null, true, 'secret-key-123']);
+    });
+  }
+})();
+
 // The file of a hook module: in the core or in one of the add-ons of this repository ('' if there is none)
 function hookFile(name) {
   if (exists(path.join(HOOKS, name))) return path.join(HOOKS, name);
