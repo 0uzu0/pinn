@@ -38,7 +38,7 @@ function renderHouseholdTypeSetting() {
    The data itself is always kept. */
 function wgHidesKids() { return isHouseholdWG(); }
 function wgHasKidData() {
-  try { return members.some(m => isKidPageEnabled(m) || memberIsChild(m) || /^(kind|tochter|sohn)$/i.test(String(m.role || '').trim())); } catch (e) { return false; }
+  try { return members.some(m => isKidPageEnabled(m) || memberIsChild(m) || /^(kind|tochter|sohn|孩子|女儿|儿子)$/i.test(String(m.role || '').trim())); } catch (e) { return false; }
 }
 function wgShowAllowanceTab() {
   if (!wgHidesKids()) return true;

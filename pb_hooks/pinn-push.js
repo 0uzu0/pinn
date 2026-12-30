@@ -1478,7 +1478,7 @@ function notifyAssignment(body, actorUserId, previousMemberIds, audience) {
 function isChildMember(m) {
     if (!m) return false;
     if (m.kid && m.kid.enabled) return true;
-    return /^(kind|tochter|sohn)$/i.test(String(m.role || "").trim());
+    return /^(kind|tochter|sohn|孩子|女儿|儿子)$/i.test(String(m.role || "").trim());
 }
 function todayWallIso(familyId) { return wallIsoDate(utcToWall(Date.now(), familyId ? timeModule().clockOfFamily(familyId) : null)); }
 

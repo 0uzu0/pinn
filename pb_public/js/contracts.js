@@ -193,7 +193,7 @@ function vtFileSize(bytes) {
   if (b < 1024 * 1024) return Math.max(1, Math.round(b / 1024)) + ' KB';
   return numDec((b / 1024 / 1024).toFixed(1)) + ' MB';
 }
-function vtIsChildMember(m) { return !!m && (isKidPageEnabled(m) || /^(kind|tochter|sohn)$/i.test(String(m.role || '').trim())); }
+function vtIsChildMember(m) { return !!m && (isKidPageEnabled(m) || /^(kind|tochter|sohn|孩子|女儿|儿子)$/i.test(String(m.role || '').trim())); }
 function vtFullName(m) {
   if (!m) return '';
   const n = String(m.name || '').trim();

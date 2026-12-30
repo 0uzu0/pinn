@@ -88,7 +88,7 @@ function num(v) { const n = parseFloat(String(v == null ? "" : v).replace(",", "
 function isChild(m) {
     if (!m) return false;
     if (m.kid && m.kid.enabled) return true;
-    return /^(kind|tochter|sohn)$/i.test(String(m.role || "").trim());
+    return /^(kind|tochter|sohn|孩子|女儿|儿子)$/i.test(String(m.role || "").trim());
 }
 function leadDays(data) {
     const s = (data && data.pantrySettings && typeof data.pantrySettings === "object") ? data.pantrySettings : {};

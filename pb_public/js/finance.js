@@ -88,12 +88,13 @@ function finExpenseModel(x) {
 let finTab = (() => { try { const t = PINN_VOCAB.value('finTab', localStorage.getItem(LS_FIN_TAB) || ''); return ['expenses', 'savings', 'allowance', 'contracts'].includes(t) ? t : 'expenses'; } catch (e) { return 'expenses'; } })();
 const FIN_SAVINGS_CATEGORY = 'savings';   // category IDs English since 2.0.0 (stage F2b, pinn-vocab.js finCategory)
 const FIN_KIDS_CATEGORY = 'children';
-// Amounts in euro, written in the locale of the region (country) of the family
+// Amounts are entered in the currency of the family (Settings → Language & region); the sign and the
+// separators come from the region. Fallback for a missing region module: euro with the page locale.
 function finLocale() { return (window.PINN_REGION && window.PINN_REGION.locale) || 'en-GB'; }
-function finEurFmt() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: 'EUR' }); }
-function finEurFmt0() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
-function fmtEur(v) { return finEurFmt().format(Math.round((v || 0) * 100) / 100); }
-function fmtEur0(v) { return finEurFmt0().format(Math.round(v || 0)); }
+function finEurFmt() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'EUR' }); }
+function finEurFmt0() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'EUR', maximumFractionDigits: 0 }); }
+function fmtEur(v) { const x = Math.round((v || 0) * 100) / 100; return (window.PINN_REGION && PINN_REGION.money) ? PINN_REGION.money(x, 2) : finEurFmt().format(x); }
+function fmtEur0(v) { const x = Math.round(v || 0); return (window.PINN_REGION && PINN_REGION.money) ? PINN_REGION.money(x, 0) : finEurFmt0().format(x); }
 
 // Amount from an input (name is historical – applies to every currency): comma or dot, thousands separator
 // and currency sign allowed, see PINN_REGION.parse. Calculations always use a dot.

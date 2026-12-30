@@ -240,7 +240,7 @@ const DEADLINES = [
 function isChild(m) {
     if (!m) return false;
     if (m.kid && m.kid.enabled) return true;
-    return /^(kind|tochter|sohn)$/i.test(String(m.role || "").trim());
+    return /^(kind|tochter|sohn|孩子|女儿|儿子)$/i.test(String(m.role || "").trim());
 }
 
 // Which reminders are due today for a document? -> [{ key, title, text }]
