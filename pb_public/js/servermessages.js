@@ -32,6 +32,7 @@
     "srv.addonNotInstalled": "该插件未安装。",
     "srv.addonOtherAuthor": "已安装 {author} 制作的相同 ID 的扩展。",
     "srv.addonPathNotAllowed": "不允许的路径：{file}",
+    "srv.addonRemoveDataFirst": "请先删除该插件的数据。",
     "srv.addonSwitchOffFirst": "请先关闭该插件。",
     "srv.addonTextKey": "文本键“{key}”必须以“{id}.”开头。",
     "srv.addonTooBig": "该插件过大。",

@@ -14,7 +14,8 @@
    add-ons can be uploaded as a ZIP (unpacked here in the browser, checked again by the server). Since 1.192.1 a ZIP can also update
    or repair an installed add-on: the server compares first (privat-pruefen), the window shows what changes; the version before
    stays as a backup ("Back to x.y" in the row).
-   Since 2.6.0: community add-ons – "Garden by <author>", the languages and countries an add-on is made for, its discussion on GitHub. */
+   Since 2.6.0: community add-ons – "Garden by <author>", the languages and countries an add-on is made for, its discussion on GitHub.
+   Since 2.9.3: an add-on that is switched off and whose data is gone can be removed from the server ("Delete add-on"). */
 
 let paCard = null;          // last answer of the server
 let paCardBusy = '';        // id of the add-on being changed
@@ -39,6 +40,7 @@ const PA_CARD_ERRORS = {
   github: 'addon.err.github', missing: 'addon.err.missing', checksum: 'addon.err.checksum', core: 'addon.err.core',
   path: 'addon.err.path', rights: 'addon.err.rights', still_on: 'addon.err.stillOn', base_missing: 'addon.err.base',
   manifest: 'addon.err.manifest', too_large: 'addon.err.size', no_backup: 'addon.err.noBackup',
+  has_data: 'addon.err.hasData', needed_by: 'addon.err.neededBy',
 };
 function paCardErr(d) {
   let code = String((d && d.code) || '');
@@ -145,6 +147,10 @@ function paCardRow(x) {
   if (paCard.allowed && (x.backups || []).length) {
     html += '<details class="pa-backups"><summary>' + escapeHtml(tk('addon.restore')) + '</summary>' + x.backups.map(b => '<button type="button" class="pa-link" data-pa-act="restore" data-id="' + escapeHtml(x.id) + '" data-file="' + escapeHtml(b.file) + '">'
       + escapeHtml(paCardDate(b.time) + ' · ' + tk('addon.entries', { n: b.n })) + '</button>').join('') + '</details>';
+  }
+  // since 2.9.3: switched off and no data left – remove the add-on and its files from the server
+  if (x.installed && !on && paCard.allowed && !(x.data && x.data.n > 0) && !(x.usedBy || []).length) {
+    html += '<div class="pa-data"><button type="button" class="pa-btn danger" data-pa-act="remove" data-id="' + escapeHtml(x.id) + '"' + (busy ? ' disabled' : '') + '>' + escapeHtml(tk('addon.remove.button')) + '</button></div>';
   }
   return html + '</div>';
 }
@@ -329,6 +335,22 @@ async function paCardRestore(id, file) {
   paCardBusy = '';
   await paCardAfter(null);
 }
+async function paCardRemove(id) {
+  const x = paCardItem(id);
+  if (!x) return;
+  const ok = await paCardAsk({
+    title: tk('addon.remove.title', { name: paCardName(x) }), text: tk('addon.remove.text'),
+    buttons: [{ v: 'yes', label: tk('addon.remove.confirm'), danger: true }],
+  });
+  if (ok !== 'yes') return;
+  paCardBusy = id; paCardRender();
+  paLoadOpen(paCardName(x), false);
+  let d = null;
+  try { d = await paCardPost('remove', { id: id, confirmed: id }); } catch (e) { paLoadClose(); paCardToast(paCardErr(e), true); }
+  paCardBusy = '';
+  if (d && d.ok && !d.restart) paCardToast(tk('addon.remove.done', { name: paCardName(x) }));
+  await paCardAfter(d);
+}
 async function paCardUpdate(id) {
   const x = paCardItem(id);
   paCardBusy = id; paCardRender();
@@ -345,6 +367,7 @@ function paCardClick(e) {
   else if (act === 'update') paCardUpdate(id);
   else if (act === 'undo') paCardUndo(id);
   else if (act === 'delete') paCardDelete(id);
+  else if (act === 'remove') paCardRemove(id);
   else if (act === 'restore') paCardRestore(id, b.dataset.file || '');
   else if (act === 'zip') { const f = paCardEl() && paCardEl().querySelector('[data-pa-zip]'); if (f) { f.value = ''; f.click(); } }
 }

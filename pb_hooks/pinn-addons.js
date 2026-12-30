@@ -1363,6 +1363,53 @@ function restoreData(id, file) {
     return { ok: true, restored: n, skipped: skip };
 }
 
+// Removes an add-on from this server (since 2.9.3): only when it is switched off, no other add-on builds on it and its data
+// is gone (deleteData() first). The files it brought are deleted, its manifest, the copy for the image and the backup of
+// the version before. Backups of its data stay on the server; the ID stays in "deleted" so devices clean up after it.
+function removeAddon(id) {
+    if (!ID_RE.test(String(id || ""))) throw error("unknown", srvMsg("srv.addonUnknown"));
+    id = installedId(id);
+    const man = readManifest(id);
+    if (!man) throw error("unknown", srvMsg("srv.addonNotInstalled"));
+    const st = state();
+    const a = st.addons[id];
+    if (a && a.on !== false) throw error("still_on", srvMsg("srv.addonSwitchOffFirst"));
+    const deps = dependents(id);
+    if (deps.length) throw depError("needed_by", "Other add-ons build on this add-on.", deps.map(x => depState(x, "", st)));
+    if (countData(man).n > 0) throw error("has_data", srvMsg("srv.addonRemoveDataFirst"));
+    const others = installedIds().filter(x => x !== id).map(readManifest).filter(Boolean);
+    let hooksChanged = false, n = 0;
+    const rels = (man.files || []).map(f => f.path).concat(man.legacyFiles || []);
+    rels.forEach(rel => {
+        if (!allowedPath(rel) || others.some(o => ownsPath(o, rel))) return;
+        const p = livePath(rel);
+        if (p && exists(p)) {
+            try {
+                $os.remove(p);
+                n++;
+                if (rel.indexOf("pb_hooks/") === 0) hooksChanged = true;
+            } catch (e) { console.log("[Add-ons] Could not remove " + rel + ": " + e.message); }
+        }
+        try { $os.remove(FILES_DIR + "/" + id + "/" + rel); } catch (e) { /* not there */ }
+    });
+    try { if (exists(manifestPath(id))) { $os.remove(manifestPath(id)); hooksChanged = true; } } catch (e) { console.log("[Add-ons] Could not remove the manifest of \"" + id + "\": " + e.message); }
+    try { $os.removeAll(FILES_DIR + "/" + id); } catch (e) { /* no copy */ }
+    try { $os.removeAll(PREV_DIR + "/" + id); } catch (e) { /* no backup */ }
+    try {
+        const pre = id + "-";
+        $os.readDir(OLD_DIR).forEach(en => {
+            const nm = String(en.name());
+            if (nm.indexOf(pre) === 0) { try { $os.removeAll(OLD_DIR + "/" + nm); } catch (e) { /* next */ } }
+        });
+    } catch (e) { /* no old files */ }
+    delete st.addons[id];
+    if (!st.deleted[id]) st.deleted[id] = Date.now();
+    saveState(st);
+    console.log("[Add-ons] \"" + id + "\" removed (" + n + " files).");
+    if (hooksChanged) restart();
+    return { ok: true, id: id, removed: n, restart: hooksChanged };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Switches
 // ---------------------------------------------------------------------------------------------
@@ -1662,7 +1709,7 @@ function cron() {
 }
 
 module.exports = {
-    isOn, active, serverModule, modules, installPrivate, zipPlan, restorePrevious, prevInfo, missingDeps, dependents, PERMS, areaSaved, positionSaved, locationAddons, tellAddon, LOCATION_CONSENT, carvedCollections, ensureState, cleanMarkers, catalog, install, setOn, setAuto, deleteData, restoreData, backup, countData, areaEmpty, loadList, overview, cron,
+    isOn, active, serverModule, modules, installPrivate, zipPlan, restorePrevious, prevInfo, missingDeps, dependents, PERMS, areaSaved, positionSaved, locationAddons, tellAddon, LOCATION_CONSENT, carvedCollections, ensureState, cleanMarkers, catalog, install, setOn, setAuto, deleteData, restoreData, removeAddon, backup, countData, areaEmpty, loadList, overview, cron,
     restartDue, restartDone, restartPending, markBoot, readManifest, legacyManifest, installedIds, allowedPath, cleanManifest, sha256,
     LEGACY, CARVED, LANGS,
     // since 2.6.0: community add-ons, languages and countries

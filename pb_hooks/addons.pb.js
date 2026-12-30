@@ -15,6 +15,7 @@
 //                since 2.6.0 "replaceAuthor": true = the add-on replaces one of another author with the same ID
 //  POST /api/pinn/addons/private-check { manifest, files }   since 1.192.1: what the ZIP would do (new / update / repair / older)
 //  POST /api/pinn/addons/revert        { id }   since 1.192.1: back to the version before the last update
+//  POST /api/pinn/addons/remove        { id, confirmed: id }   since 2.9.3: delete an add-on that is switched off and whose data is gone
 //  POST /api/pinn/addons/error         { id, wo, meldung, details, version }   any signed-in profile: error inside an add-on -> error log
 // Changing anything affects every family on the server: only the main admin, an admin while there is only one family, or an admin
 // with the right "updates & restore" (the same rule as for updates, pinn-system.js#rechte).
@@ -168,6 +169,23 @@ routerAdd("POST", "/api/pinn/addons/revert", (e) => {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, out));
     } catch (err) {
         return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error" }));
+    }
+}, $apis.requireAuth("profiles"));
+
+// Removes an add-on from the server (since 2.9.3): switched off, no add-on builds on it, data already deleted: { id, confirmed: id }
+routerAdd("POST", "/api/pinn/addons/remove", (e) => {
+    const srvMsg = require(`${__hooks}/pinn-messages.js`).msg;
+    e.response.header().set("Cache-Control", "no-store");
+    if (!require(`${__hooks}/pinn-system.js`).rights(e).allowed) return e.json(403, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.addonsMainAdmin"), code: "rights" }));
+    const body = require(`${__hooks}/pinn-routes.js`).input(e) || {};
+    const id = String(body.id || "");
+    if (!id || String(body.confirmed || "") !== id) return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: srvMsg("srv.confirmDelete"), code: "confirm" }));
+    try {
+        const out = require(`${__hooks}/pinn-addons.js`).removeAddon(id);
+        console.log("[Add-ons] \"" + out.id + "\" removed by " + e.auth.getString("username"));
+        return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, out));
+    } catch (err) {
+        return e.json(400, require(`${__hooks}/pinn-routes.js`).answer(e, { error: err.message, code: err.pinnCode || "error", list: err.pinnList || [] }));
     }
 }, $apis.requireAuth("profiles"));
 
