@@ -372,7 +372,7 @@ function fetchImageDataUrl(url) {
 // ---------------------------------------------------------------------------------------------
 // Language and units of the user (recipes)
 // ---------------------------------------------------------------------------------------------
-// App languages (code -> English name for the AI). Unknown codes fall back to English.
+// App languages (code -> English name for the AI). Unknown codes fall back to Chinese (Chinese-only app).
 const LANGUAGE_NAMES = {
     de: "German", en: "English", fr: "French", es: "Spanish", it: "Italian", pt: "Portuguese",
     zh: "Chinese (simplified)", ja: "Japanese", ko: "Korean", ru: "Russian", nl: "Dutch", tr: "Turkish",
@@ -383,9 +383,9 @@ function languageCode(v) {
     const c = String(v || "").toLowerCase().split(/[-_]/)[0].replace(/[^a-z]/g, "");
     return LANGUAGE_NAMES[c] ? c : "";
 }
-function languageName(code) { return LANGUAGE_NAMES[code] || "English"; }
+function languageName(code) { return LANGUAGE_NAMES[code] || "Chinese (simplified)"; }
 // Rule for the short note of the photo readers (meter, pack, timetable, letter): in the app language (since 1.167.0)
-function noteRule(lang) { return "- note: a short note in " + (lang || "English") + " if something is unclear, otherwise empty."; }
+function noteRule(lang) { return "- note: a short note in " + (lang || "Chinese (simplified)") + " if something is unclear, otherwise empty."; }
 // Page request: the app language first, then any language (so the page is not forced into German)
 function acceptLanguage(code) {
     const c = languageCode(code);
@@ -407,7 +407,7 @@ function recipeContext(data) {
 // ---------------------------------------------------------------------------------------------
 function instructions(categories, tools, ctx) {
     const c = ctx || { lang: "", measures: "metric", temp: "C" };
-    const appLang = languageName(c.lang || "en");
+    const appLang = languageName(c.lang || "zh");
     const units = c.measures === "us"
         ? "- Units: keep the measures of the recipe (cups, oz, lb, tbsp, tsp as well as g/ml). Do not convert them."
         : "- Units: metric. Convert American/imperial measures (cups, oz, lb, fl oz, sticks of butter) into g/ml"
@@ -719,7 +719,7 @@ function analyzeMeter(input) {
     const last = Number(data.last) > 0 ? Number(data.last) : 0;
     const number = cleanText(data.number, 40);
     parts.unshift({ text: "Please read the meter reading on this photo." });
-    const r = callGemini(parts, [], [], { system: meterInstructions(kind, unit, last, number, languageName(languageCode(data.language) || "en")), schema: METER_SCHEMA });
+    const r = callGemini(parts, [], [], { system: meterInstructions(kind, unit, last, number, languageName(languageCode(data.language) || "zh")), schema: METER_SCHEMA });
     const reading = Number(r.reading);
     if (r.isMeter === false || !isFinite(reading) || reading < 0) throw new Error(srvMsg("srv.aiNoMeter"));
     const safe = Number(r.confidence);
@@ -771,7 +771,7 @@ function analyzePack(input) {
     const data = inputOf(input);
     const parts = schoolParts(data, 2);
     parts.unshift({ text: "Please read the pack on this photo." });
-    const r = callGemini(parts, [], [], { system: packInstructions(languageName(languageCode(data.language) || "en")), schema: PACK_SCHEMA });
+    const r = callGemini(parts, [], [], { system: packInstructions(languageName(languageCode(data.language) || "zh")), schema: PACK_SCHEMA });
     if (r.isPack === false || !cleanText(r.name, 80)) throw new Error(srvMsg("srv.aiNoPack"));
     const units = ["Tablette", "Kapsel", "St\u00fcck", "ml", "Beutel"];
     const unit = cleanText(r.unit, 12);
@@ -846,7 +846,7 @@ function analyzeTimetable(input) {
     const data = inputOf(input);
     const parts = schoolParts(data, 2);
     parts.unshift({ text: "Please read this timetable." });
-    const r = callGemini(parts, [], [], { system: timetableInstructions(cleanText(data.child || data.kind, 60), cleanText(data.schoolClass, 30), languageName(languageCode(data.language) || "en")), schema: TIMETABLE_SCHEMA });
+    const r = callGemini(parts, [], [], { system: timetableInstructions(cleanText(data.child || data.kind, 60), cleanText(data.schoolClass, 30), languageName(languageCode(data.language) || "zh")), schema: TIMETABLE_SCHEMA });
     if (r.isTimetable === false) throw new Error(srvMsg("srv.aiNoTimetable"));
     const times = (Array.isArray(r.times) ? r.times : []).slice(0, 14)
         .map(z => ({ from: hm(z && z.from), until: hm(z && z.until) }))
@@ -907,7 +907,7 @@ function analyzeLetter(input) {
     if (parts.length > 1) parts.unshift({ text: "The following " + parts.length + " files belong to ONE letter (several pages)." });
     parts.unshift({ text: "Please read this parent letter." });
     const today = isIso(data.today) ? data.today : new Date().toISOString().slice(0, 10);
-    const r = callGemini(parts, [], [], { system: letterInstructions(today, cleanList(data.children, 8, 60), cleanList(data.places, 8, 120), languageName(languageCode(data.language) || "en")), schema: LETTER_SCHEMA });
+    const r = callGemini(parts, [], [], { system: letterInstructions(today, cleanList(data.children, 8, 60), cleanList(data.places, 8, 120), languageName(languageCode(data.language) || "zh")), schema: LETTER_SCHEMA });
     if (r.isLetter === false) throw new Error(srvMsg("srv.aiNoLetter"));
     const amount = Number(r.amount);
     const closures = (Array.isArray(r.closures) ? r.closures : []).slice(0, 20)

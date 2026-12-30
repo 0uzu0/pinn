@@ -408,7 +408,7 @@ pinn. 为那些你绝不会交给云服务的数据而生：银行对账单、�
 
 | 服务 | 用途 | 何时 |
 |---|---|---|
-| [Open-Meteo](https://open-meteo.com) | 天气预报 | 设置了家庭地址时 |
+| [和风天气](https://dev.qweather.com) | 天气预报、空气质量、官方预警 | 设置了家庭地址并配置和风 API Key 时（设置 → 家 → 天气） |
 | [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org) | 把地址转换为地图位置 | 输入地址时 |
 | [OpenStreetMap 瓦片](https://www.openstreetmap.org) | 地图背景 | 在位置页面，通过你的 NAS 加载 |
 | [Google Fonts](https://fonts.google.com) | 字体 | 应用加载时 |
