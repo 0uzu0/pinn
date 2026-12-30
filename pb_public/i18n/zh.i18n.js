@@ -1680,7 +1680,7 @@ window.PINN_I18N && window.PINN_I18N.keys("zh", {
   "errorLog.deletedFamily": "已删除的家庭",
   "errorLog.deletedFamily#wg": "已删除的合租",
   "errorLog.empty": "没有记录——一切运行顺利。🎉",
-  "errorLog.hint": "服务器任务的错误——日历同步、推送、垃圾回收日历和登录。相同的消息会合并；恢复正常后会显示“已恢复正常”。记录保留 30 天。",
+  "errorLog.hint": "服务器任务的错误——日历同步、推送和登录。相同的消息会合并；恢复正常后会显示“已恢复正常”。记录保留 30 天。",
   "errorLog.lastAt": "最近 {when}",
   "errorLog.loadFailed": "无法加载日志。",
   "errorLog.noOpenErrors": "最近 7 天没有未解决的错误",

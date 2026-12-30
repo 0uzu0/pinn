@@ -110,7 +110,7 @@
     // dashboard background: gradient presets
     gradient: { 'morgen': 'dawn', 'sonne': 'sun', 'lavendel': 'lavender', 'minze': 'mint', 'wald': 'forest', 'meer': 'sea',
       'abend': 'evening', 'nacht': 'night' },
-    // household: kinds of waste (bins, waste calendar)
+    // household: kinds of waste (bins)
     wasteKind: { 'restmuell': 'general', 'biomuell': 'organic', 'papier': 'paper', 'gelbersack': 'recycling', 'glas': 'glass' },
     // household: weekdays of a schedule (index of Date.getDay(): sun = 0)
     weekday: { 'so': 'sun', 'mo': 'mon', 'di': 'tue', 'mi': 'wed', 'do': 'thu', 'fr': 'fri', 'sa': 'sat' },

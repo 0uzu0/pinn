@@ -100,7 +100,7 @@ const STD_NAME_KEYS = {
   'Oma': 'std.role.grandma',
   'Opa': 'std.role.grandpa',
 };
-// English standard names the server writes since 2.0.0 (pinn-textcore.js taskTitle, pinn-funds.js, pinn-waste.js) ->
+// English standard names the server writes since 2.0.0 (pinn-textcore.js taskTitle, pinn-funds.js) ->
 // text key – translated in every language, German included
 const STD_NAME_KEYS_EN = {
   // Recipe categories (client default CATEGORIES, js/state.js, since the Chinese localization)
