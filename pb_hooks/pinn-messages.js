@@ -458,6 +458,7 @@
     "srv.validAmount": "请输入有效金额。",
     "srv.waitMinutes": {"other":"{n} 分钟"},
     "srv.waitSeconds": {"other":"{n} 秒"},
+    "srv.weatherHourlyEmpty": "逐小时预报暂时没有数据。",
     "srv.weatherUnreachable": "天气服务目前无法访问（状态 {status}）。",
     "srv.wrongPassword": "密码错误。",
     "srv.wrongPasswordLocked": "密码错误。失败尝试次数过多——请在 {wait}后重试。",

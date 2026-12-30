@@ -815,21 +815,29 @@ function weatherDay(familyId, date, lat, lon) {
     if (!pl) return { noPlace: true, hours: [] };
     const today = todayIso();
     const diff = daysBetween(today, day);
-    if (diff < -1 || diff > FORECAST_DAYS) return { hours: [], outOfRange: true };
+    // Past days and days beyond the hourly range: the app shows the day without hours (nothing is loading, no error).
+    if (diff < 0 || diff > HOURLY_DAYS) return { hours: [], outOfRange: true };
     const rl = Math.round(pl.lat * 100) / 100, ro = Math.round(pl.lon * 100) / 100;
+    let reason = "";
     if (familyId) {
         try {
             const cfg = weatherConfigOf(readData(loadRec(familyId)) || {});
-            if (cfg.apiKey && diff >= 0 && diff <= HOURLY_DAYS) {
+            if (!cfg.apiKey) reason = srvMsg("srv.forecastUnavailable");
+            else if (!cfg.apiHost) reason = srvMsg("srv.qweatherHostRequired");
+            else {
                 const qw = qwHourly(rl, ro, day, diff, cfg, familyId);
                 if (qw) return qw;
+                reason = srvMsg("srv.weatherHourlyEmpty");
             }
         } catch (err) {
+            reason = err.message;
             console.log("[Home] Hourly forecast not available: " + err.message);
         }
+    } else {
+        reason = srvMsg("srv.forecastUnavailable");
     }
-    // Past days and days the hourly endpoint does not reach any more: the app shows the day without hours.
-    return { hours: [], outOfRange: diff < 0 || diff > HOURLY_DAYS };
+    // An answer without hours: the app must not wait for hours that will not come (it shows "not available").
+    return { hours: [], outOfRange: false, error: reason };
 }
 
 // ==========================================================

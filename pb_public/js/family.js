@@ -1952,14 +1952,19 @@ function wxDetailHtml(d, placeKey, kind) {
   const key = (placeKey || 'home') + '|' + d.date;
   const h = wxHours[key];
   let hours = '';
+  const loading = `<div class="wx-hours-load">${wxIcon('hourglass')} <span>${tk('wx.loadingHourlyForecast')}</span></div>`;
   if (h && Array.isArray(h.hours) && h.hours.length) {
     const now = new Date().getHours();
     const rows = h.hours.filter(x => d.date !== isoDate(new Date()) || Number(x.h) >= now);
     hours = `<div class="wx-hours">${rows.map(x => `<div class="wx-hour${x.isDay ? '' : ' night'}"><small>${escapeHtml(x.h)}</small><span>${x.isDay ? weatherIconForCode(x.code) : weatherIconForCode(x.code, true)}</span><b>${x.temp != null ? tDeg(x.temp) : ''}</b><i class="wx-hbar"><em style="height:${Math.min(100, x.rain || 0)}%"></em></i><small class="wx-hr">${x.rain ? x.rain + '%' : ''}</small></div>`).join('')}</div>`;
-  } else if (h && h.err) {
-    hours = '';
-  } else if (daysBetweenDateStrs(isoDate(new Date()), d.date) <= 15) {
-    hours = `<div class="wx-hours-load">${wxIcon('hourglass')} <span>${tk('wx.loadingHourlyForecast')}</span></div>`;
+  } else if (h && h.loading) {
+    hours = loading;
+  } else if (!h) {
+    const diff = daysBetweenDateStrs(isoDate(new Date()), d.date);
+    if (diff >= 0 && diff <= 15) hours = loading;
+  } else if (h.err) {
+    // Loaded but without hours: never wait forever – say that the hourly forecast is not available right now
+    hours = `<div class="wx-hours-load">${wxIcon('hourglass')} <span>${escapeHtml(tk('wx.hourlyUnavailable'))}</span></div>`;
   }
   return `${desc ? `<p class="wx-dd"><b>${escapeHtml(desc)}</b>${d.uncertain || kind === 'trend' ? (' · <span>' + tk('wx.trend') + '</span>') : ''}</p>` : ''}
     ${hours}
@@ -1970,17 +1975,20 @@ async function wxLoadHours(placeKey, date) {
   const key = placeKey + '|' + date;
   const c = wxHours[key];
   if (c && (c.loading || (Date.now() - c.ts < 30 * 60 * 1000))) return;
-  wxHours[key] = { loading: true, ts: Date.now() };
   const payload = { date: date };
   const cityId = wxCityId(placeKey);
-  if (cityId) { const p = wxCityById(cityId); if (!p) return; payload.lat = p.lat; payload.lon = p.lon; }
-  else if (placeKey !== 'home') { const l = tripById(placeKey); if (!l) return; payload.lat = l.trip.place.lat; payload.lon = l.trip.place.lon; }
+  if (cityId) { const p = wxCityById(cityId); if (!p) { wxHours[key] = { hours: [], ts: Date.now(), out: true, err: '' }; return; } payload.lat = p.lat; payload.lon = p.lon; }
+  else if (placeKey !== 'home') { const l = tripById(placeKey); if (!l) { wxHours[key] = { hours: [], ts: Date.now(), out: true, err: '' }; return; } payload.lat = l.trip.place.lat; payload.lon = l.trip.place.lon; }
+  wxHours[key] = { loading: true, ts: Date.now() };
   try {
     const res = await apiFetch('/api/pinn/residence/weather-day', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const body = await res.json().catch(() => ({}));
-    wxHours[key] = { hours: Array.isArray(body.hours) ? body.hours : [], ts: Date.now(), err: res.ok && !body.error ? '' : (body.error || tk('common.error')) };
+    const hours = Array.isArray(body.hours) ? body.hours : [];
+    // outOfRange / noPlace: the day simply has no hours – nothing is loading, the app shows the day without hours
+    wxHours[key] = { hours: hours, ts: Date.now(), out: !!(body.outOfRange || body.noPlace), err: res.ok && !body.error ? '' : (body.error || tk('common.error')) };
   } catch (e) {
-    wxHours[key] = { hours: [], ts: Date.now() - 25 * 60 * 1000, err: tk('app.offline') };
+    // Offline: allowed to try again after about 2 minutes
+    wxHours[key] = { hours: [], ts: Date.now() - 28 * 60 * 1000, err: tk('app.offline') };
   }
   if (wxState.sel === date && wxState.place === placeKey) wxRender();
 }
@@ -1989,8 +1997,8 @@ function wxAfterRender() {
   const today = isoDate(new Date());
   const diff = daysBetweenDateStrs(today, wxState.sel);
   if (diff < 0 || diff > 15) return;
-  const key = wxState.place + '|' + wxState.sel;
-  if (!wxHours[key]) wxLoadHours(wxState.place, wxState.sel);
+  // wxLoadHours itself decides: still loading, fresh in the cache or time for another try
+  wxLoadHours(wxState.place, wxState.sel);
 }
 function wxTripHtml(l) {
   const data = tripCached(l.trip.place, l.trip.from, tripTo(l));
