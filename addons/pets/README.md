@@ -1,39 +1,11 @@
-# 🐾 pinn. add-on "Pets" (`pets`)
+# 🐾 pinn. 插件「宠物」（`pets`）
 
-**English** · [Deutsch](#deutsch)
+家庭宠物的专属档案：喂食时间、遛弯、疫苗接种和其他保健事项（带「已完成」和下一次日期）、药品、日记、值班表（轮到谁了？）、体重、来自 Home Assistant 的带填充量的自动喂食器、给宠物保姆的备注，以及可打印的寻宠海报。家庭页面获得「宠物」标签页和一张快捷卡片，家庭卡片显示宠物，每周预览显示它们的日程，「健康」显示它们的急救数据。「宠物」快捷方式会打开一个显示今日喂食时间的小窗口。
 
-The pets of the family with a profile of their own: feeding times, walks, vaccinations and other care (with "done" and the next date),
-medication, a diary, a roster (whose turn is it?), weight, a pet feeder with the fill level from Home Assistant, a note for the pet sitter and
-a missing poster to print. The family page gets the tab "Pets" and a quick card, the family tile shows the pets, the weekly preview their
-dates, Health their emergency data. The shortcut "Pet" opens a quick window with today's feeding times.
+- **需要** pinn. 2.0.4 或更新版本（版本 2.0.0；在 1.0.1 版之前该插件名为 `haustiere`，需要 pinn. 1.173.0）。pinn. 会自动用本版本替换已安装的 `haustiere`——开关状态与之前一致，所有宠物和日记都会保留。
+- **安装：** 设置 → 插件 → 开启「宠物」（管理员）。在 1.173.0 之前就已有宠物功能的安装会保持其开启状态——无需任何操作。
+- **关闭：** 设置 → 插件。数据仍会保存（pinn. 将其保存在家庭数据中），不再发送提醒；重新开启后一切恢复。删除只能通过「删除数据」（会先备份）。
+- **数据：** 保存在 pinn. 的家庭数据中（数据区 `pets`：宠物和最近 60 天的日记）。
+- **推送消息：** 到期的保健事项、生日、给自动喂食器补充食物（发送给宠物的照顾者，可按宠物单独关闭）。
 
-- **Needs** pinn. 2.0.4 or newer (version 2.0.0; until version 1.0.1 the add-on was called `haustiere` and needed pinn. 1.173.0). pinn.
-  replaces an installed `haustiere` by this version on its own – switched on or off as before, all pets and the diary stay.
-- **Install:** Settings → Add-ons → switch on "Pets" (admins). Installations that already had pets before 1.173.0 keep it switched on –
-  nothing to do.
-- **Switch off:** Settings → Add-ons. The data stays stored (pinn. keeps it in the family data), no reminders are sent; after switching on
-  again everything is back. Deleting only through "Delete data" (with a backup).
-- **Data:** in the family data of pinn. (data area `pets`: pets and the diary of the last 60 days).
-- **Push messages:** care that is due, birthdays, refilling the pet feeder (to the caregivers of the pet, switchable per pet).
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Die Haustiere der Familie mit eigenem Profil: Fütterungszeiten, Gassi, Impfungen und andere Vorsorge (mit „Erledigt“ und nächstem Termin),
-Medikamente, Tagebuch, Dienstplan (wer ist dran?), Gewicht, Futterautomat mit Füllstand aus Home Assistant, Zettel für den Tiersitter und
-Suchplakat zum Ausdrucken. Die Familienseite bekommt den Reiter „Haustiere“ und eine Schnellkarte, die Familienkachel zeigt die Tiere, der
-Wochenausblick ihre Termine, Gesundheit ihre Notfalldaten. Der Kurzbefehl „Haustiere“ öffnet ein Kurzfenster mit den Fütterungszeiten von heute.
-
-- **Braucht** pinn. 2.0.4 oder neuer (Version 2.0.0; bis Version 1.0.1 hieß das Add-on `haustiere` und brauchte pinn. 1.173.0). pinn. ersetzt
-  ein installiertes `haustiere` selbst durch diese Version – ein- oder ausgeschaltet wie vorher, alle Tiere und das Tagebuch bleiben.
-- **Einrichten:** Einstellungen → Add-ons → „Haustiere“ einschalten (Admins). Wer vor 1.173.0 schon Haustiere hatte, behält das Add-on
-  eingeschaltet – nichts zu tun.
-- **Ausschalten:** Einstellungen → Add-ons. Die Daten bleiben gespeichert (pinn. hält sie in den Familiendaten), Erinnerungen werden nicht
-  verschickt; nach dem Einschalten ist alles wieder da. Löschen nur über „Daten löschen“ (mit Sicherung).
-- **Daten:** in den Familiendaten von pinn. (Bereich `pets`: Tiere und Tagebuch der letzten 60 Tage).
-- **Push:** fällige Vorsorge, Geburtstage, Futterautomat auffüllen (an die Betreuer des Tiers, je Tier abschaltbar).
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+插件需要 pinn. 提供什么：[COMPATIBILITY.md](COMPATIBILITY.md).

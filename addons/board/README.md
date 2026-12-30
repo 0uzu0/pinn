@@ -1,41 +1,12 @@
-# 📌 pinn. add-on "Board" (`board`)
+# 📌 pinn. 插件"看板"（board）
 
-**English** · [Deutsch](#deutsch)
+家庭看板：便签、可勾选的清单、照片、投票、感谢卡和倒计时——可以发给全家或单个成员，可置顶到顶部、标记为重要，支持推送提醒，并会自动移入归档。便签可以像应用图标一样移动，总览中有一张展示最重要便签的卡片，长按"便签"快捷方式会立即创建一张置顶便签。
 
-The family board: notes, lists to tick off, photos, polls, thank-you notes and countdowns – addressed to the whole family or to single
-members, pinned to the top, marked as important, with a push reminder and an automatic take-down into the archive. Notes can be moved like
-app icons, the overview has a tile with the most important ones, and a long press on the shortcut "Note" pins a note right away.
+- **需要** pinn. 2.0.4 或更新版本（版本 2.0.0；在 1.0.1 版之前，该插件名为 `pinnwand`，需要 pinn. 1.172.0 或更新版本）。pinn. 2.0.4 会自动将已安装的 `pinnwand` 替换为本版本——开关状态与之前相同，所有便签和照片都会保留。
+- **安装：** 设置 → 插件 → 打开"看板"（管理员）。在 1.172.0 之前就已经启用看板的安装会保持开启——无需任何操作。
+- **关闭：** 设置 → 插件。便签和照片会继续保存（pinn. 将它们保存在家庭数据中）；重新开启后一切都会恢复。只能通过"删除数据"删除（删除前会先备份）。
+- **数据：** 便签保存在 pinn. 的家庭数据中（数据区 `pinboard`），照片保存在集合 `board_images` 中（仅限自己的家庭；1.0.1 版之前为 `pinnwand_bilder`）。
+- **推送消息：** 新便签、发给你的便签、回复、表情回应和投票、提醒——每一项都可在设置 → 通知 → 看板下单独开关。
+- 支持离线使用；照片会先在设备上排队，稍后再上传。
 
-- **Needs** pinn. 2.0.4 or newer (version 2.0.0; until version 1.0.1 the add-on was called `pinnwand` and needed pinn. 1.172.0 or newer).
-  pinn. 2.0.4 replaces an installed `pinnwand` by this version on its own – switched on or off as before, all notes and photos stay.
-- **Install:** Settings → Add-ons → switch on "Board" (admins). Installations that already had the board before 1.172.0 keep it switched on –
-  nothing to do.
-- **Switch off:** Settings → Add-ons. The notes and photos stay stored (pinn. keeps them in the family data); after switching on again
-  everything is back. Deleting only through "Delete data" (with a backup).
-- **Data:** notes in the family data of pinn. (data area `pinboard`), photos in the collection `board_images` (own family only; until
-  version 1.0.1 `pinnwand_bilder`).
-- **Push messages:** new notes, notes to you, replies, reactions and votes, reminders – each switchable under Settings → Notifications → Board.
-- Works offline; photos are queued on the device and uploaded later.
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Die Pinnwand der Familie: Zettel, Listen zum Abhaken, Fotos, Umfragen, Danke-Zettel und Countdowns – an alle oder an einzelne Mitglieder,
-oben angepinnt, als wichtig markiert, mit Push-Erinnerung und automatischem Abnehmen ins Archiv. Zettel lassen sich wie App-Symbole
-verschieben, die Übersicht hat eine Kachel mit den wichtigsten, und langes Drücken auf den Kurzbefehl „Zettel“ pinnt sofort einen an.
-
-- **Braucht** pinn. 2.0.4 oder neuer (Version 2.0.0; bis Version 1.0.1 hieß das Add-on `pinnwand` und brauchte pinn. 1.172.0 oder neuer).
-  pinn. 2.0.4 ersetzt ein installiertes `pinnwand` selbst durch diese Version – ein- oder ausgeschaltet wie vorher, alle Zettel und Fotos bleiben.
-- **Einrichten:** Einstellungen → Add-ons → „Pinnwand“ einschalten (Admins). Wer die Pinnwand vor 1.172.0 schon hatte, behält sie
-  eingeschaltet – nichts zu tun.
-- **Ausschalten:** Einstellungen → Add-ons. Zettel und Fotos bleiben gespeichert (pinn. hält sie in den Familiendaten); nach dem
-  Einschalten ist alles wieder da. Löschen nur über „Daten löschen“ (mit Sicherung).
-- **Daten:** Zettel in den Familiendaten von pinn. (Bereich `pinboard`), Fotos in der Sammlung `board_images` (nur die eigene Familie;
-  bis Version 1.0.1 `pinnwand_bilder`).
-- **Push:** neue Zettel, Zettel an dich, Antworten, Reaktionen und Stimmen, Erinnerungen – einzeln unter Einstellungen → Mitteilungen → Pinnwand.
-- Funktioniert offline; Fotos warten auf dem Gerät und werden später hochgeladen.
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+本插件对 pinn. 的版本要求见 [COMPATIBILITY.md](COMPATIBILITY.md)。

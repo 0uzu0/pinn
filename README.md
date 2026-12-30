@@ -1,14 +1,14 @@
 <p align="center">
-  <a href="https://pinn-app.com/en/demo/"><img src=".github/assets/banner.png" alt="pinn. – the family organizer that lives on your own NAS" width="880"></a>
+  <a href="https://pinn-app.com/zh/demo/"><img src=".github/assets/banners/zh.webp" alt="pinn. – 运行在你自己 NAS 上的家庭管理工具" width="880"></a>
 </p>
 
 <p align="center">
-  <a href="https://pinn-app.com/en/demo/"><img src="https://img.shields.io/badge/%E2%96%B6%20Try%20the%20live%20demo-00374A?style=for-the-badge" alt="▶ Try the live demo" height="42"></a>
+  <a href="https://pinn-app.com/zh/demo/"><img src="https://img.shields.io/badge/%E2%96%B6%20%E4%BD%93%E9%AA%8C%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-00374A?style=for-the-badge" alt="▶ 体验在线演示" height="42"></a>
 </p>
 
 <p align="center">
-  Look around at home with the Müllers, an invented family: the real app, right in your browser, nothing to install. What you change stays in your tab.<br>
-  <a href="https://pinn-app.com/en/demo/?als=thomas">Thomas</a> · <a href="https://pinn-app.com/en/demo/?als=lisa">Lisa</a> · <a href="https://pinn-app.com/en/demo/?als=maria">Maria</a> · <a href="https://pinn-app.com/en/demo/?als=max">Max</a> · <a href="https://pinn-app.com/en/demo/?als=pad">Kitchen iPad</a>
+  到虚构的 Müller 一家看看：真正的应用，直接在浏览器中运行，无需安装。你的改动只保留在当前标签页。<br>
+  <a href="https://pinn-app.com/zh/demo/?als=thomas">Thomas</a> · <a href="https://pinn-app.com/zh/demo/?als=lisa">Lisa</a> · <a href="https://pinn-app.com/zh/demo/?als=maria">Maria</a> · <a href="https://pinn-app.com/zh/demo/?als=max">Max</a> · <a href="https://pinn-app.com/zh/demo/?als=pad">厨房 iPad</a>
 </p>
 
 <p align="center">
@@ -21,176 +21,175 @@
 </p>
 
 <p align="center">
-  <b>🇬🇧 English</b> ·
-  <a href="README.zh.md">🇨🇳 中文</a>
-</p>
-
-<p align="center">
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#what-pinn-does">Features</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#privacy">Privacy</a> ·
-  <a href="#faq">FAQ</a>
+  <a href="#screenshots">截图</a> ·
+  <a href="#what-pinn-does">功能</a> ·
+  <a href="#installation">安装</a> ·
+  <a href="#privacy">隐私</a> ·
+  <a href="#faq">常见问题</a>
 </p>
 
 ---
 
-pinn. is one app for everything that keeps a household running: the shared calendar, this week's meals, the shopping list, who takes out the bins, the pocket money and the insurance that needs cancelling in March. It runs on **your own NAS** with Docker and installs like a native app on every iPhone, iPad and Android phone in the family.
+pinn. 是一个管理家庭日常的应用：共享日历、本周餐食、购物清单、谁来倒垃圾、零花钱，以及三月要退掉的保险。它通过 Docker 运行在**你自己的 NAS** 上，可以像原生应用一样安装在家人的每台 iPhone、iPad 和 Android 手机上。
 
-No cloud account. No subscription. No ads, no tracking. Your family's data never leaves your home.
+没有云账户。没有订阅。没有广告，没有跟踪。你家的数据永远不会离开你的家。
 
-## Screenshots
+<a id="screenshots"></a>
 
-### On the iPad
+## 截图
 
-Hung on the wall or lying on the kitchen table: the shared iPad shows the whole family at once.
+### 在 iPad 上
+
+挂在墙上或放在厨房餐桌上：共享的 iPad 让全家人的信息一目了然。
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href=".github/assets/screenshots/en/dashboard.webp"><img src=".github/assets/screenshots/en/dashboard.webp" alt="pinn. – Dashboard – everyone taps their own picture, with an optional PIN" width="400"></a><br>
-      <sub><b>Dashboard</b> – everyone taps their own picture, with an optional PIN</sub>
+      <a href=".github/assets/screenshots/zh/dashboard.webp"><img src=".github/assets/screenshots/zh/dashboard.webp" alt="pinn. – 仪表板：每个人点击自己的头像，可选 PIN 码" width="400"></a><br>
+      <sub><b>仪表板</b>：每个人点击自己的头像，可选 PIN 码</sub>
     </td>
     <td align="center" width="50%">
-      <a href=".github/assets/screenshots/en/ipad-overview.webp"><img src=".github/assets/screenshots/en/ipad-overview.webp" alt="pinn. – Overview – weather, appointments, tasks, meals and the family at a glance" width="400"></a><br>
-      <sub><b>Overview</b> – weather, appointments, tasks, meals and the family at a glance</sub>
+      <a href=".github/assets/screenshots/zh/ipad-overview.webp"><img src=".github/assets/screenshots/zh/ipad-overview.webp" alt="pinn. – 概览：天气、日程、任务、餐食和家人一目了然" width="400"></a><br>
+      <sub><b>概览</b>：天气、日程、任务、餐食和家人一目了然</sub>
     </td>
   </tr>
 </table>
 
-### On the phone
+### 在手机上
 
-Always with you: pinn. installs on every iPhone and Android phone like a native app.
+随身携带：pinn. 可以像原生应用一样安装在每台 iPhone 和 Android 手机上。
 
 <table>
   <tr>
-    <td align="center" width="33%"><a href=".github/assets/screenshots/en/home.webp"><img src=".github/assets/screenshots/en/home.webp" alt="pinn. – Overview – your day at a glance" width="240"></a><br><sub><b>Overview</b> – your day at a glance</sub></td>
-    <td align="center" width="33%"><a href=".github/assets/screenshots/en/calendar.webp"><img src=".github/assets/screenshots/en/calendar.webp" alt="pinn. – Calendar – iCloud, Google and CalDAV in one view" width="240"></a><br><sub><b>Calendar</b> – iCloud, Google and CalDAV in one view</sub></td>
-    <td align="center" width="33%"><a href=".github/assets/screenshots/en/chat.webp"><img src=".github/assets/screenshots/en/chat.webp" alt="pinn. – Chat – end-to-end encrypted, with voice messages and locations" width="240"></a><br><sub><b>Chat</b> – end-to-end encrypted, with voice messages and locations</sub></td>
+    <td align="center" width="33%"><a href=".github/assets/screenshots/zh/home.webp"><img src=".github/assets/screenshots/zh/home.webp" alt="pinn. – 概览：你的一天一目了然" width="240"></a><br><sub><b>概览</b>：你的一天一目了然</sub></td>
+    <td align="center" width="33%"><a href=".github/assets/screenshots/zh/calendar.webp"><img src=".github/assets/screenshots/zh/calendar.webp" alt="pinn. – 日历：iCloud、Google 和 CalDAV 合在一个视图" width="240"></a><br><sub><b>日历</b>：iCloud、Google 和 CalDAV 合在一个视图</sub></td>
+    <td align="center" width="33%"><a href=".github/assets/screenshots/zh/chat.webp"><img src=".github/assets/screenshots/zh/chat.webp" alt="pinn. – 聊天：端到端加密，支持语音消息和位置" width="240"></a><br><sub><b>聊天</b>：端到端加密，支持语音消息和位置</sub></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href=".github/assets/screenshots/en/meals.webp"><img src=".github/assets/screenshots/en/meals.webp" alt="pinn. – Meals – plan the week, shop with one tap" width="240"></a><br><sub><b>Meals</b> – plan the week, shop with one tap</sub></td>
-    <td align="center" width="33%"><a href=".github/assets/screenshots/en/lists.webp"><img src=".github/assets/screenshots/en/lists.webp" alt="pinn. – Lists – shopping, pantry, packing" width="240"></a><br><sub><b>Lists</b> – shopping, pantry, packing</sub></td>
-    <td align="center" width="33%"><a href=".github/assets/screenshots/en/finance.webp"><img src=".github/assets/screenshots/en/finance.webp" alt="pinn. – Finance – budget, savings, pocket money" width="240"></a><br><sub><b>Finance</b> – budget, savings, pocket money</sub></td>
+    <td align="center" width="33%"><a href=".github/assets/screenshots/zh/meals.webp"><img src=".github/assets/screenshots/zh/meals.webp" alt="pinn. – 餐食：规划一周，一键购物" width="240"></a><br><sub><b>餐食</b>：规划一周，一键购物</sub></td>
+    <td align="center" width="33%"><a href=".github/assets/screenshots/zh/lists.webp"><img src=".github/assets/screenshots/zh/lists.webp" alt="pinn. – 清单：购物、储备、打包" width="240"></a><br><sub><b>清单</b>：购物、储备、打包</sub></td>
+    <td align="center" width="33%"><a href=".github/assets/screenshots/zh/finance.webp"><img src=".github/assets/screenshots/zh/finance.webp" alt="pinn. – 财务：预算、储蓄、零花钱" width="240"></a><br><sub><b>财务</b>：预算、储蓄、零花钱</sub></td>
   </tr>
 </table>
 
-### More screens
+### 更多界面
 
-Tap any picture to open it in full size.
+点击任意图片可查看大图。
 
 <details>
-<summary><b>Show more screenshots</b></summary>
+<summary><b>显示更多截图</b></summary>
 
 <br>
 
 <table>
   <tr>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/tasks.webp"><img src=".github/assets/screenshots/en/tasks.webp" alt="pinn. – Tasks – automatic reminders, e.g. inspection and tyre change, with a shortcut button" width="160"></a><br><sub><b>Tasks</b> – automatic reminders, e.g. inspection and tyre change, with a shortcut button</sub></td>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/board.webp"><img src=".github/assets/screenshots/en/board.webp" alt="pinn. – Board – notes, countdowns, thank-yous and polls" width="160"></a><br><sub><b>Board</b> – notes, countdowns, thank-yous and polls</sub></td>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/family.webp"><img src=".github/assets/screenshots/en/family.webp" alt="pinn. – Family – profiles, health, school, pets and location" width="160"></a><br><sub><b>Family</b> – profiles, health, school, pets and location</sub></td>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/kids.webp"><img src=".github/assets/screenshots/en/kids.webp" alt="pinn. – Kids – a playful daily routine" width="160"></a><br><sub><b>Kids</b> – a playful daily routine</sub></td>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/home_darkmode.webp"><img src=".github/assets/screenshots/en/home_darkmode.webp" alt="pinn. – Dark mode – automatic or whenever you like" width="160"></a><br><sub><b>Dark mode</b> – automatic or whenever you like</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/tasks.webp"><img src=".github/assets/screenshots/zh/tasks.webp" alt="pinn. – 任务 – 自动提醒，例如车检和换轮胎，带快捷按钮" width="160"></a><br><sub><b>任务</b> – 自动提醒，例如车检和换轮胎，带快捷按钮</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/board.webp"><img src=".github/assets/screenshots/zh/board.webp" alt="pinn. – 留言板 – 便条、倒计时、感谢和投票" width="160"></a><br><sub><b>留言板</b> – 便条、倒计时、感谢和投票</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/family.webp"><img src=".github/assets/screenshots/zh/family.webp" alt="pinn. – 家庭 – 资料、健康、学校、宠物和定位" width="160"></a><br><sub><b>家庭</b> – 资料、健康、学校、宠物和定位</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/kids.webp"><img src=".github/assets/screenshots/zh/kids.webp" alt="pinn. – 儿童：有趣的每日作息" width="160"></a><br><sub><b>儿童</b>：有趣的每日作息</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/home_darkmode.webp"><img src=".github/assets/screenshots/zh/home_darkmode.webp" alt="pinn. – 深色模式 – 自动切换或随你设定" width="160"></a><br><sub><b>深色模式</b> – 自动切换或随你设定</sub></td>
   </tr>
   <tr>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/pantry.webp"><img src=".github/assets/screenshots/en/pantry.webp" alt="pinn. – Pantry – stock, minimum amounts and best-before dates" width="160"></a><br><sub><b>Pantry</b> – stock, minimum amounts and best-before dates</sub></td>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/contacts.webp"><img src=".github/assets/screenshots/en/contacts.webp" alt="pinn. – Contacts – one address book for the whole family" width="160"></a><br><sub><b>Contacts</b> – one address book for the whole family</sub></td>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/house.webp"><img src=".github/assets/screenshots/en/house.webp" alt="pinn. – Home – house, costs, loan, defects and meters in one place" width="160"></a><br><sub><b>Home</b> – house, costs, loan, defects and meters in one place</sub></td>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/vehicles.webp"><img src=".github/assets/screenshots/en/vehicles.webp" alt="pinn. – Vehicles – inspection, tyres, fuelling and charging" width="160"></a><br><sub><b>Vehicles</b> – inspection, tyres, fuelling and charging</sub></td>
-    <td align="center" width="20%"><a href=".github/assets/screenshots/en/documents.webp"><img src=".github/assets/screenshots/en/documents.webp" alt="pinn. – Documents – receipts, warranties and contracts with deadlines" width="160"></a><br><sub><b>Documents</b> – receipts, warranties and contracts with deadlines</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/pantry.webp"><img src=".github/assets/screenshots/zh/pantry.webp" alt="pinn. – 储物 – 库存、最低数量和保质期" width="160"></a><br><sub><b>储物</b> – 库存、最低数量和保质期</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/contacts.webp"><img src=".github/assets/screenshots/zh/contacts.webp" alt="pinn. – 联系人 – 全家共用的通讯录" width="160"></a><br><sub><b>联系人</b> – 全家共用的通讯录</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/house.webp"><img src=".github/assets/screenshots/zh/house.webp" alt="pinn. – 住宅 – 房屋、费用、贷款、缺陷和读表集中管理" width="160"></a><br><sub><b>住宅</b> – 房屋、费用、贷款、缺陷和读表集中管理</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/vehicles.webp"><img src=".github/assets/screenshots/zh/vehicles.webp" alt="pinn. – 车辆 – 车检、轮胎、加油和充电" width="160"></a><br><sub><b>车辆</b> – 车检、轮胎、加油和充电</sub></td>
+    <td align="center" width="20%"><a href=".github/assets/screenshots/zh/documents.webp"><img src=".github/assets/screenshots/zh/documents.webp" alt="pinn. – 文件 – 收据、保修和合同，附期限提醒" width="160"></a><br><sub><b>文件</b> – 收据、保修和合同，附期限提醒</sub></td>
   </tr>
 </table>
 
 </details>
 
-<sub>📁 <a href=".github/assets/screenshots/en">All pictures in one folder</a></sub>
+<sub>📁 <a href=".github/assets/screenshots/zh">所有图片都在这个文件夹里</a></sub>
 
-## What pinn. does
+<a id="what-pinn-does"></a>
+
+## pinn. 能做什么
 
 | | |
 |---|---|
-| 📅 **Calendar** | iCloud, Google and own CalDAV calendars (Baïkal, Radicale, Nextcloud …) per person, private, shared with the family or only with selected people. Public and school holidays, waste collection dates and the birthdays of your family appear automatically (those from contacts with the add-on “Contacts”). Date polls: propose several dates, every profile answers Yes / No / Maybe, and the winning date becomes a calendar entry. Views: calendar, list, a timeline with one row per person and a split view with one column per person – with a line for the current time and “Up next”. |
-| 🍝 **Meals & recipes** | Plan the week, then send the ingredients straight to the shopping list. Import recipes from text, PDF, photos or a link – optionally with AI. Share favourite recipes with other families on your server. Cooking mode with step-by-step view, timers and voice control, star ratings per person, notes, diet and allergy hints, price per serving from your e-receipts, collections, leftovers, print and recipe files. |
-| 🛒 **Lists** | Shopping lists per shop, a pantry that refills the list when stock runs low, packing lists from templates (holiday, hospital bag, party), gift and wish lists with a “who gives what” planner that the recipient never sees. A lending list tracks who has what from whom (flatmates or third parties) with push reminders until it is back. E-receipts (PDF from REWE, dm & co.) tick off the list, fill the pantry and book the shopping in Finance – bonus points stay in the note. |
-| ✅ **Tasks & household** | Tasks with push reminders, cleaning plans and bins – plus a kids' page with animated routines that only shows what fits the time of day. |
-| 💶 **Finance** | Shared or private funds, a household budget, savings and depots with ETFs and shares, pocket money, recurring payments and contracts with cancellation reminders. Flatshares can split costs and see who owes whom. Bank statements can be imported as CSV – income and expenses are recognised and categorised for you; similar existing bookings (same amount within 7 days) are shown for you to import or ignore, and a period of the file can be chosen. |
-| 📄 **Documents & vehicles** | Receipts and warranties, IDs with expiry reminders. Cars and bikes with inspection dates, tyre changes, fuel use and total cost. |
-| 🏡 **Home** 🔌 | For tenants, owners and landlords: tenancy or purchase contract, loan, defects with photos, receipts, renovation plan, meter readings with forecast, keys, and rental income for flats, houses and garages you let out. Garden & plants with a watering plan that knows when it rained. |
-| 📍 **Family & location** | Share your location right from pinn. – once or for a chosen time – and in the background via the free Traccar Client app (sends straight to pinn., no extra server). Plus a "way home" mode, an SOS alert with position and emergency numbers, emergency cards and arrival notifications for places. |
-| 🎒 **School & daycare** 🔌 | Per child: timetable (type it in or snap a photo – the AI fills it in), drop-off and pick-up, homework on the kids' page, parent letters with deadlines that turn into reminders, and closure days straight in the calendar. |
-| 📇 **Contacts** 🔌 | One address book for the whole family: everyone chooses which contacts from iCloud, Google, CardDAV or a file go in. With a check for duplicates, allergies, gift ideas and emergency numbers below the SOS button. Adults can also keep their own account in sync. |
-| 🐾 **Pets** 🔌 | Profiles for dogs, cats, rabbits & co. with feeding times to tick off, walks, a "whose turn is it" rota, vaccinations and deworming with push reminders, weight chart, vet and emergency vet, a pet-sitter sheet to share, a printable "missing" poster and a pet feeder refill reminder. |
-| 🌦️ **Weather & holidays** | Tap the weather (a tile on the phone, at the top next to date and time on iPad and computer) for 14 days with details for every day. Packing lists with destination and dates show the holiday weather – forecast or typical values – and suggest what to pack. |
-| 🏠 **Smart home** | Start Apple Shortcuts or Home Assistant actions from a task – the robot vacuum cleans the kitchen when the chore is due, the robot mower and the watering follow the garden plan, the pet feeder reports when it runs empty. |
-| 🎙️ **Voice control** 🔌 | "Hey Siri, pinn": add to the shopping list, read it out, create tasks and hear what's on today – also on Android. |
-| 💬 **Chat** 🔌 | Family chat and private chats, end-to-end encrypted, with push, read ticks and replies. |
-| 🔔 **Notifications** | Personal push messages on iPhone, iPad and Android, plus a notification bell that collects every change in the family. |
-| ⚡ **Quick & safe** | Type one sentence such as “Dentist Max Tuesday 3 pm” and pinn. turns it into an event or a task. Tap a free time in the calendar or drag events to another time. pinn. warns when events overlap and knows who brings and picks up the kids. Deleted something by mistake? Undo it right away or bring it back from the recycle bin for 30 days. New members join by QR code, and quiet hours keep the phone silent at night. |
-| 🔌 **Add-ons** | Extra functions you switch on in Settings → Add-ons. Admins choose for the whole installation; add-ons are downloaded checked from GitHub, can keep themselves up to date, and switching off asks whether the data stays or goes (with a backup first). Board, chat, year in review, voice control & widgets, school & daycare, pets, vehicles, location, lending, date polls, kids' page & stars, health, home, security, shift plan, baby and Home Assistant are add-ons too – switch off what you don't need. |
-| 🧩 **Everything else** | Family board with movable notes, global search, offline mode with automatic sync, dark mode, iPad dashboard with profile PINs, guest account, child lock, and single menus can be locked with Face ID, fingerprint or a PIN. |
+| 📅 **日历** | 每人可使用 iCloud、Google 和自建 CalDAV（Baïkal、Radicale、Nextcloud …）日历，可设为私人、与家人共享或只与选定的人共享。公共假日、学校假期、垃圾回收日期和家人的生日会自动显示（通讯录中的生日需启用“联系人”插件）。日期投票：提出多个候选日期，每个成员回答“可以／不行／也许”，胜出的日期会成为日历事项。 视图：日历、清单、时间线（每人一行）和分栏视图（每人一栏），带有当前时间线和“接下来”。 |
+| 🍝 **餐食与食谱** | 规划一周餐食，然后把食材直接发送到购物清单。可从文字、PDF、照片或链接导入食谱，还可选用 AI。与服务器上的其他家庭分享喜爱的食谱。分步烹饪模式（计时器和语音控制）、按人评分、笔记、饮食与过敏提示、根据电子小票计算的每份价格、合集、剩菜、打印和食谱文件。 |
+| 🛒 **清单** | 按商店分类的购物清单、库存不足时自动补充清单的储备柜、基于模板的打包清单（度假、待产包、派对），以及礼物和心愿清单（带有收礼的人看不到的“谁送什么”策划功能）。借还清单记录谁向谁借了什么（室友或第三方），并通过推送提醒直到归还。电子小票（REWE、dm 等的 PDF）可勾选清单、补充库存并记入财务——奖励积分只写入备注。 |
+| ✅ **任务与家务** | 带推送提醒的任务、清洁计划和垃圾桶——还有带动画作息的儿童页面，只显示符合当前时段的内容。 |
+| 💶 **财务** | 共享或私人资金、家庭预算、储蓄以及含 ETF 和股票的证券账户、零花钱、定期付款和带解约提醒的合同。合租者可以分摊费用并查看谁欠谁多少。银行对账单可作为 CSV 导入：收入和支出会被自动识别并分类；已有的相似账目（7 天内金额相同）会显示出来供你选择导入或忽略，还可以选择文件中的某个时间段。 |
+| 📄 **文档与车辆** | 收据和保修、带到期提醒的证件。汽车和自行车的检验日期、换胎、油耗和总费用。 |
+| 🏡 **住所** 🔌 | 面向租客、业主和房东：租赁或购买合同、贷款、带照片的缺陷、发票、翻新计划、带预测的表读数、钥匙，以及出租的公寓、房屋和车库的租金收入。花园与植物，浇水计划知道什么时候下过雨。 |
+| 📍 **家庭与位置** | 直接在 pinn. 中共享位置——一次性或在选定时间内——也可通过免费的 Traccar Client 应用在后台共享（直接发送到 pinn.，无需额外服务器）。还有“回家路上”模式、含位置和紧急号码的 SOS 警报、急救卡以及地点到达通知。 |
+| 🎒 **学校与托儿所** 🔌 | 每个孩子：课程表（输入或拍照——AI 自动填写）、接送、儿童页面上的作业、带截止日期并可转为提醒的家长通知，以及直接显示在日历中的停课日。 |
+| 📇 **联系人** 🔌 | 全家共用的通讯录：每个人自己选择从 iCloud、Google、CardDAV 或文件中加入哪些联系人。支持查找重复、过敏信息、礼物点子，紧急号码显示在 SOS 按钮下方。成年人还可以与自己的账户同步。 |
+| 🐾 **宠物** 🔌 | 为狗、猫、兔子等建立档案，含可勾选的喂食时间、遛狗、“轮到谁了”的轮值表、带推送提醒的疫苗和驱虫、体重曲线、兽医和急诊兽医、可分享的宠物保姆资料页、可打印的“寻宠”海报，以及喂食器补充提醒。 |
+| 🌦️ **天气与假期** | 点按天气（手机上是一个磁贴，iPad 和电脑上位于日期和时间旁边的顶部），查看 14 天及每天的详情。带目的地和日期的打包清单会显示假期天气——预报或典型值——并建议带什么。 |
+| 🏠 **智能家居** | 从任务启动 Apple 快捷指令或 Home Assistant 动作——家务到期时扫地机器人清扫厨房，割草机器人和浇水按花园计划运行，喂食器快空时会提醒。 |
+| 🎙️ **语音控制** 🔌 | “嘿 Siri，pinn”：添加到购物清单、朗读清单、创建任务并听取今天的安排——Android 上也可使用。 |
+| 💬 **聊天** 🔌 | 家庭群聊和私聊,端到端加密,支持推送、已读勾和回复。 |
+| 🔔 **通知** | iPhone、iPad 和 Android 上的个人推送消息，以及汇总家庭中每项变动的通知铃。 |
+| ⚡ **快捷又安心** | 输入“牙医 Max 星期二 下午3点”这样的一句话，pinn. 就会把它变成日程或任务。在日历中点一下空闲时间即可新建，也可以拖动日程。时间冲突时 pinn. 会提醒，并知道谁送、谁接孩子。误删了？可以立即撤销，或在 30 天内从回收站恢复。新成员扫描二维码即可加入，安静时段让手机在夜间保持安静。 |
+| 🔌 **扩展** | 在“设置 → 扩展”中开启的附加功能。管理员为整个安装统一选择；扩展从 GitHub 下载并经过校验，可自动保持最新；关闭时 pinn. 会询问保留还是删除数据（删除前先备份）。留言板、聊天、年度回顾、语音控制与小组件、学校与幼儿园、宠物、车辆、定位、借还、日期投票、儿童页面与星星、健康、家、安全、排班表、宝宝以及 Home Assistant 也都是扩展——用不到的可以关闭。 |
+| 🧩 **其他功能** | 带可移动便签的家庭公告板、全局搜索、带自动同步的离线模式、深色模式、带个人 PIN 的 iPad 仪表板、访客账户、儿童锁。单个菜单可用 Face ID、指纹或 PIN 锁定。 |
 
-### 🔌 Add-ons
+### 🔌 扩展
 
-- **Official and community add-ons:** [pinn-app.com](https://pinn-app.com/en/addons)
-- **Build your own:** [here is how it works, step by step](https://pinn-app.com/en/entwickler) · [kit in the browser](https://pinn-app.com/en/bauen) · [addons/README.md](addons/README.md)
+- **官方扩展和社区扩展：**[pinn-app.com](https://pinn-app.com/zh/addons)
+- **自己开发：**[分步说明](https://pinn-app.com/zh/entwickler) · [浏览器里的制作工具](https://pinn-app.com/zh/bauen) · [addons/README.md](addons/README.md)
 
 <details>
-<summary>👶 <b>Baby</b></summary>
+<summary>👶 <b>宝宝</b></summary>
 <br>
 
-Sleep with predicted nap windows, breastfeeding and bottles, diapers, growth (WHO) – for babies and toddlers.
+睡眠（预测小睡时段）、母乳与奶瓶喂养、尿布、生长曲线（WHO）——适合婴幼儿。
 
-<a href=".github/assets/addons/en/baby.webp"><img src=".github/assets/addons/en/baby.webp" alt="pinn. – Baby" width="880"></a>
+<a href=".github/assets/addons/zh/baby.webp"><img src=".github/assets/addons/zh/baby.webp" alt="pinn. – 宝宝" width="880"></a>
 
 </details>
 
 <details>
-<summary>📌 <b>Board</b></summary>
+<summary>📌 <b>留言板</b></summary>
 <br>
 
-Notes, lists, photos, polls, thank-you notes and countdowns for the whole family – with reminders, archive and a tile in the overview.
+面向全家的便签、清单、照片、投票、感谢便签和倒计时——带提醒、归档和概览卡片。
 
-<a href=".github/assets/addons/en/board.webp"><img src=".github/assets/addons/en/board.webp" alt="pinn. – Board" width="880"></a>
+<a href=".github/assets/addons/zh/board.webp"><img src=".github/assets/addons/zh/board.webp" alt="pinn. – 留言板" width="880"></a>
 
 </details>
 
 <details>
-<summary>💬 <b>Chat</b></summary>
+<summary>💬 <b>聊天</b></summary>
 <br>
 
-Family chat with end-to-end encryption: groups, photos and videos, voice messages, locations, polls and “discuss in the chat”.
+端到端加密的家庭聊天：群组、照片和视频、语音消息、位置、投票以及“在聊天中讨论”。
 
-<a href=".github/assets/addons/en/chat.webp"><img src=".github/assets/addons/en/chat.webp" alt="pinn. – Chat" width="880"></a>
+<a href=".github/assets/addons/zh/chat.webp"><img src=".github/assets/addons/zh/chat.webp" alt="pinn. – 聊天" width="880"></a>
 
 </details>
 
 <details>
-<summary>📇 <b>Contacts</b></summary>
+<summary>📇 <b>联系人</b></summary>
 <br>
 
-Address book of the family: everyone chooses which contacts from iCloud, Google, CardDAV or a file to add. With birthdays, allergies and gift ideas.
+家庭通讯录：每个人自己选择从 iCloud、Google、CardDAV 或文件中加入哪些联系人。还有生日、过敏和礼物点子。
 
-<a href=".github/assets/addons/en/contacts.webp"><img src=".github/assets/addons/en/contacts.webp" alt="pinn. – Contacts" width="880"></a>
+<a href=".github/assets/addons/zh/contacts.webp"><img src=".github/assets/addons/zh/contacts.webp" alt="pinn. – 联系人" width="880"></a>
 
 </details>
 
 <details>
-<summary>❤️ <b>Health</b></summary>
+<summary>❤️ <b>健康</b></summary>
 <br>
 
-A health page for every person: drinking, medication with supply, vaccinations, doctor's appointments, check-ups and more – with shortcuts and push reminders. The emergency card always stays.
+为每位成员提供健康页面：饮水、药物及库存、疫苗、就诊预约、体检等——附带快捷方式和推送提醒。急救卡始终保留。
 
-<a href=".github/assets/addons/en/health.webp"><img src=".github/assets/addons/en/health.webp" alt="pinn. – Health" width="880"></a>
+<a href=".github/assets/addons/zh/health.webp"><img src=".github/assets/addons/zh/health.webp" alt="pinn. – 健康" width="880"></a>
 
 </details>
 
 <details>
-<summary>🏡 <b>Home</b></summary>
+<summary>🏡 <b>家</b></summary>
 <br>
 
-Flat or house – rented, owned or let: defects, costs &amp; renovation, meter readings with forecast, maintenance plan, garden &amp; plants, keys and documents.
+公寓或住宅——租住、自有或出租：缺陷、费用与装修、带预测的表计读数、维护计划、花园与植物、钥匙和文件。
 
-<a href=".github/assets/addons/en/home.webp"><img src=".github/assets/addons/en/home.webp" alt="pinn. – Home" width="880"></a>
+<a href=".github/assets/addons/zh/home.webp"><img src=".github/assets/addons/zh/home.webp" alt="pinn. – 家" width="880"></a>
 
 </details>
 
@@ -198,129 +197,129 @@ Flat or house – rented, owned or let: defects, costs &amp; renovation, meter r
 <summary>💡 <b>Home Assistant</b></summary>
 <br>
 
-Your home from Home Assistant in the style of pinn.: rooms with 3 favourites each, groups with a group switch (e.g. all lamps of the living room), filters by kind of device, scenes as big buttons, cameras, shutters, locks and sensors. Long press moves rooms and groups; children and guests see only released rooms. Needs the smart home connection to Home Assistant.
+以 pinn. 风格呈现来自 Home Assistant 的家：每个房间 3 个收藏，带分组开关的分组（例如客厅所有的灯），按设备类型筛选，场景大按钮，摄像头、卷帘、门锁和传感器。长按可移动房间和分组；孩子和访客只能看到开放给他们的房间。需要在智能家居中连接 Home Assistant。
 
-<a href=".github/assets/addons/en/homeassistant.webp"><img src=".github/assets/addons/en/homeassistant.webp" alt="pinn. – Home Assistant" width="880"></a>
-
-</details>
-
-<details>
-<summary>⭐ <b>Kids' page &amp; stars</b></summary>
-<br>
-
-A colourful task page for kids – by time of day, with sound and confetti. Plus stars to collect and trade for rewards. Pocket money stays under Finance.
-
-<a href=".github/assets/addons/en/kids.webp"><img src=".github/assets/addons/en/kids.webp" alt="pinn. – Kids' page &amp; stars" width="880"></a>
+<a href=".github/assets/addons/zh/homeassistant.webp"><img src=".github/assets/addons/zh/homeassistant.webp" alt="pinn. – Home Assistant" width="880"></a>
 
 </details>
 
 <details>
-<summary>🤝 <b>Lending</b></summary>
+<summary>⭐ <b>儿童页面与星星</b></summary>
 <br>
 
-Who has what from whom? Its own tab under Lists – with return date, private entries and push reminders.
+为孩子准备的彩色任务页面——按时段显示，带声音和彩纸。还能收集星星并兑换奖励。零花钱仍在“财务”中。
 
-<a href=".github/assets/addons/en/lending.webp"><img src=".github/assets/addons/en/lending.webp" alt="pinn. – Lending" width="880"></a>
+<a href=".github/assets/addons/zh/kids.webp"><img src=".github/assets/addons/zh/kids.webp" alt="pinn. – 儿童页面与星星" width="880"></a>
 
 </details>
 
 <details>
-<summary>📍 <b>Location</b></summary>
+<summary>🤝 <b>借还</b></summary>
 <br>
 
-Family map with live locations, places with push on arrival and departure, “I’m on my way home”, “Where are you?”, shops with an address and GPS trackers – SOS stays in pinn.
+谁借了谁的什么？在“清单”中有独立标签页——含归还日期、私人条目和推送提醒。
 
-<a href=".github/assets/addons/en/location.webp"><img src=".github/assets/addons/en/location.webp" alt="pinn. – Location" width="880"></a>
+<a href=".github/assets/addons/zh/lending.webp"><img src=".github/assets/addons/zh/lending.webp" alt="pinn. – 借还" width="880"></a>
 
 </details>
 
 <details>
-<summary>🐾 <b>Pets</b></summary>
+<summary>📍 <b>定位</b></summary>
 <br>
 
-Pet profiles with feeding, walks, vaccinations and care, diary, roster, weight, pet feeder, sitter note and missing poster – with push reminders.
+家庭地图：实时位置、到达和离开时推送的地点、“我在回家路上”、“你在哪？”、带地址的商店和 GPS 定位器——SOS 仍留在 pinn. 中。
 
-<a href=".github/assets/addons/en/pets.webp"><img src=".github/assets/addons/en/pets.webp" alt="pinn. – Pets" width="880"></a>
+<a href=".github/assets/addons/zh/location.webp"><img src=".github/assets/addons/zh/location.webp" alt="pinn. – 定位" width="880"></a>
 
 </details>
 
 <details>
-<summary>📊 <b>Date polls</b></summary>
+<summary>🐾 <b>宠物</b></summary>
 <br>
 
-Suggest dates, every profile answers Yes, No or Maybe – the best date goes into the calendar with one tap. In the window "+ Event" via the switch "Date poll", push for new polls.
+宠物档案：喂食、遛狗、疫苗与保健、日记、值班表、体重、自动喂食器、寄养说明和寻宠海报——带推送提醒。
 
-<a href=".github/assets/addons/en/polls.webp"><img src=".github/assets/addons/en/polls.webp" alt="pinn. – Date polls" width="880"></a>
+<a href=".github/assets/addons/zh/pets.webp"><img src=".github/assets/addons/zh/pets.webp" alt="pinn. – 宠物" width="880"></a>
 
 </details>
 
 <details>
-<summary>🎁 <b>Year in review</b></summary>
+<summary>📊 <b>日期投票</b></summary>
 <br>
 
-From 28 December: expenses and income, meals cooked, trips with board photos, appointments, tasks and birthdays of the year.
+提出候选日期，每个成员回答“可以”、“不行”或“也许”——一键把最佳日期放进日历。在“+ 日程”窗口中通过“日期投票”切换，新投票时推送提醒。
 
-<a href=".github/assets/addons/en/review.webp"><img src=".github/assets/addons/en/review.webp" alt="pinn. – Year in review" width="880"></a>
+<a href=".github/assets/addons/zh/polls.webp"><img src=".github/assets/addons/zh/polls.webp" alt="pinn. – 日期投票" width="880"></a>
 
 </details>
 
 <details>
-<summary>🎒 <b>School &amp; daycare</b></summary>
+<summary>🎁 <b>年度回顾</b></summary>
 <br>
 
-Timetable, care and drop-off times, homework, parent letters with a task and closure days for every child – with calendar, kids’ page and AI photo.
+12 月 28 日起：全年的支出与收入、做过的菜、带留言板照片的旅行、约会、任务和生日。
 
-<a href=".github/assets/addons/en/school.webp"><img src=".github/assets/addons/en/school.webp" alt="pinn. – School &amp; daycare" width="880"></a>
+<a href=".github/assets/addons/zh/review.webp"><img src=".github/assets/addons/zh/review.webp" alt="pinn. – 年度回顾" width="880"></a>
 
 </details>
 
 <details>
-<summary>🛡️ <b>Security</b></summary>
+<summary>🎒 <b>学校与幼儿园</b></summary>
 <br>
 
-Windows, doors, locks, cameras, detectors and the alarm system from Home Assistant at a glance: overview tile, bar on the family dashboard, evening check by push. Needs the smart home connection to Home Assistant.
+每个孩子的课程表、托管与接送时间、作业、带任务的家长通知和停课日——含日历、儿童页面和 AI 拍照识别。
 
-<a href=".github/assets/addons/en/security.webp"><img src=".github/assets/addons/en/security.webp" alt="pinn. – Security" width="880"></a>
+<a href=".github/assets/addons/zh/school.webp"><img src=".github/assets/addons/zh/school.webp" alt="pinn. – 学校与幼儿园" width="880"></a>
 
 </details>
 
 <details>
-<summary>🕒 <b>Shift plan</b></summary>
+<summary>🛡️ <b>安全</b></summary>
 <br>
 
-Shift plan for every profile: own shifts with icon, colour and times, rotation, hours of the month, sharing with chosen people – shown in the calendar of pinn. and optionally written into your own calendar (iCloud, Google, CalDAV).
+一眼查看来自 Home Assistant 的门窗、门锁、摄像头、探测器和报警系统：概览卡片、家庭看板底栏、晚间推送检查。需要与 Home Assistant 的智能家居连接。
 
-<a href=".github/assets/addons/en/shifts.webp"><img src=".github/assets/addons/en/shifts.webp" alt="pinn. – Shift plan" width="880"></a>
+<a href=".github/assets/addons/zh/security.webp"><img src=".github/assets/addons/zh/security.webp" alt="pinn. – 安全" width="880"></a>
 
 </details>
 
 <details>
-<summary>🚗 <b>Vehicles</b></summary>
+<summary>🕒 <b>排班表</b></summary>
 <br>
 
-Cars, motorcycles, motorhomes, trailers and bikes: refuelling and charging, workshop, tyres, inspections, cost balance, calculators and automatic tasks.
+每个个人资料的排班表：带图标、颜色和时间的班次、轮换、每月工时、与指定的人共享——显示在 pinn. 日历中，也可写入你自己的日历（iCloud、Google、CalDAV）。
 
-<a href=".github/assets/addons/en/vehicles.webp"><img src=".github/assets/addons/en/vehicles.webp" alt="pinn. – Vehicles" width="880"></a>
+<a href=".github/assets/addons/zh/shifts.webp"><img src=".github/assets/addons/zh/shifts.webp" alt="pinn. – 排班表" width="880"></a>
 
 </details>
 
 <details>
-<summary>🎙️ <b>Voice &amp; widgets</b></summary>
+<summary>🚗 <b>车辆</b></summary>
 <br>
 
-Siri and Android shortcuts (“milk on the shopping list”), widgets for iPhone and Android and the Apple Watch – through a personal link.
+汽车、摩托车、房车、拖车和自行车：加油与充电、维修、轮胎、年检与保养、费用统计、计算器和自动任务。
 
-<a href=".github/assets/addons/en/voice.webp"><img src=".github/assets/addons/en/voice.webp" alt="pinn. – Voice &amp; widgets" width="880"></a>
+<a href=".github/assets/addons/zh/vehicles.webp"><img src=".github/assets/addons/zh/vehicles.webp" alt="pinn. – 车辆" width="880"></a>
 
 </details>
 
-pinn. speaks **🇬🇧 English and 🇨🇳 中文**, adapts currency and emergency numbers to your region, and switches between **family** and **flatshare** wording. One server can host several families, each with its own admins.
+<details>
+<summary>🎙️ <b>语音与小组件</b></summary>
+<br>
 
-## How it works
+Siri 和 Android 快捷指令（“把牛奶加到购物清单”）、iPhone 和 Android 小组件以及 Apple Watch——通过个人链接。
+
+<a href=".github/assets/addons/zh/voice.webp"><img src=".github/assets/addons/zh/voice.webp" alt="pinn. – 语音与小组件" width="880"></a>
+
+</details>
+
+pinn. 全程使用**中文**界面与中文推送通知，会根据你所在的地区调整货币和紧急号码，并可在**家庭**和**合租**两种用语之间切换。一台服务器可以托管多个家庭，每个家庭有各自的管理员。
+
+## 工作原理
 
 ```mermaid
 flowchart LR
-  subgraph Home["Your home network"]
+  subgraph Home["你的家庭网络"]
     direction LR
     P["📱 Phones & tablets<br/>pinn. on the home screen"] -->|HTTPS| C["Caddy<br/>certificate via DuckDNS"]
     C --> PB["PocketBase<br/>pinn. app + database"]
@@ -331,181 +330,187 @@ flowchart LR
   R["📱 On the go"] -.->|"WireGuard or Tailscale VPN"| C
 ```
 
-Everything runs as Docker containers on one machine. HTTPS works **without port forwarding** – the certificate is issued via a DNS check. From outside, pinn. is only reachable through your own VPN.
+所有组件都以 Docker 容器的形式运行在同一台机器上。HTTPS **无需端口转发**——证书通过 DNS 验证签发。从外部只能通过你自己的 VPN 访问 pinn.。
 
-## Requirements
+## 系统要求
 
-- A NAS or server with **Docker** and **Docker Compose 2.17+** – developed on a UGREEN NAS with UGOS, runs on any Linux Docker host (amd64, arm64, armv7)
-- SSH access to it
-- Optional but recommended: a free [DuckDNS](https://www.duckdns.org) subdomain for HTTPS – required for push notifications and installing pinn. as an app
+- 装有 **Docker** 和 **Docker Compose 2.17+** 的 NAS 或服务器——在搭载 UGOS 的 UGREEN NAS 上开发，可在任何 Linux Docker 主机上运行（amd64、arm64、armv7）
+- 对它的 SSH 访问权限
+- 可选但推荐：一个免费的 [DuckDNS](https://www.duckdns.org) 子域名用于 HTTPS——推送通知和把 pinn. 安装为应用都需要它
 
-## Installation
+<a id="installation"></a>
 
-1. Download the ZIP of the [latest release](https://github.com/pinn-shost/pinn/releases/latest) and unzip it.
-2. Create a folder on the NAS, e.g. `/volume1/docker/Pocketbase`, and put the unzipped folder (e.g. `pinn-1.161.0` or `pinn-main`) into it as it is.
-3. Log in via SSH and run:
+## 安装
+
+1. 下载[最新版本](https://github.com/pinn-shost/pinn/releases/latest)的 ZIP 并解压。
+2. 在 NAS 上创建一个文件夹，例如 `/volume1/docker/Pocketbase`，把解压后的文件夹（例如 `pinn-1.161.0` 或 `pinn-main`）原样放进去。
+3. 通过 SSH 登录并运行：
    ```sh
    cd /volume1/docker/Pocketbase && sudo sh pinn-*/pinn-setup.sh
    ```
-   The script copies every file into place, downloads the libraries for PDF import and photo text recognition, and starts pinn.
-4. Open `http://<NAS-IP>:8090` → **Log in as main admin** → password `Admin` → choose your own password.
-5. The **setup assistant** walks you through the rest – HTTPS, remote access via WireGuard or Tailscale, Google, AI, location and Home Assistant – step by step, in English or Chinese.
-6. Open pinn. via its HTTPS address on each phone and add it to the home screen:
-   - **iPhone/iPad (Safari):** Share → *Add to Home Screen* (iOS 16.4 or later for notifications)
-   - **Android (Chrome):** Settings → Notifications → *Install pinn. as an app*, or Chrome menu ⋮ → *Install app*
+   脚本会把每个文件复制到位，下载 PDF 导入和照片文字识别所需的库，并启动 pinn.。
+4. 打开 `http://<NAS-IP>:8090` → **以主管理员身份登录** → 密码 `Admin` → 设置你自己的密码。
+5. **设置向导**会带你完成其余步骤——HTTPS、通过 WireGuard 或 Tailscale 远程访问、Google、AI、位置和 Home Assistant——一步一步，全程中文。
+6. 在每部手机上通过 HTTPS 地址打开 pinn.，并添加到主屏幕：
+   - **iPhone/iPad（Safari）：** 分享 → *添加到主屏幕*（通知需要 iOS 16.4 或更高版本）
+   - **Android（Chrome）：** 设置 → 通知 → *将 pinn. 安装为应用*，或 Chrome 菜单 ⋮ → *安装应用*
 
-   Then turn on notifications on each device under **Settings → Notifications → Activate on this device**.
+   然后在每台设备上通过**设置 → 通知 → 在此设备上启用**打开通知。
 
-**Updating:** download the new ZIP, put the unzipped folder into the same folder and run `sudo sh pinn-*/pinn-setup.sh` again. Replaced files are kept in `_alt/`, your data stays untouched.
+**更新：**下载新的 ZIP，把解压后的文件夹放进同一个文件夹，再次运行 `sudo sh pinn-*/pinn-setup.sh`。被替换的文件会保留在 `_alt/` 中，你的数据不会被改动。
 
-**Backups** run every night into `./backups` and are kept for 14 days.
+**备份**每晚运行并保存到 `./backups`，保留 14 天。
 
-### Portainer stack (no script)
+<a id="privacy"></a>
 
-Prefer Portainer? Then you need neither SSH nor the setup script:
+### Portainer 堆栈（无需脚本）
 
-1. In Portainer open **Stacks → Add stack**, name it `pinn` and choose **Web editor**.
-2. Paste the contents of [`docker/docker-compose.portainer.yaml`](docker/docker-compose.portainer.yaml).
-3. Optional: under **Environment variables** change the port (`PINN_PORT`, default 8090) or pin a version (`PINN_IMAGE_TAG`, e.g. `1.151.0`). Click **Deploy the stack**.
-4. Open `http://<NAS-IP>:8090` → **Log in as main admin** → the setup assistant, as in steps 4–6 above.
+更喜欢 Portainer？那么既不需要 SSH，也不需要安装脚本：
 
-The image comes ready-made from `ghcr.io/pinn-shost/pinn` (amd64 and arm64). Data lives in volumes, no folders needed. The stack uses no fixed container names, so it does not clash with containers you already have. If Tailscale already runs on your NAS, delete the `tailscale` block; if you use your own HTTPS address or reverse proxy, delete `caddy` and `duckdns` as well.
+1. 在 Portainer 中打开 **Stacks → Add stack**，命名为 `pinn`，选择 **Web editor**。
+2. 粘贴 [`docker/docker-compose.portainer.yaml`](docker/docker-compose.portainer.yaml) 的内容。
+3. 可选：在 **Environment variables** 中修改端口（`PINN_PORT`，默认 8090）或固定版本（`PINN_IMAGE_TAG`，例如 `1.151.0`）。点击 **Deploy the stack**。
+4. 打开 `http://<NAS-IP>:8090` → **以主管理员身份登录** → 进入设置向导，同上面的第 4–6 步。
 
-**Updating:** Stack → Editor → *Update the stack* with *Re-pull image and redeploy*. **Backups:** the `wartung` block of the stack makes a backup every night (7 days + 4 weeks kept) and powers the buttons “Back up now” and “Restore” in pinn. → Settings → System. The backups land in the volume `backups` – or in a NAS folder if you set `PINN_BACKUP_DIR` (e.g. `/volume1/docker/pinn-backups`). It needs the Docker socket to stop pinn. briefly for a restore; delete the block if you back up the volumes yourself. Updates are done in Portainer, not by button. Optional, commented out at the end of the file (remove the `#` to switch on): Traccar (GPS trackers with a SIM card) and the Home Assistant detour – phones need neither.
+镜像由 `ghcr.io/pinn-shost/pinn` 现成提供（amd64 和 arm64）。数据保存在卷中，无需文件夹。堆栈不使用固定的容器名称，因此不会与你已有的容器冲突。如果 NAS 上已有 Tailscale，请删除 `tailscale` 块；如果使用自己的 HTTPS 地址或反向代理，也请删除 `caddy` 和 `duckdns`。
 
-**Not as root (optional):** set `PUID` and `PGID` (e.g. `1000`) and pinn. runs as this user, its files belong to it too. Empty = root. The `wartung` service stays root.
+**更新：** Stack → Editor → *Update the stack*，并打开 *Re-pull image and redeploy*。**备份：** 堆栈中的 `wartung` 块每晚自动备份（保留 7 天 + 4 周），也是 pinn. → 设置 → 系统 中“立即备份”和“恢复”按钮的后台。备份保存在卷 `backups` 中；如果设置了 `PINN_BACKUP_DIR`（例如 `/volume1/docker/pinn-backups`），则保存在 NAS 文件夹中。恢复时它需要 Docker 访问权限来短暂停止 pinn.；如果你自己备份卷，可删除该块。更新在 Portainer 中进行，而不是通过按钮。可选，已在文件末尾注释（去掉 `#` 即可启用）：Traccar（带 SIM 卡的 GPS 追踪器）和通往 Home Assistant 的绕行——手机不需要它们。
 
-### Access from the internet with your own reverse proxy
+**不以 root 运行（可选）：** 设置 `PUID` 和 `PGID`（如 `1000`）后，pinn. 以该用户运行，文件也归其所有。留空 = root。`wartung` 服务仍为 root。
 
-Your family does not want to use Tailscale? Then put pinn. behind a reverse proxy: it takes the requests from the internet, provides HTTPS for your own domain and passes them on to pinn.
+### 通过自己的反向代理从互联网访问
 
-1. Point the proxy to `http://<NAS-IP>:8090` (Portainer stack: the port `PINN_PORT`). Live updates use normal HTTP – no websockets needed, just leave response buffering off. Allow uploads of up to 70 MB (chat videos).
-   - **Nginx Proxy Manager:** *Hosts → Proxy Hosts → Add*: your domain, scheme `http`, NAS IP, port `8090`; tab *SSL*: new certificate, *Force SSL* on.
-   - **Cloudflare Tunnel:** no port forwarding needed – *Public hostname* → service `http://<NAS-IP>:8090`.
-   - **Traefik, Caddy and others:** a router/site for your domain that forwards to `http://<NAS-IP>:8090`.
-2. Open `https://<domain>` on every phone, sign in, add it to the home screen again and turn notifications on again (the app belongs to its address).
-3. Google contacts (optional): add `https://<domain>/api/pinn/google/callback` as an authorized redirect URI in the Google Cloud console.
-4. In the set-up of pinn. choose “I already have my own address” and enter `https://<domain>`. DuckDNS and the router steps are skipped then.
+家人不想用 Tailscale？那就把 pinn. 放在反向代理后面：它接收来自互联网的请求，为你自己的域名提供 HTTPS，再转发给 pinn.。
 
-What pinn. does by itself: it only believes the visitor address passed on by the proxy (`X-Forwarded-For`) if the request comes from the home network, a Docker network or Tailscale – so the lock after wrong passwords cannot be dodged. From the internet, the PocketBase administration (`/_/`) is blocked and the start password `Admin` does not work. Is your proxy somewhere else (a rented server, or Cloudflare's orange cloud in front of your proxy)? Then set `PINN_PROXY_NETZE` (in `.env` or the stack's environment variables), e.g. `privat, cloudflare` or `privat, 203.0.113.5`.
+1. 让代理指向 `http://<NAS-IP>:8090`（Portainer 堆栈：端口 `PINN_PORT`）。实时更新使用普通 HTTP——不需要 websocket，只要不开启响应缓冲。允许最大 70 MB 的上传（聊天视频）。
+   - **Nginx Proxy Manager：** *Hosts → Proxy Hosts → Add*：你的域名，协议 `http`，NAS IP，端口 `8090`；*SSL* 选项卡：新证书，打开 *Force SSL*。
+   - **Cloudflare Tunnel：** 无需端口转发——*Public hostname* → 服务 `http://<NAS-IP>:8090`。
+   - **Traefik、Caddy 等：** 为你的域名建立一个转发到 `http://<NAS-IP>:8090` 的路由/站点。
+2. 在每部手机上打开 `https://<domain>`，登录，重新添加到主屏幕并重新开启通知（应用与其地址绑定）。
+3. Google 联系人（可选）：在 Google Cloud 控制台中把 `https://<domain>/api/pinn/google/callback` 添加为已授权的重定向 URI。
+4. 在 pinn. 的设置向导中选择“我已经有自己的地址”并填写 `https://<domain>`，这样会跳过 DuckDNS 和路由器步骤。
 
-**Important:** pinn. is then reachable for everyone on the internet. Give every profile a long password of its own, keep the proxy up to date and never forward port 8090 directly in the router – always go through the proxy with HTTPS.
+pinn. 自己会做的事：只有当请求来自家庭网络、Docker 网络或 Tailscale 时，它才相信代理传来的访客地址（`X-Forwarded-For`）——因此无法绕过密码错误后的锁定。来自互联网时，PocketBase 管理界面（`/_/`）被屏蔽，初始密码 `Admin` 无效。你的代理在别处（租用的服务器，或代理前面有 Cloudflare 的橙色云）？那就设置 `PINN_PROXY_NETZE`（在 `.env` 或堆栈的环境变量中），例如 `privat, cloudflare` 或 `privat, 203.0.113.5`。
 
-## Privacy
+**重要：** 这样 pinn. 对整个互联网都可访问。请为每个档案设置一个长且独立的密码，保持代理为最新版本，并且绝不要在路由器中直接开放 8090 端口——始终通过带 HTTPS 的代理。
 
-pinn. was built for data you would never hand to a cloud service: bank statements, health documents, where your children are. That's why:
+## 隐私
 
-- **All data lives on your NAS** in a single PocketBase database. There is no pinn. server and no telemetry.
-- **No scripts from third-party servers.** All code and libraries are served from your NAS.
-- **Push notifications carry no content.** Apple, Google and Mozilla only deliver an empty wake-up signal; the device then fetches the message from your NAS.
-- **Passwords for iCloud, Google and CalDAV** are stored encrypted in a locked collection.
-- **Not reachable from the internet.** Remote access goes through your own VPN.
+pinn. 为那些你绝不会交给云服务的数据而生：银行对账单、健康文件、孩子所在的位置。因此：
 
-pinn. only contacts outside services for features that need them:
+- **所有数据都保存在你的 NAS 上**，存放在单个 PocketBase 数据库中。没有 pinn. 服务器，也没有遥测。
+- **没有来自第三方服务器的脚本。**所有代码和库都由你的 NAS 提供。
+- **推送通知不含内容。**Apple、Google 和 Mozilla 只传递一个空的唤醒信号；设备随后从你的 NAS 获取消息。
+- **iCloud、Google 和 CalDAV 的密码**加密存放在受保护的集合中。
+- **无法从互联网访问。**远程访问通过你自己的 VPN。
 
-| Service | Used for | When |
+只有需要外部服务的功能，pinn. 才会联系外部服务：
+
+| 服务 | 用途 | 何时 |
 |---|---|---|
-| [Open-Meteo](https://open-meteo.com) | Weather forecast | when a home address is set |
-| [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org) | Turning addresses into map positions | when entering addresses |
-| [OpenStreetMap tiles](https://www.openstreetmap.org) | Map background | on the location page, loaded through your NAS |
-| [Google Fonts](https://fonts.google.com) | Typefaces | when the app loads |
-| [OpenHolidays API](https://www.openholidaysapi.org) | Public and school holidays | when a home address is set |
-| [DuckDNS](https://www.duckdns.org) | HTTPS certificate and address | if configured |
-| iCloud / Google | Calendars and contacts | only for accounts you connect |
-| Own CalDAV server | Calendars | only servers the main admin allows |
-| Google Gemini | Reading recipes and documents | only if you add an API key |
-| jsDelivr | One-time download of pdf.js and Tesseract | during installation only |
-| GitHub | Downloading add-ons | when an add-on is switched on or updated – by an admin or automatically (at night, or after a pinn. update that needs a newer add-on version) |
+| [Open-Meteo](https://open-meteo.com) | 天气预报 | 设置了家庭地址时 |
+| [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org) | 把地址转换为地图位置 | 输入地址时 |
+| [OpenStreetMap 瓦片](https://www.openstreetmap.org) | 地图背景 | 在位置页面，通过你的 NAS 加载 |
+| [Google Fonts](https://fonts.google.com) | 字体 | 应用加载时 |
+| [OpenHolidays API](https://www.openholidaysapi.org) | 公共假日和学校假期 | 设置了家庭地址时 |
+| [DuckDNS](https://www.duckdns.org) | HTTPS 证书和地址 | 如已配置 |
+| iCloud / Google | 日历和联系人 | 仅限你连接的账户 |
+| 自建 CalDAV 服务器 | 日历 | 仅限主管理员允许的服务器 |
+| Google Gemini | 读取食谱和文档 | 仅在你添加 API 密钥时 |
+| jsDelivr | 一次性下载 pdf.js 和 Tesseract | 仅在安装期间 |
+| GitHub | 下载扩展 | 开启或更新扩展时——由管理员操作，或自动进行（夜间，或在需要更新版扩展的 pinn. 更新之后） |
 
-## FAQ
+<a id="faq"></a>
+
+## 常见问题
 
 <details>
-<summary><b>Do I need to open ports on my router?</b></summary>
+<summary><b>我需要在路由器上开放端口吗？</b></summary>
 <br>
-No. The HTTPS certificate is issued via a DNS check, and remote access runs through a VPN – WireGuard on a FRITZ!Box, or Tailscale for any other router.
+不需要。HTTPS 证书通过 DNS 验证签发，远程访问通过 VPN——FRITZ!Box 上用 WireGuard，其他路由器用 Tailscale。
 </details>
 
 <details>
-<summary><b>Does it work without a NAS?</b></summary>
+<summary><b>没有 NAS 也能用吗？</b></summary>
 <br>
-Any always-on machine with Docker works: a mini PC, a Raspberry Pi 4/5 or a Linux server.
+任何长期开机并装有 Docker 的设备都可以：迷你电脑、Raspberry Pi 4/5 或 Linux 服务器。
 </details>
 
 <details>
-<summary><b>Is pinn. a "real" app from the App Store?</b></summary>
+<summary><b>pinn. 是 App Store 里的“正式”应用吗？</b></summary>
 <br>
-pinn. is a web app that you add to the home screen. It then opens full-screen like a native app, works offline, shows a badge with open tasks and receives push notifications – without any app store.
+pinn. 是一个添加到主屏幕的网页应用。之后它像原生应用一样全屏打开，支持离线使用，显示未完成任务的角标，并接收推送通知——完全不需要应用商店。
 </details>
 
 <details>
-<summary><b>Can several families use one installation?</b></summary>
+<summary><b>多个家庭可以共用一个安装吗？</b></summary>
 <br>
-Yes. The main admin creates families, each family gets its own admins, calendars and data. Recipes can optionally be shared between families.
+可以。主管理员创建家庭，每个家庭有自己的管理员、日历和数据。食谱可以选择在家庭之间共享。
 </details>
 
 <details>
-<summary><b>What about children?</b></summary>
+<summary><b>孩子怎么办？</b></summary>
 <br>
-Profiles with child lock only see their own tasks and can't delete or change anything. Finance, documents and vehicles stay hidden. Younger children get their own playful page with daily routines.
+开启儿童锁的档案只能看到自己的任务，无法删除或更改任何内容。财务、文档和车辆保持隐藏。年幼的孩子有自己的趣味页面，里面是每日作息。
 </details>
 
 <details>
-<summary><b>What does it cost?</b></summary>
+<summary><b>费用是多少？</b></summary>
 <br>
-Nothing – pinn. is free and open source under the MIT license. Optional services like the Gemini AI have free tiers.
+免费——pinn. 是基于 MIT 许可证的免费开源软件。Gemini AI 等可选服务有免费额度。
 </details>
 
-## Repository layout
+## 仓库结构
 
-The repository has the same layout as an installation on the NAS – every file lies where it ends up:
+仓库的结构与 NAS 上的安装完全相同——每个文件都放在最终所在的位置：
 
 ```
 pinn/
 ├── pb_hooks/                   server: *.pb.js hooks and their helper modules (pinn-*.js, calendar-sync.js)
-├── pb_public/                  web app served by PocketBase
-│   ├── index.html              the app page, built from src/ – do not edit by hand
-│   ├── js/                     app code, plain <script> files without a build step (tasks.js, recipes.js, finance.js …)
-│   ├── css/                    styles, plain CSS (base.css, mobile.css, finance.css …)
-│   ├── i18n/                   texts by key, one file per language (2: en, zh) – English is the reference
-│   ├── setupwizard.js          setup assistant · dataexport.js  data export
-│   └── vendor/                 pinn.css, pocketbase/ (pdf.js and Tesseract are downloaded by the setup)
-├── addons/                     add-ons: one folder each (addon.json + files) and the list catalog.json – installed from Settings → Add-ons; guide for developers: addons/README.md
-│   └── katalog.json            frozen list for pinn. before 2.0.2
-├── src/                        sources of index.html (build.js, frame.html, parts/) – not installed
-├── caddy/Caddyfile             HTTPS reverse proxy
-├── docker/                     ready-made image and the Portainer stack
-├── .github/                    GitHub Actions, checks (scripts/), CONTRIBUTING.md, SECURITY.md, images – not installed
-├── docker-compose.yaml         all containers
-├── env.txt                     template for .env
-├── pinn-setup.sh               install & update
-├── pinn-maintenance.sh         backups & updates (container "wartung")
-├── pinn-wartung.sh             former name, hands over to pinn-maintenance.sh (older containers start it)
-├── pinn-pocketbase-update.sh   update of PocketBase by hand
-├── MIGRATION-2.0.md            what became what in 2.0, for add-on developers (migration-2.0.json: the same as data)
-└── README.md                   this page · README.zh.md in Chinese
+├── pb_public/                  PocketBase 提供的网页应用
+│   ├── index.html              应用页面，由 src/ 构建生成——请勿手工编辑
+│   ├── js/                     应用代码，普通 <script> 文件、无构建步骤（tasks.js、recipes.js、finance.js …）
+│   ├── css/                    样式，普通 CSS（base.css、mobile.css、finance.css …）
+│   ├── i18n/                   按键存放的文案（zh.i18n.js，中文为基准）
+│   ├── setupwizard.js          设置向导 · dataexport.js  数据导出
+│   └── vendor/                 pinn.css、pocketbase/（pdf.js 和 Tesseract 由安装脚本下载）
+├── addons/                     插件：每个插件一个文件夹（addon.json + 文件）与清单 catalog.json——在 设置 → 插件 中安装；开发者指南：addons/README.md
+│   └── katalog.json            pinn. 2.0.2 之前的冻结清单
+├── src/                        index.html 的源文件（build.js、frame.html、parts/）——不随安装复制
+├── caddy/Caddyfile             HTTPS 反向代理
+├── docker/                     现成镜像与 Portainer 堆栈
+├── .github/                    GitHub Actions、检查脚本（scripts/）、CONTRIBUTING.md、SECURITY.md、图片——不随安装复制
+├── docker-compose.yaml         全部容器
+├── env.txt                     .env 的模板
+├── pinn-setup.sh               安装与更新
+├── pinn-maintenance.sh         备份与更新（容器 "wartung"）
+├── pinn-wartung.sh             旧名称，转交 pinn-maintenance.sh（老容器仍会调用它）
+├── pinn-pocketbase-update.sh   手动更新 PocketBase
+├── MIGRATION-2.0.md            2.0 中各项的改名对应关系，面向插件开发者（migration-2.0.json：同一份内容的数据格式）
+└── README.md                   本文件（中文）
 ```
 
-`pinn-setup.sh` copies `pb_hooks/`, `pb_public/` and `caddy/Caddyfile` 1:1 into the project folder; data folders (`pb_data/`, `konfig/`, `backups/`, `caddy/data/` …) are never touched.
+`pinn-setup.sh` 会把 `pb_hooks/`、`pb_public/` 和 `caddy/Caddyfile` 原样复制到项目文件夹；数据文件夹（`pb_data/`、`konfig/`、`backups/`、`caddy/data/` …）绝不会被改动。
 
-## Contributing
+## 参与贡献
 
-Bug reports, ideas and translations are very welcome – see [CONTRIBUTING.md](.github/CONTRIBUTING.md). Please report security issues privately as described in [SECURITY.md](.github/SECURITY.md). Before a pull request, please run `node .github/scripts/check-all.js` – the same checks run automatically on GitHub.
+非常欢迎错误报告、想法和翻译——请参阅 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。请按 [SECURITY.md](.github/SECURITY.md) 中的说明私下报告安全问题。提交 Pull Request 前，请运行 `node .github/scripts/check-all.js`——相同的检查也会在 GitHub 上自动运行。
 
-## Support pinn.
+## 支持 pinn.
 
-pinn. is free and stays free – completely, for everyone. It's built in my spare time. If it makes your everyday life a little easier, a small contribution is very welcome, but entirely voluntary:
+pinn. 是免费的，并将一直免费——完全免费，面向所有人。它是我在业余时间做的。如果它让你的日常生活轻松了一点，非常欢迎你给予一点小小的支持，但完全出于自愿：
 
 <p>
   <a href="https://ko-fi.com/pinnapp"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-C28A33?style=for-the-badge&logo=kofi&logoColor=white" alt="Ko-fi"></a>
   <a href="https://buymeacoffee.com/pinn"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-2F4B41?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy Me a Coffee"></a>
 </p>
 
-A ⭐ helps too – it makes pinn. easier to find for other families.
+一个 ⭐ 也有帮助——让其他家庭更容易找到 pinn.。
 
-## Built with
+## 使用的开源项目
 
 [PocketBase](https://pocketbase.io) (MIT) · [Tailwind CSS](https://tailwindcss.com) (MIT) · [pdf.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) · [Tesseract.js](https://tesseract.projectnaptha.com) (Apache-2.0) · [Traccar](https://www.traccar.org) (Apache-2.0) · [Caddy](https://caddyserver.com) (Apache-2.0)
 
-## License
+## 许可证
 
-[MIT](LICENSE) – use it, change it, share it.
+[MIT](LICENSE)——随意使用、修改和分享。

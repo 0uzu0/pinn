@@ -1,31 +1,9 @@
-# 🎁 pinn. add-on "Year in review" (`review`)
+# 🎁 pinn. 插件"年度回顾"（review）
 
-**English** · [Deutsch](#deutsch)
+从 12 月 28 日 18 点到 1 月 10 日，回顾刚刚过去的一年：支出（含收入与结余）、做过的饭菜、假期及其看板照片、日程与已完成的任务、生日。一条横幅和一条推送消息会宣告它的到来；箭头可切换到更早的年份，"设置 → 展望（Outlook）"可随时打开它。
 
-From 28 December 6 pm until 10 January the year that just ended: expenses with income and balance, meals cooked, trips with their board
-photos, appointments and completed tasks, birthdays. A banner and a push message announce it; the arrows switch to earlier years, and
-Settings → Outlook opens it at any time.
+- **需要** pinn. 2.0.4 或更新版本（插件版本 2.0.0；1.0.0 版之前该插件名为 `rueckblick`，需要 pinn. 1.172.0 或更新版本——pinn. 会自动将其替换为本版本）。假期照片仅在与"看板"（Board）插件配合时提供。
+- **安装：** 设置 → 插件 → 打开"年度回顾"（需管理员）。1.172.0 之前就已启用的安装会自动保留。
+- **关闭：** 设置 → 插件——不再有横幅、推送和展望页中的按钮。该插件自身不保存任何数据（一切都根据 pinn. 现有的数据计算得出；当年已完成的任务由 pinn. 统计）。
 
-- **Needs** pinn. 2.0.4 or newer (version 2.0.0; until version 1.0.0 the add-on was called `rueckblick` and needed pinn. 1.172.0 or
-  newer – pinn. replaces it by this version on its own). Trip photos only with the add-on "Board".
-- **Install:** Settings → Add-ons → switch on "Year in review" (admins). Installations that had it before 1.172.0 keep it.
-- **Switch off:** Settings → Add-ons – no banner, no push, no button in the outlook. The add-on keeps no data of its own (it calculates
-  everything from the data pinn. has; pinn. counts the completed tasks of the year).
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Vom 28. Dezember 18 Uhr bis 10. Januar das gerade vergangene Jahr: Ausgaben mit Einnahmen und Saldo, gekochte Gerichte, Urlaube mit ihren
-Pinnwand-Fotos, Termine und erledigte Aufgaben, Geburtstage. Ein Banner und eine Push-Nachricht kündigen ihn an; die Pfeile wechseln zu
-früheren Jahren, und Einstellungen → Ausblick öffnet ihn jederzeit.
-
-- **Braucht** pinn. 2.0.4 oder neuer (Version 2.0.0; bis Version 1.0.0 hieß das Add-on `rueckblick` und brauchte pinn. 1.172.0 oder
-  neuer – pinn. ersetzt es selbst durch diese Version). Urlaubsfotos nur mit dem Add-on „Pinnwand“.
-- **Einrichten:** Einstellungen → Add-ons → „Jahresrückblick“ einschalten (Admins). Wer ihn vor 1.172.0 hatte, behält ihn.
-- **Ausschalten:** Einstellungen → Add-ons – kein Banner, kein Push, kein Knopf im Ausblick. Das Add-on hat keine eigenen Daten (es rechnet
-  alles aus den Daten, die pinn. hat; die erledigten Aufgaben des Jahres zählt pinn.).
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+插件需要 pinn. 提供的功能见：[COMPATIBILITY.md](COMPATIBILITY.md)。

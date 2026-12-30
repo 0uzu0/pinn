@@ -1,50 +1,12 @@
-# ⭐ pinn. add-on "Kids' page & stars" (`kids`)
+# ⭐ pinn. 插件「儿童页面与星星」（`kids`）
 
-**English** · [Deutsch](#deutsch)
+为孩子准备的彩色全屏页面，显示当前该完成的任务——早上刷牙，晚上穿睡衣。任务属于某个时段（「晚上」可以从日落开始），点一下就能打勾并伴随音效和彩纸效果，每天从零开始。孩子完成任务可以收集星星，并用星星兑换奖励（零花钱、屏幕时间或心愿）——家长一键确认，可以在儿童页面上，也可以在「财务 → 零花钱」中完成。点按「家庭成员」卡片中的孩子即可打开儿童页面；设为「仅儿童页面」的账户看不到其他任何内容（在家庭仪表板上也是如此）。
 
-A colourful, child-friendly full-screen page with the tasks that are due right now – brushing teeth in the morning, putting on pyjamas in the
-evening. Tasks belong to a time of day ("Evening" can start at sunset), a tap ticks them off with sound and confetti, every day starts over.
-Children collect stars for finished tasks and trade them for rewards (pocket money, screen time or wishes) – parents confirm with one tap, on
-the kids' page or under Finance → Pocket money. The kids' page opens with a tap on the child in the "Family members" tile, and profiles set
-to "kids' page only" see nothing else (also at the family dashboard).
+- **需要** pinn. 2.0.4 或更新版本（版本 2.0.0；在 1.0.2 版之前该插件名为 `kinder`，需要 pinn. 1.177.0 或更新版本）。pinn. 2.0.4 会自动用本版本替换已安装的 `kinder`——开关状态与之前一致，所有任务和星星都会保留。
+- **安装：** 设置 → 插件 → 开启「儿童页面与星星」（管理员）。已在使用 pinn. 1.176 或更早版本的安装会在更新时自动完成配置并开启——无需任何操作。
+- **按孩子设置：** 设置 → 家庭成员 → 打开孩子 → 「启用儿童页面 ⭐」（任务、时段、星星与奖励）。
+- **关闭：** 设置 → 插件。成员窗口中的该区域、家庭卡片中的进度以及「财务」下的星星都会消失；一切仍保存在 pinn. 的成员数据中，重新开启后即会恢复。设为「仅儿童页面」的账户届时看到的将不再是应用，而是一条提示（「儿童页面目前已关闭——请问问你的爸爸妈妈」）；管理员可以在 设置 → 家庭成员 中把孩子改回「儿童」角色。
+- **保留在 pinn. 中：** 零花钱（财务 → 零花钱）、「仅儿童页面」账户的儿童保护功能与儿童锁、音效和彩纸效果、推送消息。
+- **数据：** 保存在 pinn. 的成员数据中（`kid`、`kidDone`、`kidStarLog`）——插件本身没有独立数据，因此「删除数据」不会删除任何内容。
 
-- **Needs** pinn. 2.0.4 or newer (version 2.0.0; until version 1.0.2 the add-on was called `kinder` and needed pinn. 1.177.0 or newer).
-  pinn. 2.0.4 replaces an installed `kinder` by this version on its own – switched on or off as before, all tasks and stars stay.
-- **Install:** Settings → Add-ons → switch on "Kids' page & stars" (admins). Installations that already ran pinn. 1.176 or older get it set up
-  and switched on with the update – nothing to do.
-- **Set up per child:** Settings → Family members → open the child → "Activate kids' page ⭐" (tasks, times of day, stars & rewards).
-- **Switch off:** Settings → Add-ons. The section in the member window, the progress in the family tile and the stars under Finance disappear;
-  everything stays stored in the members of pinn. and is back after switching on again. A profile "kids' page only" then sees a notice instead
-  of the app ("The kids' page is switched off right now – please ask your parents"); an admin can switch the child to "Child" under
-  Settings → Family members.
-- **Stays in pinn.:** pocket money (Finance → Pocket money), the kids' protection of "kids' page only" profiles and the child lock, sound and
-  confetti, the push messages.
-- **Data:** in the members of pinn. (`kid`, `kidDone`, `kidStarLog`) – nothing of its own, so "Delete data" removes nothing.
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Eine bunte, kindgerechte Vollbild-Seite mit den Aufgaben, die gerade dran sind – morgens Zähne putzen, abends Schlafanzug anziehen. Aufgaben
-gehören zu einer Tageszeit („Abends“ darf mit dem Sonnenuntergang beginnen), ein Tipp hakt sie mit Ton und Konfetti ab, jeden Tag geht es von
-vorn los. Kinder sammeln Sterne für erledigte Aufgaben und tauschen sie gegen Belohnungen (Taschengeld, Medienzeit oder Wünsche) – die Eltern
-bestätigen mit einem Tipp, auf der Kinderseite oder unter Finanzen → Taschengeld. Die Kinderseite öffnet sich mit einem Tipp auf das Kind in
-der Kachel „Familienmitglieder“; Profile „nur Kinderseite“ sehen nichts anderes (auch am Familien-Dashboard).
-
-- **Braucht** pinn. 2.0.4 oder neuer (Version 2.0.0; bis Version 1.0.2 hieß das Add-on `kinder` und brauchte pinn. 1.177.0 oder neuer).
-  pinn. 2.0.4 ersetzt ein installiertes `kinder` selbst durch diese Version – ein- oder ausgeschaltet wie vorher, alle Aufgaben und Sterne bleiben.
-- **Einrichten:** Einstellungen → Add-ons → „Kinderseite & Sterne“ einschalten (Admins). Wer pinn. 1.176 oder älter schon genutzt hat, bekommt
-  das Add-on mit dem Update eingerichtet und eingeschaltet – nichts zu tun.
-- **Je Kind einrichten:** Einstellungen → Familienmitglieder → Kind öffnen → „Kinderseite aktivieren ⭐“ (Aufgaben, Tageszeiten, Sterne &
-  Belohnungen).
-- **Ausschalten:** Einstellungen → Add-ons. Der Bereich im Mitglieder-Fenster, der Fortschritt in der Familienkachel und die Sterne unter Finanzen
-  verschwinden; alles bleibt in den Mitgliedern von pinn. gespeichert und ist nach dem Einschalten wieder da. Ein Profil „nur Kinderseite“ sieht
-  dann statt der App einen Hinweis („Die Kinderseite ist gerade ausgeschaltet – frag bitte deine Eltern“); ein Admin kann das Kind unter
-  Einstellungen → Familienmitglieder auf „Kind“ umstellen.
-- **Bleibt in pinn.:** das Taschengeld (Finanzen → Taschengeld), der Kinderschutz für Profile „nur Kinderseite“ und die Kindersicherung, Ton und
-  Konfetti, die Push-Nachrichten.
-- **Daten:** in den Mitgliedern von pinn. (`kid`, `kidDone`, `kidStarLog`) – nichts Eigenes, „Daten löschen“ entfernt daher nichts.
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+插件需要 pinn. 提供什么：[COMPATIBILITY.md](COMPATIBILITY.md).

@@ -1,39 +1,11 @@
-# 🚗 pinn. add-on "Vehicles" (`vehicles`)
+# 🚗 pinn. 插件"车辆"（vehicles）
 
-**English** · [Deutsch](#deutsch)
+家庭的汽车、摩托车、房车、挂车、电动滑板车、电助力自行车和自行车：加油与充电、维修厂、轮胎（按套记录胎纹深度与年限）、年检（HU/MOT）与保养、保险牌照、自定义截止日期、车辆文档、合同（保险、租赁等）、每辆车每年的费用结算，以及各类计算器（油耗、续航、绕行至更便宜加油站）和为到期事项自动生成的任务。每条带金额的条目同时也是财务中的一笔支出，因此会计入预算。
 
-Cars, motorcycles, motorhomes, trailers, e-scooters, e-bikes and bicycles of the family: refuelling and charging, workshop, tyres (sets with
-tread depth and age), inspections (HU/MOT) and service, insurance plates, own deadlines, documents of the vehicle, contracts (insurance,
-leasing …), a cost balance per vehicle and year, calculators (consumption, range, detour to a cheaper station) and automatic tasks for
-what is due. Every entry with an amount is at the same time an expense in Finance, so it counts in the budget.
+- **需要** pinn. 2.0.4 或更新版本（插件版本 2.0.0；1.0.1 版之前该插件名为 `fahrzeuge`，需要 pinn. 1.174.0）。pinn. 会自动将已安装的 `fahrzeuge` 替换为本版本——开关状态与之前相同，所有数据都会保留。
+- **安装：** 设置 → 插件 → 打开"车辆"（需管理员）。1.174.0 之前已启用车辆功能的安装会保持启用——无需任何操作。
+- **关闭：** 设置 → 插件。"车辆"菜单项消失；车辆及其行车日志仍保留在 pinn. 的财务数据中，记账保留在财务里，文档保留在文档里。再次开启后一切都会恢复。
+- **数据：** 存放在家庭的财务数据中（`finance.vehicles`、`finance.vehicleLog`——插件关闭期间同样保留）。
+- **无服务器组件：** 该插件仅由应用文件构成。
 
-- **Needs** pinn. 2.0.4 or newer (version 2.0.0; until version 1.0.1 the add-on was called `fahrzeuge` and needed pinn. 1.174.0). pinn.
-  replaces an installed `fahrzeuge` by this version on its own – switched on or off as before, all data stays.
-- **Install:** Settings → Add-ons → switch on "Vehicles" (admins). Installations that already had Vehicles before 1.174.0 keep it switched
-  on – nothing to do.
-- **Switch off:** Settings → Add-ons. The menu entry "Vehicles" disappears; the vehicles and their log stay in the finance data of pinn.,
-  the bookings stay in Finance, documents stay in Documents. After switching on again everything is back.
-- **Data:** in the finance data of the family (`finance.vehicles`, `finance.vehicleLog` – also kept while the add-on is off).
-- **No server part:** the add-on only consists of app files.
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Autos, Motorräder, Wohnmobile, Anhänger, E-Scooter, E-Bikes und Fahrräder der Familie: Tanken und Laden, Werkstatt, Reifen (Sätze mit
-Profiltiefe und Alter), HU und Inspektion, Versicherungskennzeichen, eigene Fristen, Dokumente des Fahrzeugs, Verträge (Versicherung,
-Leasing …), eine Kosten-Bilanz je Fahrzeug und Jahr, Rechner (Verbrauch, Reichweite, Umweg zur günstigeren Tankstelle) und automatische
-Aufgaben für alles, was fällig wird. Jeder Eintrag mit Betrag ist zugleich eine Ausgabe in Finanzen und zählt so im Budget.
-
-- **Braucht** pinn. 2.0.4 oder neuer (Version 2.0.0; bis Version 1.0.1 hieß das Add-on `fahrzeuge` und brauchte pinn. 1.174.0). pinn.
-  ersetzt ein installiertes `fahrzeuge` selbst durch diese Version – ein- oder ausgeschaltet wie vorher, alle Daten bleiben.
-- **Einrichten:** Einstellungen → Add-ons → „Fahrzeuge“ einschalten (Admins). Wer vor 1.174.0 schon Fahrzeuge hatte, behält das Add-on
-  eingeschaltet – nichts zu tun.
-- **Ausschalten:** Einstellungen → Add-ons. Der Menüpunkt „Fahrzeuge“ verschwindet; Fahrzeuge und Fahrtenbuch bleiben in den Finanzdaten
-  von pinn., die Buchungen in Finanzen, Dokumente in Dokumente. Nach dem Einschalten ist alles wieder da.
-- **Daten:** in den Finanzdaten der Familie (`finance.vehicles`, `finance.vehicleLog` – bleiben auch ausgeschaltet erhalten).
-- **Kein Server-Teil:** das Add-on besteht nur aus App-Dateien.
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+插件需要 pinn. 提供的功能见：[COMPATIBILITY.md](COMPATIBILITY.md)。

@@ -1,39 +1,11 @@
-# 🤝 pinn. add-on "Lending" (`lending`)
+# 🤝 pinn. 插件「借还」（`lending`）
 
-**English** · [Deutsch](#deutsch)
+谁借了谁的什么？清单页面上有独立的标签页：借给邻居的电钻、从同事那里借来的书、孩子朋友的玩具——带有借出日期、归还日期和备注。条目可以保持私密（仅自己可见）。「已收回」会结束一条记录；已归还的物品还会在列表中保留一段时间。pinn. 的搜索也能找到借出的物品。
 
-Who has what from whom? A tab of its own on the Lists page: the drill lent to the neighbour, the book borrowed from a colleague, the
-toy of the kids' friend – with the date it was lent, a return date and a note. Entries can stay private (only visible for you). "Got it back"
-closes an entry; returned things stay in the list for a while. The search of pinn. finds lent things as well.
+- **需要** pinn. 2.0.2 或更新版本（版本 2.0.0；在 1.0.0 版之前该插件名为 `ausleihe`，需要 pinn. 1.176.0 或更新版本）。pinn. 2.0.2 会自动用本版本替换已安装的 `ausleihe`——开关状态与之前一致，所有条目都会保留。
+- **安装：** 设置 → 插件 → 开启「借还」（管理员）。已在使用 pinn. 1.163–1.175 的安装会在更新时自动完成配置并开启——无需任何操作。
+- **关闭：** 设置 → 插件。标签页消失，不再发送提醒；数据仍会保存（pinn. 将其保存在家庭数据中），重新开启后一切恢复。删除只能通过「删除数据」（会先备份）。
+- **数据：** 保存在 pinn. 的家庭数据中（数据区 `loans`，键 `loans`）。
+- **推送消息：** 归还日期前一天、当天各提醒一次，之后在物品仍未归还期间每天、每 3 天或每周提醒一次——同时提醒持有者和借出者（私密条目只提醒创建者）。
 
-- **Needs** pinn. 2.0.2 or newer (version 2.0.0; until version 1.0.0 the add-on was called `ausleihe` and needed pinn. 1.176.0 or newer).
-  pinn. 2.0.2 replaces an installed `ausleihe` by this version on its own – switched on or off as before, the entries stay.
-- **Install:** Settings → Add-ons → switch on "Lending" (admins). Installations that already ran pinn. 1.163–1.175 get it set up and switched
-  on with the update – nothing to do.
-- **Switch off:** Settings → Add-ons. The tab disappears, no reminders are sent; the data stays stored (pinn. keeps it in the family data),
-  after switching on again everything is back. Deleting only through "Delete data" (with a backup).
-- **Data:** in the family data of pinn. (data area `loans`, key `loans`).
-- **Push messages:** the day before the return date, on the day itself and then again every day, every 3 days or once a week while the thing
-  is still not back – to the person who has it and to the person who lent it (private entries only to their creator).
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Wer hat was von wem? Ein eigener Reiter in den Listen: die Bohrmaschine beim Nachbarn, das Buch vom Kollegen, das Spielzeug vom Freund der
-Kinder – mit Ausleihdatum, Rückgabe bis und Notiz. Einträge können privat bleiben (nur für dich sichtbar). „Zurückbekommen“ schließt einen
-Eintrag ab; zurückgegebene Dinge bleiben noch eine Weile in der Liste. Die Suche von pinn. findet Ausgeliehenes ebenfalls.
-
-- **Braucht** pinn. 2.0.2 oder neuer (Version 2.0.0; bis Version 1.0.0 hieß das Add-on `ausleihe` und brauchte pinn. 1.176.0 oder neuer).
-  pinn. 2.0.2 ersetzt ein installiertes `ausleihe` selbst durch diese Version – ein- oder ausgeschaltet wie vorher, die Einträge bleiben.
-- **Einrichten:** Einstellungen → Add-ons → „Ausleihe“ einschalten (Admins). Wer pinn. 1.163–1.175 schon genutzt hat, bekommt das Add-on mit
-  dem Update eingerichtet und eingeschaltet – nichts zu tun.
-- **Ausschalten:** Einstellungen → Add-ons. Der Reiter verschwindet, Erinnerungen werden nicht verschickt; die Daten bleiben gespeichert
-  (pinn. hält sie in den Familiendaten), nach dem Einschalten ist alles wieder da. Löschen nur über „Daten löschen“ (mit Sicherung).
-- **Daten:** in den Familiendaten von pinn. (Bereich `loans`, Schlüssel `loans`).
-- **Push:** am Tag vor der Rückgabe, am Tag selbst und danach jeden Tag, alle 3 Tage oder wöchentlich, solange es nicht zurück ist – an die
-  Person, die es hat, und an die, die es verliehen hat (private Einträge nur an den Ersteller).
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+插件需要 pinn. 提供什么：[COMPATIBILITY.md](COMPATIBILITY.md).

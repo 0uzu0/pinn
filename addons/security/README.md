@@ -1,55 +1,16 @@
-# 🛡️ pinn. add-on "Security" (`security`)
+# 🛡️ pinn. 插件"安防"（security）
 
-**English** · [Deutsch](#deutsch)
+一览来自 Home Assistant 的门窗、门锁、摄像头、烟雾和水浸传感器、警报系统与运动传感器。家庭管理员将设备归入命名分组（例如"一楼窗户""前门""摄像头"）；pinn. 随后为每个分组显示一句简短状态，例如"全部关闭""厨房窗户开着""1 个摄像头已开启"或"烟雾报警：走廊"：
 
-Windows, doors, locks, cameras, smoke and water detectors, the alarm system and motion sensors from Home Assistant at a glance. A family admin
-puts the devices into named groups (e.g. "Windows ground floor", "Front door", "Cameras"); pinn. then shows per group a short sentence such as
-"All closed", "Kitchen window is open", "1 camera is on" or "Smoke alarm: Hallway":
+- 总览页上的"安防"磁贴——成年人可以从这里锁上未上锁的门锁（绝不提供开锁操作），
+- 家庭仪表盘底部的状态栏（仅用于显示），
+- 可选的晚间检查：在你设定的时间，如果仍有设备处于打开、未上锁或已撤防状态，每位家庭管理员都会收到推送。
 
-- the tile "Security" on the overview – adults can lock an unlocked door lock from there (unlocking is never offered),
-- the bar at the bottom of the family dashboard (display only),
-- an optional evening check: at a time you choose, every family admin gets a push if something is still open, unlocked or disarmed.
+- **需要** pinn. 2.0.3 或更新版本（插件版本 2.0.0；1.0.0 版之前该插件名为 `sicherheit`，需要 pinn. 1.180.0），以及与 Home Assistant 的智能家居连接（设置 → 智能家居）。pinn. 会自动将已安装的 `sicherheit` 替换为本版本——开关状态与之前相同，所有分组和设置都会保留。
+- **安装：** 设置 → 插件 → 打开"安防"（需管理员）。已在运行 pinn. 1.179 或更旧版本的安装会随更新自动完成配置并启用——无需任何操作。
+- **配置：** 设置 → 管理 → 安防：点击"+ 添加分组"，选择类型、图标和设备；再设定分组显示在哪些位置（仪表盘、总览）以及是否运行晚间检查。
+- **关闭：** 设置 → 插件。磁贴、仪表盘状态栏和设置页中的卡片会消失，也不再发送晚间检查。不会删除任何内容：分组和设置继续保存，再次开启后即会恢复。
+- **保留在 pinn. 中：** 智能家居连接本身（Home Assistant 的地址与令牌、任务中使用的设备与操作）、推送消息的文本内容，以及针对可疑登录尝试的警告（错误日志中的"安防"区域）——这些内容与 Home Assistant 无关。
+- **数据：** 集合 `security`（分组、显示位置、晚间检查；1.0.0 版之前为 `sicherheit`）。"删除数据"会将其移除（移除前会先备份）。
 
-- **Needs** pinn. 2.0.3 or newer (version 2.0.0; until version 1.0.0 the add-on was called `sicherheit` and needed pinn. 1.180.0) and the
-  smart home connection to Home Assistant (Settings → Smart home). pinn. replaces an installed `sicherheit` by this version on its own –
-  switched on or off as before, all groups and settings stay.
-- **Install:** Settings → Add-ons → switch on "Security" (admins). Installations that already ran pinn. 1.179 or older get it set up and
-  switched on with the update – nothing to do.
-- **Set up:** Settings → Admin → Security: "+ Add group", pick the kind, the symbol and the devices; choose where the groups appear
-  (dashboard, overview) and whether the evening check runs.
-- **Switch off:** Settings → Add-ons. The tile, the dashboard bar and the card in the settings disappear, and no evening check is sent. Nothing is
-  deleted: groups and settings stay stored and are back after switching on again.
-- **Stays in pinn.:** the smart home connection itself (address and token of Home Assistant, devices and actions for tasks), the texts of the push
-  messages, and the warnings about suspicious sign-in attempts (error log, area "Security") – those have nothing to do with Home Assistant.
-- **Data:** collection `security` (groups, where to show them, evening check; until version 1.0.0 `sicherheit`). "Delete data" removes it (with a backup first).
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Fenster, Türen, Schlösser, Kameras, Rauch- und Wassermelder, Alarmanlage und Bewegungsmelder aus Home Assistant auf einen Blick. Ein
-Familien-Admin fasst die Geräte in benannte Gruppen zusammen (z. B. „Fenster Erdgeschoss“, „Haustür“, „Kameras“); pinn. zeigt dann je Gruppe einen
-kurzen Satz wie „Alles zu“, „Küchenfenster ist offen“, „1 Kamera ist an“ oder „Rauchmelder: Flur“:
-
-- die Kachel „Sicherheit“ in der Übersicht – Erwachsene können von dort ein offenes Türschloss zusperren (Aufsperren gibt es nie),
-- die Leiste unten am Familien-Dashboard (nur Anzeige),
-- auf Wunsch einen Abend-Check: zur gewählten Uhrzeit bekommt jeder Familien-Admin eine Push-Mitteilung, wenn noch etwas offen, nicht
-  abgeschlossen oder unscharf ist.
-
-- **Braucht** pinn. 2.0.3 oder neuer (Version 2.0.0; bis Version 1.0.0 hieß das Add-on `sicherheit` und brauchte pinn. 1.180.0) und die
-  Smart-Home-Anbindung an Home Assistant (Einstellungen → Smart Home). pinn. ersetzt ein installiertes `sicherheit` selbst durch diese
-  Version – ein- oder ausgeschaltet wie vorher, alle Gruppen und Einstellungen bleiben.
-- **Einrichten:** Einstellungen → Add-ons → „Sicherheit“ einschalten (Admins). Wer pinn. 1.179 oder älter schon genutzt hat, bekommt das Add-on
-  mit dem Update eingerichtet und eingeschaltet – nichts zu tun.
-- **Gruppen anlegen:** Einstellungen → Admin → Sicherheit: „+ Gruppe hinzufügen“, Art, Symbol und Geräte wählen; festlegen, wo die Gruppen
-  erscheinen (Dashboard, Übersicht) und ob der Abend-Check läuft.
-- **Ausschalten:** Einstellungen → Add-ons. Kachel, Dashboard-Leiste und Karte in den Einstellungen verschwinden, ein Abend-Check kommt nicht mehr.
-  Nichts wird gelöscht: Gruppen und Einstellungen bleiben gespeichert und sind nach dem Einschalten wieder da.
-- **Bleibt in pinn.:** die Smart-Home-Anbindung selbst (Adresse und Token von Home Assistant, Geräte und Aktionen bei Aufgaben), die Texte der
-  Push-Mitteilungen und die Warnungen bei verdächtigen Anmeldeversuchen (Fehlerprotokoll, Bereich „Sicherheit“) – die haben mit Home Assistant
-  nichts zu tun.
-- **Daten:** Sammlung `security` (Gruppen, Anzeige, Abend-Check; bis Version 1.0.0 `sicherheit`). „Daten löschen“ entfernt sie (vorher mit Sicherung).
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+插件需要 pinn. 提供的功能见：[COMPATIBILITY.md](COMPATIBILITY.md)。

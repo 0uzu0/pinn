@@ -1,36 +1,11 @@
-# 💬 pinn. add-on "Chat" (`chat`)
+# 💬 pinn. 插件"聊天"（chat）
 
-**English** · [Deutsch](#deutsch)
+带端到端加密的家庭聊天：家庭群聊、私聊和自建群组，照片和视频、语音消息、位置、PDF 文件、投票（也可发到看板上）、回复、已读标记、静音、置顶聊天——以及针对任务、日程、文档、合同、车辆和储蓄目标的"到聊天中讨论"。管理员可以将家庭切换到无端到端加密的模式（此时推送会带预览）。
 
-The family chat with end-to-end encryption: a family chat, private chats and own groups, photos and videos, voice messages, locations,
-PDF files, polls (also on the board), replies, read ticks, muting, pinned chats – and "Discuss in chat" for tasks, events, documents,
-contracts, vehicles and savings goals. An admin can switch a family to a mode without end-to-end encryption (push with a preview).
+- **需要** pinn. 2.0.3 或更新版本（版本 2.0.0；1.0.x 版需要 pinn. 1.172.0）。pinn. 2.0.3 会自动更新已安装的 1.x 并重命名其集合——所有消息、密钥和群组都会保留。
+- **安装：** 设置 → 插件 → 打开"聊天"（管理员）。在 1.172.0 之前就已经启用聊天的安装会保持开启——无需任何操作。
+- **关闭：** 设置 → 插件。消息、密钥和文件会继续保存；夜间清理会暂停。只能通过"删除数据"删除（删除前会先备份加密消息）。
+- **数据：** 集合 `chat_*`（加密消息、文件、密钥、群组）。服务器永远看不到消息的文本内容。
+- 访客没有聊天；插件开启期间，家庭仪表板会按成员档案显示未读消息。
 
-- **Needs** pinn. 2.0.3 or newer (version 2.0.0; version 1.0.x needed pinn. 1.172.0). pinn. 2.0.3 updates an installed 1.x on its own and
-  renames its collections – all messages, keys and groups stay.
-- **Install:** Settings → Add-ons → switch on "Chat" (admins). Installations that already had the chat before 1.172.0 keep it – nothing to do.
-- **Switch off:** Settings → Add-ons. Messages, keys and files stay stored; the nightly clean-up pauses. Deleting only through "Delete data"
-  (with a backup of the encrypted messages).
-- **Data:** collections `chat_*` (encrypted messages, files, keys, groups). The server never sees the text of a message.
-- Guests have no chat; the family dashboard shows unread messages per profile while the add-on is on.
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Der Familien-Chat mit Ende-zu-Ende-Verschlüsselung: Familienchat, Einzelchats und eigene Gruppen, Fotos und Videos, Sprachnachrichten,
-Standorte, PDF-Dateien, Umfragen (auch auf der Pinnwand), Antworten, Lesehaken, Stummschalten, angeheftete Chats – und „Im Chat besprechen“
-für Aufgaben, Termine, Dokumente, Verträge, Fahrzeuge und Sparziele. Ein Admin kann eine Familie auf einen Modus ohne Ende-zu-Ende-
-Verschlüsselung stellen (Push mit Vorschau).
-
-- **Braucht** pinn. 2.0.3 oder neuer (Version 2.0.0; Version 1.0.x brauchte pinn. 1.172.0). pinn. 2.0.3 aktualisiert ein installiertes 1.x
-  selbst und benennt seine Sammlungen um – alle Nachrichten, Schlüssel und Gruppen bleiben.
-- **Einrichten:** Einstellungen → Add-ons → „Chat“ einschalten (Admins). Wer den Chat vor 1.172.0 schon hatte, behält ihn – nichts zu tun.
-- **Ausschalten:** Einstellungen → Add-ons. Nachrichten, Schlüssel und Dateien bleiben gespeichert; das nächtliche Aufräumen pausiert.
-  Löschen nur über „Daten löschen“ (mit Sicherung der verschlüsselten Nachrichten).
-- **Daten:** Sammlungen `chat_*` (verschlüsselte Nachrichten, Dateien, Schlüssel, Gruppen). Der Server sieht nie den Text einer Nachricht.
-- Gäste haben keinen Chat; das Familien-Dashboard zeigt ungelesene Nachrichten je Profil, solange das Add-on an ist.
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+本插件对 pinn. 的版本要求见 [COMPATIBILITY.md](COMPATIBILITY.md)。

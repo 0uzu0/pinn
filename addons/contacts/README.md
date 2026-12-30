@@ -1,77 +1,27 @@
-# 📇 pinn. add-on "Contacts" (`contacts`)
+# 📇 pinn. 插件"联系人"（contacts）
 
-**English** · [Deutsch](#deutsch)
+家庭的通讯录。每个人自行选择哪些自己的联系人加入；未选择的联系人既不存储也不显示。
 
-The address book of the family. Everyone chooses which of their own contacts go in; what is not chosen is neither stored nor shown.
-
-- **Needs** pinn. 2.4.0 or newer.
-- **Install:** Settings → Add-ons → switch on "Contacts" (admins). Then every adult: Settings → Family → Contacts → "Choose contacts".
-- **Sources:** iCloud, Google, an own CardDAV server (Baïkal, Radicale, Nextcloud …), a vCard file, or by hand. The accounts are the ones
-  connected under Settings → Calendar. pinn. fetches updates every night.
-- **Per person:** any number of phone numbers, addresses, email addresses, websites and important days, each with a label, plus photo, birthday,
-  relations, groups, allergies and a note. Gift ideas are the gift lists under "Lists" and stay hidden from the person who gets the gift.
-- **Doubles:** pinn. suggests possible doubles and asks about contradictions, it never merges on its own.
-- **Changes stay in pinn.** The sync does not overwrite them. If they want, adults have family contacts written to their own account as well
-  (off by default, with a preview). Deleting in pinn. never deletes there.
-- **Own account as the family address book:** instead of the pinn. address book an admin can use the own iCloud, Google or CardDAV account.
-  Then it is the same record: deleting in pinn. also deletes in the account. The way back is always open.
-- **Birthdays:** an admin can switch the family birthdays over to the address book. Until then they come from the account of the family
-  calendar as before.
-- **Emergency:** numbers with the label "Emergency" stand below the SOS button, also offline.
-- **Suggestions while typing** in emergency cards, pets, baby, health and the place of an appointment. Appointments get a route button.
-- **On a tablet** a QR code lets you call with your own phone.
-- **Rights:** children only look, guests only after an admin has allowed it.
-- **Switch off:** Settings → Add-ons. The data stays; the birthdays come from the family calendar account again. Deleting only through
-  "Delete data" (with a backup).
+- **需要** pinn. 2.4.0 或更新版本。
+- **安装：** 设置 → 插件 → 打开"联系人"（管理员）。然后由每位成年人操作：设置 → 家庭 → 联系人 → "选择联系人"。
+- **来源：** iCloud、Google、自建 CardDAV 服务器（Baïkal、Radicale、Nextcloud 等）、vCard 文件或手动录入。所用的账户就是在设置 → 日历中连接的账户。pinn. 每晚获取一次更新。
+- **每位联系人：** 数量不限的电话号码、地址、电子邮箱、网站和重要日期，每项都可带标签，另有照片、生日、关系、群组、过敏信息和备注。礼物点子保存在"清单"下的礼物清单中，收礼的人看不到它们。
+- **重复项：** pinn. 会提示可能的重复项，并在发现矛盾时询问你，绝不会自行合并。
+- **在 pinn. 中所做的修改会保留。** 同步不会覆盖它们。如有需要，成年人可以让家庭联系人同时写回自己的账户（默认关闭，写入前会显示预览）。在 pinn. 中删除绝不会删除到账户里。
+- **用自己的账户作为家庭通讯录：** 管理员可以不使用 pinn. 通讯录，而使用自己的 iCloud、Google 或 CardDAV 账户。此时两者就是同一条记录：在 pinn. 中删除也会在账户中删除。随时可以切换回去。
+- **生日：** 管理员可将家庭生日切换到通讯录。在此之前，生日仍像以往一样来自家庭日历的账户。
+- **紧急情况：** 带"紧急"标签的电话号码显示在 SOS 按钮下方，离线时也可以查看。
+- **输入时的联想建议：** 用于紧急卡、宠物、宝宝、健康和日程地点。日程会获得一个路线按钮。
+- **在平板上：** 通过二维码即可用自己的手机拨打电话。
+- **权限：** 孩子只能查看，访客需在管理员允许后才能使用。
+- **关闭：** 设置 → 插件。数据会保留；生日重新改为来自家庭日历的账户。只能通过"删除数据"删除（删除前会先备份）。
 
 ## Google
 
-The **People API** has to be switched on in your Google project (Google Cloud console → APIs & Services → Library → "People API"). Google asks
-for permission to read the contacts when you choose them for the first time. The permission to change them (`auth/contacts`) is only requested
-when you switch writing on.
+必须在你的 Google 项目中启用 **People API**（Google Cloud 控制台 → API 和服务 → 库 → "People API"）。首次选择联系人时，Google 会请求读取联系人的授权。修改联系人的授权（`auth/contacts`）只在你开启写入时才会请求。
 
-## Own CardDAV server
+## 自建 CardDAV 服务器
 
-It uses the same sign-in and the same setting `PINN_CALDAV_HOSTS` as CalDAV.
+它使用与 CalDAV 相同的登录方式和相同的设置 `PINN_CALDAV_HOSTS`。
 
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Das Adressbuch der Familie. Jeder wählt selbst, welche seiner Kontakte dazukommen; was nicht gewählt ist, wird weder gespeichert noch gezeigt.
-
-- **Braucht** pinn. 2.4.0 oder neuer.
-- **Einrichten:** Einstellungen → Add-ons → „Kontakte“ einschalten (Admins). Danach jeder Erwachsene: Einstellungen → Familie → Kontakte →
-  „Kontakte wählen“.
-- **Quellen:** iCloud, Google, eigener CardDAV-Server (Baïkal, Radicale, Nextcloud …), vCard-Datei oder von Hand. Es sind die Konten, die unter
-  Einstellungen → Kalender verbunden sind. Neues holt pinn. jede Nacht.
-- **Je Person:** beliebig viele Telefonnummern, Adressen, E-Mail-Adressen, Webseiten und wichtige Tage, jeweils mit Bezeichnung, dazu Foto,
-  Geburtstag, Beziehungen, Gruppen, Allergien und eine Notiz. Geschenkideen sind die Geschenklisten unter „Listen“ und bleiben vor der
-  beschenkten Person verborgen.
-- **Doppelte:** pinn. schlägt mögliche Doppelte vor und fragt bei Widersprüchen, zusammengeführt wird nie von selbst.
-- **Änderungen bleiben in pinn.** Der Abgleich überschreibt sie nicht. Auf Wunsch lassen Erwachsene Kontakte der Familie auch in ihr eigenes
-  Konto schreiben (von Anfang an aus, mit Vorschau). Löschen in pinn. löscht dort nie.
-- **Eigenes Konto als Familienadressbuch:** Statt des pinn.-Adressbuchs kann ein Admin sein eigenes iCloud-, Google- oder CardDAV-Konto nehmen.
-  Dann ist es derselbe Eintrag: Löschen in pinn. löscht auch im Konto. Zurück geht es jederzeit.
-- **Geburtstage:** Ein Admin kann die Geburtstage der Familie auf das Adressbuch umstellen. Bis dahin kommen sie wie bisher aus dem Konto des
-  Familienkalenders.
-- **Notfall:** Nummern mit der Bezeichnung „Notfall“ stehen unter dem SOS-Knopf, auch offline.
-- **Vorschläge beim Tippen** im Notfallpass, bei Haustieren, Baby, Gesundheit und beim Ort eines Termins. Termine bekommen einen Knopf „Route“.
-- **Am Tablet** zeigt ein QR-Code die Nummer, damit du mit deinem Handy anrufen kannst.
-- **Rechte:** Kinder sehen nur zu, Gäste erst nach Freigabe durch einen Admin.
-- **Ausschalten:** Einstellungen → Add-ons. Die Daten bleiben; die Geburtstage kommen wieder aus dem Konto des Familienkalenders. Löschen nur
-  über „Daten löschen“ (mit Sicherung).
-
-### Google
-
-Im Google-Projekt muss die **People API** eingeschaltet sein (Google Cloud Console → APIs & Dienste → Bibliothek → „People API“). Beim ersten
-Auswählen fragt Google, ob pinn. die Kontakte lesen darf. Die Erlaubnis zum Ändern (`auth/contacts`) wird erst angefragt, wenn du das Schreiben
-einschaltest.
-
-### Eigener CardDAV-Server
-
-Anmeldung und Einstellung `PINN_CALDAV_HOSTS` sind dieselben wie bei CalDAV.
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+本插件对 pinn. 的版本要求见 [COMPATIBILITY.md](COMPATIBILITY.md)。

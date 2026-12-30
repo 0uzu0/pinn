@@ -1,72 +1,17 @@
-# 📍 pinn. add-on "Location" (`location`)
+# 📍 pinn. 插件「定位」（`location`）
 
-**English** · [Deutsch](#deutsch)
+带实时位置的家庭地图：谁在共享自己的位置（通过 pinn. 本身，或用免费应用「Traccar Client」在后台共享）、已知地点（家、学校、奶奶家……），到达和离开时推送消息、「我在回家的路上」会通知家人并在到家时自动结束、「你在哪？」（向某个人询问其位置——对方点一下即可回复）、带 SIM 卡的 GPS 追踪器（例如挂在狗项圈上）、过去数小时的活动轨迹，以及带地址的店铺：到达店铺时购物清单会自动弹出，而且只要你停留得足够久，计划的购物行程会自动打勾。
 
-The family map with live locations: who shares their location (from pinn. itself or in the background with the free app "Traccar Client"),
-known places (home, school, grandma …) with a push message on arrival and departure, "I'm on my way home" with a notice for the family and an
-automatic end at home, "Where are you?" (ask a person for their location – they answer with one tap), GPS trackers with a SIM card (e.g. on the
-dog's collar), the trail of the last hours and shops with an address: the shopping list pops up when you arrive at the shop, and a planned
-shopping trip is ticked off by itself once you have been there long enough.
+**SOS 仍是 pinn. 的一部分**（它是一项安全功能）：SOS 按钮、向全家的报警，以及带地图和紧急号码的 SOS 弹窗，即使没有这个插件也能使用——那种情况下使用浏览器的位置。有了这个插件，SOS 期间家人还能看到当事人的当前位置，「Traccar Client」和 GPS 追踪器的 SOS 按钮也能使用。
 
-The **SOS stays part of pinn.** (it is a safety function): the SOS button, the alarm to the whole family and the SOS popup with map and
-emergency numbers work without this add-on too – then with the location of the browser. With the add-on the family also sees the current
-location of the person during an SOS, and the SOS button of "Traccar Client" and of GPS trackers works.
+- **需要** pinn. 2.0.4 或更新版本（版本 2.0.0；在 1.0.1 版之前该插件名为 `ortung`，需要 pinn. 1.175.0）。pinn. 会自动用本版本替换已安装的 `ortung`——开关状态与之前一致；设备、地点、轨迹和店铺都会保留。
+- **手机上的「Traccar Client」：** 无需任何改动——其中填写的地址 `<pinn.>/api/pinn/ortung/osmand` 长期有效。
+- **安装：** 设置 → 插件 → 开启「定位」（管理员）。在 1.175.0 之前就已有定位功能的安装会保持其开启状态——无需任何操作。
+- **关闭：** 设置 → 插件。家庭页面的「定位」标签页、家庭卡片和账户中的位置、回家路、「你在哪？」以及店铺地址都会消失；不再保存任何位置。来自「Traccar Client」或 GPS 追踪器的求助呼叫仍会送达家人（安全第一）。
+- **数据：** 集合 `locations`（1.0.1 版之前为 `ortung`；设备、地点、回家路、计划的购物行程）以及 `pb_data/` 中的文件（最新位置、轨迹、「你在哪？」）。「删除数据」会删除该集合（先做备份）以及插件保存在浏览器中的内容。
+- **服务器部分：** `pb_hooks/location.pb.js` + `pinn-location.js`（路由 `/api/pinn/location/…`，每分钟执行一次计划任务）、`pb_hooks/whereareyou.pb.js` + `pinn-whereareyou.js`。地图瓦片和地址搜索属于 pinn.（`pb_hooks/map.pb.js`），SOS 也是（`pb_hooks/sos.pb.js`）。
 
-- **Needs** pinn. 2.0.4 or newer (version 2.0.0; until version 1.0.1 the add-on was called `ortung` and needed pinn. 1.175.0). pinn. replaces
-  an installed `ortung` by this version on its own – switched on or off as before; devices, places, trails and shops stay.
-- **"Traccar Client" on the phones:** nothing to change – the address `<pinn.>/api/pinn/ortung/osmand` entered there keeps working for good.
-- **Install:** Settings → Add-ons → switch on "Location" (admins). Installations that already had the location before 1.175.0 keep it
-  switched on – nothing to do.
-- **Switch off:** Settings → Add-ons. The tab "Location" of the family page, the location in the family tile and the profiles, the way home,
-  "Where are you?" and the addresses of the shops disappear; no location is stored any more. A distress call from "Traccar Client" or a GPS
-  tracker still reaches the family (safety first).
-- **Data:** collection `locations` (until version 1.0.1 `ortung`; devices, places, ways home, planned shopping trips) and files in `pb_data/` (latest positions, trails,
-  "Where are you?"). "Delete data" removes the collection (with a backup first) and what the add-on kept in the browser.
-- **Server part:** `pb_hooks/location.pb.js` + `pinn-location.js` (routes `/api/pinn/location/…`, schedule every minute), `pb_hooks/whereareyou.pb.js`
-  + `pinn-whereareyou.js`. Map tiles and the address search are part of pinn. (`pb_hooks/map.pb.js`), the SOS as well (`pb_hooks/sos.pb.js`).
+- **设置**（自 2.1.0 起）：所有可配置项都在 设置 → 家庭 → 定位：我的位置、插件、地点、设备。家庭 → 定位 页面上的齿轮图标可打开该页面。pinn. 2.8.0 起地图可以全屏显示（⤢）；📍 重新显示所有人。
+- **其他插件**（自 2.1.0 起，配合 pinn. 2.8.0）：拥有「定位」权限的插件只能获得已同意者的位置。每个人会为每个插件询问一次，之后可以在 设置 → 家庭 → 定位 的「插件的位置权限」中修改答案。管理员不能替其他成人做决定。对于 18 岁以下的儿童，由家长选择关闭（默认）、开启或「由孩子自己决定」。只供你自己使用的插件（例如你自己的位置历史）无需家人看到就能获得你的位置；其他任何插件都只能在家人能在地图上看到你时获得位置。工作原理：[addons/README.md](../README.md)，第 5 部分。
 
-- **Settings** (since 2.1.0): everything to set stands in Settings → Family → Location: my location, add-ons, places, devices. The gear on the page
-  Family → Location opens it. With pinn. 2.8.0 the map can fill the screen (⤢); 📍 shows everybody again.
-- **Other add-ons** (since 2.1.0, with pinn. 2.8.0): an add-on with the permission "location" only gets the location of people who agreed. Everybody is asked
-  once for every add-on and can change the answer under Settings → Family → Location, "Location for add-ons". Admins cannot decide for other adults. For
-  children under 18 the parents choose off (default), on or "child decides". An add-on that is only meant for yourself (e.g. your own location history) can
-  get your location without the family seeing it; any other one only while the family sees you on the map. How it works: [addons/README.md](../README.md), part 5.
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Die Familienkarte mit Live-Standorten: wer seinen Standort teilt (aus pinn. selbst oder im Hintergrund mit der kostenlosen App „Traccar
-Client“), bekannte Orte (Zuhause, Schule, Oma …) mit Push bei Ankunft und Abfahrt, „Ich bin unterwegs nach Hause“ mit Hinweis für die Familie
-und automatischem Ende zu Hause, „Wo bist du?“ (eine Person nach ihrem Standort fragen – sie antwortet mit einem Tipp), GPS-Tracker mit
-SIM-Karte (z. B. am Hundehalsband), die Spur der letzten Stunden und Läden mit Adresse: Beim Ankommen im Laden erscheint die Einkaufsliste,
-und ein geplanter Einkauf wird von selbst abgehakt, wenn man lange genug dort war.
-
-**SOS bleibt in pinn.** (Sicherheitsfunktion): Der SOS-Knopf, der Alarm an die ganze Familie und das SOS-Fenster mit Karte und Notrufnummern
-funktionieren auch ohne dieses Add-on – dann mit dem Standort des Browsers. Mit dem Add-on sieht die Familie während eines SOS außerdem den
-aktuellen Standort der Person, und der SOS-Knopf von „Traccar Client“ und von GPS-Trackern funktioniert.
-
-- **Braucht** pinn. 2.0.4 oder neuer (Version 2.0.0; bis Version 1.0.1 hieß das Add-on `ortung` und brauchte pinn. 1.175.0). pinn. ersetzt ein
-  installiertes `ortung` selbst durch diese Version – ein- oder ausgeschaltet wie vorher; Geräte, Orte, Spuren und Läden bleiben.
-- **„Traccar Client“ auf den Handys:** nichts zu ändern – die dort eingetragene Adresse `<pinn.>/api/pinn/ortung/osmand` gilt dauerhaft weiter.
-- **Einrichten:** Einstellungen → Add-ons → „Ortung“ einschalten (Admins). Wer vor 1.175.0 schon die Ortung hatte, behält das Add-on
-  eingeschaltet – nichts zu tun.
-- **Ausschalten:** Einstellungen → Add-ons. Der Reiter „Ortung“ der Familienseite, der Standort in der Familienkachel und in den Profilen, der
-  Heimweg, „Wo bist du?“ und die Adressen der Läden verschwinden; es werden keine Standorte mehr gespeichert. Ein Hilferuf aus „Traccar Client“
-  oder von einem GPS-Tracker kommt trotzdem bei der Familie an (Sicherheit geht vor).
-- **Daten:** Sammlung `locations` (bis Version 1.0.1 `ortung`; Geräte, Orte, Heimwege, geplante Einkäufe) und Dateien in `pb_data/` (letzte Positionen, Spuren, „Wo bist du?“).
-  „Daten löschen“ entfernt die Sammlung (vorher mit Sicherung) und was das Add-on im Browser gespeichert hat.
-- **Server-Teil:** `pb_hooks/location.pb.js` + `pinn-location.js` (Routen `/api/pinn/location/…`, Zeitplan jede Minute), `pb_hooks/whereareyou.pb.js`
-  + `pinn-whereareyou.js`. Kartenkacheln und Adresssuche gehören zu pinn. (`pb_hooks/map.pb.js`), ebenso das SOS (`pb_hooks/sos.pb.js`).
-
-- **Einstellungen** (seit 2.1.0): Alles zum Einstellen steht unter Einstellungen → Familie → Ortung: eigener Standort, Add-ons, Orte, Geräte. Das Zahnrad
-  auf der Seite Familie → Ortung führt dorthin. Mit pinn. 2.8.0 lässt sich die Karte im Vollbild öffnen (⤢), 📍 zeigt wieder alle.
-- **Andere Add-ons** (seit 2.1.0, mit pinn. 2.8.0): Ein Add-on mit dem Recht „Standorte“ bekommt nur den Standort von Personen, die zugestimmt haben. Jeder
-  wird für jedes Add-on einmal gefragt und kann die Antwort unter Einstellungen → Familie → Ortung bei „Standort für Add-ons“ ändern. Admins können nicht für
-  andere Erwachsene entscheiden. Für Kinder unter 18 wählen die Eltern Aus (Standard), An oder „Kind entscheidet selbst“. Ein Add-on, das nur für dich selbst
-  gedacht ist (z. B. dein eigener Standortverlauf), kann deinen Standort bekommen, ohne dass die Familie ihn sieht, jedes andere nur, solange die Familie dich
-  auf der Karte sieht. So geht es: [addons/README.md](../README.md), Teil 5.
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+插件需要 pinn. 提供什么：[COMPATIBILITY.md](COMPATIBILITY.md).

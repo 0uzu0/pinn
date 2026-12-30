@@ -1,51 +1,13 @@
-# 🎒 pinn. add-on "School & daycare" (`school`)
+# 🎒 pinn. 插件"学校与日托"（school）
 
-**English** · [Deutsch](#deutsch)
+每个孩子的学校与日托事务一站管理：学校或日托机构、带上课时间的课程表、托管时段、接送人、作业、家长信（需要签名、缴费、携带物品、回复——可选地为家长生成任务）以及停课日（闭园日）。家庭页面获得"学校与日托"标签页，每个档案一张卡片，家庭页面还有一张"今天 / 明天"卡片。作业显示在孩子页面和家庭磁贴中，停课日和家长信截止日期进入日历。开启 AI（设置 → AI）后，拍一张课程表或家长信的照片即可自动填写表单。
 
-Everything around school and daycare for every child: school or daycare, timetable with lesson times, care hours, who drops off and
-picks up, homework, parent letters (to sign, pay, bring along, reply – optionally with a task for the parents) and closure days.
-The family page gets the tab "School & daycare", every profile a card, the family page a card "today / tomorrow". Homework shows up on the
-kids' page and in the family tile, closure days and letter deadlines in the calendar. With the AI switched on (Settings → AI), a photo of
-a timetable or of a parent letter fills in the form.
+- **需要** pinn. 2.0.4 或更新版本（插件版本 2.0.0；1.2.0 版之前该插件名为 `schule`，需要 pinn. 1.173.0）。pinn. 会自动将已安装的 `schule` 替换为本版本——开关状态与之前相同，所有数据都会保留。
+- **安装：** 设置 → 插件 → 打开"学校与日托"（需管理员）。1.173.0 之前已在使用的安装会保持启用——无需任何操作。
+- **关闭：** 设置 → 插件。数据仍会保存（pinn. 将其存放在家庭数据中）；再次开启后一切都会恢复。只能通过"删除数据"进行删除（删除前会先备份）。
+- **数据：** 存放在 pinn. 的家庭数据中（数据区 `school`：学校档案、作业、家长信、停课日）。
+- **每个孩子可有多个条目**（自 1.1.0 起）：学校、日托、课后托管或课程/社团——例如学校加课后托管加音乐学校，每个条目都有自己的课程表、时间和接送安排（课程也可以安排在周末）。作业、家长信和停课日通过"归属于"进行关联（家长信和停课日也可以关联到全部条目）。课程表可在 **A 周 / B 周**之间轮换。
+- **多人接送**（自 1.2.0 起）：每天可指定多名家庭成员，也可手动输入没有档案的人员姓名（例如奶奶）。
+- 勾选带金额的家长信对应任务时，会询问"已付款吗？"并将金额记入财务。
 
-- **Needs** pinn. 2.0.4 or newer (version 2.0.0; until version 1.2.0 the add-on was called `schule` and needed pinn. 1.173.0). pinn. replaces
-  an installed `schule` by this version on its own – switched on or off as before, all data stays.
-- **Install:** Settings → Add-ons → switch on "School & daycare" (admins). Installations that already used it before 1.173.0 keep it
-  switched on – nothing to do.
-- **Switch off:** Settings → Add-ons. The data stays stored (pinn. keeps it in the family data); after switching on again everything is
-  back. Deleting only through "Delete data" (with a backup).
-- **Data:** in the family data of pinn. (data area `school`: school profiles, homework, letters, closure days).
-- **Several entries per child** (since 1.1.0): school, daycare, after-school care or course/club – e.g. school plus after-school care plus
-  music school, each with its own plan, times and drop-off & pick-up (courses also on the weekend). Homework, parent letters and closure days
-  are assigned with "Belongs to" (letters and closure days also to all entries). Timetables can alternate between **week A and week B**.
-- **Drop-off & pick-up with several people** (since 1.2.0): per day several family members, and names of people without a profile (e.g.
-  grandma) can be typed in.
-- Ticking off the task of a letter with an amount asks "paid?" and books the amount in Finance.
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Alles rund um Schule und Kita für jedes Kind: Schule oder Kita, Stundenplan mit Stundenzeiten, Betreuungszeiten, wer bringt und abholt,
-Hausaufgaben, Elternbriefe (unterschreiben, bezahlen, mitbringen, antworten – auf Wunsch mit Aufgabe für die Eltern) und Schließtage.
-Die Familienseite bekommt den Reiter „Schule & Kita“, jedes Profil eine Karte und die Familienseite die Karte „Heute / Morgen“.
-Hausaufgaben erscheinen auf der Kinderseite und in der Familienkachel, Schließtage und Fristen von Elternbriefen im Kalender. Mit
-eingeschalteter KI (Einstellungen → KI) füllt ein Foto von Stundenplan oder Elternbrief das Formular aus.
-
-- **Braucht** pinn. 2.0.4 oder neuer (Version 2.0.0; bis Version 1.2.0 hieß das Add-on `schule` und brauchte pinn. 1.173.0). pinn. ersetzt ein
-  installiertes `schule` selbst durch diese Version – ein- oder ausgeschaltet wie vorher, alle Daten bleiben.
-- **Einrichten:** Einstellungen → Add-ons → „Schule & Kita“ einschalten (Admins). Wer es vor 1.173.0 schon genutzt hat, behält es
-  eingeschaltet – nichts zu tun.
-- **Ausschalten:** Einstellungen → Add-ons. Die Daten bleiben gespeichert (pinn. hält sie in den Familiendaten); nach dem Einschalten
-  ist alles wieder da. Löschen nur über „Daten löschen“ (mit Sicherung).
-- **Daten:** in den Familiendaten von pinn. (Bereich `school`: Schulprofile, Hausaufgaben, Elternbriefe, Schließtage).
-- **Mehrere Einträge je Kind** (seit 1.1.0): Schule, Kita, Hort/Betreuung oder Kurs/Verein – z. B. Schule plus Hort plus Musikschule, jeder
-  mit eigenem Plan, eigenen Zeiten und eigenem Bringen & Abholen (Kurse auch am Wochenende). Hausaufgaben, Elternbriefe und Schließtage
-  ordnest du mit „Gehört zu“ zu (Briefe und Schließtage auch allen Einträgen). Stundenpläne können zwischen **A- und B-Woche** wechseln.
-- **Bringen & Abholen mit mehreren Personen** (seit 1.2.0): je Tag mehrere Familienmitglieder, dazu Namen von Personen ohne Profil (z. B.
-  Oma) zum Eintippen.
-- Wird die Aufgabe eines Elternbriefs mit Betrag abgehakt, fragt pinn. „Bezahlt?“ und bucht den Betrag in Finanzen.
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+插件需要 pinn. 提供的功能见：[COMPATIBILITY.md](COMPATIBILITY.md)。

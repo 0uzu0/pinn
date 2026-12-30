@@ -1,43 +1,11 @@
-# 🎙️ pinn. add-on "Voice & widgets" (`voice`)
+# 🎙️ pinn. 插件"语音与小部件"（voice）
 
-**English** · [Deutsch](#deutsch)
+通过个人秘密链接实现语音控制与小部件：在 iPhone 和 iPad 上由 Siri 快捷指令（Android 上为"HTTP Shortcuts"）把说出的话发送给 pinn.——"把牛奶和两盒鸡蛋加进购物清单"、"购物清单上有什么？"、"提醒我明天倒垃圾"、"今天有什么安排？"——支持中文。同一个链接还为 iPhone（Scriptable）、Android 和 Apple Watch 提供小部件，可以在里面勾选任务和购物条目。
 
-Voice control and widgets through a personal, secret link: a Siri shortcut on iPhone and iPad (on Android "HTTP Shortcuts") sends the
-spoken sentence to pinn. – "milk and two packs of eggs on the shopping list", "what's on the shopping list?", "remind me about the bins
-tomorrow", "what's on today?" – in 14 languages. The same link feeds widgets for the iPhone (Scriptable), Android and the Apple Watch, where
-tasks and shopping items can be ticked off.
+- **需要** pinn. 2.0.3 或更新版本（当前版本 2.0.1；1.0.0 版之前该插件名为 `sprache`，需要 pinn. 1.172.0 或更新版本）。pinn. 会自动把已安装的 `sprache` 替换为本版本。**所有个人链接、Siri 快捷指令和小部件脚本继续原样可用**——新版本使用英文地址（`/api/pinn/voice`、`view=`、`/api/pinn/widget/tick`）。
+- **安装：**设置 → 插件 → 打开"语音与小部件"（管理员）。1.172.0 之前已启用语音控制的安装会继续保留，所有个人链接继续可用。
+- **配置：**设置 → 语音控制与小部件（每个个人资料各自配置；访客不可用；开启儿童锁的个人资料只能提问）。
+- **关闭：**设置 → 插件。链接保留，但在插件重新开启前会回复"已关闭"。彻底删除只能通过"删除数据"（会先备份）。
+- **数据：**集合 `voice_access`（每个个人资料一条秘密链接；已锁定，只能通过相应路由访问；1.0.0 版之前为 `sprache_zugaenge`）。
 
-- **Needs** pinn. 2.0.3 or newer (version 2.0.1; until version 1.0.0 the add-on was called `sprache` and needed pinn. 1.172.0 or newer).
-  pinn. replaces an installed `sprache` by this version on its own. **All personal links, Siri shortcuts and widget scripts keep
-  working unchanged** – new ones use the English addresses (`/api/pinn/voice`, `view=`, `/api/pinn/widget/tick`).
-- **Install:** Settings → Add-ons → switch on "Voice & widgets" (admins). Installations that had voice control before 1.172.0 keep it, and all
-  personal links keep working.
-- **Set up:** Settings → Voice control & widgets (every profile for itself; not for guests; profiles with the child lock can only ask).
-- **Switch off:** Settings → Add-ons. The links stay but answer "switched off" until the add-on is on again. Deleting only through
-  "Delete data" (with a backup).
-- **Data:** collection `voice_access` (one secret link per profile; locked, only reachable through the routes; until version 1.0.0
-  `sprache_zugaenge`).
-
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Sprachsteuerung und Widgets über einen persönlichen, geheimen Link: Ein Siri-Kurzbefehl auf iPhone und iPad (unter Android „HTTP Shortcuts“)
-schickt den gesprochenen Satz an pinn. – „Milch und zwei Packungen Eier auf die Einkaufsliste“, „Was steht auf der Einkaufsliste?“,
-„Erinnere mich morgen an den Müll“, „Was steht heute an?“ – in 14 Sprachen. Derselbe Link versorgt Widgets für das iPhone (Scriptable),
-Android und die Apple Watch, in denen sich Aufgaben und Einkäufe abhaken lassen.
-
-- **Braucht** pinn. 2.0.3 oder neuer (Version 2.0.1; bis Version 1.0.0 hieß das Add-on `sprache` und brauchte pinn. 1.172.0 oder neuer).
-  pinn. ersetzt ein installiertes `sprache` selbst durch diese Version. **Alle persönlichen Links, Siri-Kurzbefehle und Widget-Skripte
-  funktionieren unverändert weiter** – neue nutzen die englischen Adressen (`/api/pinn/voice`, `view=`, `/api/pinn/widget/tick`).
-- **Einrichten:** Einstellungen → Add-ons → „Sprache & Widgets“ einschalten (Admins). Wer die Sprachsteuerung vor 1.172.0 hatte, behält sie –
-  alle persönlichen Links funktionieren weiter.
-- **Link anlegen:** Einstellungen → Sprachsteuerung & Widgets (jedes Profil für sich; nicht für Gäste; mit Kindersicherung nur Fragen).
-- **Ausschalten:** Einstellungen → Add-ons. Die Links bleiben, antworten aber „ausgeschaltet“, bis das Add-on wieder an ist. Löschen nur über
-  „Daten löschen“ (mit Sicherung).
-- **Daten:** Sammlung `voice_access` (ein geheimer Link je Profil; gesperrt, nur über die Routen erreichbar; bis Version 1.0.0
-  `sprache_zugaenge`).
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+本插件对 pinn. 的版本要求见 [COMPATIBILITY.md](COMPATIBILITY.md)。

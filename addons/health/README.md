@@ -1,53 +1,15 @@
-# ❤️ pinn. add-on "Health" (`health`)
+# ❤️ pinn. 插件"健康"（health）
 
-**English** · [Deutsch](#deutsch)
+为家庭中每位成员提供的健康页面，由每个人自行开启的模块组成：饮水（每日目标、玻璃杯和杯子）、药物和维生素（含服用时间与库存：药品包装照片、条形码、库存不足时提醒、"取处方"任务、与库存联动）、洗手、身体指标（体重、血压、脉搏）、疫苗接种、就诊预约、防晒（居住地的紫外线指数）、睡眠、果蔬摄入、蜱虫检查和预防体检（儿童还包括德国的 U/J 检查）。每个模块都可以发送推送提醒——对孩子的提醒，父母也会收到。"饮水"、"洗手"和"用药"快捷方式可以直接在总览页完成记录。
 
-A health page for every person of the family, built from blocks each person switches on: drinking (daily goal, glasses and cups),
-medication & vitamins with times and supply (photo of the pack, barcode, warning when it runs low, task "get a prescription", link with the
-pantry), hand washing, values (weight, blood pressure, pulse), vaccinations, doctor's appointments, sunscreen (UV index at home), sleep, fruit &
-vegetables, tick check and check-ups (for children also the German U/J examinations). Each block can send push reminders – for a child the
-parents get them too. The shortcuts "Drinking", "Hand washing" and "Medication" log things right from the overview.
-Only the person themself sees their health data; for children also the adults of the family.
+健康数据只有本人能查看；对孩子来说，家里的成年人也可以查看。
 
-- **Other add-ons:** the tab "Medicine" of the add-on Baby opens the medication of the child here; "back" leads to the baby page again (since 1.1.0).
-- **Needs** pinn. 2.0.4 or newer (version 2.0.0; until version 1.1.0 the add-on was called `gesundheit` and needed pinn. 1.178.0 or newer).
-  pinn. 2.0.4 replaces an installed `gesundheit` by this version on its own – switched on or off as before, the collection `gesundheit`
-  becomes `health` with all data.
-- **Install:** Settings → Add-ons → switch on "Health" (admins). Installations that already ran pinn. 1.177 or older get it set up and switched
-  on with the update – nothing to do.
-- **Use:** Family → tab "Health" → tap a person; at the bottom of the page choose the blocks.
-- **Switch off:** Settings → Add-ons. The tab on the family page is called "Emergency" again (emergency numbers and the emergency card of every
-  person), the three shortcuts disappear and no reminders are sent. The health data stays stored and is back after switching on again.
-- **Stays in pinn.:** the emergency card and the emergency numbers, allergies for recipes, the travel pharmacy of the packing lists (without the
-  add-on with the first-aid basics only), the photo of a pack (AI service of pinn.), the texts of the push messages.
-- **Data:** collection `health` (one record per family member; until version 1.1.0 `gesundheit`). "Delete data" removes it – after a backup that can be restored on the card.
+- **与其他插件的联动：** 插件"宝宝"的"用药"标签页会打开这里的孩子用药页面；"返回"则回到宝宝页面（自 1.1.0 起）。
+- **需要** pinn. 2.0.4 或更新版本（版本 2.0.0；在 1.1.0 版之前，该插件名为 `gesundheit`，需要 pinn. 1.178.0 或更新版本）。pinn. 2.0.4 会自动将已安装的 `gesundheit` 替换为本版本——开关状态与之前相同，集合 `gesundheit` 会连同所有数据更名为 `health`。
+- **安装：** 设置 → 插件 → 打开"健康"（管理员）。之前使用 pinn. 1.177 或更旧版本的安装会随更新自动完成设置并开启——无需任何操作。
+- **使用：** 家庭 → "健康"标签页 → 点按一位成员；在页面底部选择模块。
+- **关闭：** 设置 → 插件。家庭页面上的该标签页重新叫作"紧急情况"（紧急电话号码和每位成员的紧急卡），三个快捷方式消失，也不再发送提醒。健康数据会继续保存，重新开启后恢复。
+- **保留在 pinn. 中的内容：** 紧急卡和紧急电话号码、食谱中的过敏信息、装箱清单中的旅行药箱（没有本插件时仅含急救基本用品）、药品包装照片（pinn. 的 AI 服务）、推送消息的文字。
+- **数据：** 集合 `health`（每位家庭成员一条记录；1.1.0 版之前为 `gesundheit`）。"删除数据"会将其移除——删除前会创建备份，之后可在卡片上恢复。
 
-What the add-on needs from pinn.: [COMPATIBILITY.md](COMPATIBILITY.md).
-
----
-
-## Deutsch
-
-Eine Gesundheitsseite für jede Person der Familie, aus Bausteinen, die jede Person selbst einschaltet: Trinken (Tagesziel, Gläser und Tassen),
-Medikamente & Vitamine mit Uhrzeiten und Vorrat (Foto der Packung, Barcode, Warnung, wenn es knapp wird, Aufgabe „Rezept holen“, Verknüpfung
-mit dem Vorrat), Händewaschen, Werte (Gewicht, Blutdruck, Puls), Impfungen, Arzttermine, Sonnenschutz (UV-Index am Wohnort), Schlaf, Obst &
-Gemüse, Zeckencheck und Vorsorge (für Kinder auch die U- und J-Untersuchungen). Jeder Baustein kann per Push erinnern – bei Kindern auch die
-Eltern. Mit den Kurzbefehlen „Trinken“, „Händewaschen“ und „Medikamente“ trägt man direkt in der Übersicht ein.
-Die Gesundheitsdaten sieht nur die Person selbst, bei Kindern auch die Erwachsenen der Familie.
-
-- **Andere Add-ons:** Der Reiter „Medizin“ des Add-ons Baby öffnet hier die Medikamente des Kindes; „Zurück“ führt wieder zur Baby-Seite (seit 1.1.0).
-- **Braucht** pinn. 2.0.4 oder neuer (Version 2.0.0; bis Version 1.1.0 hieß das Add-on `gesundheit` und brauchte pinn. 1.178.0 oder neuer).
-  pinn. 2.0.4 ersetzt ein installiertes `gesundheit` selbst durch diese Version – ein- oder ausgeschaltet wie vorher, die Sammlung `gesundheit`
-  wird mit allen Daten zu `health`.
-- **Einrichten:** Einstellungen → Add-ons → „Gesundheit“ einschalten (Admins). Wer pinn. 1.177 oder älter schon genutzt hat, bekommt das Add-on
-  mit dem Update eingerichtet und eingeschaltet – nichts zu tun.
-- **Benutzen:** Familie → Reiter „Gesundheit“ → Person antippen; unten auf der Seite die Bausteine wählen.
-- **Ausschalten:** Einstellungen → Add-ons. Der Reiter auf der Familienseite heißt wieder „Notfall“ (Notrufnummern und der Notfallpass jeder
-  Person), die drei Kurzbefehle verschwinden, es kommen keine Erinnerungen mehr. Die Gesundheitsdaten bleiben gespeichert und sind nach dem
-  Einschalten wieder da.
-- **Bleibt in pinn.:** der Notfallpass und die Notrufnummern, Allergien für Rezepte, die Reiseapotheke in den Packlisten (ohne Add-on nur mit
-  der Grundausstattung), das Foto der Packung (KI-Dienst von pinn.), die Texte der Push-Nachrichten.
-- **Daten:** Sammlung `health` (ein Eintrag je Familienmitglied; bis Version 1.1.0 `gesundheit`). „Daten löschen“ entfernt sie – vorher wird eine Sicherung angelegt, die
-  sich auf der Karte wiederherstellen lässt.
-
-Was das Add-on von pinn. braucht: [COMPATIBILITY.md](COMPATIBILITY.md).
+本插件对 pinn. 的版本要求见 [COMPATIBILITY.md](COMPATIBILITY.md)。
