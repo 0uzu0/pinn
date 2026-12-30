@@ -52,22 +52,6 @@
       "sha256": "911ff59ac5584757970b912d12a7e65eb0992982fffa5d4174ef525b64e1ff4b"
     },
     {
-      "id": "cnfest",
-      "version": "1.0.0",
-      "tag": "addon-cnfest-1.0.0",
-      "minCore": "2.9.0",
-      "icon": "🎊",
-      "name": {
-        "en": "China Holidays",
-        "zh": "中国节假日"
-      },
-      "text": {
-        "en": "Legal holidays, make-up workdays and lunar festivals in the calendar, with a countdown tile, search and settings for what to show.",
-        "zh": "法定假日、调休补班与农历节日：日历自动标记，概览磁贴倒计时，支持搜索，并可设置显示内容。"
-      },
-      "sha256": "9ba5aaa8621fdaa508c7623594e6f2775048f96508dd1b76132f3ce180e74944"
-    },
-    {
       "id": "contacts",
       "version": "1.1.0",
       "tag": "addon-contacts-1.1.0",

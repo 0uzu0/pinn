@@ -121,7 +121,7 @@ async function pullRemoteChanges() {
   if (!areasHavePending()) setSyncStatus(areaLoadFailed ? 'offline' : 'ok');
 }
 window.addEventListener('online', () => { pullRemoteChanges(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pullRemoteChanges(); loadTaskRecords(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pullRemoteChanges(); if (typeof loadTaskRecords === 'function') loadTaskRecords(); } });
 
 async function saveMembers() { await persistState(); }
 async function saveMealPlan() { await persistState(); }
