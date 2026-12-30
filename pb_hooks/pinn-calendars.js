@@ -1132,6 +1132,27 @@ function deleteEvent(e, href) {
     return true;
 }
 
+// Removes all events of the family whose UID carries one of the given prefixes (e.g. "pinn-dienst-" of
+// the add-on "shifts"). The add-ons state these prefixes in their manifest (data.eventUidPrefixes); the
+// core removes their written events when the add-on is switched off or its data is deleted – otherwise
+// the shifts would stay visible in the calendar (the hide filter of the add-on is gone then). Events in
+// linked calendars (iCloud, Google, CalDAV) are removed there as well (deleteEvent -> removeTerm).
+function deleteEventsByUidPrefixes(e, prefixes) {
+    const familyId = userLib().familyOf(e);
+    if (!familyId || !ready()) return 0;
+    const list = (Array.isArray(prefixes) ? prefixes : []).map(String).filter(p => /^pinn-[a-z0-9-]{1,40}-$/.test(p));
+    if (!list.length) return 0;
+    let n = 0;
+    let recs = [];
+    try { recs = $app.findRecordsByFilter(COL_TER, "family = {:f}", "", 0, 0, { f: familyId }); } catch (err) { return 0; }
+    recs.forEach(t => {
+        const uid = t.getString("uid");
+        if (!uid || list.every(p => uid.indexOf(p) !== 0)) return;
+        try { if (deleteEvent(e, HREF_PREFIX + t.id)) n++; } catch (err) { console.log("[Calendars] Could not remove an add-on event (" + uid + "): " + err.message); }
+    });
+    return n;
+}
+
 // Trash: writes an event back into a calendar on this server exactly as it was (also a series with exceptions).
 // false = the calendar is gone or linked now, then the app creates the event again
 function restoreLocal(e, calId, uid, ics) {
@@ -1220,7 +1241,7 @@ function icsAllForFamily(familyId) {
 
 module.exports = {
     ensureSchema, ready, isPinnCalName, isPinnHref, listFor, saveCalendar, deleteCalendar, cleanupUser, cleanupFamily,
-    createEvent, updateEvent, deleteEvent, restoreLocal, rawEvent, assertEditable, mergeInto, icsAllForFamily, COLORS,
+    createEvent, updateEvent, deleteEvent, deleteEventsByUidPrefixes, restoreLocal, rawEvent, assertEditable, mergeInto, icsAllForFamily, COLORS,
     // personal accounts + linked calendars (iCloud/Google)
     accountStatus, connectApple, connectCaldav, accountCalendars, startGoogle, disconnect, saveSelection, saveGoogleClient,
     connectService, addServiceCalendar, disconnectService,

@@ -271,8 +271,8 @@
     },
     {
       "id": "shifts",
-      "version": "2.0.1",
-      "tag": "addon-shifts-2.0.1",
+      "version": "2.0.2",
+      "tag": "addon-shifts-2.0.2",
       "minCore": "2.0.3",
       "icon": "🕒",
       "name": {
@@ -283,7 +283,7 @@
         "en": "Shift plan for every profile: own shifts with icon, colour and times, rotation, hours of the month, sharing with chosen people – shown in the calendar of pinn. and optionally written into your own calendar (iCloud, Google, CalDAV).",
         "zh": "每个个人资料的排班表：带图标、颜色和时间的班次、轮换、每月工时、与指定的人共享——显示在 pinn. 日历中，也可写入你自己的日历（iCloud、Google、CalDAV）。"
       },
-      "sha256": "2be156911ab8d58c99c605abcde94951015e8d56634f7c09f4e0b902c983a391",
+      "sha256": "99878a46d3fa15c3737358518cb6f7fa875465e41c332269b25f574a46862e11",
       "former": "dienstplan"
     },
     {

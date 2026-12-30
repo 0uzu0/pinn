@@ -482,6 +482,9 @@ function cleanManifest(m, id) {
             prefix: list(m.data && m.data.prefix, /^[a-z][a-z0-9_]{1,20}_$/),
             areas: list(m.data && m.data.areas, /^[a-z][a-z0-9_]{1,30}$/),
             localStorage: list(m.data && m.data.localStorage, /^pinn\.[a-z0-9.]{1,40}$/),
+            // since 2.9.8: UID prefixes of the events the add-on writes into calendars (e.g. "pinn-dienst-" of
+            // "shifts") – they are removed when the add-on is switched off or its data is deleted
+            eventUidPrefixes: list(m.data && m.data.eventUidPrefixes, /^pinn-[a-z0-9-]{1,40}-$/),
         },
     };
     out.requires = cleanRequires(m.requires, id);
@@ -1311,6 +1314,7 @@ function deleteData(id) {
     if (a && a.on !== false) throw error("still_on", srvMsg("srv.addonSwitchOffFirst"));
     const b = backup(id, man);
     let n = 0;
+    removeAddonEvents(id, man);
     dataCollections(man).forEach(name => {
         let rows = [];
         try { rows = $app.findRecordsByFilter(name, "id != ''", "", 0, 0); } catch (e) { rows = []; }
@@ -1324,6 +1328,26 @@ function deleteData(id) {
     saveState(st);
     console.log("[Add-ons] Data of \"" + id + "\" deleted (" + n + " records), backup " + b.file + ".");
     return { ok: true, deleted: n, backup: b.file };
+}
+// Removes the events an add-on has written into calendars (manifest data.eventUidPrefixes, since 2.9.8) –
+// otherwise shifts and similar entries stay in the calendar after the add-on is switched off or its data
+// is deleted. Runs once per family that has records of the add-on.
+function removeAddonEvents(id, man) {
+    const prefixes = (man && man.data && man.data.eventUidPrefixes) || [];
+    if (!prefixes.length) return;
+    let fams = [];
+    dataCollections(man).forEach(name => {
+        try { $app.findRecordsByFilter(name, "id != ''", "", 0, 0).forEach(r => { const f = r.getString("family"); if (f && fams.indexOf(f) < 0) fams.push(f); }); } catch (e) { /* gone already */ }
+    });
+    if (!fams.length) return;
+    let evs = 0;
+    fams.forEach(f => {
+        // a profile of the family signs the calendar calls (guests and main admins have no family)
+        let auth = null;
+        try { auth = $app.findFirstRecordByFilter("profiles", "family = {:f}", { f: f }); } catch (e) { return; }
+        try { evs += require(`${__hooks}/pinn-calendars.js`).deleteEventsByUidPrefixes({ auth: auth }, prefixes); } catch (e) { console.log("[Add-ons] Calendar events of \"" + id + "\": " + e.message); }
+    });
+    if (evs) console.log("[Add-ons] Removed " + evs + " calendar event(s) of \"" + id + "\".");
 }
 function restoreData(id, file) {
     id = installedId(id);
@@ -1441,6 +1465,7 @@ function setOn(id, on, opts) {
     const a = st.addons[id];
     if (on && !readManifest(id)) return install(id);     // not on the server yet: download it
     if (!a && !readManifest(id)) throw error("unknown", srvMsg("srv.addonUnknown"));
+    if (!on) removeAddonEvents(id, readManifest(id));    // written events leave the calendar (since 2.9.8)
     st.addons[id] = Object.assign({ auto: true, version: "", source: "catalog" }, a || {}, { on: !!on, changed: nowIso() });
     if (on) delete st.addons[id].pending;
     saveState(st);

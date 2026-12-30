@@ -1,6 +1,6 @@
 {
   "id": "shifts",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "minCore": "2.0.3",
   "former": {
     "id": "dienstplan",
@@ -53,6 +53,9 @@
     "localStorage": [
       "pinn.shifts.",
       "pinn.dienstplan."
+    ],
+    "eventUidPrefixes": [
+      "pinn-dienst-"
     ]
   },
   "files": [
