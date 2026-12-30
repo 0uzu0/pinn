@@ -508,10 +508,10 @@ function qwHttp(url, headers, timeout) {
 // is only tried when the header is not accepted (401). The language comes with every request - when the
 // service does not accept it (400/422), the same request runs once more without it.
 function qwFetch(cfg, path, lang) {
-    const key = cfg.apiKey;
-    if (!key) throw new Error(srvMsg("srv.forecastUnavailable"));
     const host = cfg.apiHost || "";
     if (!host) throw new Error(srvMsg("srv.qweatherHostRequired"));
+    const key = cfg.apiKey;
+    if (!key) throw new Error(srvMsg("srv.forecastUnavailable"));
     const url = host + path + (lang ? (path.indexOf("?") >= 0 ? "&" : "?") + "lang=" + encodeURIComponent(lang) : "");
     const jwt = String(key).split(".").length === 3;
     const headers = jwt ? { "Authorization": "Bearer " + key } : { "X-QW-Api-Key": key };

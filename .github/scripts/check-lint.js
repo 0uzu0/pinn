@@ -36,7 +36,8 @@ const FRAME = path.join(ROOT, 'src', 'frame.html');
 // ---------- 1 + 2: registration and use of the app files ----------
 const frame = exists(FRAME) ? read(FRAME) : '';
 if (!frame) r.fail('src/frame.html', 'missing');
-const listedJs = new Set((frame.match(/<script src="js\/[^"?]+/g) || []).map(s => s.slice(16)));
+// <script> may carry attributes in any order (e.g. <script defer src="js/…">)
+const listedJs = new Set((frame.match(/<script[^>]*\ssrc="js\/([^"?]+)/g) || []).map(s => s.replace(/^<script[^>]*\ssrc="js\//, '')));
 const listedCss = new Set((frame.match(/href="css\/[^"?]+/g) || []).map(s => s.slice(10)));
 
 const jsFiles = filesIn('pb_public/js', n => n.endsWith('.js'));
@@ -75,7 +76,7 @@ const units = [];
 if (exists(INDEX)) {
   const html = read(INDEX);
   inlineScripts(html).forEach(s => units.push({ where: 'pb_public/index.html', pos: s.line, decls: declarations(s.code, s.line) }));
-  const re = /<script src="js\/([^"?]+)/g;
+  const re = /<script[^>]*\ssrc="js\/([^"?]+)/g;
   let m;
   while ((m = re.exec(html))) {
     const file = path.join(ROOT, 'pb_public', 'js', m[1]);

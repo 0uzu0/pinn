@@ -58,7 +58,7 @@
   }
 
   // Former keys of an English key: those of the table plus, for one answer, its own (more = { english: "former" | [former …] }
-  // – for keys whose former name points elsewhere in the table, e\.g\. "calendar" was "kalender",
+  // – for keys whose former name points elsewhere in the table, e.g. "calendar" was "kalender",
   // which the table keeps for "calendars")
   function formersOf(k, more) {
     var list = own(FORMER, k) ? FORMER[k] : [];

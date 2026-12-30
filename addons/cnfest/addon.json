@@ -36,16 +36,16 @@
       "sha256": "77b15d49c7d8a93efdeae729286f52c113db49d47a731cb1e0110c95dbf3aad9"
     },
     {
-      "path": "pb_public/i18n/cnfest.zh.js",
-      "sha256": "96337da2630e87c363f93189a5dd6813d1aa88f35b53bbb99ab3a43bbc08f2d3"
-    },
-    {
       "path": "pb_public/i18n/cnfest.en.js",
       "sha256": "412e75b0797e1b5f811412f4138e8b9fa7ee9557f3db1c0bbae56244a860a815"
     },
     {
+      "path": "pb_public/i18n/cnfest.zh.js",
+      "sha256": "73631baca9b73bc6a66203515e9cf0c0673a1faaed2c0b7c4d3346545b6eed58"
+    },
+    {
       "path": "pb_public/js/cnfest.js",
-      "sha256": "763e3024b11624b78461175d66d2be5c02e3c1c57219324aa2ff3650515566ee"
+      "sha256": "4e2e22921aed0a1c9339497539f6e25680de79c356964c46a6979fdee1134a39"
     }
   ]
 }

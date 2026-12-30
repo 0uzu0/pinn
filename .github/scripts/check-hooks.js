@@ -519,10 +519,10 @@ if (!exists(path.join(HOOKS, 'pinn-schema.js'))) {
     });
     test('a failing check is reported but does not stop the other checks or the steps', () => {
       const db = fakeDb(all);
-      db.modules['pinn-waste.js'] = { ensureSchema: () => { throw new Error('kaputt'); } };
+      db.modules['pinn-residence.js'] = { ensureSchema: () => { throw new Error('kaputt'); } };
       const st = loadModule('pinn-schema.js', db.globals).ensureCurrent();
-      if (!db.calls.some(c => c.startsWith('pinn-residence.js'))) return 'checks after the failing one did not run';
-      return eq({ ok: st.ok, checks: st.checks, rows: db.rows.length, logged: db.log.some(l => l.includes('kaputt')) }, { ok: false, checks: ['waste'], rows: lib.MIGRATIONS.length, logged: true });
+      if (!db.calls.some(c => c.startsWith('pinn-trash.js'))) return 'checks after the failing one did not run';
+      return eq({ ok: st.ok, checks: st.checks, rows: db.rows.length, logged: db.log.some(l => l.includes('kaputt')) }, { ok: false, checks: ['residence'], rows: lib.MIGRATIONS.length, logged: true });
     });
   }
 }
@@ -796,7 +796,7 @@ if (exists(path.join(HOOKS, 'pinn-voice.js'))) {
     const throwsWith = (fn, part) => { try { fn(); return 'no error'; } catch (e) { return e.message.includes(part) ? '' : ('wrong error: ' + e.message); } };
     test('weather without a QWeather key: clear message, no request at all', () => {
       wr.seed({ lat: 39.9042, lon: 116.4074, city: '北京', title: '家', weather: {} });
-      return throwsWith(() => wx.weather('fam-1'), '目前无法获取天气预报。') || eq(wr.calls.length, 0);
+      return throwsWith(() => wx.weather('fam-1'), '请家庭管理员在') || eq(wr.calls.length, 0);
     });
     test('weather settings: admins only, invalid host refused, the key never leaves the server', () => {
       const bad = [];

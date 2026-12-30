@@ -80,7 +80,7 @@
     starState: { 'offen': 'open', 'nein': 'declined' },
     // push: first part of a tag ("<prefix>-<id>"; the bell uses it as the type of a push notice)
     tagPrefix: { 'aufgabe': 'task', 'aufgabe-erinnerung': 'task-reminder', 'termin': 'event', 'zuweisung': 'assignment',
-      'kind': 'child', 'kind-alle': 'child-all', 'alle-erledigt': 'all-done', 'tagesuebersicht': 'daily',
+      'kind': 'child', 'kind-alle': 'child-all', 'alle-erledigt': 'all-done', 'tagesuebersicht': 'daily', 'muell': 'waste',
       'einkauf': 'shopping', 'belohnung': 'reward', 'vertrag': 'contract', 'dokument': 'document', 'ausgleich': 'settlement',
       'kasse': 'fund', 'geburtstag': 'birthday', 'ausblick-woche': 'outlook-week', 'ausblick-monat': 'outlook-month',
       'ausblick': 'outlook', 'ausblick-jahr': 'outlook-year', 'vorrat': 'pantry', 'vorrat-ablauf': 'pantry-expiry', 'packliste': 'packing-list', 'sicherheit': 'security',
