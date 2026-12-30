@@ -163,6 +163,11 @@ let setmDetail = null;   // { name, card, el, part, device } - the card of pinn.
 let setmQuery = '';
 let setmLastView = '';
 let setmReturn = '';     // page of an add-on that opened a card (pinnAddon.openSettings): "back" leads there again (since 1.189.0)
+// The groups are collected once and reused until the settings cards change (setmRefresh): collecting them means
+// lifting the hiding of the surface and measuring every card - too expensive for every tap (2.9.2).
+let setmGroupsCache = null;
+let setmNavDrawn = null; // the groups #setmNav is built for (the nav is only rebuilt when they change)
+let setmMarked = [];     // elements that carry the marks of setmMark (so unmarking does not search the whole page)
 
 const setmById = (id) => document.getElementById(id);
 const setmView = () => setmById('settingsView');
@@ -361,34 +366,35 @@ const SETM_OWN = {
 
 /* ---------- showing one card (or a part of it) ---------- */
 function setmUnmark() {
-  document.querySelectorAll('#settingsView .setm-show, #settingsView .setm-path, #settingsView .setm-cut, #settingsView .setm-keep')
-    .forEach(el => el.classList.remove('setm-show', 'setm-path', 'setm-cut', 'setm-keep'));
+  setmMarked.forEach(el => el.classList.remove('setm-show', 'setm-path', 'setm-cut', 'setm-keep'));
+  setmMarked = [];
 }
 // The card itself and the way from the card list down to it
 function setmMark(t) {
   setmUnmark();
   const card = t.card;
-  card.classList.add('setm-show');
+  const mark = (el, cls) => { el.classList.add(cls); setmMarked.push(el); };
+  mark(card, 'setm-show');
   if (card.tagName === 'DETAILS') card.open = true;
   for (let d = card.parentElement; d && !d.classList.contains('set-pane'); d = d.parentElement) {
-    d.classList.add('setm-path');
+    mark(d, 'setm-path');
     if (d.tagName === 'DETAILS') d.open = true;
   }
   setmNodesOf(t).forEach(n => {
-    n.classList.add('setm-keep');
-    for (let d = n.parentElement; d && card.contains(d); d = d.parentElement) d.classList.add('setm-cut');
+    mark(n, 'setm-keep');
+    for (let d = n.parentElement; d && card.contains(d); d = d.parentElement) mark(d, 'setm-cut');
   });
 }
 function setmCloseCards() { const v = setmView(); if (v) v.querySelectorAll('details[open]').forEach(d => { d.open = false; }); }
 function setmScrollTop() { const s = setmById('settingsScroll'); if (s) s.scrollTop = 0; }
 
 function setmOpenDetail(name, t) {
+  setmScrollTop(); // still on the painted state: setting the scroll position here forces no layout
   setmCloseCards();
   const el = t.part ? t.card : t.el; // a cut card starts at the top
   setmDetail = { name: name, card: t.card, el: el, part: t.part, device: t.device };
   setmClearSearch();
   setmRender();
-  setmScrollTop();
   // pinn. may scroll an opened card by itself - afterwards go to the wanted element, or back to the very top
   setTimeout(() => {
     if (!setmDetail || setmDetail.el !== el) return;
@@ -413,7 +419,7 @@ function setmBack() {
 }
 function setmHome() {
   setmDetail = null; setmSelected = ''; setmClearSearch(); setmReturn = '';
-  if (setmActive()) { setmCloseCards(); setmRender(); setmScrollTop(); }
+  if (setmActive()) { setmScrollTop(); setmCloseCards(); setmRender(); }
 }
 
 function setmEntryRow(e, hint) {
@@ -463,25 +469,33 @@ function setmRender() {
   if (!nav || !list) return;
   if (setmDetail && !setmDetail.card.isConnected) setmDetail = null; // e.g. the add-on of this card was switched off
   setmRenderWho();
-  const groups = setmBuildMenu();
+  const groups = setmMenuGroups();
   const current = groups.find(g => g.id === setmSelected) || null;
   const q = setmQuery.trim();
   const shown = current || groups[0];
-  v.classList.toggle('setm-open', !!(current || q || setmDetail)); // narrow screens: list of groups or content
+  // Narrow screens show the content instead of the menu; on wide screens the class has no effect and is left out
+  const wantOpen = !!(current || q || setmDetail);
+  if (setmNarrow()) v.classList.toggle('setm-open', wantOpen);
+  else v.classList.remove('setm-open');
 
-  nav.textContent = '';
-  groups.forEach(g => {
-    const b = setmButton('setm-row set-card setm-group' + (!q && shown === g ? ' setm-active' : ''), () => {
-      setmSelected = g.id; setmDetail = null; setmCloseCards(); setmClearSearch(); setmRender(); setmScrollTop();
+  if (setmNavDrawn !== groups) {
+    nav.textContent = '';
+    groups.forEach(g => {
+      const b = setmButton('setm-row set-card setm-group', () => {
+        setmScrollTop();
+        setmSelected = g.id; setmDetail = null; setmCloseCards(); setmClearSearch(); setmRender();
+      });
+      b.appendChild(setmMake('span', 'set-ico', g.icon));
+      const text = setmMake('span', 'setm-text');
+      text.appendChild(setmMake('span', 'setm-name', g.label));
+      text.appendChild(setmMake('small', '', g.sections.map(x => x.title).join(' · ')));
+      b.appendChild(text);
+      b.appendChild(setmMake('span', 'setm-arrow', '›'));
+      nav.appendChild(b);
     });
-    b.appendChild(setmMake('span', 'set-ico', g.icon));
-    const text = setmMake('span', 'setm-text');
-    text.appendChild(setmMake('span', 'setm-name', g.label));
-    text.appendChild(setmMake('small', '', g.sections.map(x => x.title).join(' · ')));
-    b.appendChild(text);
-    b.appendChild(setmMake('span', 'setm-arrow', '›'));
-    nav.appendChild(b);
-  });
+    setmNavDrawn = groups;
+  }
+  Array.from(nav.children).forEach((b, i) => b.classList.toggle('setm-active', !q && shown === groups[i]));
 
   list.textContent = '';
   list.classList.toggle('setm-detail', !!setmDetail && !q); // the way back stays at the top
@@ -517,6 +531,11 @@ function setmClearSearch() {
   setmQuery = '';
   const i = setmById('setmSearch');
   if (i) i.value = '';
+}
+// Groups of the menu: collected anew only after the cards may have changed (setmRefresh / add-on cards / push state)
+function setmMenuGroups() {
+  if (!setmGroupsCache) setmGroupsCache = setmBuildMenu();
+  return setmGroupsCache;
 }
 function setmRenderWho() {
   const box = setmById('setmWho'), avatar = setmById('accountAvatar'), name = setmById('accountName');
@@ -560,6 +579,7 @@ function setmOnView(view) {
 // renderSettings (js/settings.js) and the cards of the add-ons: draw anew, but not while a field of an own row is in use
 function setmRefresh() {
   setmDrawnOnce = true;
+  setmGroupsCache = null;
   try {
     const a = document.activeElement;
     if (a && a.closest && a.closest('#settingsView .setm-own')) return;
@@ -572,7 +592,7 @@ function setmOpenTarget(el) {
   const v = setmView();
   if (!v || !v.contains(el)) return false;
   if (!setmActive()) setmRender();
-  const groups = setmBuildMenu();
+  const groups = setmMenuGroups();
   const card = setmCardOf(el) || el;
   const all = setmAll(groups).map(a => a.e).filter(e => e.target.card === card || card.contains(e.target.card));
   const inPart = all.find(e => e.target.part && setmNodesOf(e.target).some(n => n === el || n.contains(el)));
@@ -591,7 +611,7 @@ let setmDrawnOnce = false;
 function setmSearchItems() {
   if (!setmFull()) return [];
   if (!setmDrawnOnce && typeof renderSettings === 'function') { try { renderSettings(); } catch (e) { /* search what is there */ } }
-  return setmAll(setmBuildMenu()).map(a => ({
+  return setmAll(setmMenuGroups()).map(a => ({
     name: a.e.name, path: a.path, keywords: a.e.keywords || '', text: setmTextOf(a.e.target),
     open: () => {
       setView('settings');
@@ -626,6 +646,7 @@ function setmSearchItems() {
     new MutationObserver(() => {
       if (off === box.classList.contains('hidden')) return;
       off = !off;
+      setmGroupsCache = null;
       if (setmActive() && setmDetail && setmDetail.card.contains(box) && !setmQuery.trim()) setmMark(setmDetail);
     }).observe(box, { attributes: true, attributeFilter: ['class'] });
   }
@@ -635,7 +656,16 @@ function setmSearchItems() {
     document.querySelectorAll('#settingsView .setm-dark-on').forEach(i => { i.checked = document.documentElement.classList.contains('dark'); });
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // turning the phone or resizing changes what counts as a level
-  window.addEventListener('resize', () => { if (setmActive() && typeof ztRefresh === 'function') ztRefresh(); });
+  window.addEventListener('resize', () => {
+    if (!setmActive()) return;
+    // turning the phone or resizing may switch between menu and content
+    const v = setmView();
+    if (v) {
+      const wantOpen = setmNarrow() && !!(setmSelected || setmQuery.trim() || setmDetail);
+      if (v.classList.contains('setm-open') !== wantOpen) v.classList.toggle('setm-open', wantOpen);
+    }
+    if (typeof ztRefresh === 'function') ztRefresh();
+  });
 })();
 
 // Marks this file as loaded – the start check in index.html reports missing app files
