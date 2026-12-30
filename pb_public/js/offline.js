@@ -323,7 +323,7 @@ function rebuildEvents() {
     try { hides = paCallAll('calendar.hide').filter(f => typeof f === 'function'); } catch (e) { hides = []; }
   }
   const visible = (list) => hides.length ? list.filter(ev => !hides.some(h => { try { return h(ev); } catch (e) { return false; } })) : list;
-  const extra = homeCalendarEvents().concat(wasteCalendarEvents(), school, addonEvents); // Public & school holidays (Home), waste calendar, school & daycare, add-ons
+  const extra = homeCalendarEvents().concat(school, addonEvents); // Public & school holidays (Home), school & daycare, add-ons
   const ops = outboxRead().filter(op => op.kind === 'event-create' || op.kind === 'event-update' || op.kind === 'event-delete');
   if (!ops.length) { events = visible(extra.length ? eventsServer.concat(extra) : eventsServer); return; }
   const replaced = new Set(ops.filter(op => op.kind !== 'event-create').map(op => op.href));

@@ -152,7 +152,7 @@
     test_google_missing: "Bitte Client-ID und Clientschlüssel eintragen.",
 
     t_ai: "KI für Rezepte (Google Gemini)",
-    i_ai: "Optional. Die KI liest Rezepte aus Text, Fotos, PDFs und Links deutlich besser ein und findet euren Müllkalender. Der Schlüssel ist kostenlos und bleibt auf dem NAS – die Apps sprechen nie direkt mit Google.",
+    i_ai: "Optional. Die KI liest Rezepte aus Text, Fotos, PDFs und Links deutlich besser ein. Der Schlüssel ist kostenlos und bleibt auf dem NAS – die Apps sprechen nie direkt mit Google.",
     L_PINN_GEMINI_KEY: "Gemini-API-Schlüssel", L_PINN_GEMINI_MODELL: "Festes Modell",
     h_model: "Leer = automatisch das aktuelle Flash-Modell.",
     g_ai: [
@@ -372,7 +372,7 @@
     test_google_missing: "Please enter client ID and client secret.",
 
     t_ai: "AI for recipes (Google Gemini)",
-    i_ai: "Optional. The AI reads recipes from text, photos, PDFs and links much better and finds your waste collection calendar. The key is free and stays on the NAS – the apps never talk to Google directly.",
+    i_ai: "Optional. The AI reads recipes from text, photos, PDFs and links much better. The key is free and stays on the NAS – the apps never talk to Google directly.",
     L_PINN_GEMINI_KEY: "Gemini API key", L_PINN_GEMINI_MODELL: "Fixed model",
     h_model: "Empty = the current Flash model automatically.",
     g_ai: [
@@ -592,7 +592,7 @@
     test_google_missing: "Veuillez saisir l'ID client et le code secret.",
 
     t_ai: "IA pour les recettes (Google Gemini)",
-    i_ai: "Facultatif. L'IA lit bien mieux les recettes à partir de textes, photos, PDF et liens, et trouve votre calendrier de collecte des déchets. La clé est gratuite et reste sur le NAS – les apps ne communiquent jamais directement avec Google.",
+    i_ai: "Facultatif. L'IA lit bien mieux les recettes à partir de textes, photos, PDF et liens,  La clé est gratuite et reste sur le NAS – les apps ne communiquent jamais directement avec Google.",
     L_PINN_GEMINI_KEY: "Clé API Gemini", L_PINN_GEMINI_MODELL: "Modèle fixe",
     h_model: "Vide = automatiquement le modèle Flash actuel.",
     g_ai: [
@@ -812,7 +812,7 @@
     test_google_missing: "Introduce el ID de cliente y el secreto.",
 
     t_ai: "IA para recetas (Google Gemini)",
-    i_ai: "Opcional. La IA lee mucho mejor las recetas de textos, fotos, PDF y enlaces, y encuentra vuestro calendario de recogida de basura. La clave es gratuita y se queda en el NAS – las apps nunca hablan directamente con Google.",
+    i_ai: "Opcional. La IA lee mucho mejor las recetas de textos, fotos, PDF y enlaces,  La clave es gratuita y se queda en el NAS – las apps nunca hablan directamente con Google.",
     L_PINN_GEMINI_KEY: "Clave API de Gemini", L_PINN_GEMINI_MODELL: "Modelo fijo",
     h_model: "Vacío = automáticamente el modelo Flash actual.",
     g_ai: [
@@ -1057,7 +1057,7 @@
     test_google_network: "Google non è raggiungibile dal NAS.",
     test_google_missing: "Inserisci ID client e segreto client.",
     t_ai: "IA per le ricette (Google Gemini)",
-    i_ai: "Facoltativo. L’IA legge molto meglio le ricette da testo, foto, PDF e link e trova il tuo calendario della raccolta rifiuti. La chiave è gratuita e resta sul NAS: le app non parlano mai direttamente con Google.",
+    i_ai: "Facoltativo. L’IA legge molto meglio le ricette da testo, foto, PDF e link  La chiave è gratuita e resta sul NAS: le app non parlano mai direttamente con Google.",
     L_PINN_GEMINI_KEY: "Chiave API Gemini",
     L_PINN_GEMINI_MODELL: "Modello fisso",
     h_model: "Vuoto = automaticamente il modello Flash attuale.",
@@ -1314,7 +1314,7 @@
     test_google_network: "Não é possível acessar o Google a partir do NAS.",
     test_google_missing: "Informe o ID do cliente e a chave secreta do cliente.",
     t_ai: "IA para receitas (Google Gemini)",
-    i_ai: "Opcional. A IA lê muito melhor receitas a partir de texto, fotos, PDFs e links e encontra o seu calendário de coleta de lixo. A chave é gratuita e fica no NAS – os apps nunca falam diretamente com o Google.",
+    i_ai: "Opcional. A IA lê muito melhor receitas a partir de texto, fotos, PDFs e links  A chave é gratuita e fica no NAS – os apps nunca falam diretamente com o Google.",
     L_PINN_GEMINI_KEY: "Chave de API do Gemini",
     L_PINN_GEMINI_MODELL: "Modelo fixo",
     h_model: "Vazio = automaticamente o modelo Flash atual.",
@@ -1571,7 +1571,7 @@
     test_google_network: "NAS 无法访问 Google。",
     test_google_missing: "请输入客户端 ID 和客户端密钥。",
     t_ai: "食谱 AI（Google Gemini）",
-    i_ai: "可选。AI 能更好地从文本、照片、PDF 和链接中读取食谱，还能找到你的垃圾回收日历。密钥是免费的，并保存在 NAS 上——这些应用从不直接与 Google 通信。",
+    i_ai: "可选。AI 能更好地从文本、照片、PDF 和链接中读取食谱。密钥是免费的，并保存在 NAS 上——这些应用从不直接与 Google 通信。",
     L_PINN_GEMINI_KEY: "Gemini API 密钥",
     L_PINN_GEMINI_MODELL: "固定模型",
     h_model: "留空 = 自动使用当前的 Flash 模型。",
@@ -1803,7 +1803,7 @@
     test_google_missing: "クライアント ID とクライアント シークレットを入力してください。",
 
     t_ai: "レシピ用 AI（Google Gemini）",
-    i_ai: "任意。AI はテキスト、写真、PDF、リンクからレシピをずっと上手に読み取り、ごみ収集カレンダーも見つけてくれます。キーは無料で NAS 上に保存され、アプリが直接 Google とやり取りすることはありません。",
+    i_ai: "任意。AI はテキスト、写真、PDF、リンクからレシピをずっと上手に読み取り。キーは無料で NAS 上に保存され、アプリが直接 Google とやり取りすることはありません。",
     L_PINN_GEMINI_KEY: "Gemini API キー", L_PINN_GEMINI_MODELL: "固定モデル",
     h_model: "空欄 = 最新の Flash モデルを自動で使用。",
     g_ai: [
@@ -2023,7 +2023,7 @@
     test_google_missing: "클라이언트 ID와 클라이언트 보안 비밀을 입력하세요.",
 
     t_ai: "레시피용 AI(Google Gemini)",
-    i_ai: "선택. AI는 텍스트, 사진, PDF, 링크에서 레시피를 훨씬 잘 읽고 쓰레기 수거 캘린더도 찾아 줘요. 키는 무료이고 NAS에만 저장되며, 앱이 Google과 직접 통신하지 않아요.",
+    i_ai: "선택. AI는 텍스트, 사진, PDF, 링크에서 레시피를 훨씬 잘 읽고 레시피를 읽어 줘요. 키는 무료이고 NAS에만 저장되며, 앱이 Google과 직접 통신하지 않아요.",
     L_PINN_GEMINI_KEY: "Gemini API 키", L_PINN_GEMINI_MODELL: "고정 모델",
     h_model: "비워 두면 = 최신 Flash 모델을 자동으로 사용.",
     g_ai: [
@@ -2243,7 +2243,7 @@
     test_google_missing: "Пожалуйста, введите Client ID и Client secret.",
 
     t_ai: "ИИ для рецептов (Google Gemini)",
-    i_ai: "Необязательно. ИИ гораздо лучше считывает рецепты из текста, фотографий, PDF и ссылок и находит ваш календарь вывоза мусора. Ключ бесплатный и остаётся на NAS – приложения никогда не обращаются к Google напрямую.",
+    i_ai: "Необязательно. ИИ гораздо лучше считывает рецепты из текста, фотографий, PDF и ссылок  Ключ бесплатный и остаётся на NAS – приложения никогда не обращаются к Google напрямую.",
     L_PINN_GEMINI_KEY: "API-ключ Gemini", L_PINN_GEMINI_MODELL: "Фиксированная модель",
     h_model: "Пусто = автоматически текущая модель Flash.",
     g_ai: [
@@ -2465,7 +2465,7 @@
     test_google_missing: "Vul client-ID en client secret in.",
 
     t_ai: "AI voor recepten (Google Gemini)",
-    i_ai: "Optioneel. De AI leest recepten uit tekst, foto’s, pdf’s en links veel beter uit en vindt je afvalkalender. De sleutel is gratis en blijft op de NAS – de apps praten nooit rechtstreeks met Google.",
+    i_ai: "Optioneel. De AI leest recepten uit tekst, foto’s, pdf’s en links veel beter uit  De sleutel is gratis en blijft op de NAS – de apps praten nooit rechtstreeks met Google.",
     L_PINN_GEMINI_KEY: "Gemini-API-sleutel", L_PINN_GEMINI_MODELL: "Vast model",
     h_model: "Leeg = automatisch het actuele Flash-model.",
     g_ai: [
@@ -2687,7 +2687,7 @@
     test_google_missing: "Lütfen istemci kimliğini ve gizli anahtarı gir.",
 
     t_ai: "Tarifler için yapay zekâ (Google Gemini)",
-    i_ai: "İsteğe bağlı. Yapay zekâ; metinlerden, fotoğraflardan, PDF'lerden ve bağlantılardan tarifleri çok daha iyi okur ve atık toplama takvimini bulur. Anahtar ücretsizdir ve NAS'ta kalır – uygulamalar Google ile hiçbir zaman doğrudan konuşmaz.",
+    i_ai: "İsteğe bağlı. Yapay zekâ; metinlerden, fotoğraflardan, PDF'lerden ve bağlantılardan tarifleri çok daha iyi okur  Anahtar ücretsizdir ve NAS'ta kalır – uygulamalar Google ile hiçbir zaman doğrudan konuşmaz.",
     L_PINN_GEMINI_KEY: "Gemini API anahtarı", L_PINN_GEMINI_MODELL: "Sabit model",
     h_model: "Boş = otomatik olarak güncel Flash modeli.",
     g_ai: [
@@ -2909,7 +2909,7 @@
     test_google_missing: "Wpisz identyfikator klienta i tajny klucz.",
 
     t_ai: "Sztuczna inteligencja do przepisów (Google Gemini)",
-    i_ai: "Opcjonalnie. Sztuczna inteligencja znacznie lepiej odczytuje przepisy z tekstów, zdjęć, plików PDF i linków oraz znajduje kalendarz odpadów. Klucz jest bezpłatny i zostaje na NAS-ie – aplikacje nigdy nie łączą się z Google bezpośrednio.",
+    i_ai: "Opcjonalnie. Sztuczna inteligencja znacznie lepiej odczytuje przepisy z tekstów, zdjęć, plików PDF i linków  Klucz jest bezpłatny i zostaje na NAS-ie – aplikacje nigdy nie łączą się z Google bezpośrednio.",
     L_PINN_GEMINI_KEY: "Klucz API Gemini", L_PINN_GEMINI_MODELL: "Stały model",
     h_model: "Puste = automatycznie aktualny model Flash.",
     g_ai: [
@@ -3129,7 +3129,7 @@
     test_google_missing: "Zadej prosím ID klienta a tajný klíč klienta.",
 
     t_ai: "AI pro recepty (Google Gemini)",
-    i_ai: "Volitelné. AI čte recepty z textu, fotek, PDF a odkazů mnohem lépe a najde tvůj kalendář svozu odpadu. Klíč je zdarma a zůstává na NAS – aplikace s Googlem nikdy nekomunikují přímo.",
+    i_ai: "Volitelné. AI čte recepty z textu, fotek, PDF a odkazů mnohem lépe  Klíč je zdarma a zůstává na NAS – aplikace s Googlem nikdy nekomunikují přímo.",
     L_PINN_GEMINI_KEY: "Klíč API Gemini", L_PINN_GEMINI_MODELL: "Pevný model",
     h_model: "Prázdné = automaticky aktuální model Flash.",
     g_ai: [
@@ -3351,7 +3351,7 @@
     test_google_missing: "Ange klient-ID och klienthemlighet.",
 
     t_ai: "AI för recept (Google Gemini)",
-    i_ai: "Valfritt. AI läser recept från text, foton, PDF-filer och länkar mycket bättre och hittar din sopkalender. Nyckeln är kostnadsfri och stannar på NAS – apparna pratar aldrig direkt med Google.",
+    i_ai: "Valfritt. AI läser recept från text, foton, PDF-filer och länkar mycket bättre  Nyckeln är kostnadsfri och stannar på NAS – apparna pratar aldrig direkt med Google.",
     L_PINN_GEMINI_KEY: "Gemini API-nyckel", L_PINN_GEMINI_MODELL: "Fast modell",
     h_model: "Tomt = den aktuella Flash-modellen automatiskt.",
     g_ai: [
@@ -3573,7 +3573,7 @@
     test_google_missing: "Indtast klient-id og klienthemmelighed.",
 
     t_ai: "AI til opskrifter (Google Gemini)",
-    i_ai: "Valgfrit. AI læser opskrifter fra tekst, fotos, PDF-filer og links meget bedre og finder din skraldekalender. Nøglen er gratis og bliver på NAS'en – apps taler aldrig direkte med Google.",
+    i_ai: "Valgfrit. AI læser opskrifter fra tekst, fotos, PDF-filer og links meget bedre  Nøglen er gratis og bliver på NAS'en – apps taler aldrig direkte med Google.",
     L_PINN_GEMINI_KEY: "Gemini API-nøgle", L_PINN_GEMINI_MODELL: "Fast model",
     h_model: "Tomt = den aktuelle Flash-model automatisk.",
     g_ai: [
@@ -3795,7 +3795,7 @@
     test_google_missing: "Skriv inn klient-ID og klienthemmelighet.",
 
     t_ai: "AI for oppskrifter (Google Gemini)",
-    i_ai: "Valgfritt. AI leser oppskrifter fra tekst, bilder, PDF-filer og lenker mye bedre og finner avfallskalenderen din. Nøkkelen er gratis og blir på NAS-en – appene snakker aldri direkte med Google.",
+    i_ai: "Valgfritt. AI leser oppskrifter fra tekst, bilder, PDF-filer og lenker mye bedre  Nøkkelen er gratis og blir på NAS-en – appene snakker aldri direkte med Google.",
     L_PINN_GEMINI_KEY: "Gemini API-nøkkel", L_PINN_GEMINI_MODELL: "Fast modell",
     h_model: "Tomt = den aktuelle Flash-modellen automatisk.",
     g_ai: [
@@ -4017,7 +4017,7 @@
     test_google_missing: "Kirjoita asiakastunnus ja asiakassalaisuus.",
 
     t_ai: "Tekoäly resepteille (Google Gemini)",
-    i_ai: "Valinnainen. Tekoäly lukee reseptit tekstistä, kuvista, PDF-tiedostoista ja linkeistä paljon paremmin ja löytää jätekalenterisi. Avain on ilmainen ja pysyy NAS-laitteella – sovellukset eivät koskaan puhu suoraan Googlen kanssa.",
+    i_ai: "Valinnainen. Tekoäly lukee reseptit tekstistä, kuvista, PDF-tiedostoista ja linkeistä paljon paremmin  Avain on ilmainen ja pysyy NAS-laitteella – sovellukset eivät koskaan puhu suoraan Googlen kanssa.",
     L_PINN_GEMINI_KEY: "Gemini API -avain", L_PINN_GEMINI_MODELL: "Kiinteä malli",
     h_model: "Tyhjä = nykyinen Flash-malli automaattisesti.",
     g_ai: [
@@ -4239,7 +4239,7 @@
     test_google_missing: "Kérjük, add meg az ügyfélazonosítót és az ügyféltitkot.",
 
     t_ai: "MI a receptekhez (Google Gemini)",
-    i_ai: "Nem kötelező. Az MI sokkal jobban olvassa be a recepteket szövegből, képekből, PDF-fájlokból és hivatkozásokból, és megtalálja a hulladéknaptáradat. A kulcs ingyenes, és a NAS-on marad – az alkalmazások soha nem beszélnek közvetlenül a Google-lel.",
+    i_ai: "Nem kötelező. Az MI sokkal jobban olvassa be a recepteket szövegből, képekből, PDF-fájlokból és hivatkozásokból,  A kulcs ingyenes, és a NAS-on marad – az alkalmazások soha nem beszélnek közvetlenül a Google-lel.",
     L_PINN_GEMINI_KEY: "Gemini API-kulcs", L_PINN_GEMINI_MODELL: "Rögzített modell",
     h_model: "Üres = automatikusan az aktuális Flash modell.",
     g_ai: [
@@ -4460,7 +4460,7 @@
     test_google_missing: "Будь ласка, введи Client ID і Client secret.",
 
     t_ai: "ШІ для рецептів (Google Gemini)",
-    i_ai: "Необов’язково. ШІ набагато краще зчитує рецепти з тексту, фото, PDF і посилань та знаходить твій календар вивезення сміття. Ключ безкоштовний і залишається на NAS – застосунки ніколи не звертаються до Google напряму.",
+    i_ai: "Необов’язково. ШІ набагато краще зчитує рецепти з тексту, фото, PDF і посилань  Ключ безкоштовний і залишається на NAS – застосунки ніколи не звертаються до Google напряму.",
     L_PINN_GEMINI_KEY: "Ключ API Gemini", L_PINN_GEMINI_MODELL: "Фіксована модель",
     h_model: "Порожньо = автоматично актуальна модель Flash.",
     g_ai: [

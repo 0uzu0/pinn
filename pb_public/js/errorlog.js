@@ -9,7 +9,7 @@ list with filters, details, copy, delete), the "Auf Update pr\u00fcfen" button a
 /* ==========================================================
    Error log (admins) – pb_hooks/errorlog.pb.js
    ----------------------------------------------------------
-   Errors of the server hooks (calendar sync, push, waste calendar, sign-in) shown in the app instead of
+   Errors of the server hooks (calendar sync, push, sign-in) shown in the app instead of
    the Docker log. Settings → System → „Fehlerprotokoll“, or for the main admin „🧾 Fehlerprotokoll“.
    New open errors since the last visit show a red number on the button (remembered on the device).
    ========================================================== */
@@ -17,14 +17,13 @@ list with filters, details, copy, delete), the "Auf Update pr\u00fcfen" button a
 const ERRLOG_AREAS = [
   { id: 'sync', key: 'errorLog.area.sync', ico: '🔄' },
   { id: 'push', key: 'errorLog.area.push', ico: '🔔' },
-  { id: 'waste', key: 'errorLog.area.waste', ico: '🗑️' },
   { id: 'sign_in', key: 'errorLog.area.signIn', ico: '🔒' },
   { id: 'security', key: 'errorLog.area.security', ico: '🚨' }, // since 1.152.0: security warnings (pinn-alarm.js)
   { id: 'system', key: 'errorLog.area.system', ico: '⚙️' },
   { id: 'addons', key: 'errorLog.area.addons', ico: '🧩' }, // since 1.192.0: errors inside add-ons (js/extensionapi.js paReport)
 ].map(b => Object.defineProperty(b, 'label', { get() { return tk(this.key); }, enumerable: true }));
 // English area values since 2.0.0; links and add-ons may still name the former ones
-const ERRLOG_FORMER_AREAS = { muell: 'waste', anmeldung: 'sign_in', sicherheit: 'security' };
+const ERRLOG_FORMER_AREAS = { anmeldung: 'sign_in', sicherheit: 'security' };
 const LS_ERRLOG_SEEN = 'pinn.errorLogSeen';
 let errLogData = null;
 // A whole entry, or the part after "<prefix>: ", may be a message of the server (js/servermessages.js)

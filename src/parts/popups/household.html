@@ -29,9 +29,6 @@
       <h3 id="trashBinModalTitle" class="font-head text-lg mb-4">New bin</h3>
       <p id="trashBinRoomLabel" class="text-xs text-ink/40 mb-3"></p>
 
-      <label data-tk="household.wasteType" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">垃圾类型</label>
-      <div id="trashBinWasteTypePicker" class="flex flex-col gap-1.5 mb-5"></div>
-
       <label data-tk="household.responsible" class="block text-xs uppercase tracking-wide text-ink/40 mb-2">负责人</label>
       <div id="trashBinMemberPicker" class="flex gap-2 flex-wrap mb-1"></div>
       <p data-tk="household.nobodyAll" class="text-[11px] text-ink/40 mb-4">未选择任何人 = 所有人。这样按人筛选时，任务不会从视图中消失。</p>
@@ -58,8 +55,6 @@
         <input id="trashBinManualScheduleCheckbox" type="checkbox" class="w-4 h-4" />
         <span data-tk="household.manualRhythm">另外设置手动回收节奏</span>
       </label>
-      <p data-tk="household.autoBinTask" class="text-[11px] text-ink/40 mb-3 -mt-2">与此无关，只要垃圾回收日历或日历显示明天有对应的回收，前一天就会自动创建一个任务——回收之后它会自动勾选完成。</p>
-
       <div id="trashBinScheduleFields" class="hidden">
         <div class="flex items-center gap-1 bg-ink/5 rounded-full p-1 text-xs w-fit mb-3">
           <button data-tk="household.weekdays" type="button" data-scheduletype="weekdays" class="bin-schedule-type-btn px-4 py-1.5 rounded-full transition">工作日</button>

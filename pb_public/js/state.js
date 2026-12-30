@@ -2,27 +2,14 @@
    Part of the app code that used to be a single block in index.html. Classic script, no build step:
    it is loaded right after the inline script of index.html and before the other files in js/
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
-   Contents: fixed values and defaults (PALETTE, ROOM_ICONS, WASTE_TYPES, WEEKDAYS, CATEGORIES, NO_RECIPE_MEAL_IMAGE, ALL_MENU_TABS,
-   finance, contract and pantry defaults, AVATARS, EXAMPLE_MEMBERS), small lookups (wasteTypeById, cleaningCategoryById,
+   Contents: fixed values and defaults (PALETTE, ROOM_ICONS, WEEKDAYS, CATEGORIES, NO_RECIPE_MEAL_IMAGE, ALL_MENU_TABS,
+   finance, contract and pantry defaults, AVATARS, EXAMPLE_MEMBERS), small lookups (cleaningCategoryById,
    kitchenToolById, normalizePantrySettings, isExampleMember), defaultFamilyData and all variables that hold the family data
    after login (members, recipes, shopping, pantry, tasks, settings …). weatherData stays in index.html (the clock uses it
    while loading). The UI state is in js/uistate.js. */
 
 const PALETTE = ['#2F4B41', '#B9842E', '#7A5C8E', '#B85C5C', '#3E7CA6', '#5C8A3E'];
 const ROOM_ICONS = ['🛏️', '🛁', '🍳', '🛋️', '🚪', '📚', '🧸', '🚗', '🌳', '🧺', '🪜', '🏠', '🚽', '🪟', '🧹', '🔌', '💻', '🎮', '🪴', '🔑'];
-// Common waste types - "keywords" are used to recognise collection dates by their title in the
-// (already synced) calendar, from a municipal waste collection subscription (German or Chinese).
-// The keywords hold the German and the Chinese names, so a calendar of either country is recognised.
-// label = text key (display), taskLabel = task title (data, matches the tasks the server creates).
-const WASTE_TYPES = [
-  { id: 'general', get label() { return tk('waste.type.general'); }, icon: '🗑️', taskLabel: 'Restm\u00fcll', keywords: ['restm\u00fcll', 'restabfall', 'restm\u00fclltonne', 'hausm\u00fcll', 'graue tonne', 'schwarze tonne', 'rest-', '其他垃圾', '干垃圾', '其它垃圾'] },
-  { id: 'organic', get label() { return tk('waste.type.organic'); }, icon: '🍂', taskLabel: 'Biom\u00fcll', keywords: ['biom\u00fcll', 'bioabfall', 'biotonne', 'bio-tonne', 'braune tonne', 'gr\u00fcnabfall', 'kompost', '厨余垃圾', '厨余', '湿垃圾', '易腐垃圾', '餐厨垃圾'] },
-  { id: 'paper', get label() { return tk('waste.type.paper'); }, icon: '📦', taskLabel: 'Papierm\u00fcll', keywords: ['papier', 'pappe', 'papiertonne', 'blaue tonne', 'altpapier', 'ppk', '废纸', '纸张', '纸板'] },
-  { id: 'recycling', get label() { return tk('waste.type.recycling'); }, icon: '♻️', taskLabel: 'Gelber Sack', keywords: ['gelber sack', 'gelbe tonne', 'gelbe s\u00e4cke', 'verpackung', 'wertstoff', 'leichtverpackung', 'lvp', '可回收物', '可回收垃圾', '回收物', '分类垃圾'] },
-  { id: 'glass', get label() { return tk('waste.type.glass'); }, icon: '🍾', taskLabel: 'Altglas', keywords: ['altglas', 'glas', '玻璃', '废玻璃'] },
-];
-// IDs English since 2.0.0 (stage F2); a former ID ("papier" …) is still found (js/vocab.js)
-function wasteTypeById(id) { id = PINN_VOCAB.value('wasteKind', id); return WASTE_TYPES.find(w => w.id === id); }
 const WEEKDAYS = [
   { id: 'mon', get label() { return tk('weekday.mo'); } }, { id: 'tue', get label() { return tk('weekday.di'); } }, { id: 'wed', get label() { return tk('weekday.mi'); } },
   { id: 'thu', get label() { return tk('weekday.do'); } }, { id: 'fri', get label() { return tk('weekday.fr'); } }, { id: 'sat', get label() { return tk('weekday.sa'); } },
@@ -206,7 +193,7 @@ function defaultFamilyData() {
     weatherLocation: { lat: null, lon: null, label: '' },
     rooms: [], // { id, name, color, icon, createdDate }
     roomSchedules: [], // { id, roomId, category, scheduleType: 'weekdays'|'interval', weekdays: ['mon',...], intervalDays, createdDate }
-    trashBins: [], // { id, roomId, wasteType }
+    trashBins: [],
     smartDevices: [], // smart home: { id, name, icon, type, actions: [{ id, label, shortcut }] } (see the „Smarthome“ section)
     houseMaintenance: [], // home → maintenance plan (the server creates the tasks, see js/home.js of the add-on "home")
     cleaningCategories: [], // since 1.55.1 no fixed categories any more - every family creates its own
@@ -219,7 +206,6 @@ function defaultFamilyData() {
       { id: 'grill', label: 'Grill', active: true },
     ],
     guestHiddenViews: [],
-    dashboardWaste: true, // admin switch: waste collection today/tomorrow on the dashboard profile selection (since 1.186.0, on by default)
     dashboardCounts: true, // admin switch: open tasks and unread chats under the picture on the dashboard profile selection (since 1.144.0, on by default)
     finance: defaultFinance(), // budget, categories, recurring expenses (the expenses themselves live in the "ausgaben" collection)
     doneTaskCleanupDays: 2, // 2 | 1 | 0 (immediately) - how long completed tasks stay visible
@@ -303,7 +289,6 @@ let smartDevices = []; // smart home devices with actions (Apple Shortcuts)
 let cleaningCategories = [];
 let kitchenTools = [];
 let guestHiddenViews = []; // menus an admin has additionally hidden for guest accounts
-let dashboardWaste = true; // waste collection today/tomorrow on the dashboard profile selection (since 1.186.0)
 let dashboardCounts = true; // open tasks and unread chats under the picture on the dashboard (since 1.144.0)
 let finance = null; // set in applyFamilyData() (normalizeFinance)
 let doneTaskCleanupDays = 2;

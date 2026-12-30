@@ -136,7 +136,7 @@ const LS_PUSH_SETTINGS = 'pinn.pushSettings';
 const PUSH_FORMER_KEYS = { termine: 'events', vorlauf: 'lead', ohneZuweisung: 'unassigned', tagesuebersicht: 'dailySummary',
   uhrzeit: 'summaryTime', tagesHaushalt: 'dailyHousehold', zuweisungen: 'assignments', alleErledigt: 'allDone', kindAufgabe: 'kidTask',
   kindAlle: 'kidAllDone', pwAlle: 'boardAll', pwMich: 'boardMe', pwAntworten: 'boardReplies', pwErinnerung: 'boardReminder',
-  vorrat: 'pantry', muell: 'waste', muellZeit: 'wasteTime' };
+  vorrat: 'pantry' };
 function pushSettingsNew(st) {
   if (!st || typeof st !== 'object') return st;
   const out = {};
@@ -394,9 +394,6 @@ function fillPushSettingsForm(st) {
   document.getElementById('pushOptUpdates').checked = st.updates !== false;
   // Update messages only matter for admins (the server sends them only to those allowed to update)
   document.getElementById('pushUpdatesWrap').classList.toggle('hidden', !isCurrentUserAdmin());
-  document.getElementById('pushOptWaste').checked = st.waste !== false;
-  document.getElementById('pushOptWasteTime').value = st.wasteTime || '18:00';
-  document.getElementById('pushOptWasteTime').disabled = st.waste === false;
   document.getElementById('pushOptQuiet').checked = st.quiet === true;
   document.getElementById('pushOptQuietFrom').value = st.quietFrom || '21:00';
   document.getElementById('pushOptQuietTo').value = st.quietTo || '07:00';
@@ -425,8 +422,6 @@ function readPushSettingsForm() {
     boardReminder: document.getElementById('pushOptBoardReminder').checked,
     pantry: document.getElementById('pushOptPantry').checked,
     updates: document.getElementById('pushOptUpdates').checked,
-    waste: document.getElementById('pushOptWaste').checked,
-    wasteTime: document.getElementById('pushOptWasteTime').value || '18:00',
     quiet: document.getElementById('pushOptQuiet').checked,
     quietFrom: document.getElementById('pushOptQuietFrom').value || '21:00',
     quietTo: document.getElementById('pushOptQuietTo').value || '07:00',

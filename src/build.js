@@ -108,7 +108,7 @@ function build() {
   if (unused.length) fail('parts not included anywhere: ' + unused.map(n => 'src/parts/' + n).join(', '));
 
   html = html.split('{{VERSION}}').join(version);
-  const scriptRe = /<script src="js\/([a-z0-9]+)\.js\?v=[^"]*"><\/script>/g;
+  const scriptRe = /<script(?: defer)? src="js\/([a-z0-9]+)\.js\?v=[^"]*"><\/script>/g;
   const styleRe = /<link rel="stylesheet" href="css\/([a-z0-9]+)\.css\?v=[^"]*">/g;
   const scripts = fileNames(html, scriptRe);
   const styles = fileNames(html, styleRe);

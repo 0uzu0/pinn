@@ -306,7 +306,7 @@
       </div>
 
       <div id="pushSettingsBox" class="hidden flex flex-col gap-4">
-        <p data-set-part="events assignments tasks board chat updates pantry waste quiet" data-tk="account.push.allDevices" class="text-xs text-ink/40 -mb-1">适用于你登录的所有设备。</p>
+        <p data-set-part="events assignments tasks board chat updates pantry quiet" data-tk="account.push.allDevices" class="text-xs text-ink/40 -mb-1">适用于你登录的所有设备。</p>
         <div data-set-part="events" class="flex flex-wrap items-center gap-3">
           <label class="flex items-center gap-3 cursor-pointer w-fit">
             <span class="relative inline-block w-11 h-6">
@@ -458,19 +458,6 @@
           <span data-tk="account.push.pantryExpiry" class="text-sm">储藏即将过期（保质期）</span>
         </label>
         <p data-set-part="pantry" data-tk="account.push.pantryHint" class="text-[11px] text-ink/40 -mt-2">储藏中有东西即将过期时，早上会合并发一条消息——提前多少天在储藏页面（滑块图标）中设置。</p>
-        <h4 data-set-part="waste" data-tk="account.push.wasteTitle" class="text-xs uppercase tracking-wide text-ink/40 mt-2 -mb-1">垃圾回收</h4>
-        <div data-set-part="waste" class="flex flex-wrap items-center gap-3">
-          <label class="flex items-center gap-3 cursor-pointer w-fit">
-            <span class="relative inline-block w-11 h-6 shrink-0">
-              <input id="pushOptWaste" type="checkbox" class="push-opt peer sr-only" />
-              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
-              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
-            </span>
-            <span data-tk="account.push.wasteRemind" class="text-sm">前一天提醒我，时间为</span>
-          </label>
-          <input id="pushOptWasteTime" type="time" step="300" class="push-opt rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white" />
-        </div>
-        <p data-set-part="waste" data-tk="account.push.wasteHint" class="text-[11px] text-ink/40 -mt-2">仅当垃圾回收日历（设置 → 日历）显示第二天有回收时才会收到——包含垃圾桶以及轮到谁拿出去。孩子只在轮到自己时才会收到。</p>
         <!-- Quiet hours (since 2.9.0, pb_hooks/pinn-push.js) -->
         <h4 data-set-part="quiet" data-tk="quiet.title" class="text-xs uppercase tracking-wide text-ink/40 mt-2 -mb-1">安静时段</h4>
         <div data-set-part="quiet" class="flex flex-wrap items-center gap-3">
@@ -489,7 +476,7 @@
           </span>
         </div>
         <p data-set-part="quiet" data-tk="quiet.hint" class="text-[11px] text-ink/40 -mt-2">通知会等到安静时段结束后合并成一条发送。SOS 以及烟雾、燃气和漏水警报始终立即送达，你自己设定了时间的提醒也一样。</p>
-        <p data-set-part="device events assignments tasks board chat updates pantry waste quiet" id="pushSettingsStatus" class="text-xs text-ink/40"></p>
+        <p data-set-part="device events assignments tasks board chat updates pantry quiet" id="pushSettingsStatus" class="text-xs text-ink/40"></p>
       </div>
       </div>
     </details>
@@ -600,10 +587,10 @@
           </div>
           <div id="homeWeatherBox" class="set-sub">
             <p class="set-sub-title" data-tk="settings.home.weather.title">天气数据源</p>
-            <p class="text-xs text-ink/55 leading-relaxed mb-2" data-tk="settings.home.weather.hint">天气数据来自和风天气。填写 API Key 后可使用完整数据；未填写时仅使用免费数据。Key 只保存在服务器端，不会回传到浏览器。</p>
-            <label class="block text-xs font-medium mb-1" for="homeWeatherHost" data-tk="settings.home.weather.host">API Host（可选）</label>
-            <p class="text-[11px] text-ink/45 mb-1" data-tk="settings.home.weather.hostHint">留空使用默认地址 https://api.qweather.com；新版和风密钥通常需要填写专属 API Host，例如 https://xxxxx.re.qweatherapi.com。</p>
-            <input id="homeWeatherHost" type="url" class="home-input" style="margin-bottom: 0.5rem" autocomplete="off" spellcheck="false" placeholder="https://api.qweather.com" data-tk-attr="placeholder:settings.home.weather.hostPlaceholder" />
+            <p class="text-xs text-ink/55 leading-relaxed mb-2" data-tk="settings.home.weather.hint">天气数据来自和风天气。请在 console.qweather.com 创建项目获取 API Key，并复制控制台-设置中的专属 API Host。两者只保存在服务器端，不会回传到浏览器。</p>
+            <label class="block text-xs font-medium mb-1" for="homeWeatherHost" data-tk="settings.home.weather.host">API Host（必填）</label>
+            <p class="text-[11px] text-ink/45 mb-1" data-tk="settings.home.weather.hostHint">原公共地址 api.qweather.com 已停用。请到 console.qweather.com → 设置 复制你的专属 API Host（形如 https://abc.xyz.qweatherapi.com），Key 与 Host 共同构成身份认证。</p>
+            <input id="homeWeatherHost" type="url" class="home-input" style="margin-bottom: 0.5rem" autocomplete="off" spellcheck="false" placeholder="https://abc.xyz.qweatherapi.com" data-tk-attr="placeholder:settings.home.weather.hostPlaceholder" />
             <label class="block text-xs font-medium mb-1" for="homeWeatherKey" data-tk="settings.home.weather.key">API Key</label>
             <input id="homeWeatherKey" type="password" class="home-input" autocomplete="new-password" spellcheck="false" placeholder="Paste QWeather API key" data-tk-attr="placeholder:settings.home.weather.keyPlaceholder" />
             <div class="home-btns">
@@ -627,7 +614,7 @@
     <details class="settings-accordion set-card" id="settingsCalendarAccordion">
       <summary class="set-sum">
         <span class="set-ico">📅</span>
-        <span class="set-head"><span data-tk="settings.calendar.title" class="sa-title">日历</span><small data-tk="settings.calendar.subtitle">iCloud 与 Google、公共假日、学校假期、垃圾</small></span>
+        <span class="set-head"><span data-tk="settings.calendar.title" class="sa-title">日历</span><small data-tk="settings.calendar.subtitle">iCloud 与 Google、公共假日、学校假期</small></span>
         <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
       </summary>
       <div class="set-body">
@@ -655,15 +642,15 @@
           <p id="pinnCalStatus" class="home-status"></p>
         </div>
         <div data-set-part="holidays" class="set-sub">
-          <p data-tk="settings.holidays.title" class="set-sub-title">公共假日与学校假期</p>
+          <p data-tk="settings.holidays.title" class="set-sub-title">法定假日与寒暑假</p>
           <div id="homeCalHint" class="set-hint hidden"></div>
           <div id="homeCalOptions">
             <div class="home-row">
-              <span><span data-tk="settings.holidays.state">州</span><small data-tk="settings.holidays.stateHint">用于公共假日和学校假期</small></span>
+              <span><span data-tk="settings.holidays.state">省份</span><small data-tk="settings.holidays.stateHint">用于假期日历的显示</small></span>
               <select id="homeStateSelect" class="home-select"></select>
             </div>
             <label class="home-row cursor-pointer">
-              <span><i class="home-dot" style="background:#C0392B"></i><span data-tk="settings.holidays.publicHolidays">公共假日</span></span>
+              <span><i class="home-dot" style="background:#C0392B"></i><span data-tk="settings.holidays.publicHolidays">法定假日</span></span>
               <span class="relative inline-block w-11 h-6 shrink-0">
                 <input id="homeShowHolidays" type="checkbox" class="peer sr-only" />
                 <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
@@ -671,7 +658,7 @@
               </span>
             </label>
             <label class="home-row cursor-pointer">
-              <span><i class="home-dot" style="background:#2E9C7A"></i><span data-tk="settings.holidays.schoolHolidays">学校假期</span></span>
+              <span><i class="home-dot" style="background:#2E9C7A"></i><span data-tk="settings.holidays.schoolHolidays">寒暑假（估算）</span></span>
               <span class="relative inline-block w-11 h-6 shrink-0">
                 <input id="homeShowSchool" type="checkbox" class="peer sr-only" />
                 <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
@@ -680,55 +667,6 @@
             </label>
           </div>
           <p id="homeCalStatus" class="home-status"></p>
-        </div>
-        <div data-set-part="wastecalendar" class="set-sub" id="wasteSettings">
-          <div class="flex items-center justify-between gap-2">
-            <p data-tk="settings.waste.title" class="set-sub-title">垃圾回收日历</p>
-            <button type="button" class="info-btn w-4 h-4 rounded-full border border-ink/30 text-ink/40 text-[10px] leading-none grid place-items-center hover:border-pine hover:text-pine transition shrink-0 -mt-2" data-info="Your waste collector's collection dates (general waste, organic, paper, recycling …) appear in the calendar – exactly one waste calendar per family; a new one replaces the old one. The AI searches for the iCal file using your address, the pinn. server downloads and checks it itself. The server updates calendars with a link every week by itself. Alternatively: paste the link to the .ics file or upload the file." data-tk-attr="data-info:settings.waste.info">i</button>
-          </div>
-          <p data-tk="settings.waste.tasksHint" class="text-[11px] text-ink/45 mb-2">每次回收前一天，pinn. 会为对应的垃圾桶创建一个任务（任务 → 家务），并在回收后自动勾选完成。每个人在“通知”中设置前一天的提醒。</p>
-          <div id="wasteHint" class="set-hint hidden"></div>
-          <div id="wasteCard" class="home-card hidden"></div>
-          <div id="wasteOptions" class="hidden">
-            <label class="home-row cursor-pointer">
-              <span><span data-tk="settings.waste.showCalendar">在日历中显示</span><small data-tk="settings.waste.wholeFamily">适用于全家</small></span>
-              <span class="relative inline-block w-11 h-6 shrink-0">
-                <input id="wasteShowToggle" type="checkbox" class="peer sr-only" />
-                <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
-                <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
-              </span>
-            </label>
-            <div id="wasteTypes" class="waste-types"></div>
-            <div class="home-btns" id="wasteCardBtns">
-              <button data-tk="common.updateNow" type="button" id="wasteRefreshBtn" class="home-btn">立即更新</button>
-              <button data-tk="common.remove" type="button" id="wasteRemoveBtn" class="home-btn danger">移除</button>
-            </div>
-          </div>
-          <div id="wasteEditBox" class="hidden">
-            <p data-tk="settings.waste.search" id="wasteEditTitle" class="home-sect">搜索垃圾回收日历</p>
-            <div id="wasteHomeLine" class="waste-addr hidden"></div>
-            <div id="wasteManualBox" class="waste-manual hidden">
-              <input id="wasteStreetInput" type="text" class="home-input" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Street and house number (optional)" data-tk-attr="placeholder:settings.waste.street" />
-              <input id="wastePlaceInput" type="text" class="home-input" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Postcode and town, e.g. SW1A 1AA London" data-tk-attr="placeholder:settings.waste.place" />
-            </div>
-            <div class="home-btns">
-              <button data-tk="settings.waste.searchAi" type="button" id="wasteSearchBtn" class="home-btn primary">🔎 用 AI 搜索</button>
-              <button data-tk="settings.waste.otherAddress" type="button" id="wasteManualToggle" class="home-btn hidden">其他地址</button>
-            </div>
-            <div id="wasteProgress" class="waste-progress hidden"><span class="waste-spin"></span><span data-tk="settings.waste.aiSearching" id="wasteProgressText">AI 正在搜索 …</span></div>
-            <div id="wasteResults" class="waste-results"></div>
-            <details id="wasteManualDetails" class="waste-own">
-              <summary data-tk="settings.waste.ownSource">自己输入链接或文件</summary>
-              <p data-tk="settings.waste.ownSourceHint" class="waste-own-txt">你的垃圾回收公司网站通常提供“iCal”“导出日历”或“.ics”。把链接粘贴到这里——或上传下载的文件。</p>
-              <input id="wasteLinkInput" type="url" class="home-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="https://… or webcal://…" data-tk-attr="placeholder:settings.waste.linkPlaceholder" />
-              <div class="home-btns">
-                <button data-tk="settings.waste.applyLink" type="button" id="wasteLinkBtn" class="home-btn">应用链接</button>
-                <button data-tk="settings.waste.uploadIcsFile" type="button" id="wasteFileBtn" class="home-btn">📄 上传 .ics 文件</button>
-                <input id="wasteFileInput" type="file" accept=".ics,.ical,.icalendar,text/calendar" class="hidden" />
-              </div>
-            </details>
-          </div>
-          <p id="wasteStatus" class="home-status"></p>
         </div>
       </div>
     </details>
@@ -844,7 +782,7 @@
             <span class="text-ink/30 shrink-0">›</span>
           </button>
         </div>
-        <p data-tk="settings.smartHome.footer" class="text-[11px] text-ink/40 mt-3">你可以在家务页面上，于相应的清洁任务或垃圾桶处，设置哪个动作属于哪个任务。</p>
+        <p data-tk="settings.smartHome.footer" class="text-[11px] text-ink/40 mt-3">你可以在家务页面上，于相应的清洁任务处，设置哪个动作属于哪个任务。</p>
       </div>
     </details>
     <!-- Add-ons: admins only, switches apply to the whole installation (js/extensioncard.js, since 1.171.0) -->
@@ -1083,21 +1021,6 @@
                 <span data-tk="account.dashCount.label">显示未完成任务和未读聊天</span>
               </label>
               <p id="dashCountStatus" class="text-xs text-ink/50 mt-2"></p>
-              </div>
-            </details>
-            <details class="set-nest" id="dashWasteWrap">
-              <summary class="set-nest-sum">
-                <span class="set-ico">🗑️</span>
-                <span class="set-head"><span data-tk="dashw.title" class="sa-title">看板上的垃圾收运</span><small data-tk="dashw.subtitle">今天和明天的提示</small></span>
-                <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
-              </summary>
-              <div class="set-body">
-              <p data-tk="dashw.hint" class="text-xs text-ink/40 mb-2">在选择个人资料时显示今天和明天收运哪些垃圾桶——来自垃圾日历（设置 → 日历与日常）。适用于该家庭的所有看板。</p>
-              <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-ink/10 bg-white text-sm cursor-pointer select-none">
-                <input type="checkbox" id="dashWasteCheck" class="w-4 h-4" />
-                <span data-tk="dashw.label">显示今天和明天的垃圾收运</span>
-              </label>
-              <p id="dashWasteStatus" class="text-xs text-ink/50 mt-2"></p>
               </div>
             </details>
             <details class="set-nest" id="guestMenuWrap">

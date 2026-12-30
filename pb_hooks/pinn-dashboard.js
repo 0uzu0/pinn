@@ -511,20 +511,6 @@ function attachCounts(familyId, profiles) {
     return true;
 }
 
-// Waste collections for the profile selection (since 1.186.0): on by default, an admin can switch it off
-// (settings area, key dashboardWaste = false)
-function wasteFor(familyId) {
-    const fid = String(familyId || "");
-    if (!fid) return null;
-    let on = true;
-    try {
-        const area = require(`${__hooks}/pinn-areas.js`).readMany(fid, ["settings"]);
-        if (area && typeof area === "object") on = area.dashboardWaste !== false;
-    } catch (e) { on = true; }
-    if (!on) return null;
-    try { return require(`${__hooks}/pinn-waste.js`).nextDays(fid); } catch (e) { return []; }
-}
-
 // ---------------------------------------------------------------------------------------------
 // PIN required (since 1.118.4)
 // ---------------------------------------------------------------------------------------------
@@ -629,7 +615,7 @@ function waitText(seconds) {
 module.exports = {
     DEVICES, PIN_FIELD, BACKGROUND,
     ensureSchema, newDevice, findDevice, mergeDuplicates, touchDevice, listDevices, removeDevice, cleanDeviceName,
-    profilesFor, countsEnabled, attachCounts, wasteFor, pinLength, setPin, checkPin, validPinFormat, pinRequired, needsPin, membersOf, memberKidsOnly, kidsOnlyProfile,
+    profilesFor, countsEnabled, attachCounts, pinLength, setPin, checkPin, validPinFormat, pinRequired, needsPin, membersOf, memberKidsOnly, kidsOnlyProfile,
     lockedFor, registerFail, clearFails, waitText,
     backgroundMeta, backgroundFull, saveBackground, cleanStyle, styleForApp,
 };

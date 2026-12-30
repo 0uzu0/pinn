@@ -38,12 +38,6 @@
 //   if a maintenance task is deleted, it counts as skipped (status "uebersprungen") - it then
 //   only comes back in the next cycle.
 //
-// Waste collection (since 1.31): collection dates come from the family's waste calendar (pinn-waste.js) AND as
-// before from the calendar file. For every bin whose waste type is collected tomorrow, the task
-// "... take out" is created today (on the day before). Once the collection is over (collection day from 12 o'clock), the still
-// open task is ticked off automatically - it then does not count as missed (in the history: completed by the
-// responsible person). The reminder on the day before is sent by pinn-push.js (wasteInfo).
-//
 // Extra reminder (since 1.57): field "erinnerung" (HH:MM, empty = off). On the due date,
 // pinn-push.js (runTaskReminders) sends a push to the responsible people at this time. Automatically generated
 // tasks take over the time from their rule when created (remindAt for cleaning, trash bin and
@@ -694,58 +688,6 @@ function tasksOfKeys(byKey, keys) {
     return out.sort((a, b) => (a.getString("due") < b.getString("due") ? 1 : a.getString("due") > b.getString("due") ? -1 : 0));
 }
 
-// Waste types for a title ("Gelbe Tonne" -> recycling)
-function wasteTypesOf(title) {
-    const t = String(title || "").toLowerCase();
-    return WASTE_TYPES.filter(wt => wt.keywords.some(kw => t.indexOf(kw) !== -1)).map(wt => wt.id);
-}
-// Collections on a day: { types: { <waste type>: true }, names: ["General waste", ...] }
-// Sources: the family's waste calendar (Settings → Calendar) and the calendar file (iCloud/Google).
-function pickupsFor(dateIso, familyId) {
-    const out = { types: {}, names: [] };
-    try {
-        require(`${__hooks}/pinn-waste.js`).eventsOn(familyId, dateIso).forEach(name => {
-            if (out.names.indexOf(name) === -1) out.names.push(name);
-            wasteTypesOf(name).forEach(id => { out.types[id] = true; });
-        });
-    } catch (e) { /* no waste calendar */ }
-    const cal = pickupTypesFor(dateIso, familyId);
-    Object.keys(cal).forEach(id => {
-        if (out.types[id]) return;
-        out.types[id] = true;
-        const wt = WASTE_TYPES.find(w => w.id === id);
-        if (wt && out.names.indexOf(wt.taskLabel) === -1) out.names.push(wt.taskLabel);
-    });
-    return out;
-}
-// Waste types for which the family's calendar file shows a collection TOMORROW. Reads only the
-// file that exists anyway (no iCloud access) and only parses it if the date occurs at all.
-function pickupTypesFor(dateIso, familyId) {
-    const found = {};
-    let text = "";
-    try {
-        text = require(`${__hooks}/calendar-sync.js`).readCalendarText(familyId);
-    } catch (e) { return found; }
-    if (!text) return found;
-    const digits = dateIso.replace(/-/g, "");
-    if (text.indexOf(digits) === -1) return found;
-    const blocks = text.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) || [];
-    blocks.forEach(raw => {
-        if (raw.indexOf(digits) === -1) return;
-        const block = raw.replace(/\r?\n[ \t]/g, "");
-        if (/(^|\n)RRULE[:;]/.test(block)) return; // do not take recurring events into account, as before
-        const start = block.match(/(?:^|\n)DTSTART[^:\n]*:(\d{8})/);
-        if (!start || start[1] !== digits) return;
-        const sum = block.match(/(?:^|\n)SUMMARY[^:\n]*:([^\r\n]*)/);
-        const title = sum ? sum[1].toLowerCase() : "";
-        if (!title) return;
-        WASTE_TYPES.forEach(wt => {
-            if (wt.keywords.some(kw => title.indexOf(kw) !== -1)) found[wt.id] = true;
-        });
-    });
-    return found;
-}
-
 // Rotation: who is next? ids = responsible people in their order, mode 'round_robin' (until 2.0.0 'reihum') | 'fair'.
 // 'fair' takes the person with the fewest completed household tasks of the last 30 days (in
 // case of a tie, in turn).
@@ -856,11 +798,6 @@ function runHousehold(familyId, data) {
     bins.forEach(b => {
         if (b.schedule && isScheduleDue(b.schedule, todayIso, weekday)) add(binKeys(b, data.rooms), b.assignedMemberIds, b);
     });
-    // Collection dates: the family's waste calendar and the calendar file (iCloud/Google)
-    if (bins.length) {
-        const pickups = pickupsFor(tomorrowIso, familyId).types;
-        bins.forEach(b => { if (pickups[wasteId(b.wasteType)]) add(binKeys(b, data.rooms), b.assignedMemberIds, b); });
-    }
     // Maintenance tasks with the same name would have the same key and share their task - only the first counts
     // (since 1.57 the app renames duplicate entries itself, e.g. "Mow the lawn (2)").
     // Since 1.179.0 the maintenance plan is edited in the add-on "home" (Home): while it is switched off no new maintenance tasks
@@ -874,15 +811,11 @@ function runHousehold(familyId, data) {
     });
 
     let existing = [];
-    if (rules.length || maint.length || bins.length) {
+    if (rules.length || maint.length) {
         try { existing = $app.findRecordsByFilter(TASKS, "family = {:f} && household != ''", "-due", 0, 0, { f: familyId }); } catch (e) { existing = []; }
     }
     const byKey = {};
     existing.forEach(r => { const k = r.getString("household"); (byKey[k] = byKey[k] || []).push(r); });
-    // Over: tick off open waste tasks after the collection (before new ones are created)
-    if (bins.length) {
-        try { closePassedBinTasks(familyId, data, byKey, nowWall, seen); } catch (e) { console.log("[Household task] Tick off waste: " + e.message); }
-    }
     if (!rules.length && !maint.length) return 0;
 
     const col = $app.findCollectionByNameOrId(TASKS);
@@ -896,67 +829,6 @@ function runHousehold(familyId, data) {
         catch (e) { console.log("[Maintenance task] Error at \"" + maintKey(item) + "\": " + e.message); }
     });
     return created;
-}
-
-// An open waste task (due D) is over if on D+1 its waste type was collected according to the calendar and
-// it is collection day 12 o'clock - or if the next task for the same bin becomes due today.
-const BIN_CLOSE_HOUR = 12;
-function closePassedBinTasks(familyId, data, byKey, nowWall, dueKeys) {
-    const todayIso = wallIso(nowWall);
-    const keyTypes = {};
-    (data.trashBins || []).forEach(b => binKeys(b, data.rooms).forEach(k => { (keyTypes[k] = keyTypes[k] || []).push(wasteId(b.wasteType)); }));
-    const pickCache = {};
-    const pick = iso => (pickCache[iso] = pickCache[iso] || pickupsFor(iso, familyId).types);
-    let closed = 0;
-    Object.keys(keyTypes).forEach(key => {
-        (byKey[key] || []).forEach(rec => {
-            if (rec.getBool("done")) return;
-            const due = rec.getString("due");
-            if (!isIsoDate(due) || due >= todayIso) return; // at the earliest on the collection day
-            const pickupDay = wallIso(isoToWall(due) + DAY_MS);
-            const passed = nowWall >= isoToWall(pickupDay) + BIN_CLOSE_HOUR * HOUR_MS || !!(dueKeys && dueKeys[key]);
-            if (!passed) return;
-            const types = pick(pickupDay);
-            if (!keyTypes[key].some(t => types[t])) return; // no collection -> normal rule (missed)
-            rec.set("done", true);
-            rec.set("done_at", new Date().toISOString());
-            $app.save(rec);
-            try { require(`${__hooks}/pinn-outlook.js`).countDone(familyId, 1, !!rec.getString("household"), rec.getString("done_at")); } catch (err) { /* counting is optional */ }
-            const v = historyFor(familyId, rec.id);
-            if (v) {
-                try { v.set("status", "done"); v.set("done_by", v.getString("assignee")); $app.save(v); } catch (e) { /* ignore */ }
-            }
-            closed++;
-            console.log("[Household task] Ticked off after the collection: " + key);
-        });
-    });
-    return closed;
-}
-
-// For the reminder on the day before (pinn-push.js): what is collected tomorrow and which waste tasks are
-// due today? -> { tomorrow, names: [..], tasks: [{ id, title, kind, notes, done }] }
-function wasteInfo(familyId, data) {
-    const nowWall = wallNow(familyId);
-    const todayIso = wallIso(nowWall);
-    const tomorrow = wallIso(nowWall + DAY_MS);
-    const p = pickupsFor(tomorrow, familyId);
-    const out = { tomorrow: tomorrow, names: p.names, tasks: [] };
-    if (!p.names.length) return out;
-    const bins = (data && data.trashBins) || [];
-    const rooms = (data && data.rooms) || [];
-    const byKey = {};
-    bins.forEach(b => { if (p.types[wasteId(b.wasteType)]) binKeys(b, rooms).forEach(k => { byKey[k] = b; }); });
-    const keys = Object.keys(byKey);
-    if (!keys.length) return out;
-    let recs = [];
-    try { recs = $app.findRecordsByFilter(TASKS, "family = {:f} && due = {:d} && household != ''", "", 0, 0, { f: familyId, d: todayIso }); } catch (e) { recs = []; }
-    recs.forEach(r => {
-        const b = byKey[r.getString("household")];
-        if (!b) return;
-        const wt = WASTE_TYPES.find(w => w.id === wasteId(b.wasteType));
-        out.tasks.push({ id: r.id, title: r.getString("title"), kind: wt ? wt.taskLabel : "Waste", notes: r.getString("notes"), done: r.getBool("done") });
-    });
-    return out;
 }
 
 // For the extra reminder (pinn-push.js): open tasks with a reminder that are due today
@@ -1232,7 +1104,7 @@ function notifyReward(familyId, actorUserId, body) {
 }
 
 module.exports = {
-    statistics, notifyReward, ensureHistory, wasteInfo, pickupsFor, loadHouseholdData, remindersDue,
+    statistics, notifyReward, ensureHistory, loadHouseholdData, remindersDue,
     TASKS, ensureSchema, listAll, saveTask, setDone, setStep, setPhoto, photoOf, restoreExtra, notifyDoneDelayed, removeTask, familyMembers,
     deleteHouseholdTasks, deleteTodayHouseholdTask, runCron, runHouseholdNow,
 };
@@ -1241,6 +1113,5 @@ module.exports = {
 Object.assign(module.exports, {
     statistik: module.exports.statistics,
     ensureVerlauf: module.exports.ensureHistory,
-    muellInfo: module.exports.wasteInfo,
     AUFGABEN: module.exports.TASKS
 });

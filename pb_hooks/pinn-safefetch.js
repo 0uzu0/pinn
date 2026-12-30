@@ -2,7 +2,7 @@
 // Not a *.pb.js file -> not loaded as a hook automatically, only pulled in via require().
 //
 // Safe fetching of addresses that a user typed in (since 1.165.1): recipe links and recipe images (pinn-ai.js),
-// links of the waste calendar (pinn-waste.js).
+// links (pinn-safefetch.js).
 //
 // Why: the server must never be used to reach devices in the home network (router, NAS, cameras, Home Assistant …).
 // Until now only the NAME in the link was checked. Two ways round that:

@@ -89,7 +89,6 @@ const SETM_GROUPS = [
       ['nav.chat', SETM_PUSH, Object.assign({ part: 'chat' }, SETM_PUSH_OPT)],
     ]],
     ['setm.s.household', [
-      ['account.push.wasteTitle', SETM_PUSH, Object.assign({ part: 'waste' }, SETM_PUSH_OPT)],
       ['setm.e.pushPantry', SETM_PUSH, Object.assign({ part: 'pantry' }, SETM_PUSH_OPT)],
     ]],
     ['setm.s.outlook', [
@@ -110,7 +109,6 @@ const SETM_GROUPS = [
     ['settings.calendar.title', [
       ['setm.e.calAccounts', SETM_CAL, { part: 'calendars' }],
       ['settings.holidays.title', SETM_CAL, { part: 'holidays' }],
-      ['settings.waste.title', SETM_CAL, { part: 'wastecalendar' }],
     ]],
     ['settings.shopping.title', [
       ['settings.shopping.mainShop', SETM_SHOP, { part: 'mainshop' }],
@@ -137,7 +135,6 @@ const SETM_GROUPS = [
       ['account.dashDevices.title', '#dashDevicesNest', { admin: true }],
       ['account.dashBg.title', '#dashBgWrap', { admin: true }],
       ['account.dashCount.title', '#dashCountWrap', { admin: true }],
-      ['dashw.title', '#dashWasteWrap', { admin: true }],
     ]],
     ['setm.s.extensions', [
       ['addon.card.title', '#settingsAddonsAccordion'],

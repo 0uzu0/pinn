@@ -6,7 +6,7 @@
 // This fork ships Chinese only: the runtime (pb_public/js/languages.js, PINN_LANGUAGES) offers only "zh", and the
 // server follows the same single-language design. Every profile and every family is treated as Simplified Chinese,
 // whatever language or country is stored in the personal design, so outbound requests (map and address search,
-// weather texts, ETF quotes, waste calendar headers, AI) always ask for Chinese. The country of the design is still
+// weather texts, ETF quotes, AI) always ask for Chinese. The country of the design is still
 // read, because emergency numbers and similar features depend on it.
 //
 //   cleanLang(v)          - "zh-Hans" / "zh_CN" / "zh-CN" -> "zh"; any other language -> ""

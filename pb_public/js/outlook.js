@@ -8,7 +8,7 @@
    Outlook: weekly preview & monthly finance outlook
    ----------------------------------------------------------
    - Weekly preview: every Sunday from 6 pm for the coming week – everything important for the whole
-     family on one page (appointments, tasks, household, waste collection, meals, birthdays, holidays,
+     family on one page (appointments, tasks, household, meals, birthdays, holidays,
      school, deadlines, debits, pantry, weather), followed by a short look back at the past week.
    - Monthly outlook: on the last day of the month from 6 pm – per cash box a short look at the ending
      month and a more detailed one at the next (income, fixed costs, savings plans, what is left, rare
@@ -34,7 +34,7 @@ function abKind(v) { return AB_FORMER_KIND[v] || v; }
 function abLocale() { return sysLocale(); }
 // Own text in the selected language (flat share wording comes from the #wg variants of the keys)
 function abT(k, vars) { return tk('outlook.' + k, vars); }
-// Translate labels from the app (categories, waste types …) via the dictionary
+// Translate labels from the app (categories …) via the dictionary
 function abTx(s) { return i18nT(s); }   // stored standard names and task titles (js/standardnames.js)
 function abEsc(s) { return escapeHtml(s == null ? '' : String(s)); }
 function abDate(iso) { return new Date(iso + 'T00:00:00'); }
@@ -375,9 +375,8 @@ function abHouseholdOn(iso, todayIso) {
   });
   trashBins.forEach(b => {
     if (!b.schedule || !abSchedOn(b.schedule, iso)) return;
-    const wt = WASTE_TYPES.find(w => w.id === b.wasteType);
     const ms = (b.assignedMemberIds || []).map(memberById).filter(Boolean);
-    out.push({ title: (wt ? wt.icon + ' ' + abTx(wt.taskLabel) : '🗑️') + ' ' + abT('takeOut'), ms: b.rotate ? [] : ms, rotate: !!b.rotate && ms.length > 1, msAll: ms });
+    out.push({ title: '🗑️ ' + abT('takeOut'), ms: b.rotate ? [] : ms, rotate: !!b.rotate && ms.length > 1, msAll: ms });
   });
   return out;
 }
@@ -402,7 +401,6 @@ async function abRenderWeek(body, mondayIso) {
 
   const evAll = canCal ? events.filter(e => e.date >= mondayIso && e.date <= endIso && isEventVisibleAsCalendarEntry(e)) : [];
   const evNormal = evAll.filter(e => !e.pinnHoliday);
-  const evWaste = evAll.filter(e => e.pinnHoliday === 'waste');
   const evSchool = evAll.filter(e => e.pinnHoliday === 'school' || e.pinnHoliday === 'schule'); // 'schule': add-on not adapted to 2.0.2
   const evHoliday = evAll.filter(e => e.pinnHoliday === 'publicHoliday');
   // Holidays: once at the top instead of on every day
@@ -466,7 +464,7 @@ async function abRenderWeek(body, mondayIso) {
     <div class="ab-kicker">${abEsc(abT('wKicker'))}</div>
     <div class="ab-h1">${abEsc(abT('wTitle'))}</div>
     <div class="ab-hsub">${abEsc(abT('wSub', { week: kw, range: abRange(mondayIso) }))}</div>
-    <div class="ab-chips">${chip(evNormal.length, 'chipEvents', '📅')}${chip(nTasks, 'chipTasks', '✅')}${chip(meals.length, 'chipMeals', '🍽️')}${chip(bdays.length, 'chipBirthdays', '🎂')}${chip(evWaste.length, 'chipBins', '🗑️')}</div>
+    <div class="ab-chips">${chip(evNormal.length, 'chipEvents', '📅')}${chip(nTasks, 'chipTasks', '✅')}${chip(meals.length, 'chipMeals', '🍽️')}${chip(bdays.length, 'chipBirthdays', '🎂')}</div>
   </div><div class="ab-wrap">`;
 
   // Weather
@@ -533,7 +531,6 @@ async function abRenderWeek(body, mondayIso) {
       items.push(`<div class="ab-it" style="--c:${c}"><span class="t">${abEsc(t)}</span><span class="n">${abEsc(e.title)}</span>${abAvas(ms)}</div>`);
     });
     evSchool.filter(e => e.date === d).forEach(e => items.push(`<div class="ab-it minor" style="--c:${colorForCalendarEvent(e)}"><span class="t">🎒</span><span class="n">${abEsc(e.title)}</span></div>`));
-    evWaste.filter(e => e.date === d).forEach(e => items.push(`<div class="ab-it minor" style="--c:${colorForCalendarEvent(e)}"><span class="t">🗑️</span><span class="n">${abEsc(abTx(e.title))}</span></div>`));
     tasksWeek.filter(a => a.dueDate === d).forEach(a => {
       const ms = abAssigned(a.notes);
       const t = a.fromTime ? a.fromTime : '✅';

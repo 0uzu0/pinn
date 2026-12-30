@@ -1,5 +1,5 @@
 // pb_hooks/errorlog.pb.js
-// Admin error log - errors of the server hooks (calendar sync, push, waste calendar, sign-in ...)
+// Admin error log - errors of the server hooks (calendar sync, push, sign-in ...)
 // in the app instead of only in the Docker log. The logic lives in pinn-errorlog.js.
 //
 // On start (via pinn-schema.js): creates the locked collection "protokoll".

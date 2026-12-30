@@ -193,8 +193,7 @@ function householdRuleForTask(task) {
   }
   for (const b of trashBins) {
     const room = rooms.find(r => r.id === b.roomId);
-    const wt = wasteTypeById(b.wasteType);
-    if (T.wasteBoth(wt ? wt.icon : '🗑️', wt ? wt.id : '', room ? room.name : '').includes(title)) return { rule: b, room };
+    if (T.wasteBoth('🗑️', '', room ? room.name : '').includes(title)) return { rule: b, room };
   }
   return null;
 }

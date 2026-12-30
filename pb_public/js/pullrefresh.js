@@ -41,7 +41,6 @@ async function pullRefreshPage(view) {
   add(() => areasRefresh());
   add(() => loadTaskRecords());
   add(() => ntActFetch(true));
-  add(() => loadWaste(false));
   // the page itself
   if (view === 'overview') {
     add(() => fetchWeather());

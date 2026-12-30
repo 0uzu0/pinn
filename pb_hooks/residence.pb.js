@@ -11,7 +11,6 @@
 //   POST /api/pinn/residence/remove                                                                (admins only)
 //   GET  /api/pinn/residence/search?q=...(&wide=1)  address suggestions while typing (wide: travel destinations)  (no guests)
 //   GET  /api/pinn/residence/address?lat=&lon=     address for the current location                (no guests)
-//   GET  /api/pinn/residence/holidays?year=2026     school holidays of the family's federal state
 //   POST /api/pinn/residence/weather-day           { date, lat?, lon? }  hourly course of a day (without lat/lon: Home)
 //   POST /api/pinn/residence/travel-weather        { lat, lon, from, until } holiday weather: forecast + empirical values
 //
@@ -114,22 +113,6 @@ routerAdd("GET", "/api/pinn/residence/address", (e) => {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, require(`${__hooks}/pinn-residence.js`).reverse(Number(q.get("lat")), Number(q.get("lon")), lang)));
     } catch (err) {
         return e.json(200, require(`${__hooks}/pinn-routes.js`).answer(e, { results: [], error: err.message }));
-    }
-}, $apis.requireAuth("profiles"));
-
-routerAdd("GET", "/api/pinn/residence/holidays", (e) => {
-    e.response.header().set("Cache-Control", "no-store");
-    const lib = require(`${__hooks}/pinn-users.js`);
-    const familyId = lib.familyOf(e);
-    const R = require(`${__hooks}/pinn-routes.js`);
-    if (!familyId) return e.json(200, R.answer(e, { state: "", schoolHolidays: [] }));
-    const z = require(`${__hooks}/pinn-residence.js`);
-    const year = require(`${__hooks}/pinn-params.js`).get(e, "year") || String(new Date().getFullYear());
-    try {
-        const opt = z.optionsOf(familyId);
-        return e.json(200, R.answer(e, z.schoolHolidays(opt.state, year)));
-    } catch (err) {
-        return e.json(200, R.answer(e, { state: "", schoolHolidays: [], error: err.message }));
     }
 }, $apis.requireAuth("profiles"));
 

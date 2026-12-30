@@ -56,7 +56,7 @@ html.dark .ov-bday-when, html.dark .ov-bday-more, html.dark .ov-set-kz, html.dar
 html.dark .nt-act-bal, html.dark .nt-pts li > span:first-child, html.dark .sm-more,
 html.dark .pt-add-ic, html.dark .pt-tool:hover, html.dark .pt-roster-d.today small, html.dark .wx-arrow,
 html.dark .cal-agenda-badge, html.dark .pinn-cal-item .pc-edit, html.dark .pca-row .pc-edit,
-html.dark .pinn-cal-src .pcs-link, html.dark .pw-act:hover, html.dark .waste-pages a, html.dark .waste-own summary,
+html.dark .pinn-cal-src .pcs-link, html.dark .pw-act:hover,
 html.dark .home-btn:hover, html.dark .sm-btn:hover, html.dark .chat-sender { color: var(--dk-gold) !important; }
 
 /* ---------- Check marks (ticking things off) are gold with a dark tick ---------- */

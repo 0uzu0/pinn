@@ -40,6 +40,10 @@
       "sha256": "96337da2630e87c363f93189a5dd6813d1aa88f35b53bbb99ab3a43bbc08f2d3"
     },
     {
+      "path": "pb_public/i18n/cnfest.en.js",
+      "sha256": "412e75b0797e1b5f811412f4138e8b9fa7ee9557f3db1c0bbae56244a860a815"
+    },
+    {
       "path": "pb_public/js/cnfest.js",
       "sha256": "763e3024b11624b78461175d66d2be5c02e3c1c57219324aa2ff3650515566ee"
     }

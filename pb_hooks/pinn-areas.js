@@ -29,7 +29,7 @@
 //   members (mitglieder)  members                                            (since 1.108.0)
 //   emergency (notfall)  emergencyPasses                                    (since 1.108.0)
 //   settings (einstellungen)  lastName, housing (until 2.0.0 "wohnform"), themeColors, darkMode, default views, categoryActive,
-//               weatherLocation, kitchenTools, favoriteTabs, guestHiddenViews, dashboardCounts, dashboardWaste,
+//               weatherLocation, kitchenTools, favoriteTabs, guestHiddenViews, dashboardCounts,
 //               documentCategories                                 (since 1.108.0)
 //   tasks (aufgaben)  tasks, doneTaskCleanupDays                         (since 1.109.0)
 //   household (haushalt)  rooms, roomSchedules, trashBins, cleaningCategories, smartDevices (since 1.109.0)
@@ -87,7 +87,7 @@ const AREAS = {
     emergency: ["emergencyPasses"],
     settings: ["lastName", "housing", "themeColors", "darkMode", "defaultViewModeDesktop", "defaultViewScopeDesktop",
         "defaultViewModeMobile", "defaultViewScopeMobile", "categoryActive", "weatherLocation", "kitchenTools", "favoriteTabs",
-        "guestHiddenViews", "documentCategories", "dashboardCounts", "dashboardWaste"],
+        "guestHiddenViews", "documentCategories", "dashboardCounts"],
     tasks: ["tasks", "doneTaskCleanupDays"],
     household: ["rooms", "roomSchedules", "trashBins", "cleaningCategories", "smartDevices"],
     calendar: ["appleCalendar"],
@@ -95,7 +95,7 @@ const AREAS = {
 // Other areas the bell needs to describe a change (a new meal gets the title of its recipe)
 const CONTEXT = { meal_plan: ["recipes"], emergency: ["members"] };
 // Keys of an area a guest account cannot change (the stored value is kept)
-const GUEST_LOCKED = { settings: ["guestHiddenViews", "dashboardCounts", "dashboardWaste"] };
+const GUEST_LOCKED = { settings: ["guestHiddenViews", "dashboardCounts"] };
 const DATA_MAX = 50 * 1024 * 1024;   // same limit as the old familien_daten (recipe photos of old versions are embedded)
 const BACKUP_DAYS = 30;               // backup files of the move in pb_data/pinn_migration are kept this long
 // Old default-view keys (before the desktop/mobile split) -> the keys of the settings area that replace them

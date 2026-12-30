@@ -3,7 +3,7 @@
    it is loaded right after the inline script of index.html and before the other files in js/
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
    Contents: the household page (renderHousehold, filters, room cards), the room, bin and cleaning-task popups
-   (icon/colour, waste type, weekdays/interval, category, shared person picker with pendingHouseholdAssignedIds),
+   (icon/colour, weekdays/interval, category, shared person picker with pendingHouseholdAssignedIds),
    the household-task maintenance (immediate resync after changes, progress polling, cleaning up completed tasks,
    regenerate/delete household tasks, the task animation setting) and – historically here – the info popup that
    opens when an "i" icon next to a setting is tapped. The server creates the tasks (pb_hooks/pinn-tasks.js). */
@@ -92,10 +92,9 @@ function renderRoomList() {
               <span class="text-ink/30">›</span>
             </button>`).join('')}
           ${bins.map(b => {
-            const waste = wasteTypeById(b.wasteType);
             const scheduleLabel = b.schedule ? ' · ' + scheduleSummary(b.schedule) : '';
             return `<button class="edit-bin-btn hh-row flex items-center justify-between gap-2 text-xs px-2 py-1.5 rounded-lg bg-white/70 hover:bg-white transition text-left w-full" style="--rc:${room.color}" data-id="${b.id}">
-              <span>${waste ? waste.icon : '🗑️'} ${escapeHtml(waste ? waste.label : tk('household.unknown'))}${escapeHtml(scheduleLabel)}${b.rotate ? ' · 🔄' : ''}</span>
+              <span>🗑️${escapeHtml(scheduleLabel)}${b.rotate ? ' · 🔄' : ''}</span>
               <span class="text-ink/30">›</span>
             </button>`;
           }).join('')}
@@ -214,16 +213,6 @@ async function cleanupLegacyCleaningSeries(room) {
 }
 
 /* ---------- Bins (now opened per room) ---------- */
-function renderTrashBinWasteTypePicker(selected) {
-  const wrap = document.getElementById('trashBinWasteTypePicker');
-  wrap.innerHTML = '';
-  WASTE_TYPES.forEach(w => {
-    const row = document.createElement('label');
-    row.className = 'flex items-center gap-2 text-sm px-2 py-1.5 rounded-lg hover:bg-ink/5 cursor-pointer';
-    row.innerHTML = `<input type="radio" name="trashBinWasteType" value="${w.id}" ${w.id === selected ? 'checked' : ''} /><span>${w.icon} ${escapeHtml(i18nT(w.label))}</span>`;
-    wrap.appendChild(row);
-  });
-}
 
 let editingTrashBinId = null;
 let pendingTrashBinRoomId = null;
@@ -293,7 +282,6 @@ function openTrashBinModal(existingId, roomId) {
   const room = rooms.find(r => r.id === pendingTrashBinRoomId);
   document.getElementById('trashBinModalTitle').textContent = bin ? tk('household.editBin') : tk('household.newBin');
   document.getElementById('trashBinRoomLabel').textContent = room ? (room.icon + ' ' + room.name) : '';
-  renderTrashBinWasteTypePicker(bin ? bin.wasteType : WASTE_TYPES[0].id);
   document.getElementById('deleteTrashBinBtn').classList.toggle('hidden', !bin);
   pendingHouseholdAssignedIds = bin ? [...(bin.assignedMemberIds || [])] : [];
   renderHouseholdMemberPicker('trashBinMemberPicker');
@@ -334,8 +322,7 @@ document.getElementById('cancelTrashBin').addEventListener('click', () => attemp
 wireModalOutsideClick('trashBinModal', closeTrashBinModal);
 
 document.getElementById('saveTrashBin').addEventListener('click', async () => {
-  const wasteType = (document.querySelector('input[name="trashBinWasteType"]:checked') || {}).value;
-  if (!wasteType || !pendingTrashBinRoomId) return;
+  if (!pendingTrashBinRoomId) return;
 
   let schedule = null;
   if (document.getElementById('trashBinManualScheduleCheckbox').checked) {
@@ -361,57 +348,39 @@ document.getElementById('saveTrashBin').addEventListener('click', async () => {
     }
   }
 
-  // Clean up today's orphaned task if either the title (waste type) OR only the
-  // responsibility changes - both make the task already generated for today outdated.
-  let oldBaseTitleToClean = null;
+  // Clean up today's orphaned task if only the responsibility changes - it makes the
+  // task already generated for today outdated (the server regenerates it on resync).
+  let orphanTask = false;
   if (editingTrashBinId) {
     const existing = trashBins.find(b => b.id === editingTrashBinId);
     const assignedChanged = JSON.stringify([...(existing.assignedMemberIds || [])].sort()) !== JSON.stringify([...pendingHouseholdAssignedIds].sort())
       || (existing.rotate || '') !== hhRotateValue('trashBinMemberPicker');
-    if (existing && existing.wasteType !== wasteType) {
-      const room = rooms.find(r => r.id === existing.roomId);
-      const oldWt = WASTE_TYPES.find(w => w.id === existing.wasteType);
-      oldBaseTitleToClean = PINN_TEXTKERN.taskTitle.wasteBoth(oldWt ? oldWt.icon : '🗑️', oldWt ? oldWt.id : '', room ? room.name : '');
-    } else if (existing && assignedChanged) {
-      const room = rooms.find(r => r.id === existing.roomId);
-      const wt = WASTE_TYPES.find(w => w.id === wasteType);
-      oldBaseTitleToClean = PINN_TEXTKERN.taskTitle.wasteBoth(wt ? wt.icon : '🗑️', wt ? wt.id : '', room ? room.name : '');
-    }
+    orphanTask = !!(existing && assignedChanged);
   }
 
   if (editingTrashBinId) {
     const bin = trashBins.find(b => b.id === editingTrashBinId);
-    Object.assign(bin, { wasteType, schedule, assignedMemberIds: [...pendingHouseholdAssignedIds], smart: smartPickerValue(), rotate: hhRotateValue('trashBinMemberPicker'), remindAt: taskRemindValue('trashBin') });
+    Object.assign(bin, { schedule, assignedMemberIds: [...pendingHouseholdAssignedIds], smart: smartPickerValue(), rotate: hhRotateValue('trashBinMemberPicker'), remindAt: taskRemindValue('trashBin') });
   } else {
-    trashBins.push({ id: 'bin' + Date.now(), roomId: pendingTrashBinRoomId, wasteType, schedule, assignedMemberIds: [...pendingHouseholdAssignedIds], smart: smartPickerValue(), rotate: hhRotateValue('trashBinMemberPicker'), remindAt: taskRemindValue('trashBin') });
+    trashBins.push({ id: 'bin' + Date.now(), roomId: pendingTrashBinRoomId, schedule, assignedMemberIds: [...pendingHouseholdAssignedIds], smart: smartPickerValue(), rotate: hhRotateValue('trashBinMemberPicker'), remindAt: taskRemindValue('trashBin') });
   }
-  if (!oldBaseTitleToClean) {
+  if (!orphanTask) {
     const savedBin = editingTrashBinId ? trashBins.find(b => b.id === editingTrashBinId) : trashBins[trashBins.length - 1];
     taskRemindApplyOpen(t => { const hit = householdRuleForTask(t); return !!(hit && hit.rule === savedBin); }, savedBin.remindAt);
   }
   await persistState();
   document.getElementById('trashBinModal').classList.add('hidden');
   renderRoomList();
-  triggerHouseholdResync(oldBaseTitleToClean);
+  triggerHouseholdResync();
 });
 
 document.getElementById('deleteTrashBinBtn').addEventListener('click', async () => {
   if (!editingTrashBinId) return;
-  const existing = trashBins.find(b => b.id === editingTrashBinId);
-  let baseTitleToClean = null;
-  if (existing) {
-    const room = rooms.find(r => r.id === existing.roomId);
-    const wt = WASTE_TYPES.find(w => w.id === existing.wasteType);
-    baseTitleToClean = PINN_TEXTKERN.taskTitle.wasteBoth(wt ? wt.icon : '🗑️', wt ? wt.id : '', room ? room.name : '');
-  }
   trashBins = trashBins.filter(b => b.id !== editingTrashBinId);
   await persistState();
   document.getElementById('trashBinModal').classList.add('hidden');
   renderRoomList();
-  if (baseTitleToClean) {
-    try { await apiFetch('/api/delete-today-household-task', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(hhTitleBody(baseTitleToClean)) }); } catch (err) {}
-    await loadTaskRecords();
-  }
+  triggerHouseholdResync();
 });
 
 /* ---------- Cleaning tasks (weekdays or interval, with a selectable/extendable category) ---------- */

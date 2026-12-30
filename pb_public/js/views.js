@@ -350,9 +350,11 @@ function setView(view) {
     if (typeof clnSyncModeBtn === 'function') clnSyncModeBtn();
   }
 
-  renderCalendar();
-  renderRecipesForCurrentView();
-  renderTasks();
+  // Only rebuild what the target page shows (perf: switching pages no longer reruns all three
+  // renders every time; the overview keeps all of them because the mobile tabs need them).
+  if (view === 'overview' || view === 'calendar' || calHost) renderCalendar();
+  if (view === 'overview' || view === 'recipes') renderRecipesForCurrentView();
+  if (view === 'overview' || view === 'tasks') renderTasks();
   setSidebar(false);
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));

@@ -7,7 +7,7 @@
 
    Contents (moved unchanged from index.html in 1.46.0, only the comments were translated):
    - App start – bootApp(): login check, loading the family data and profiles, restrictions by role,
-     first view, links from push messages, background timers (calendar, tasks, home/weather, waste)
+     first view, links from push messages, background timers (calendar, tasks, home/weather)
    index.html only calls this function from js/outlook.js at the very end, never while it is
    still loading – that is why this file may come after the inline script. */
 
@@ -109,10 +109,7 @@ async function bootApp() {
   renderCalendar();
   initWeather();
   loadHome().then(() => hcLoadSchoolHolidays(false));
-  wasteLoadCache(outboxFamily());
-  if (wasteData) { rebuildEvents(); renderCalendar(); }
-  loadWaste(false);
-  setInterval(() => { initWeather(); loadHome(); hcLoadSchoolHolidays(false); loadWaste(false); }, 30 * 60 * 1000); // fetch again every 30 minutes
+  setInterval(() => { initWeather(); loadHome(); hcLoadSchoolHolidays(false); }, 30 * 60 * 1000); // fetch again every 30 minutes
 
   migrateEmbeddedRecipeImages(); // move old embedded recipe images out in the background
 }

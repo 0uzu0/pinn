@@ -67,8 +67,8 @@ function calendarLabel(name) {
   return isPinnCalName(name) ? tk('cal.ownCalendar') : (name || '');
 }
 function calendarCount() { return appleCalendar.selectedCalendars.length + pinnCals.length; }
-// School holidays, waste collection, school & daycare (system calendars): shown smaller and always at the very top
-function isMinorCalEvent(ev) { return !!(ev && (ev.pinnHoliday === 'schoolHoliday' || ev.pinnHoliday === 'waste' || ev.pinnHoliday === 'school' || ev.pinnHoliday === 'schule')); }
+// School holidays, school & daycare (system calendars): shown smaller and always at the very top
+function isMinorCalEvent(ev) { return !!(ev && (ev.pinnHoliday === 'schoolHoliday' || ev.pinnHoliday === 'school' || ev.pinnHoliday === 'schule')); }
 // 1.62: trips (packing lists with destination and period) also stand at the very top, in normal size
 function calTopRank(ev) { return isMinorCalEvent(ev) || (ev && ev.pinnHoliday === 'trip') ? 1 : 0; }
 function minorSortWeight(a, b) { return calTopRank(b) - calTopRank(a); }
@@ -83,7 +83,7 @@ function calEventEndMin(ev) {
   const m = String(ev.endTime).match(/(\d{1,2})\D?(\d{2})/);
   return m ? (+m[1]) * 60 + (+m[2]) : 24 * 60;
 }
-// Common order for all calendar lists: system calendars (holidays/waste/school) always at the very top,
+// Common order for all calendar lists: system calendars (holidays/school) always at the very top,
 // then all active calendars together by time – all-day first, then by start, end and
 // title. Person filters only dim, they don't re-sort.
 function calListCompare(a, b) {
@@ -99,7 +99,6 @@ function calListCompare(a, b) {
 // Returns the calendar colour assigned to the appointment (fixed in the settings), or
 // the neutral fallback colour if no colour is stored for this calendar (yet).
 function colorForCalendarEvent(ev) {
-  if (ev && ev.pinnHoliday === 'waste') return ev.pinnColor || '#7A6F5A'; // Waste calendar (colour per type of waste)
   if (ev && (ev.pinnHoliday === 'school' || ev.pinnHoliday === 'schule')) return ev.pinnColor || '#8E5BB5'; // School & daycare (colour of the child)
   if (ev && ev.pinnHoliday === 'trip') return ev.pinnColor || '#D9822B'; // trip (packing list, 1.62)
   if (ev && ev.pinnHoliday === 'addon') return ev.pinnColor || ICS_EVENT_COLOR; // entries of an add-on (since 1.188.0, e.g. shifts)

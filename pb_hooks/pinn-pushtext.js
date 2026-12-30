@@ -363,12 +363,6 @@ const DE_GROUPS = [
         [/^Heute fällig – du bist dran\.$/, "push.task.dueYourTurn", {}],
         [/^Heute fällig\.$/, "push.task.due", {}],
     ] },
-    // --- Bin collection the day before (pinn-push.js) – the waste types stay as in the calendar ---
-    { tag: /^waste-/, rules: [
-        [/^Morgen ist Müllabfuhr$/, "push.waste.tomorrow", {}],
-        [/^Du bist dran: (.+)$/, "push.waste.yourTurn", { bins: "<1>" }],
-        [/^Dran: (.+)$/, "push.waste.turn", { names: "<1>" }],
-    ] },
     // --- Security: profile locked after too many wrong passwords (pinn-sessions.js) ---
     { tag: /^security-/, rules: [
         [/^🔒 Anmeldung gesperrt$/, "push.security.locked", {}],

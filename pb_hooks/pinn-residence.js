@@ -6,8 +6,8 @@
 // What it is for:
 //  - Weather (overview, clock line, dashboard) only uses these coordinates now - the app no longer asks for the
 //    location on start (iOS does not remember the permission for home screen apps).
-//  - Federal state -> statutory public holidays (calculated by the app itself) and school holidays (here via the
-//    server, OpenHolidays API) in the calendar.
+//  - Federal state -> calendar switch for statutory public holidays (cnfest add-on) and school holidays
+//    (estimated by the app for China).
 //  - Sunrise/sunset (calculated by the app itself from the coordinates, also offline).
 //  - Location: the place "Home" for push on arrival/departure is created or moved automatically
 //    (add-on "Location", pinn-location.js -> syncHome), the family map starts at Home.
@@ -21,10 +21,6 @@
 //    day, cached for 30 min.). The days before today: the daily forecast is remembered day by day (40 days).
 //  - Holiday weather (packing list with destination and period): the forecast of the destination up to 30 days;
 //    beyond the forecast of the service there are no typical values any more.
-//  - School holidays: OpenHolidays API (openholidaysapi.org), cached per federal state and year in pb_data/pinn_holidays
-//    (until 2.0.0 pinn_ferien - renamed once, pinn-datafiles.js)
-//    (14 days, without a connection the last state is kept).
-//
 // Data per family: collection "residence" (locked, only via the routes in residence.pb.js), field "data":
 //   { lat, lon, title, addition, address, city, postcode, country, state, stateName,
 //     calendar: { holidays, schoolHolidays }, weather: { apiHost, apiKey, updatedAt, places [] }, by, revision }
@@ -37,18 +33,9 @@
 // English message for the app, translated there (since 2.0.0, pinn-messages.js)
 function srvMsg(key, vals) { return require(`${__hooks}/pinn-messages.js`).msg(key, vals); }
 const COL = "residence";
-const HOLIDAYS_DIR = "/pb_data/pinn_holidays";
-const HOLIDAYS_DIR_FORMER = "/pb_data/pinn_ferien";
-// Folder of the cache; a former folder is renamed first (never create the new one next to it)
-function ensureHolidaysDir() {
-    try { require(`${__hooks}/pinn-datafiles.js`).adoptDir(HOLIDAYS_DIR, HOLIDAYS_DIR_FORMER); } catch (e) { /* ignore */ }
-    try { $os.mkdirAll(HOLIDAYS_DIR, 493); } catch (e) { /* ignore */ }
-}
 const UA = "pinn-familienapp/1.0 (selbst gehostet)";
 const WEATHER_TTL_MS = 15 * 60 * 1000;
 const SEARCH_TTL_MS = 24 * 60 * 60 * 1000;
-const HOLIDAYS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
-const HOLIDAYS_EMPTY_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 
 const COUNTRIES = {
     BW: "Baden-W\u00fcrttemberg", BY: "Bayern", BE: "Berlin", BB: "Brandenburg", HB: "Bremen", HH: "Hamburg",
@@ -155,7 +142,6 @@ function ensureSchema() {
     } catch (err) {
         console.log("[Home] Could not create the collection: " + err.message);
     }
-    ensureHolidaysDir();
 }
 
 function loadRec(familyId) {
@@ -458,7 +444,9 @@ const FORECAST_DAYS = 30;        // QWeather daily: up to 30 days ahead
 const HOURLY_DAYS = 9;           // the hourly endpoint covers 240 hours (about 10 days)
 const PAST_KEEP_DAYS = 40;       // own history (the daily forecast is remembered day by day)
 const DAY_MS = 24 * 60 * 60 * 1000;
-const QWEATHER_DEFAULT_HOST = "https://api.qweather.com";
+// The public api.qweather.com is being switched off (2026+): every developer gets their own API Host
+// (console.qweather.com → 设置, e.g. https://h2a9cf3mhs.xy.qweatherapi.com). Without a saved host the
+// server asks the family admin for one instead of calling the dying domain.
 // Public weather settings for the app: never include the API key
 function publicWeather(d) {
     const w = (d && d.weather && typeof d.weather === "object") ? d.weather : {};
@@ -468,11 +456,11 @@ function publicWeather(d) {
         apiHost: String(w.apiHost || "").trim().replace(/\/+$/, ""),
     };
 }
-// Server-side weather settings with a safe default host
+// Server-side weather settings; an invalid host is dropped so the server reports the missing host instead of calling it
 function weatherConfigOf(d) {
     const w = (d && d.weather && typeof d.weather === "object") ? d.weather : {};
     let host = String(w.apiHost || "").trim().replace(/\/+$/, "");
-    if (!/^https:\/\/[a-z0-9][a-z0-9.-]*\.(qweather\.com|qweatherapi\.com)$/i.test(host)) host = QWEATHER_DEFAULT_HOST;
+    if (host && !/^https:\/\/[a-z0-9][a-z0-9.-]*\.(qweather\.com|qweatherapi\.com)$/i.test(host)) host = "";
     return { apiHost: host, apiKey: String(w.apiKey || "").trim(), updatedAt: Number(w.updatedAt) || 0 };
 }
 function validQWeatherHost(value) {
@@ -522,13 +510,15 @@ function qwHttp(url, headers, timeout) {
 function qwFetch(cfg, path, lang) {
     const key = cfg.apiKey;
     if (!key) throw new Error(srvMsg("srv.forecastUnavailable"));
-    const host = cfg.apiHost || QWEATHER_DEFAULT_HOST;
+    const host = cfg.apiHost || "";
+    if (!host) throw new Error(srvMsg("srv.qweatherHostRequired"));
     const url = host + path + (lang ? (path.indexOf("?") >= 0 ? "&" : "?") + "lang=" + encodeURIComponent(lang) : "");
     const jwt = String(key).split(".").length === 3;
     const headers = jwt ? { "Authorization": "Bearer " + key } : { "X-QW-Api-Key": key };
     let r = qwHttp(url, headers, 14);
     if (r.statusCode === 401 && !jwt) r = qwHttp(url + (path.indexOf("?") >= 0 ? "&" : "?") + "key=" + encodeURIComponent(key), {}, 14);
     if ((r.statusCode === 400 || r.statusCode === 422) && lang) return qwFetch(cfg, path, "");
+    if (r.statusCode === 401 || r.statusCode === 403) throw new Error(srvMsg("srv.qweatherKeyInvalid"));
     if (r.statusCode !== 200 || !r.data) {
         const ed = r.data && r.data.error ? (r.data.error.title || r.data.error.detail || "") : "";
         throw new Error("QWeather HTTP " + r.statusCode + (ed ? (" (" + String(ed).slice(0, 60) + ")") : ""));
@@ -923,62 +913,9 @@ function removeWeatherPlace(e, body) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// School holidays (OpenHolidays API, via the server, cached per federal state and year)
-// ---------------------------------------------------------------------------------------------
-function nameOf(arr) {
-    if (!Array.isArray(arr) || !arr.length) return "";
-    const de = arr.find(n => n && String(n.language).toUpperCase() === "DE") || arr[0];
-    return cleanText(de && de.text, 80);
-}
-// -> { state, year, schoolHolidays [{ name, from, until }], revision, old? (stale copy) }
-// Cache file pb_data/pinn_holidays/DE-<state>_<year>.json { ts, schoolHolidays } (until 2.0.0 "ferien" with von/bis – still read)
-function cachedHolidays(c) {
-    const list = c && (Array.isArray(c.schoolHolidays) ? c.schoolHolidays : (Array.isArray(c.ferien) ? c.ferien : null));
-    return list ? list.map(h => ({ name: h.name, from: h.from || h.von, until: h.until || h.bis })) : null;
-}
-function schoolHolidays(state, year) {
-    const bl = stateCode(state);
-    const y = parseInt(year, 10);
-    if (!bl) return { state: "", year: y, schoolHolidays: [] };
-    if (!(y >= 2000 && y <= 2100)) throw new Error(srvMsg("srv.invalidYear"));
-    ensureHolidaysDir();
-    const path = HOLIDAYS_DIR + "/DE-" + bl + "_" + y + ".json";
-    const cached = readJsonFile(path);
-    const cachedList = cachedHolidays(cached);
-    const ttl = cachedList && cachedList.length ? HOLIDAYS_TTL_MS : HOLIDAYS_EMPTY_TTL_MS;
-    if (cachedList && Date.now() - Number(cached.ts || 0) < ttl) {
-        return { state: bl, year: y, schoolHolidays: cachedList, revision: cached.ts };
-    }
-    // do not retry on every call if the service is currently not responding
-    const lockKey = "pinnHolidaysAttempt:" + bl + ":" + y;
-    if (cacheGet(lockKey, 30 * 60 * 1000) && cached) {
-        return { state: bl, year: y, schoolHolidays: cachedList || [], revision: cached.ts, old: true };
-    }
-    cacheSet(lockKey, true);
-    try {
-        const url = "https://openholidaysapi.org/SchoolHolidays?countryIsoCode=DE&languageIsoCode=DE" +
-            "&subdivisionCode=DE-" + bl + "&validFrom=" + y + "-01-01&validTo=" + y + "-12-31";
-        const res = httpGet(url, 15);
-        if (res.statusCode !== 200) throw new Error("Status " + res.statusCode);
-        const j = parseJson(res);
-        const list = (Array.isArray(j) ? j : []).map(h => ({
-            name: nameOf(h.name) || "Ferien",
-            from: String(h.startDate || "").slice(0, 10),
-            until: String(h.endDate || h.startDate || "").slice(0, 10),
-        })).filter(h => /^\d{4}-\d{2}-\d{2}$/.test(h.from) && /^\d{4}-\d{2}-\d{2}$/.test(h.until) && h.until >= h.from);
-        list.sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
-        const out = { ts: Date.now(), schoolHolidays: list };
-        writeJsonFile(path, out);
-        return { state: bl, year: y, schoolHolidays: list, revision: out.ts };
-    } catch (err) {
-        console.log("[Home] School holidays " + bl + " " + y + " not loaded: " + err.message);
-        if (cached) return { state: bl, year: y, schoolHolidays: cachedList || [], revision: cached.ts, old: true };
-        throw new Error(srvMsg("srv.schoolHolidaysUnavailable"));
-    }
-}
 
 module.exports = {
-    COL, COUNTRIES, FORMER_KEYS, ensureSchema, get, optionsOf, info, save, setOptions, setWeatherConfig, remove, suggest, reverse, weather, weatherDay, tripWeather, weatherPlaces, addWeatherPlace, removeWeatherPlace, schoolHolidays, stateCode,
+    COL, COUNTRIES, FORMER_KEYS, ensureSchema, get, optionsOf, info, save, setOptions, setWeatherConfig, remove, suggest, reverse, weather, weatherDay, tripWeather, weatherPlaces, addWeatherPlace, removeWeatherPlace, stateCode,
 };
 
 // Former German export names, kept so that add-ons written before 1.193.0 keep working (see MIGRATION-2.0.md).

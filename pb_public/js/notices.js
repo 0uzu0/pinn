@@ -465,7 +465,7 @@ function ntActQuote(t) {
 // the add-on is adapted (board, health, security …), the former ones (pinnwand, laden, ortung, gesundheit, fahrzeug) stay known)
 var NT_PUSH_ICONS = {
   event: '⏰', daily: '☀️', assignment: '📌', child: '⭐', all: '🎉', document: '📄',
-  contract: '📝', fund: '💶', settlement: '💸', shopping: '🛒', task: '✅', birthday: '🎂', waste: '🗑️', update: '🆕', sos: '🆘',
+  contract: '📝', fund: '💶', settlement: '💸', shopping: '🛒', task: '✅', birthday: '🎂', update: '🆕', sos: '🆘',
   board: '🧷', health: '💧', security: '🛡️', poll: '📊', loan: '🤝', shop: '🛒', location: '📍', whereareyou: '📍', vehicle: '🚗', pets: '🐾', feeder: '🍽️',
   pinnwand: '🧷', laden: '🛒', ortung: '📍', gesundheit: '💧', fahrzeug: '🚗',
 };

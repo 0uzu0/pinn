@@ -19,6 +19,7 @@ function isPlannedThisWeek(recipeId) {
 let recipeFilterCategory = '';
 let recipeFilterTool = '';
 let recipeSearch = '';
+let recipeSearchDebounce = null;
 // Fixed filter "Favoriten" (cannot be deleted, not one of the recipe categories)
 let recipeFavoritesFilterActive = false;
 
@@ -423,13 +424,8 @@ function renderFullRecipeList() {
         </div>
       </div>
     `;
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('.edit-recipe') || e.target.closest('.plan-recipe') || e.target.closest('.recipe-fav-btn')) return;
-      openRecipeDetailPage(r.id);
-    });
+    card.dataset.recipeId = r.id;
     wireRecipeFavButtons(card);
-    card.querySelector('.plan-recipe').addEventListener('click', () => openMealModal(isoDate(new Date()), 'lunch', r.id));
-    card.querySelector('.edit-recipe').addEventListener('click', () => openRecipeModal(r.id));
     list.appendChild(card);
   });
 
@@ -439,6 +435,19 @@ function renderFullRecipeList() {
   renderRecipeCookSlider();
   renderRecipeFavSlider();
 }
+
+// Event delegation for the own recipe list (perf: one listener instead of 3 per card)
+(function wireOwnRecipeList() {
+  const list = document.getElementById('recipeList');
+  list.addEventListener('click', (e) => {
+    const card = e.target.closest('.recipe-card');
+    if (!card || !card.dataset.recipeId) return;
+    if (e.target.closest('.edit-recipe')) { openRecipeModal(card.dataset.recipeId); return; }
+    if (e.target.closest('.plan-recipe')) { openMealModal(isoDate(new Date()), 'lunch', card.dataset.recipeId); return; }
+    if (e.target.closest('.recipe-fav-btn')) return;
+    openRecipeDetailPage(card.dataset.recipeId);
+  });
+})();
 
 // Swipeable favourites bar below "Diese Woche geplant" (only recipes tab, own list,
 // without an active search/filter). Most recently marked favourites first. Public recipes of other
@@ -961,7 +970,12 @@ function renderOverviewMealList() {
 }
 
 document.getElementById('recipeSort').addEventListener('change', () => renderRecipesForCurrentView());
-document.getElementById('recipeSearchInput').addEventListener('input', (e) => { recipeSearch = e.target.value; renderRecipesForCurrentView(); });
+document.getElementById('recipeSearchInput').addEventListener('input', (e) => {
+  recipeSearch = e.target.value;
+  clearTimeout(recipeSearchDebounce);
+  // 220 ms debounce: every keystroke otherwise rebuilds the whole list incl. sliders
+  recipeSearchDebounce = setTimeout(renderRecipesForCurrentView, 220);
+});
 document.getElementById('recipeFavoritesToggle').addEventListener('click', () => { recipeFavoritesFilterActive = !recipeFavoritesFilterActive; renderRecipesForCurrentView(); });
 document.getElementById('recipeCategoryFilter').addEventListener('change', (e) => { recipeFilterCategory = e.target.value; renderRecipesForCurrentView(); });
 document.getElementById('recipeToolFilter').addEventListener('change', (e) => { recipeFilterTool = e.target.value; renderRecipesForCurrentView(); });

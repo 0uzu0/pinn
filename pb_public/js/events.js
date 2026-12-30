@@ -278,7 +278,7 @@ function parseRawEventForEdit(icsText) {
 
 async function openEditEventModal(ev) {
   if (ev && ev.pinnHoliday === 'trip' && ev.pinnTripList) { setView('lists'); lsOpenList(ev.pinnTripList); return; } // trip: tap opens the packing list
-  if (ev && ev.pinnHoliday) return; // Holidays/school holidays/waste collection cannot be edited
+  if (ev && ev.pinnHoliday) return; // Holidays/school holidays cannot be edited
   if (!ev || !ev.pinnHref) {
     alert(tk('event.notEditable'));
     return;

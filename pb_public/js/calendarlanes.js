@@ -5,7 +5,7 @@
    - 'rows'  = Timeline: one row per person, the time of day runs from left to right; a box "Now / Up next" on top
    - 'split' = Split view: one column per person, the time of day runs from top to bottom
    A red line marks the current time and moves along (both modes, only on today).
-   Appointments without a person (holidays, waste, school, imported calendars) and appointments for everyone go to the lane
+   Appointments without a person (holidays, school, imported calendars) and appointments for everyone go to the lane
    "Everyone"; an appointment with several people appears in each of their lanes. The person chips filter the lanes.
    Day and week view on every device (the week on the phone since 2.8.1); since 1.187.0 also the
    month on every device (timeline: days side by side, split view: days one under the other); the year keeps its normal grid.

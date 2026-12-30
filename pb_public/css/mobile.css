@@ -3,7 +3,7 @@
    step: linked in the head of index.html at exactly the place where the <style> block stood, so the order of
    the rules - and with it the look of the app - is unchanged.
    Contents: body.mobile-mode rules - app frame and sidebar on the iPhone, calendar on the phone (switch,
-   week/month view, school holidays and waste collection, own calendars, calendar settings), tasks/household
+   week/month view, school holidays, own calendars, calendar settings), tasks/household
    switch, smart home buttons, child lock, GitHub & support, cash boxes, finance notice box, shopping lists as
    single sheets and planned shopping, the date heading on small screens.
    Utility classes (Tailwind) live in vendor/pinn.css, not here. */
@@ -70,7 +70,7 @@ html.dark .cal-agenda-num { background: rgba(255,255,255,0.1); }
 .cal-month-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
 .cal-month-dots i { width: 7px; height: 7px; border-radius: 999px; display: block; }
 .cal-month-dots em { font-style: normal; font-size: 9px; opacity: 0.5; line-height: 1; }
-/* School holidays and waste collection: smaller than normal events and always behind them */
+/* School holidays: smaller than normal events and always behind them */
 .cal-minor { font-size: 9px !important; line-height: 1.2 !important; padding-top: 1px !important; padding-bottom: 1px !important; border-radius: 5px !important; }
 .cal-minor-row { font-size: 11px !important; line-height: 1.25 !important; padding: 2px 8px !important; border-radius: 7px !important; }
 .cal-agenda-ev.cal-minor-ag { padding: 0.12rem 0.5rem; font-size: 0.68rem; border-left-width: 2px; border-radius: 7px; }

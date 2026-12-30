@@ -2,25 +2,20 @@
    Part of the app code that used to be a single block in index.html. Classic script, no build step:
    it is loaded right after the inline script of index.html and before the other files in js/
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
-   Contents: public holidays calculated locally per federal state (hcPublicHolidays, hcEaster), school holidays from the server
-   (hcLoadSchoolHolidays, cache) and homeCalendarEvents, which adds both to the calendar as read-only entries.
-   Since 2.9.1 the public holidays are chosen by country: Germany keeps the holidays of the federal state, China (CN) gets
-   the statutory holidays of the State Council (lunar calendar and the solar term Qingming, calculated locally). */
+   Contents: the statutory holidays of China, school holiday estimation (winter/summer break) and
+   homeCalendarEvents, which adds both to the calendar as read-only entries.
+   Since the China localization the holidays come from the cnfest add-on (addons/cnfest) when it is
+   switched on: it fetches the official schedules of the current and next year from the holiday-cn
+   project on start (auto-update) and exposes 'cnfest.holidays' / 'cnfest.isHoliday' /
+   'cnfest.makeupWorkdays'. Without the add-on (or offline) the built-in table of this file is used. */
 
-/* ---------- Public holidays (local) and school holidays (server) in the calendar ---------- */
-var LS_SCHOOL_HOLIDAYS = 'pinn.schoolHolidays'; // { 'NW|2026': { ts, list: [{ name, from, until }] } } (until 2.0.0 liste/von/bis, still read)
+/* ---------- Public holidays (cnfest add-on or built-in) and school holidays (estimate) in the calendar ---------- */
 var hcSig = '';
 var hcList = [];
 var hcLoadingSchool = false;
 function hcInvalidate() { hcSig = ''; }
-function hcEaster(y) {
-  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
-  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
-  return new Date(y, month - 1, day);
-}
-/* ---------- Chinese calendar: lunar months and the solar term Qingming ---------- */
+
+/* ---------- Chinese calendar: lunar months and the solar term Qingming (built-in fallback) ---------- */
 // Lunar table 1900 - 2100: one value per year, the bits hold the length of the months and the leap month
 var HC_LUNAR = [
   0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
@@ -115,80 +110,65 @@ function hcCnPublicHolidays(y) {
   });
   return Array.from(byDate.values()).sort((a, b) => (a.date < b.date ? -1 : (a.date > b.date ? 1 : 0)));
 }
-// Public holidays per federal state; regional = only in parts of the state
-function hcPublicHolidays(y, bl) {
-  const easter = hcEaster(y);
-  const off = (n) => { const d = new Date(easter); d.setDate(d.getDate() + n); return isoDate(d); };
-  const fix = (m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const bb = (() => { const d = new Date(y, 10, 22); while (d.getDay() !== 3) d.setDate(d.getDate() - 1); return isoDate(d); })();
-  const rows = [
-    [fix(1, 1), tk('holiday.newYear')],
-    [fix(1, 6), tk('holiday.epiphany'), ['BW', 'BY', 'ST']],
-    [fix(3, 8), tk('holiday.womensDay'), (bl === 'BE' && y >= 2019) || (bl === 'MV' && y >= 2023) ? [bl] : []],
-    [off(-2), tk('holiday.goodFriday')],
-    [off(0), tk('holiday.easterSunday'), ['BB']],
-    [off(1), tk('holiday.easterMonday')],
-    [fix(5, 1), tk('holiday.labourDay')],
-    [off(39), tk('holiday.ascension')],
-    [off(49), tk('holiday.whitSunday'), ['BB']],
-    [off(50), tk('holiday.whitMonday')],
-    [off(60), tk('holiday.corpusChristi'), ['BW', 'BY', 'HE', 'NW', 'RP', 'SL'], ['SN', 'TH']],
-    [fix(8, 15), tk('holiday.assumption'), ['SL'], ['BY']],
-    [fix(9, 20), tk('holiday.childrensDay'), y >= 2019 ? ['TH'] : []],
-    [fix(10, 3), tk('holiday.germanUnity')],
-    [fix(10, 31), tk('holiday.reformation'), ['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH']],
-    [fix(11, 1), tk('holiday.allSaints'), ['BW', 'BY', 'NW', 'RP', 'SL']],
-    [bb, tk('holiday.repentance'), ['SN']],
-    [fix(12, 25), tk('holiday.christmas1')],
-    [fix(12, 26), tk('holiday.christmas2')],
-  ];
-  const out = [];
-  rows.forEach(([date, name, only, regional]) => {
-    if (!only || only.includes(bl)) out.push({ date, name, regional: false });
-    else if (regional && regional.includes(bl)) out.push({ date, name, regional: true });
-  });
-  return out;
-}
-function hcSchoolStore() {
+// Holidays of one year: first the cnfest add-on (auto-updated), then the built-in table
+function hcHolidayData(y) {
   try {
-    const o = JSON.parse(localStorage.getItem(LS_SCHOOL_HOLIDAYS) || '{}');
-    if (!o || typeof o !== 'object') return {};
-    // entries of a version before 2.0.0: { ts, liste: [{ name, von, bis }] }
-    Object.keys(o).forEach(k => {
-      const c = o[k];
-      if (c && !Array.isArray(c.list) && Array.isArray(c.liste)) o[k] = { ts: c.ts, list: c.liste.map(f => ({ name: f.name, from: f.von, until: f.bis })) };
-    });
-    return o;
-  } catch (e) { return {}; }
+    const list = typeof paCall === 'function' ? paCall('cnfest.holidays', y) : undefined;
+    if (Array.isArray(list) && list.length) {
+      // isOff=false entries are make-up workdays, not holidays (they come via hcMakeupWorkdays)
+      return list.filter(h => h && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date || '')) && h.isOff !== false)
+        .map(h => ({ date: h.date, name: String(h.name || ''), regional: false }));
+    }
+  } catch (e) { /* add-on broken: built-in table */ }
+  return hcCnPublicHolidays(y);
+}
+function hcPublicHolidays(y) {
+  return hcHolidayData(y);
+}
+function hcIsHoliday(date) {
+  const y = Number(String(date).slice(0, 4));
+  if (!(y >= 1901 && y <= 2100)) return false;
+  try {
+    if (typeof paCall === 'function') {
+      const r = paCall('cnfest.isHoliday', date);
+      if (r === true || r === false) return r;
+    }
+  } catch (e) { /* add-on broken: built-in table */ }
+  return hcHolidayData(y).some(h => h.date === date);
+}
+// Make-up workdays of one year (cnfest add-on, [] without it)
+function hcMakeupWorkdays(y) {
+  try {
+    const list = typeof paCall === 'function' ? paCall('cnfest.makeupWorkdays', y) : undefined;
+    if (Array.isArray(list)) return list.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)));
+  } catch (e) { /* ignore */ }
+  return [];
+}
+// School holidays of China: no uniform official data exists, so the winter and summer break are
+// estimated (winter: middle of January until the middle of February, summer: beginning of July
+// until the end of August). The cnfest data file may override them in a later version.
+function hcSchoolBreaks(y) {
+  const zh = hcAppIsZh();
+  return [
+    { name: zh ? '寒假（估算）' : 'Winter break (est.)', from: y + '-01-15', until: y + '-02-15' },
+    { name: zh ? '暑假（估算）' : 'Summer break (est.)', from: y + '-07-01', until: y + '-08-31' },
+  ];
+}
+// Former server request of the German school holidays (OpenHolidays API): no longer needed – China
+// has no uniform school holiday data and the calendar shows the estimated breaks directly. The
+// signature stays for the callers (appstart.js, residence.js, calendaraccount.js).
+async function hcLoadSchoolHolidays(force) {
+  hcLoadingSchool = false;
+  hcInvalidate();
+  return undefined;
 }
 function hcFmtDate(d) {
   const p = String(d).split('-');
   if (p.length !== 3) return d;
   try { return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(sysLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return `${p[2]}.${p[1]}.${p[0]}`; }
 }
-// Name of a German federal state in the app language (the codes in HOME_COUNTRIES stay the saved values)
-// (keys written out in full so that the key check finds them)
-const HOME_STATE_KEYS = {
-  BW: 'state.BW',
-  BY: 'state.BY',
-  BE: 'state.BE',
-  BB: 'state.BB',
-  HB: 'state.HB',
-  HH: 'state.HH',
-  HE: 'state.HE',
-  MV: 'state.MV',
-  NI: 'state.NI',
-  NW: 'state.NW',
-  RP: 'state.RP',
-  SL: 'state.SL',
-  SN: 'state.SN',
-  ST: 'state.ST',
-  SH: 'state.SH',
-  TH: 'state.TH',
-};
+// Name of a Chinese province in the app language (the codes in HOME_STATES_CN stay the saved values)
 function homeStateLabel(bl) {
-  const key = HOME_STATE_KEYS[bl];
-  if (key) return tk(key);
   // Chinese provinces: Chinese name in the Chinese app, English name otherwise
   if (typeof HOME_STATES_CN !== 'undefined' && HOME_STATES_CN[bl]) {
     return hcAppIsZh() ? HOME_STATES_CN[bl][0] : HOME_STATES_CN[bl][1];
@@ -204,31 +184,27 @@ function hcCountry() {
   try { if (window.PINN_REGION && PINN_REGION.countryCode) return String(PINN_REGION.countryCode).toUpperCase(); } catch (e) { /* ignore */ }
   return '';
 }
-// A German federal state is always Germany, even if the device is set to another country
-function hcIsGermanState(bl) {
-  return !!(bl && Object.prototype.hasOwnProperty.call(HOME_STATE_KEYS, bl));
-}
 // Additional calendar entries (read only): public holidays and school holidays
 function homeCalendarEvents() {
   const bl = homeState();
   const country = hcCountry();
-  // A German home keeps the German holidays, a Chinese home the statutory ones of China
-  const isCn = country === 'CN' && !hcIsGermanState(bl);
-  // Germany needs the federal state, China has the same statutory holidays in every province
+  const isCn = country === 'CN';
+  // The holidays of China are the same in every province; a state is not needed
   if (!bl && !isCn) return [];
   const o = homeOptions || {};
   const showHol = o.holidays !== false, showSchool = o.schoolHolidays !== false;
   if (!showHol && !showSchool) return [];
   const y = new Date().getFullYear();
-  const store = showSchool ? hcSchoolStore() : {};
-  const keys = bl ? Object.keys(store).filter(k => k.indexOf(bl + '|') === 0).sort() : [];
-  const sig = [bl, country, showHol, showSchool, y, keys.map(k => k + ':' + (store[k].ts || 0)).join(',')].join('|');
+  const sig = [bl, country, showHol, showSchool, y].join('|');
   if (sig === hcSig) return hcList;
   const land = homeStateLabel(bl);
   // Description of the public holidays of the country
   const descHol = isCn
     ? (hcAppIsZh() ? '中国法定假日' : 'Statutory holidays of China')
-    : (bl ? tk('holiday.public', { state: land }) : '');
+    : '';
+  const descSchool = isCn
+    ? (hcAppIsZh() ? '寒暑假估算，非官方校历' : 'Estimated winter/summer break, not an official school calendar')
+    : '';
   const mk = (id, date, title, desc, kind) => ({
     id, date, time: '', endTime: null, title, memberId: null, location: '', description: desc,
     fullDayFiller: false, pinnHref: '', pinnCalName: '', isRecurring: false, pinnHoliday: kind,
@@ -236,71 +212,37 @@ function homeCalendarEvents() {
   const out = [];
   if (showHol) {
     for (let yy = y - 1; yy <= y + 2; yy++) {
-      const list = isCn ? hcCnPublicHolidays(yy) : (bl ? hcPublicHolidays(yy, bl) : []);
-      list.forEach(h => out.push(mk('pinn-ft-' + h.date, h.date, h.name,
-        isCn ? descHol : (h.regional ? tk('holiday.regional', { state: land }) : tk('holiday.public', { state: land })), 'publicHoliday')));
+      const list = isCn ? hcPublicHolidays(yy) : [];
+      list.forEach(h => out.push(mk('pinn-ft-' + h.date, h.date, h.name, descHol, 'publicHoliday')));
     }
   }
-  if (showSchool) {
+  if (showSchool && isCn) {
     const seen = new Set();
-    keys.forEach(k => (store[k].list || []).forEach(f => {
-      const sk = f.from + '|' + f.name;
-      if (seen.has(sk) || !f.from || !f.until) return;
-      seen.add(sk);
-      const desc = tk('holiday.school', { state: land, from: hcFmtDate(f.from), to: hcFmtDate(f.until) });
-      let d = f.from, guard = 0;
-      while (d <= f.until && guard++ < 120) {
-        out.push(mk('pinn-sf-' + d + '-' + sk, d, f.name, desc, 'schoolHoliday'));
-        d = addDaysToDateStr(d, 1);
-      }
-    }));
+    for (let yy = y - 1; yy <= y + 2; yy++) {
+      hcSchoolBreaks(yy).forEach(f => {
+        const sk = f.from + '|' + f.name;
+        if (seen.has(sk) || !f.from || !f.until) return;
+        seen.add(sk);
+        const desc = tk('holiday.school', { state: land, from: hcFmtDate(f.from), to: hcFmtDate(f.until) });
+        let d = f.from, guard = 0;
+        while (d <= f.until && guard++ < 120) {
+          out.push(mk('pinn-sf-' + d + '-' + sk, d, f.name, desc, 'schoolHoliday'));
+          d = addDaysToDateStr(d, 1);
+        }
+      });
+    }
   }
   hcSig = sig;
   hcList = out;
   return out;
 }
-async function hcLoadSchoolHolidays(force) {
-  const bl = homeState();
-  const o = homeOptions || {};
-  if (!bl || o.schoolHolidays === false || hcLoadingSchool || !outboxFamily() || !pb.authStore.token) return;
-  // The server has school holidays of the German federal states only; for other countries
-  // there is nothing to load (no error, the calendar simply has no school holidays)
-  if (!hcIsGermanState(bl) && hcCountry() !== 'DE') return;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-  const y = new Date().getFullYear();
-  const store = hcSchoolStore();
-  const years = [y - 1, y, y + 1].filter(yy => {
-    const c = store[bl + '|' + yy];
-    if (force || !c) return true;
-    const maxAge = (Array.isArray(c.list) && c.list.length ? 7 : 1) * 86400000;
-    return Date.now() - (Number(c.ts) || 0) > maxAge;
-  });
-  if (!years.length) return;
-  hcLoadingSchool = true;
-  let changed = false;
-  try {
-    for (const yy of years) {
-      try {
-        const res = await apiFetch('/api/pinn/residence/holidays?year=' + yy, { cache: 'no-store' });
-        if (!res.ok) continue;
-        const b = await res.json();
-        if (b.error || b.state !== bl || !Array.isArray(b.schoolHolidays)) continue;
-        store[bl + '|' + yy] = { ts: Date.now(), list: b.schoolHolidays };
-        changed = true;
-      } catch (e) { break; }
-    }
-  } finally {
-    hcLoadingSchool = false;
-  }
-  if (!changed) return;
-  Object.keys(store).forEach(k => {
-    const parts = k.split('|');
-    if (parts[0] !== bl || Number(parts[1]) < y - 1) delete store[k];
-  });
-  try { localStorage.setItem(LS_SCHOOL_HOLIDAYS, JSON.stringify(store)); } catch (e) { /* full */ }
-  hcInvalidate();
-  try { rebuildEvents(); renderCalendar(); } catch (e) { /* ignore */ }
-}
+// The auto-update of the holiday data lives in the cnfest add-on (fetch on start, cached per year
+// in localStorage). The core only invalidates the calendar cache when the add-on has fetched new
+// data (event 'pinn-cnfest-updated').
+document.addEventListener('pinn-cnfest-updated', function () {
+  hcSig = '';
+  try { rebuildEvents(); renderCalendar(); } catch (e) { /* calendar not built yet */ }
+});
 
 // Marks this file as loaded – the start check in index.html reports missing app files
 (window.PINN_PARTS = window.PINN_PARTS || []).push('holidays');

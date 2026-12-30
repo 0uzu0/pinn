@@ -2,7 +2,7 @@
 // Not a *.pb.js file -> it is NOT loaded automatically as a hook, only pulled in via require()
 // (routes and schedule in errorlog.pb.js).
 //
-// Admin error log: errors of the server hooks (calendar sync, push, waste calendar, sign-in ...)
+// Admin error log: errors of the server hooks (calendar sync, push, sign-in ...)
 // end up, in addition to the Docker log, in the locked collection "protokoll". Admins see them in the
 // app under Settings → System → "Error log", the main admin via "🧾 Error log".
 //
@@ -22,7 +22,7 @@ function srvMsg(key, vals) { return require(`${__hooks}/pinn-messages.js`).msg(k
 const COL = "error_log";
 // Areas and levels with English values since 2.0.0 (former values: pinn-former.js – callers such as add-ons may still use
 // them, a former route address answers with them). "security" since 1.152.0 (pinn-alarm.js), "addons" since 1.192.0 (errors of add-ons)
-const AREAS = ["sync", "push", "waste", "sign_in", "security", "system", "addons"];
+const AREAS = ["sync", "push", "sign_in", "security", "system", "addons"];
 const LEVELS = ["error", "warning", "info"];
 function areaOf(a) { return require(`${__hooks}/pinn-former.js`).value("logArea", String(a || "")); }
 function levelOf(l) { return require(`${__hooks}/pinn-former.js`).value("level", String(l || "")); }
@@ -299,7 +299,7 @@ module.exports = {
 
 // Former German export names, kept so that add-ons written before 1.193.0 keep working (see MIGRATION-2.0.md).
 Object.assign(module.exports, {
-    BEREICHE: ["sync", "push", "muell", "anmeldung", "sicherheit", "system", "addons"],
+    BEREICHE: ["sync", "push", "anmeldung", "sicherheit", "system", "addons"],
     eintrag: module.exports.entry,
     fehler: module.exports.error,
     warnung: module.exports.warning,

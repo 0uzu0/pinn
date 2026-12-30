@@ -412,7 +412,8 @@ pinn. 为那些你绝不会交给云服务的数据而生：银行对账单、�
 | [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org) | 把地址转换为地图位置 | 输入地址时 |
 | [OpenStreetMap 瓦片](https://www.openstreetmap.org) | 地图背景 | 在位置页面，通过你的 NAS 加载 |
 | [Google Fonts](https://fonts.google.com) | 字体 | 应用加载时 |
-| [OpenHolidays API](https://www.openholidaysapi.org) | 公共假日和学校假期 | 设置了家庭地址时 |
+| [holiday-cn](https://github.com/NateScarlet/holiday-cn) | 中国法定节假日与调休补班安排 | 启动时自动拉取当年和次年数据，联网失败时使用内置数据 |
+| [chinese-calendar 天文算法（本地计算）](https://github.com/chinese-calendar/chinese-calendar) | 农历传统节日、二十四节气 | 始终（随 cnfest 扩展内置计算，不联网） |
 | [DuckDNS](https://www.duckdns.org) | HTTPS 证书和地址 | 如已配置 |
 | iCloud / Google | 日历和联系人 | 仅限你连接的账户 |
 | 自建 CalDAV 服务器 | 日历 | 仅限主管理员允许的服务器 |

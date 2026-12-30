@@ -121,7 +121,7 @@ function showEventDetail(ev, anchorEl) {
   // Public holidays and school holidays (from the federal state under Settings → Home) are read only
   const isHoliday = !!ev.pinnHoliday;
   if (isHoliday) {
-    calNameEl.textContent = ev.pinnBadge ? String(ev.pinnBadge) : ev.pinnHoliday === 'waste' ? tk('event.badge.waste') : ev.pinnHoliday === 'schoolHoliday' ? tk('event.badge.schoolHolidays') : ev.pinnHoliday === 'schule' ? tk('event.badge.school') : ev.pinnHoliday === 'trip' ? tk('event.badge.trip') : tk('event.badge.holiday');
+    calNameEl.textContent = ev.pinnBadge ? String(ev.pinnBadge) : ev.pinnHoliday === 'schoolHoliday' ? tk('event.badge.schoolHolidays') : ev.pinnHoliday === 'schule' ? tk('event.badge.school') : ev.pinnHoliday === 'trip' ? tk('event.badge.trip') : tk('event.badge.holiday');
     calNameEl.classList.remove('hidden');
   }
   renderEventDetailLinks(ev);

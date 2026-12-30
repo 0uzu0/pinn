@@ -175,11 +175,8 @@ const STD_NAME_KEYS_EN = {
   'Family': 'app.family',
   'Unknown': 'std.misc.unknown',
   'Waste': 'std.misc.waste',
-  'Waste calendar': 'settings.waste.title',
 };
 STD_NAME_KEYS['Familie'] = 'app.family';
-STD_NAME_KEYS['M\u00fcllkalender'] = 'settings.waste.title';
-STD_NAME_KEYS['Abfallkalender'] = 'settings.waste.title';
 // German package unit (singular and plural, lower case) -> text key with the forms one/other
 const STD_UNIT_KEYS = {
    'st\u00fcck': 'std.unit.piece',

@@ -2,9 +2,9 @@
    Part of the app code that used to be a single block in index.html. Classic script, no build step:
    it is loaded right after the inline script of index.html and before the other files in js/
    (the load order is listed at the bottom of index.html and in pinn-setup.sh).
-   Contents: the family's home (loadHome, homeApply, cache, federal state), the options of the settings page and
-   sunrise/sunset calculated locally (sunTimesFor, homeSunTimes, homeSunLine). Holidays are in js/holidays.js, the waste
-   calendar in js/wastecalendar.js, the weather in js/weather.js.
+   Contents: the family's home (loadHome, homeApply, cache, province), the options of the settings page and
+   sunrise/sunset calculated locally (sunTimesFor, homeSunTimes, homeSunLine). Holidays are in js/holidays.js,
+   the weather in js/weather.js.
    Since 2.9.1 the state of the home is also a Chinese province: the settings show the states of the country of the home. */
 
 /* ==========================================================
@@ -13,7 +13,7 @@
    Stored per family on the server (locked collection "residence"), on the device only cached
    (offline, dashboard before signing in). Derived from it:
    - Weather (see above), sunrise/sunset (calculated locally here, also offline)
-   - Public holidays (calculated locally) and school holidays (server) of the federal state in the calendar
+   - Public holidays (cnfest add-on or built-in) and the estimated school holidays in the calendar
    - Tracking: the server creates the place "Zuhause" automatically, the map starts there
    ========================================================== */
 var LS_HOME = 'pinn.home';            // { family, home, options, canEdit, ts } (until 2.0.0 German keys, still read)
@@ -23,12 +23,6 @@ var homeOptions = null;                   // { holidays, schoolHolidays, state, 
 var homeCanEdit = false;
 var homeServerMissing = false;
 var homeLoading = false;
-// The federal states of Germany (the names of the app language are in js/holidays.js)
-var HOME_STATES_DE = {
-  BW: 'Baden-W\u00fcrttemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg',
-  HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen',
-  RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Th\u00fcringen',
-};
 // The provinces of China: Chinese name and English name (ISO 3166-2:CN with the prefix "CN-")
 var HOME_STATES_CN = {
   'CN-AH': ['安徽省', 'Anhui'], 'CN-BJ': ['北京市', 'Beijing'], 'CN-CQ': ['重庆市', 'Chongqing'], 'CN-FJ': ['福建省', 'Fujian'],
@@ -41,14 +35,14 @@ var HOME_STATES_CN = {
   'CN-SN': ['陕西省', 'Shaanxi'], 'CN-SX': ['山西省', 'Shanxi'], 'CN-TJ': ['天津市', 'Tianjin'], 'CN-TW': ['台湾省', 'Taiwan'],
   'CN-XJ': ['新疆维吾尔自治区', 'Xinjiang'], 'CN-XZ': ['西藏自治区', 'Tibet'], 'CN-YN': ['云南省', 'Yunnan'], 'CN-ZJ': ['浙江省', 'Zhejiang'],
 };
-// The states of the country of the home (the settings show only these)
+// The states of the country of the home (the settings show only these) – since the China
+// localization only the Chinese provinces remain; other countries have no state list.
 function homeStatesOfCountry() {
-  return homeCountry() === 'CN' ? HOME_STATES_CN : HOME_STATES_DE;
+  return homeCountry() === 'CN' ? HOME_STATES_CN : {};
 }
 // The states of all countries (the keys of the list decide what the dropdown of the settings offers)
 var HOME_COUNTRIES = (function () {
   var all = {};
-  Object.keys(HOME_STATES_DE).forEach(function (k) { all[k] = HOME_STATES_DE[k]; });
   Object.keys(HOME_STATES_CN).forEach(function (k) { all[k] = HOME_STATES_CN[k][0]; });
   if (typeof Proxy !== 'function') return all;
   // the list of the keys depends on the country of the home (the target keeps every state)
@@ -108,7 +102,7 @@ function homeWriteCache(familyId) {
 function homeState() {
   const s = (homeOptions && homeOptions.state) || (homeInfo && homeInfo.state) || '';
   if (s) return s;
-  // The server keeps the German federal states; the Chinese provinces stay on the device
+   // The server keeps the state of the home; the Chinese provinces stay on the device
   return homeLocalState();
 }
 // The state chosen for the holidays, kept on the device (the server has no Chinese provinces)
@@ -131,7 +125,7 @@ function homeApply(body, familyId) {
   homeInfo = homeWithFormer(body && body.home ? body.home : null);
   homeOptions = homeWithFormer(body && body.options ? body.options : null);
   if (body && typeof body.canEdit === 'boolean') homeCanEdit = body.canEdit;
-  // Keep the choice of the state on the device as well (the server only knows the German federal states)
+   // Keep the choice of the state on the device as well
   const st = (homeOptions && homeOptions.state) || (homeInfo && homeInfo.state) || '';
   if (st) homeSaveLocalState(st);
   homeWriteCache(familyId);

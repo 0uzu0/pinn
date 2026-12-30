@@ -67,7 +67,6 @@ function checks() {
         ["documents", () => require(`${__hooks}/pinn-documents.js`).ensureSchema()],
         ["quotes", () => require(`${__hooks}/pinn-quotes.js`).ensureSchema()],
         ["recipes", () => require(`${__hooks}/pinn-recipes.js`).ensureSchema()],
-        ["waste", () => require(`${__hooks}/pinn-waste.js`).ensureSchema()],
         // SOS (core since 1.175.0; the collection "ortung" belongs to the add-on "Location" since then)
         ["sos", () => require(`${__hooks}/pinn-sos.js`).ensureSchema()],
         ["smarthome", () => require(`${__hooks}/pinn-smarthome.js`).ensureSchema()],

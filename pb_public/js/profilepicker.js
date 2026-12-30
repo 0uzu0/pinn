@@ -118,29 +118,6 @@ function tickDashboardClock() {
   if (weatherData && !wxOff) clockText += `<span class="dc-sep">|</span><span class="dc-wx">${escapeHtml(tDeg(weatherData.temp))} ${weatherIconForCode(weatherData.code)}</span>`;
   document.getElementById('dashClock').innerHTML = clockText;
   document.getElementById('dashDate').textContent = now.toLocaleDateString(PINN_I18N.language.locale, { weekday: 'long', day: 'numeric', month: 'long' });
-  if (dashWasteList) renderDashWaste(); // a new day: today and tomorrow move on
-}
-// Waste collection today and tomorrow on the profile selection (since 1.186.0). The server sends the collections from
-// yesterday to the day after tomorrow; today and tomorrow are taken from the local date of this device. null = switched off.
-let dashWasteList = null;
-function renderDashWaste(list) {
-  if (list !== undefined) dashWasteList = Array.isArray(list) ? list : null;
-  const box = document.getElementById('dashWaste');
-  if (!box) return;
-  const now = new Date();
-  const today = isoDate(now);
-  const tmr = new Date(now); tmr.setDate(tmr.getDate() + 1);
-  const tomorrow = isoDate(tmr);
-  const items = dashWasteList || [];
-  const line = (day, key) => {
-    const of = items.filter(x => x && x.d === day && x.t);
-    if (!of.length) return '';
-    const chips = of.map(x => `<span class="dash-waste-chip"><i style="background:${/^#[0-9a-fA-F]{6}$/.test(x.color || '') ? x.color : '#7A6F5A'}"></i>${escapeHtml(String(x.t))}</span>`).join('');
-    return `<div class="dash-waste-row${day === today ? ' is-today' : ''}"><span class="dash-waste-when">${escapeHtml(tk(key))}</span>${chips}</div>`;
-  };
-  const html = line(today, 'dashw.today') + line(tomorrow, 'dashw.tomorrow');
-  box.innerHTML = html ? `<span class="dash-waste-ico" aria-hidden="true">🗑️</span><div class="dash-waste-rows">${html}</div>` : '';
-  box.classList.toggle('hidden', !html);
 }
 function hideDashboardScreen() {
   const screen = document.getElementById('dashboardScreen');
@@ -248,10 +225,9 @@ function showDashboardScreen(dash) {
       }
       render(Array.isArray(r.body.profiles) ? r.body.profiles : [], countsShown(r.body));
       syncDashBackground(dash, r.body.background);
-      renderDashWaste(r.body.waste);
-      // the numbers (and the waste collections) change while the screen stays open: ask again quietly every minute
+      // the numbers change while the screen stays open: ask again quietly every minute
       clearInterval(dashCountTimer);
-      dashCountTimer = (countsShown(r.body) || Array.isArray(r.body.waste)) ? setInterval(refreshCounts, 60 * 1000) : null;
+      dashCountTimer = countsShown(r.body) ? setInterval(refreshCounts, 60 * 1000) : null;
     }
     // true = the server sends the numbers (zahlenAnzeigen since 1.144.0, offenAnzeigen for servers of 1.143.0)
     function countsShown(body) {
@@ -264,7 +240,6 @@ function showDashboardScreen(dash) {
       try {
         const r = await postDashboard('/api/pinn/dashboard/profiles', { key: dash.key });
         if (!r.res.ok) return;
-        renderDashWaste(r.body.waste);
         if (!document.getElementById('pinPadOverlay') || document.getElementById('pinPadOverlay').classList.contains('hidden')) {
           render(Array.isArray(r.body.profiles) ? r.body.profiles : [], countsShown(r.body));
         }

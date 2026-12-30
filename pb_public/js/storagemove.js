@@ -41,7 +41,6 @@
     'pinn.pushGewuenscht': 'pinn.pushWanted',
     'pinn.pushEinstellungen': 'pinn.pushSettings',
     'pinn.aufgabenCache': 'pinn.taskCache',
-    'pinn.muell': 'pinn.waste',
     'pinn.einrichtung.spaeter': 'pinn.setup.later',
     'pinn.einrichtung.schritt': 'pinn.setup.step',
     'pinn.menueleiste.namen': 'pinn.menuBar.names',

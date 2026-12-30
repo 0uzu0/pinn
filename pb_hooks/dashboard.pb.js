@@ -5,7 +5,6 @@
 // Without login (only with the key of the dashboard device):
 //   POST /api/pinn/dashboard/profiles          {key}                        -> family + profiles (with PIN length;
 //        since 1.143.0 with "offen" = open tasks per profile, since 1.144.0 also "chats" = unread chat messages;
-//        since 1.186.0 "waste" = waste collections from yesterday to the day after tomorrow [{ d, t, color }] or null;
 //        zahlenAnzeigen: true unless an admin switched the numbers off - offenAnzeigen is the same for apps of 1.143.0)
 //   POST /api/pinn/dashboard/login            {key, id, pin?, passwort?}  -> login as this profile
 //        Since 1.118.4: a profile without a PIN (not a guest) needs its password ("passwort") -
@@ -74,9 +73,6 @@ routerAdd("POST", "/api/pinn/dashboard/profiles", (e) => {
         showCounts: showCounts,
         showOpen: showCounts,
         background: Object.assign({}, bgMeta, { style: require(`${__hooks}/pinn-routes.js`).data(e, "background", bgMeta.style) }),
-        // since 1.186.0: waste collections around today [{ d, t, color }] (null = switched off by an admin; "farbe" until 2.0.0,
-        // the former address still gets it)
-        waste: dash.wasteFor(fam.id),
     }));
 });
 

@@ -385,9 +385,9 @@ function plog(kind, area, message, opts) {
 }
 
 const STATUS_FILE = "/pb_data/pinn_push_status.json";
-// Keys of the status file: { dailySummary, taskReminder, waste: { <profile ID or key>: "YYYY-MM-DD" } }.
-// Until 2.0.0 (stage F2c) they were German (tagesuebersicht, aufgabenErinnerung, muell) – taken over when read.
-const STATUS_FORMER = { tagesuebersicht: "dailySummary", aufgabenErinnerung: "taskReminder", muell: "waste" };
+// Keys of the status file: { dailySummary, taskReminder, }.
+// Until 2.0.0 (stage F2c) they were German (tagesuebersicht, aufgabenErinnerung) – taken over when read.
+const STATUS_FORMER = { tagesuebersicht: "dailySummary", aufgabenErinnerung: "taskReminder" };
 function loadPushStatus() {
     let s = {};
     try { s = JSON.parse(readTextFile(STATUS_FILE)); } catch (e) { s = {}; }
@@ -812,7 +812,7 @@ function notifyUser(userId, msg) {
 // quiet hours end, ONE message says how many there were (runQuiet, every minute).
 // Never held back:
 //   - help and danger: SOS, smoke/gas/water, the door bell, sign-in warnings, "Where are you?"
-//   - what the person has chosen a time for: medicine and other health reminders, baby, daily summary, task and waste
+//   - what the person has chosen a time for: medicine and other health reminders, baby, daily summary and task
 //     reminders (msg.timed)
 //   - what would be over by then: msg.until before the end of the quiet hours, e.g. an event at 6:30
 // Waiting messages: pb_data/pinn_push_quiet.json { <profile>: { n, titles: [], since } }
@@ -987,9 +987,8 @@ function cleanupOldMessages() {
 // boardReminder (pwErinnerung): pinboard - reminders attached to a note
 // pantry (vorrat):            pantry - items expire soon (best-before date, pinn-pantry.js)
 // quiet, quietFrom, quietTo:  quiet hours (since 2.9.0) - messages wait until quietTo and then come as one, see "Quiet hours" below
-// waste (muell):              waste collection - reminder on the day before at wasteTime (muellZeit) (waste calendar, since 1.31)
-const DEFAULT_SETTINGS = { events: true, lead: 30, unassigned: true, dailySummary: true, summaryTime: "07:00", dailyHousehold: true, assignments: true, allDone: true, kidTask: true, kidAllDone: true, animation: true, boardAll: true, boardMe: true, boardReplies: true, boardReminder: true, chat: true, pantry: true, waste: true, wasteTime: "18:00", updates: true, quiet: false, quietFrom: "21:00", quietTo: "07:00" };
-const BOOL_SETTINGS = ["events", "unassigned", "dailySummary", "dailyHousehold", "assignments", "allDone", "kidTask", "kidAllDone", "animation", "boardAll", "boardMe", "boardReplies", "boardReminder", "chat", "pantry", "waste", "updates", "quiet"];
+const DEFAULT_SETTINGS = { events: true, lead: 30, unassigned: true, dailySummary: true, summaryTime: "07:00", dailyHousehold: true, assignments: true, allDone: true, kidTask: true, kidAllDone: true, animation: true, boardAll: true, boardMe: true, boardReplies: true, boardReminder: true, chat: true, pantry: true, updates: true, quiet: false, quietFrom: "21:00", quietTo: "07:00" };
+const BOOL_SETTINGS = ["events", "unassigned", "dailySummary", "dailyHousehold", "assignments", "allDone", "kidTask", "kidAllDone", "animation", "boardAll", "boardMe", "boardReplies", "boardReminder", "chat", "pantry", "updates", "quiet"];
 function isClock(v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)); }
 function normalizeSettings(raw) {
     const src = require(`${__hooks}/pinn-former.js`).toNew("push", (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {});
@@ -997,7 +996,6 @@ function normalizeSettings(raw) {
     const lead = parseInt(s.lead, 10);
     s.lead = [5, 10, 15, 30, 60, 120, 1440].indexOf(lead) !== -1 ? lead : DEFAULT_SETTINGS.lead;
     s.summaryTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s.summaryTime)) ? String(s.summaryTime) : DEFAULT_SETTINGS.summaryTime;
-    s.wasteTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s.wasteTime)) ? String(s.wasteTime) : DEFAULT_SETTINGS.wasteTime;
     ["quietFrom", "quietTo"].forEach(k => { s[k] = isClock(s[k]) ? String(s[k]) : DEFAULT_SETTINGS[k]; });
     BOOL_SETTINGS.forEach(k => { s[k] = !!s[k]; });
     const out = {};
@@ -1296,13 +1294,6 @@ function runFamilyReminders(ctx, people, events, last, until, now, status) {
         console.log("[Push] Task reminder failed: " + e.message);
         plog("error", "push", "Task reminder failed: " + e.message, { family: ctx && ctx.familyId ? ctx.familyId : "" });
     }
-    // --- Waste collection on the day before ---
-    try {
-        if (runWasteReminder(ctx, people, now, status)) changed = true;
-    } catch (e) {
-        console.log("[Push] Waste reminder failed: " + e.message);
-        plog("error", "push", "Waste reminder failed: " + e.message, { family: ctx && ctx.familyId ? ctx.familyId : "" });
-    }
     return changed;
 }
 
@@ -1348,69 +1339,6 @@ function runTaskReminders(ctx, people, now, status) {
             if (r.sent > 0 || !r.devices) { st[key] = todayIso; changed = true; }
             else if (!r.held) plog("warning", "push", "Task reminder for “" + p.name + "” not delivered: " + r.errors.filter((x, i, a) => a.indexOf(x) === i).join(" | "), { user: p.userId });
         });
-    });
-    return changed;
-}
-
-// Reminder on the day before the waste collection at the own time (setting muellZeit). Adults always
-// get it (if switched on), children only if it is their turn to take it out. Once per profile and day
-// (status.waste); made up for up to 3 hours. If nothing is due tomorrow, the day counts as done.
-function runWasteReminder(ctx, people, now, status) {
-    const list = people.filter(p => p.settings.waste);
-    if (!list.length) return false;
-    status.waste = status.waste || {};
-    const own = {};   // per profile: its clock and local date
-    const due = list.filter(p => {
-        const clk = timeModule().clockOfUser(p.userId, ctx.familyId);
-        const nowWall = utcToWall(now, clk);
-        const todayIso = wallIsoDate(nowWall);
-        const tp = todayIso.split("-");
-        const dayWall = Date.UTC(+tp[0], +tp[1] - 1, +tp[2]);
-        own[p.userId] = { clk: clk, todayIso: todayIso };
-        if (status.waste[p.userId] === todayIso) return false;
-        const hm = p.settings.wasteTime.split(":");
-        const fireWall = dayWall + (+hm[0]) * HOUR_MS + (+hm[1]) * MIN_MS;
-        return nowWall + HALF_STEP >= fireWall && nowWall - fireWall <= 3 * HOUR_MS;
-    });
-    if (!due.length) return false;
-    const info = require(`${__hooks}/pinn-tasks.js`).wasteInfo(ctx.familyId, ctx.data);
-    let changed = false;
-    due.forEach(p => {
-        const todayIso = own[p.userId].todayIso;
-        if (!info.names.length) { status.waste[p.userId] = todayIso; changed = true; return; }
-        const member = p.memberId ? ctx.members.find(m => m.id === p.memberId) : null;
-        const isChild = !!(member && (isChildMember(member) || member.childLock));
-        // Whose turn is it? (open waste tasks of today, explicitly assigned)
-        const mine = [], others = [];
-        info.tasks.filter(a => !a.done).forEach(a => {
-            const as = assigneesFromText(a.notes, ctx.members);
-            if (!as.line || as.all) return;
-            if (p.memberId && as.memberIds.indexOf(p.memberId) !== -1) mine.push(a);
-            as.memberIds.filter(id => id !== p.memberId).forEach(id => {
-                const m = ctx.members.find(x => x.id === id);
-                if (m) others.push(memberLabelServer(m) + " (" + a.kind + ")");
-            });
-        });
-        if (isChild && !mine.length) { status.waste[p.userId] = todayIso; changed = true; return; }
-        const lines = [info.names.join(" · ")];
-        if (mine.length) lines.push(pushText("push.waste.yourTurn", { bins: mine.map(a => a.kind).filter((x, i, arr) => arr.indexOf(x) === i).join(", ") }));
-        if (others.length) lines.push(pushText("push.waste.turn", { names: others.filter((x, i, arr) => arr.indexOf(x) === i).join(", ") }));
-        const mw = info.tomorrow.split("-");
-        const tomorrowWall = Date.UTC(+mw[0], +mw[1] - 1, +mw[2]);
-        const r = notifyUserDetailed(p.userId, {
-            title: "🗑️ " + pushText("push.waste.tomorrow"),
-            text: lines.join("\n"),
-            url: mine.length ? "/?task=" + encodeURIComponent(mine[0].id) : "/?event=" + info.tomorrow,
-            tag: "waste-" + info.tomorrow,
-            timed: true,
-            until: wallToUtc(tomorrowWall + 12 * HOUR_MS, own[p.userId].clk), // in the bell until the collection
-        });
-        if (r.sent > 0 || !r.devices) {
-            status.waste[p.userId] = todayIso;
-            changed = true;
-        } else {
-            plog("warning", "push", "Waste reminder for “" + p.name + "” not delivered: " + r.errors.filter((x, i, a) => a.indexOf(x) === i).join(" | "), { user: p.userId });
-        }
     });
     return changed;
 }
