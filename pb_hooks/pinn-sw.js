@@ -13,7 +13,7 @@ const META_CACHE = 'pinn-push-meta';
 const META_URL = '/__pinn-push-endpoint';
 
 // ---------- Offline start ----------
-const SHELL_CACHE = 'pinn-app-v5'; // v5: versioned assets are served cache-first - old shell cache is rebuilt once
+const SHELL_CACHE = 'pinn-app-v6'; // v6: network-first page with offline fallback, /dist/ chunks served and cached like /js/
 const IMG_CACHE = 'pinn-images-v1'; // until 2.0.0 'pinn-bilder-v1' (dropped on activation, the pictures load again)
 // 'pinn-data': calendar file for offline use (js/offline.js); 'pinn-daten' = its name until 2.0.0, kept until the app has taken it over
 const OWN_CACHES = [SHELL_CACHE, IMG_CACHE, META_CACHE, 'pinn-data', 'pinn-daten'];
@@ -38,26 +38,53 @@ function isAppAsset(u) {
   return p.indexOf('/js/') === 0 || p.indexOf('/css/') === 0 || p.indexOf('/dist/') === 0;
 }
 
-// App files under /js/ (in the app page as <script src="js/…?v=…">) and app styles under /css/
-// (as <link rel="stylesheet" href="css/…?v=…">, since 1.96): cache all that the freshly loaded page
-// names - so pinn. also starts completely offline.
-// Versions the current page no longer names are removed from the cache.
+// Only real <script src="…"> and <link href="…"> tags count. A plain split on 'src="js/' also matched
+// the text "<script src="js/…">" inside HTML comments and requested /js/%E2%80%A6 (HTTP 404).
+function pageAssetUrls(html) {
+  const clean = String(html).replace(/<!--[\s\S]*?-->/g, ''); // comments may contain example tags like src="js/…"
+  const out = [];
+  const re = /<(?:script|link)\b[^>]*?(?:\bsrc|\bhref)=["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = re.exec(clean))) {
+    const raw = m[1].split('#')[0];
+    // Whitelist real file paths under js/, css/, dist/ only (never placeholders, spaces or parent traversal)
+    if (!/^(?:\/)?(?:js|css|dist)\/[A-Za-z0-9._-]+(?:\?v=[A-Za-z0-9._-]+)?$/.test(raw)) continue;
+    try {
+      const u = new URL(raw, self.location.origin + '/');
+      if (u.origin === self.location.origin && isAppAsset(u.href) && out.indexOf(u.href) === -1) out.push(u.href);
+    } catch (e) { /* ignore malformed url */ }
+  }
+  return out;
+}
+
+// For /dist/ chunks built by src/bundle.js, ?v= is the first 10 hex digits of the content's sha256.
+// PocketBase ignores ?v= and serves the current file on disk, so after an update a request for an old
+// ?v= hash would return the NEW file. Never store such a file under the old hash key.
+async function assetHashOk(u, res) {
+  try {
+    const url = new URL(u);
+    const v = url.searchParams.get('v') || '';
+    if (url.pathname.indexOf('/dist/') !== 0 || !/^[0-9a-f]{10}$/i.test(v)) return true;
+    if (!self.crypto || !self.crypto.subtle || !res || !res.arrayBuffer) return true;
+    const digest = await self.crypto.subtle.digest('SHA-256', await res.arrayBuffer());
+    const bytes = Array.from(new Uint8Array(digest).slice(0, 5));
+    const hex = bytes.map(b => ('0' + b.toString(16)).slice(-2)).join('');
+    return hex === v.toLowerCase();
+  } catch (e) { return true; }
+}
+
+// App files under /js/ and /dist/ and app styles under /css/ named by a freshly loaded page:
+// cache them all so pinn. also starts completely offline, and drop versions the page no longer names.
 async function cacheAppScripts(res) {
   try {
     const html = await res.text();
-    const prefix = (marker, folder) => html.split(marker + folder).slice(1)
-      .map(part => new URL(folder + part.split('"')[0], self.location.origin + '/').href);
-    const urls = prefix('src="', 'js/')
-      .concat(prefix('href="', 'css/'))
-      // bundled page (src/optimize.js): dist/app-*.js and dist/app*.css
-      .concat(prefix('src="', 'dist/'))
-      .concat(prefix('href="', 'dist/'));
+    const urls = pageAssetUrls(html);
     if (!urls.length) return;
     const cache = await caches.open(SHELL_CACHE);
     await Promise.all(urls.map(async (u) => {
       if (await cache.match(u)) return;
-      const r = await fetch(u, { cache: 'no-store', credentials: 'same-origin' });
-      if (r && r.ok) await cache.put(u, r);
+      const r = await fetch(u, { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
+      if (r && r.ok && await assetHashOk(u, r.clone())) await cache.put(u, r);
     }));
     const keys = await cache.keys();
     await Promise.all(keys.filter(k => isAppAsset(k.url) && urls.indexOf(k.url) === -1).map(k => cache.delete(k)));
@@ -87,29 +114,35 @@ function withTimeout(promise, ms) {
   });
 }
 
-// App page: stale-while-revalidate. The cached page opens at once (no round trip, no 8 s wait on a bad line),
-// the fresh copy is fetched in the background and replaces the cache. A real update is shown by the banner
-// (js/versioncheck.js compares APP_VERSION with the server) and its reload uses ?_r=…, which bypasses the cache
-// here - so the new page really arrives. Without a cached page it waits for the server (first visit / new device).
-async function appShell(req) {
+// App page: network first with a short timeout and cache fallback. Serving a cached page first meant a NAS
+// update kept the home-screen app on the old HTML (and its old chunk list) for 60-90 s on every start, or
+// mixed an old HTML with new /dist/ files. Online the browser now always gets the fresh page right away;
+// offline or when the server does not answer within 3.5 s it gets the cached page and its matching chunks.
+// Background caching runs inside event.waitUntil so iOS cannot suspend the worker before chunks are saved.
+async function appShell(event, req) {
   const cache = await caches.open(SHELL_CACHE);
   const forced = /[?&]_r=/.test(req.url);
   const network = fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then(res => {
     if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
-    cache.put(SHELL_URL, res.clone()).catch(() => { /* ignore */ });
-    cacheAppScripts(res.clone());
+    const jobs = cache.put(SHELL_URL, res.clone()).then(() => cacheAppScripts(res.clone())).catch(() => { /* ignore */ });
+    if (event && event.waitUntil) event.waitUntil(jobs);
     return res;
   });
   network.catch(() => { /* handled below */ });
   if (!forced) {
-    const cached = await cache.match(SHELL_URL);
-    if (cached) return cached;
+    try {
+      const fresh = await withTimeout(network, 3500);
+      if (fresh) return fresh;
+    } catch (e) { /* slow or offline: fall back to the last cached page below */ }
+  }
+  const cached = await cache.match(SHELL_URL);
+  if (cached) {
+    if (event && event.waitUntil) event.waitUntil(network.catch(() => null));
+    return cached;
   }
   try {
     return await withTimeout(network, 8000);
   } catch (e) {
-    const cached = await cache.match(SHELL_URL);
-    if (cached) return cached;
     try { return await network; } catch (e2) { /* nothing available */ }
     return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pinn.</title>' +
       '<body style="font-family:system-ui;padding:2rem;text-align:center;color:#2F4B41;background:#F6F3EC">' +
@@ -135,17 +168,22 @@ async function staleWhileRevalidate(event, key) {
 }
 
 // Versioned app files (?v=…) never change under the same address: answer from the cache first,
-// only go to the server when the file is not stored yet.
+// only go to the server when the file is not stored yet. New /dist/ chunks are hash-checked before caching.
 async function cacheFirstAsset(event, key) {
   const cache = await caches.open(SHELL_CACHE);
   const cached = await cache.match(key);
   if (cached) return cached;
-  const network = fetch(event.request).then(res => {
-    if (res && (res.ok || res.type === 'opaque')) cache.put(key, res.clone()).catch(() => { /* ignore */ });
+  let res = null;
+  try { res = await fetch(event.request); } catch (e) { res = null; }
+  if (res && (res.ok || res.type === 'opaque')) {
+    const store = (async () => {
+      if (await assetHashOk(key, res.clone())) await cache.put(key, res.clone());
+    })().catch(() => { /* ignore */ });
+    if (event && event.waitUntil) event.waitUntil(store);
     return res;
-  }).catch(() => null);
-  const res = await network;
-  return res || new Response('', { status: 504 });
+  }
+  const late = await cache.match(key);
+  return late || new Response('', { status: 504 });
 }
 
 // Recipe images never change under the same address - once loaded, they stay visible offline
@@ -171,7 +209,7 @@ self.addEventListener('fetch', (event) => {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') {
-      if (url.pathname === '/' || url.pathname === '/index.html') event.respondWith(appShell(req));
+      if (url.pathname === '/' || url.pathname === '/index.html') event.respondWith(appShell(event, req));
       return;
     }
     if (url.pathname.indexOf('/api/files/') === 0) { event.respondWith(cacheFirstImage(event)); return; }
@@ -183,8 +221,8 @@ self.addEventListener('fetch', (event) => {
     const asset = url.searchParams.has('v') ? cacheFirstAsset : staleWhileRevalidate;
     // Language files (pb_public/lang/… and pb_public/i18n/…): loaded once per version (?v=…), then also available offline
     if (url.pathname.indexOf('/lang/') === 0 || url.pathname.indexOf('/i18n/') === 0) { event.respondWith(asset(event, req.url)); return; }
-    // App files (pb_public/js/…): stored per version (?v=…), right away from the cache
-    if (url.pathname.indexOf('/js/') === 0) { event.respondWith(asset(event, req.url)); return; }
+    // App scripts: both loose files (/js/…) and bundled chunks (/dist/app-*.js) are cached per version
+    if (url.pathname.indexOf('/js/') === 0 || url.pathname.indexOf('/dist/') === 0) { event.respondWith(asset(event, req.url)); return; }
     // App styles (pb_public/css/…, since 1.96): same as the app files
     if (url.pathname.indexOf('/css/') === 0) { event.respondWith(asset(event, req.url)); return; }
     return; // everything else (mainly /api/...) goes straight to the server

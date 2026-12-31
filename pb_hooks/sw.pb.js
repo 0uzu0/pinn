@@ -16,7 +16,7 @@
 //     the most recently loaded version.
 //     Recipe images (/api/files/...) are kept after they were shown once, as are the files of the chosen
 //     language (/lang/<code>.js and, since 1.111.0, /i18n/<code>.i18n.js). The app files under /js/ (split out of index.html since 1.40) and the
-//     app styles under /css/ (since 1.96) are cached together with every freshly loaded app page;
+//     app bundles under /dist/ and app styles under /css/ (since 1.96) are cached together with every freshly loaded app page;
 //     old versions are removed from the cache afterwards. pdf.js (large, only needed for the PDF
 //     import) is cached on first use, not already at installation.
 //     All other server calls (/api/...) go straight to the server - data created offline is kept by
@@ -40,7 +40,7 @@
 // (endpoint) from /api/pinn/push/fetch and then shown.
 
 routerAdd("GET", "/sw.js", (e) => {
-    const code = require(`${__hooks}/pinn-sw.js`);;
+    const code = require(`${__hooks}/pinn-sw.js`);
     const h = e.response.header();
     h.set("Content-Type", "application/javascript; charset=utf-8");
     h.set("Cache-Control", "no-cache, no-store, must-revalidate");

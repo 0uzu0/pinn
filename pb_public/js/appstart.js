@@ -25,28 +25,91 @@ function openPageFromUrl() {
     if (['lists', 'finance', 'tasks'].indexOf(view) >= 0) setView(view);
   } catch (e) { /* no address parameters */ }
 }
+// Non-blocking start status card (replaces native alert() dialogs on boot: an alert stops the script, and
+// closing it left the page stuck on half-initialised markup with dead buttons). Buttons use addEventListener
+// (CSP forbids inline onclick).
+var bootErrBox = null;
+var bootRetryBusy = false;
+var bootRetryTimer = null;
+function bootStatusCardRemove() {
+  if (bootErrBox) { bootErrBox.remove(); bootErrBox = null; }
+}
+function bootStatusCardShow(text, canRetry, onRetry) {
+  if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
+  hideDashboardScreen();
+  if (!bootErrBox || !bootErrBox.isConnected) {
+    bootErrBox = document.createElement('div');
+    bootErrBox.id = 'pinnBootErrorCard';
+    bootErrBox.className = 'fixed inset-0 z-[99990] bg-paper text-ink';
+    bootErrBox.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:24px';
+    bootErrBox.innerHTML =
+      '<div class="bg-white text-ink" style="max-width:380px;width:100%;border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 12px 36px -16px rgba(0,0,0,.2);border:1px solid rgba(128,128,128,.22)">' +
+        '<div style="font-size:28px;margin-bottom:8px">pinn.</div>' +
+        '<p data-boot="msg" style="font-size:14px;line-height:1.6;opacity:.82;margin:0 0 18px;word-break:break-word"></p>' +
+        '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">' +
+          '<button type="button" data-boot="retry" style="display:none;padding:10px 20px;border-radius:10px;border:0;background:var(--c-pine,#00374A);color:#fff;font-size:14px;font-weight:600;cursor:pointer"></button>' +
+          '<button type="button" data-boot="reload" style="padding:10px 18px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:14px;cursor:pointer"></button>' +
+        '</div>' +
+      '</div>';
+    bootErrBox.querySelector('[data-boot="reload"]').textContent = tk('common.reload');
+    bootErrBox.querySelector('[data-boot="reload"]').addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
+    document.body.appendChild(bootErrBox);
+  }
+  var msgEl = bootErrBox.querySelector('[data-boot="msg"]');
+  var retryBtn = bootErrBox.querySelector('[data-boot="retry"]');
+  if (msgEl) msgEl.textContent = text || '';
+  if (retryBtn) {
+    var freshBtn = retryBtn.cloneNode(false);
+    retryBtn.parentNode.replaceChild(freshBtn, retryBtn);
+    freshBtn.textContent = tk('common.retry');
+    freshBtn.style.display = canRetry ? '' : 'none';
+    freshBtn.addEventListener('click', function () { if (typeof onRetry === 'function') onRetry(); });
+  }
+}
+// Loads family data with automatic backoff (a freshly restarted NAS container answers static files before
+// PocketBase routes and collections are ready). Shows progress instead of an alert and keeps retrying until
+// it connects, or until the person taps Retry / Reload.
+async function bootLoadFamilyWithRetry() {
+  if (bootRetryTimer) { clearTimeout(bootRetryTimer); bootRetryTimer = null; }
+  var delays = [3000, 6000, 12000, 20000];
+  var attempt = 0;
+  while (true) {
+    try {
+      await loadFamilyData();
+      bootStatusCardRemove();
+      return true;
+    } catch (err) {
+      console.warn('Could not load the family data (attempt ' + (attempt + 1) + ')', err);
+      attempt++;
+      var note = tk('app.serverConnectFailed', { url: PB_URL }) + (attempt <= delays.length ? ' (' + tk('common.loading') + ')' : '');
+      bootStatusCardShow(note, true, function () { bootLoadFamilyWithRetry(); });
+      if (attempt > delays.length) return false;
+      await new Promise(function (resolve) { bootRetryTimer = setTimeout(resolve, delays[attempt - 1]); });
+      bootRetryTimer = null;
+    }
+  }
+}
 async function bootApp() {
-  registerOfflineWorker(); // keep the app on the device so that it also starts offline
-  await ensureAuthenticated();
-  if (isCurrentUserMainAdmin()) {
-    showMainAdminScreen(); // the main admin only manages the families
-    return;
-  }
-  if (!currentUser() || !currentUser().family) {
-    hideDashboardScreen();
-    alert(tk('app.profileDoesntBelongAny'));
-    pb.authStore.clear();
-    location.reload();
-    return;
-  }
   try {
-    await loadFamilyData();
+    registerOfflineWorker(); // keep the app on the device so that it also starts offline
+    await ensureAuthenticated();
+    if (isCurrentUserMainAdmin()) {
+      if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
+      showMainAdminScreen(); // the main admin only manages the families
+      return;
+    }
+    if (!currentUser() || !currentUser().family) {
+      bootStatusCardShow(tk('app.profileDoesntBelongAny'), true, function () { pb.authStore.clear(); location.reload(); });
+      return;
+    }
+    if (!(await bootLoadFamilyWithRetry())) return;
+    await bootAppReady();
   } catch (err) {
-    console.error('Could not load the family data', err);
-    hideDashboardScreen();
-    alert(tk('app.serverConnectFailed', { url: PB_URL }));
-    return;
+    console.error('bootApp failed', err);
+    bootStatusCardShow(tk('app.serverConnectFailed', { url: PB_URL }), true, function () { location.reload(); });
   }
+}
+async function bootAppReady() {
   await enforceDashboardPin(); // the family has a dashboard and this profile has no PIN yet: set it now
 
   await loadFamilyProfiles();
@@ -62,14 +125,16 @@ async function bootApp() {
   applyRoleRestrictions();
   applyDashboardChrome();
 
-  document.querySelector('.mode-btn[data-mode="week"]').classList.add('active');
-  document.querySelector('.recipe-input-mode-btn[data-mode="freetext"]').classList.add('active');
-  document.querySelector('.display-mode-btn[data-display="name"]').classList.add('active');
+  ['.mode-btn[data-mode="week"]', '.recipe-input-mode-btn[data-mode="freetext"]', '.display-mode-btn[data-display="name"]'].forEach(function (sel) {
+    var el = document.querySelector(sel);
+    if (el) el.classList.add('active');
+  });
   renderLastName();
   renderMemberChips();
   document.body.classList.toggle('mobile-mode', isMobile());
   lastKnownPortrait = isPortraitOrientation(); // the page is built for this orientation (js/views.js)
-  attachSwipeNavigation(document.getElementById('calendarBody'));
+  var calBody = document.getElementById('calendarBody');
+  if (calBody) attachSwipeNavigation(calBody);
   checkForAppUpdate(false); // set the base value for the update detection
   setView('overview');
   try { resumeRestore(); resumeStart(); } catch (e) { console.warn('Could not continue at the last page', e); } // back to where this profile left off (js/resume.js)
@@ -87,20 +152,28 @@ async function bootApp() {
   googleReturnFromUrl(); // return from the Google login (Android calendar): open the calendar settings
   openPageFromUrl(); // from a widget tile: open lists, finances or tasks
   hideDashboardScreen();
+  if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
   if (dashSession) startDashboardIdleWatch();
 
-  await syncAppleCalendarFile(true);
-  calSyncOnOpen(); // changes made directly in iCloud, Google or CalDAV (in the background)
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') calSyncOnOpen(); });
-  await loadTaskRecords(); // also submits tasks/events created offline
-  ntStart(); // Bell: open expenses of planned shopping trips, news; supply shop addresses later
-  if (!guest) loadExpenses(); // load Finances in the background (and submit anything booked offline)
-  if (!guest) docStart(); // Documents: submit anything filed offline
+  // Background sync after the first screen is already on display: a hiccup here must never stop the
+  // timers or leave a half-started page behind.
+  try {
+    await syncAppleCalendarFile(true);
+  } catch (e) { console.warn('Calendar sync on start failed', e); }
+  try {
+    calSyncOnOpen(); // changes made directly in iCloud, Google or CalDAV (in the background)
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') calSyncOnOpen(); });
+    await loadTaskRecords(); // also submits tasks/events created offline
+    ntStart(); // Bell: open expenses of planned shopping trips, news; supply shop addresses later
+    if (!guest) loadExpenses(); // load Finances in the background (and submit anything booked offline)
+    if (!guest) docStart(); // Documents: submit anything filed offline
+  } catch (e) { console.warn('Background sync on start failed', e); }
   setInterval(() => syncAppleCalendarFile(false), 60 * 1000); // check for changes every 60 s
   setInterval(() => { if (document.visibilityState === 'visible') loadTaskRecords(); }, 60 * 1000); // tasks from other devices
   setInterval(pullRemoteChanges, 60 * 1000); // fetch changes from other devices
   setInterval(() => { if (document.visibilityState === 'visible' && currentView === 'finance') loadExpenses(); }, 60 * 1000); // expenses from other devices
-  document.getElementById('refreshCalendarBtn').addEventListener('click', () => triggerFullCalendarResync());
+  var refreshBtn = document.getElementById('refreshCalendarBtn');
+  if (refreshBtn) refreshBtn.addEventListener('click', () => triggerFullCalendarResync());
 
   // Home (weather, public/school holidays, sun times): first the state from the device, then from the server
   homeLoadCache(outboxFamily());

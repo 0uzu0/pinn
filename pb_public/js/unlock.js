@@ -129,20 +129,27 @@ async function bioCreateKey() {
   if (!cred || !cred.rawId) throw new Error(tk('account.bio.failed'));
   return bioToB64(cred.rawId);
 }
-async function lkBioVerify() {
+var lkBioInflight = null;
+function lkBioVerify() {
   var c = bioCfg();
-  if (!c || !c.id || c.user !== bioUserId()) return false;
-  try {
-    var res = await navigator.credentials.get({
-      publicKey: {
-        challenge: bioRandom(32),
-        allowCredentials: [{ type: 'public-key', id: bioFromB64(c.id), transports: ['internal'] }],
-        userVerification: 'required',
-        timeout: 60000,
-      },
-    });
-    return !!res;
-  } catch (e) { return false; }
+  if (!c || !c.id || c.user !== bioUserId()) return Promise.resolve(false);
+  if (!navigator.credentials || !navigator.credentials.get) return Promise.resolve(false);
+  // Share one in-flight WebAuthn request: iOS rejects overlapping credentials.get() calls (app lock + menu gate)
+  if (lkBioInflight) return lkBioInflight;
+  lkBioInflight = (async function () {
+    try {
+      var res = await navigator.credentials.get({
+        publicKey: {
+          challenge: bioRandom(32),
+          allowCredentials: [{ type: 'public-key', id: bioFromB64(c.id), transports: ['internal'] }],
+          userVerification: 'required',
+          timeout: 60000,
+        },
+      });
+      return !!res;
+    } catch (e) { return false; }
+  })();
+  return lkBioInflight.then(function (ok) { lkBioInflight = null; return ok; }, function () { lkBioInflight = null; return false; });
 }
 
 /* ---------- PIN (the PIN of the profile, as on the family dashboard) ---------- */
@@ -292,27 +299,28 @@ function bioBuildOverlay() {
   el.id = 'bioLockScreen';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  // Lock symbol and title in the middle, the buttons at the bottom within thumb reach
-  el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;' +
-    'padding:24px;text-align:center;' +
-    'padding-top:calc(24px + env(safe-area-inset-top, 0px));padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px));' +
-    'background:' + (dark ? '#141416' : 'var(--c-paper, #FFFBFB)') + ';color:' + (dark ? '#f2f2f2' : '#1f2328') + ';';
-  var btnBase = 'width:100%;max-width:360px;border-radius:16px;font-size:16px;font-weight:600;cursor:pointer;';
-  var line = dark ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.15)';
+  // bg-paper / bg-white / text-ink follow the theme (including html.dark remaps); everything sits in one
+  // compact centred card so the screen never looks like an empty white page with stranded buttons.
+  el.className = 'fixed inset-0 bg-paper text-ink';
+  el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+    'padding:24px;text-align:center;box-sizing:border-box;overflow-y:auto;' +
+    'padding-top:calc(24px + env(safe-area-inset-top, 0px));padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px))';
+  var btnBase = 'width:100%;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;box-sizing:border-box;';
+  var line = dark ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.14)';
   el.innerHTML =
-    '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">' +
-      '<div style="font-size:52px;line-height:1">🔒</div>' +
-      '<div data-bio="title" class="font-head" style="font-size:24px;font-weight:600"></div>' +
-      '<div data-bio="msg" style="font-size:14px;opacity:.65;min-height:20px;max-width:320px"></div>' +
-    '</div>' +
-    '<div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px">' +
-      '<button type="button" data-bio="go" style="' + btnBase + 'display:none;align-items:center;justify-content:center;gap:10px;' +
-        'min-height:58px;padding:14px 22px;border:0;background:var(--c-pine, #00374A);color:#fff;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)">' +
-        '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>' +
-        '<path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 15.5c1.4 1.1 3.6 1.1 5 0"/></svg><span data-bio="golabel"></span></button>' +
-      '<button type="button" data-bio="pin" style="' + btnBase + 'display:none;min-height:52px;padding:12px 22px;border:0;background:var(--c-pine, #00374A);color:#fff"></button>' +
-      '<button type="button" data-bio="pw" style="' + btnBase + 'min-height:46px;padding:10px 22px;font-weight:500;background:none;border:1px solid ' + line + ';color:inherit"></button>' +
+    '<div class="bg-white text-ink" style="width:100%;max-width:330px;border-radius:22px;padding:28px 22px 20px;box-shadow:0 12px 36px -16px rgba(0,0,0,.18);border:1px solid ' + line + ';box-sizing:border-box">' +
+      '<div style="width:58px;height:58px;margin:0 auto 14px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;background:' + (dark ? 'rgba(233,196,106,.14)' : 'rgba(0,55,74,.08)') + '">🔒</div>' +
+      '<div data-bio="title" class="font-head" style="font-size:21px;font-weight:700;margin-bottom:6px"></div>' +
+      '<div data-bio="msg" style="font-size:13px;opacity:.68;min-height:20px;margin-bottom:16px"></div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' +
+        '<button type="button" data-bio="go" style="' + btnBase + 'display:none;align-items:center;justify-content:center;gap:10px;' +
+          'min-height:52px;padding:13px 18px;border:0;background:var(--c-pine, #00374A);color:#fff">' +
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>' +
+          '<path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 15.5c1.4 1.1 3.6 1.1 5 0"/></svg><span data-bio="golabel"></span></button>' +
+        '<button type="button" data-bio="pin" style="' + btnBase + 'display:none;min-height:48px;padding:11px 18px;border:0;background:var(--c-pine, #00374A);color:#fff"></button>' +
+        '<button type="button" data-bio="pw" style="' + btnBase + 'min-height:44px;padding:10px 18px;font-weight:500;background:transparent;border:1px solid ' + line + ';color:inherit;opacity:.85"></button>' +
+      '</div>' +
     '</div>';
   el.querySelector('[data-bio="title"]').textContent = tk('lock.title');
   el.querySelector('[data-bio="golabel"]').textContent = tk('lock.unlock', { method: bioMethodName() });
@@ -337,9 +345,15 @@ function bioOverlayButtons() {
   pb2.style.color = bio ? 'inherit' : '#fff';
   pb2.style.border = bio ? '1px solid ' + (dark ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.15)') : '0';
 }
+var lkAutoCancelled = false;   // set when the user dismissed a system prompt (never auto-open a second one)
+var lkFreshLock = false;       // true only right after an unlocked -> locked transition
 function bioShowLock() {
   if (!bioApplies()) return;
+  var wasLocked = bioLocked && !!(bioOverlay && bioOverlay.isConnected);
   bioLocked = true;
+  lkFreshLock = !wasLocked;
+  if (!wasLocked) lkAutoCancelled = false;
+  if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
   var el = bioBuildOverlay();
   if (!el.isConnected) (document.body || document.documentElement).appendChild(el);
   bioOverlayButtons();
@@ -348,11 +362,17 @@ function bioShowLock() {
 }
 function bioUnlockDone() {
   bioLocked = false;
+  lkFreshLock = false;
+  lkAutoCancelled = false;
   if (bioOverlay) { bioOverlay.remove(); bioOverlay = null; }
 }
-// Starts the unlock by itself: Face ID if set up, otherwise the PIN pad
+// Starts the unlock by itself (only on a fresh foreground return after user activity, never on cold boot):
+// WebKit delays non-gesture WebAuthn until page load or rejects it, and a cancel must never re-trigger it.
 function bioAutoUnlock() {
-  if (!bioLocked) return;
+  if (!bioLocked || bioBusy || lkAutoCancelled || !lkFreshLock || document.hidden) return;
+  if (document.readyState !== 'complete') return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+  lkFreshLock = false;
   if (lkBioReady()) bioTryUnlock(false);
   else if (lkHasPin()) bioTryPin();
 }
@@ -360,12 +380,15 @@ async function bioTryUnlock(byTap) {
   if (!bioLocked || bioBusy) return;
   if (!bioApplies()) { bioUnlockDone(); return; }
   if (document.hidden) return;
+  if (byTap) lkAutoCancelled = false;
   bioBusy = true;
   var msg = bioOverlay ? bioOverlay.querySelector('[data-bio="msg"]') : null;
   try {
     if (await lkBioVerify()) bioUnlockDone();
-    // Started by itself (byTap false): stay silent, the button is still there; after a tap show the hint
-    else if (msg && byTap) msg.textContent = tk('lock.failed');
+    else {
+      if (!byTap) lkAutoCancelled = true; // cancelled automatic prompt: from now on only buttons unlock
+      if (msg && byTap) msg.textContent = tk('lock.failed');
+    }
   } finally {
     bioBusy = false;
   }
@@ -380,11 +403,11 @@ async function bioTryPin() {
     bioBusy = false;
   }
 }
-// "Sign in with password": switches off every lock of this device (pinn. and menus) and signs out
+// "Sign in with password": signs out so the person can sign in with the account password instead.
+// The Face ID / menu lock settings themselves are kept (only the currently open lock screens close),
+// so signing back in does not silently wipe a passkey the person still wants.
 function bioUsePassword() {
   if (!confirm(tk('lock.passwordConfirm'))) return;
-  bioSaveCfg(null);
-  try { if (typeof mlsSave === 'function') mlsSave(null); } catch (e) { /* ignore */ }
   bioUnlockDone();
   try { if (typeof mlsHideGate === 'function') mlsHideGate(); } catch (e) { /* ignore */ }
   if (typeof logout === 'function') logout();
@@ -476,11 +499,10 @@ async function bioAfterChanged() {
 }
 
 (function bioInit() {
-  // Cold start: locked right away, before anything of the family is visible
-  if (bioApplies()) {
-    bioShowLock();
-    setTimeout(bioAutoUnlock, 350);
-  }
+  // Cold start: show the lock card at once, but never fire a non-gesture WebAuthn prompt from script load.
+  // On iOS such a request either hangs until page load ("white screen, then a surprise Face ID prompt")
+  // or fails immediately with NotAllowedError. One tap on the unlock button gives a prompt user gesture.
+  if (bioApplies()) bioShowLock();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       try { localStorage.setItem(BIO_AWAY_KEY, String(Date.now())); } catch (e) { /* ignore */ }
@@ -493,9 +515,11 @@ async function bioAfterChanged() {
     if (!cfg || !bioApplies()) { if (bioLocked) bioUnlockDone(); return; }
     var away = 0;
     try { away = Date.now() - Number(localStorage.getItem(BIO_AWAY_KEY) || Date.now()); } catch (e) { away = 0; }
-    if (bioLocked || away >= Number(cfg.after || 0) * 60000) {
+    // Only a NEW timeout lock may auto-try Face ID once. If the lock screen was already open (e.g. the
+    // person just cancelled the Face ID sheet, or the system sheet itself hid the page), never re-open it.
+    if (!bioLocked && away >= Number(cfg.after || 0) * 60000) {
       bioShowLock();
-      setTimeout(bioAutoUnlock, 350);
+      setTimeout(bioAutoUnlock, 450);
     }
   });
   var toggle = document.getElementById('bioToggle');
@@ -506,12 +530,17 @@ async function bioAfterChanged() {
   if (row) row.addEventListener('click', lkOnClick);
   var card = document.getElementById('settingsLockAccordion');
   if (card) card.addEventListener('toggle', function () { if (card.open) renderLockCard(); });
-  // Signed out: forget that the settings were unlocked a moment ago
+  // Signed out (expired token, remote sign-out, 401): lift the lock screen so the login form underneath
+  // is reachable. Previously this callback only reset flags and left #bioLockScreen covering the login page.
   try {
     pb.authStore.onChange(function () {
       var valid = false;
       try { valid = pb.authStore.isValid; } catch (e) { valid = false; }
-      if (!valid) { lkVerifiedUntil = 0; lkFails = 0; }
+      if (!valid) {
+        lkVerifiedUntil = 0; lkFails = 0;
+        bioUnlockDone();
+        try { if (typeof mlsHideGate === 'function') mlsHideGate(); } catch (e2) { /* ignore */ }
+      }
     });
   } catch (e) { /* pb not ready */ }
   // The settings page calls renderLockCard when it opens (js/account.js)

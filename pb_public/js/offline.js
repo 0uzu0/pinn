@@ -522,5 +522,11 @@ function registerOfflineWorker() {
   } catch (e) { /* ignore */ }
 }
 
+// Register the worker immediately (already on the login screen and while the app lock is up), not only after
+// a full sign-in in bootApp(): otherwise someone who only opens the login page never gets a fresh worker.
+// registerOfflineWorker() is idempotent (getRegistration first), so bootApp() calling it again is harmless.
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', registerOfflineWorker, { once: true });
+else registerOfflineWorker();
+
 // Marks this file as loaded – the start check in index.html reports missing app files
 (window.PINN_PARTS = window.PINN_PARTS || []).push('offline');

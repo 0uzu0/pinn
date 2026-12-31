@@ -71,6 +71,7 @@ function showLoginScreen() {
     const mainAdminBtn = document.getElementById('loginMainAdminBtn');
     const createSection = document.getElementById('loginCreateAccountSection');
     screen.classList.remove('hidden');
+    if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 
     let mode = 'family';        // 'family' | 'profile' | 'main'
     let familyName = '';        // the family as it is called on the server

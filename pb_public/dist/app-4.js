@@ -939,6 +939,11 @@ navigator.serviceWorker.getRegistration('/')
 } catch (e) {   }
 }
 
+
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', registerOfflineWorker, { once: true });
+else registerOfflineWorker();
+
 (window.PINN_PARTS = window.PINN_PARTS || []).push('offline');
 
 ;
@@ -6419,9 +6424,14 @@ attestation: 'none',
 if (!cred || !cred.rawId) throw new Error(tk('account.bio.failed'));
 return bioToB64(cred.rawId);
 }
-async function lkBioVerify() {
+var lkBioInflight = null;
+function lkBioVerify() {
 var c = bioCfg();
-if (!c || !c.id || c.user !== bioUserId()) return false;
+if (!c || !c.id || c.user !== bioUserId()) return Promise.resolve(false);
+if (!navigator.credentials || !navigator.credentials.get) return Promise.resolve(false);
+
+if (lkBioInflight) return lkBioInflight;
+lkBioInflight = (async function () {
 try {
 var res = await navigator.credentials.get({
 publicKey: {
@@ -6433,6 +6443,8 @@ timeout: 60000,
 });
 return !!res;
 } catch (e) { return false; }
+})();
+return lkBioInflight.then(function (ok) { lkBioInflight = null; return ok; }, function () { lkBioInflight = null; return false; });
 }
  
 function lkPinCache() {
@@ -6581,26 +6593,27 @@ el.id = 'bioLockScreen';
 el.setAttribute('role', 'dialog');
 el.setAttribute('aria-modal', 'true');
 
-el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;' +
-'padding:24px;text-align:center;' +
-'padding-top:calc(24px + env(safe-area-inset-top, 0px));padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px));' +
-'background:' + (dark ? '#141416' : 'var(--c-paper, #FFFBFB)') + ';color:' + (dark ? '#f2f2f2' : '#1f2328') + ';';
-var btnBase = 'width:100%;max-width:360px;border-radius:16px;font-size:16px;font-weight:600;cursor:pointer;';
-var line = dark ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.15)';
+
+el.className = 'fixed inset-0 bg-paper text-ink';
+el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+'padding:24px;text-align:center;box-sizing:border-box;overflow-y:auto;' +
+'padding-top:calc(24px + env(safe-area-inset-top, 0px));padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px))';
+var btnBase = 'width:100%;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;box-sizing:border-box;';
+var line = dark ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.14)';
 el.innerHTML =
-'<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">' +
-'<div style="font-size:52px;line-height:1">🔒</div>' +
-'<div data-bio="title" class="font-head" style="font-size:24px;font-weight:600"></div>' +
-'<div data-bio="msg" style="font-size:14px;opacity:.65;min-height:20px;max-width:320px"></div>' +
-'</div>' +
-'<div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px">' +
+'<div class="bg-white text-ink" style="width:100%;max-width:330px;border-radius:22px;padding:28px 22px 20px;box-shadow:0 12px 36px -16px rgba(0,0,0,.18);border:1px solid ' + line + ';box-sizing:border-box">' +
+'<div style="width:58px;height:58px;margin:0 auto 14px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;background:' + (dark ? 'rgba(233,196,106,.14)' : 'rgba(0,55,74,.08)') + '">🔒</div>' +
+'<div data-bio="title" class="font-head" style="font-size:21px;font-weight:700;margin-bottom:6px"></div>' +
+'<div data-bio="msg" style="font-size:13px;opacity:.68;min-height:20px;margin-bottom:16px"></div>' +
+'<div style="display:flex;flex-direction:column;gap:10px">' +
 '<button type="button" data-bio="go" style="' + btnBase + 'display:none;align-items:center;justify-content:center;gap:10px;' +
-'min-height:58px;padding:14px 22px;border:0;background:var(--c-pine, #00374A);color:#fff;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)">' +
-'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+'min-height:52px;padding:13px 18px;border:0;background:var(--c-pine, #00374A);color:#fff">' +
+'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
 '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>' +
 '<path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 15.5c1.4 1.1 3.6 1.1 5 0"/></svg><span data-bio="golabel"></span></button>' +
-'<button type="button" data-bio="pin" style="' + btnBase + 'display:none;min-height:52px;padding:12px 22px;border:0;background:var(--c-pine, #00374A);color:#fff"></button>' +
-'<button type="button" data-bio="pw" style="' + btnBase + 'min-height:46px;padding:10px 22px;font-weight:500;background:none;border:1px solid ' + line + ';color:inherit"></button>' +
+'<button type="button" data-bio="pin" style="' + btnBase + 'display:none;min-height:48px;padding:11px 18px;border:0;background:var(--c-pine, #00374A);color:#fff"></button>' +
+'<button type="button" data-bio="pw" style="' + btnBase + 'min-height:44px;padding:10px 18px;font-weight:500;background:transparent;border:1px solid ' + line + ';color:inherit;opacity:.85"></button>' +
+'</div>' +
 '</div>';
 el.querySelector('[data-bio="title"]').textContent = tk('lock.title');
 el.querySelector('[data-bio="golabel"]').textContent = tk('lock.unlock', { method: bioMethodName() });
@@ -6625,9 +6638,15 @@ pb2.style.background = bio ? 'none' : 'var(--c-pine, #00374A)';
 pb2.style.color = bio ? 'inherit' : '#fff';
 pb2.style.border = bio ? '1px solid ' + (dark ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.15)') : '0';
 }
+var lkAutoCancelled = false; 
+var lkFreshLock = false; 
 function bioShowLock() {
 if (!bioApplies()) return;
+var wasLocked = bioLocked && !!(bioOverlay && bioOverlay.isConnected);
 bioLocked = true;
+lkFreshLock = !wasLocked;
+if (!wasLocked) lkAutoCancelled = false;
+if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 var el = bioBuildOverlay();
 if (!el.isConnected) (document.body || document.documentElement).appendChild(el);
 bioOverlayButtons();
@@ -6636,11 +6655,17 @@ try { if (document.activeElement && document.activeElement.blur) document.active
 }
 function bioUnlockDone() {
 bioLocked = false;
+lkFreshLock = false;
+lkAutoCancelled = false;
 if (bioOverlay) { bioOverlay.remove(); bioOverlay = null; }
 }
 
+
 function bioAutoUnlock() {
-if (!bioLocked) return;
+if (!bioLocked || bioBusy || lkAutoCancelled || !lkFreshLock || document.hidden) return;
+if (document.readyState !== 'complete') return;
+if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+lkFreshLock = false;
 if (lkBioReady()) bioTryUnlock(false);
 else if (lkHasPin()) bioTryPin();
 }
@@ -6648,12 +6673,15 @@ async function bioTryUnlock(byTap) {
 if (!bioLocked || bioBusy) return;
 if (!bioApplies()) { bioUnlockDone(); return; }
 if (document.hidden) return;
+if (byTap) lkAutoCancelled = false;
 bioBusy = true;
 var msg = bioOverlay ? bioOverlay.querySelector('[data-bio="msg"]') : null;
 try {
 if (await lkBioVerify()) bioUnlockDone();
-
-else if (msg && byTap) msg.textContent = tk('lock.failed');
+else {
+if (!byTap) lkAutoCancelled = true; 
+if (msg && byTap) msg.textContent = tk('lock.failed');
+}
 } finally {
 bioBusy = false;
 }
@@ -6669,10 +6697,10 @@ bioBusy = false;
 }
 }
 
+
+
 function bioUsePassword() {
 if (!confirm(tk('lock.passwordConfirm'))) return;
-bioSaveCfg(null);
-try { if (typeof mlsSave === 'function') mlsSave(null); } catch (e) {   }
 bioUnlockDone();
 try { if (typeof mlsHideGate === 'function') mlsHideGate(); } catch (e) {   }
 if (typeof logout === 'function') logout();
@@ -6763,10 +6791,9 @@ bioSaveCfg(c);
 }
 (function bioInit() {
 
-if (bioApplies()) {
-bioShowLock();
-setTimeout(bioAutoUnlock, 350);
-}
+
+
+if (bioApplies()) bioShowLock();
 document.addEventListener('visibilitychange', function () {
 if (document.hidden) {
 try { localStorage.setItem(BIO_AWAY_KEY, String(Date.now())); } catch (e) {   }
@@ -6779,9 +6806,11 @@ var cfg = bioCfg();
 if (!cfg || !bioApplies()) { if (bioLocked) bioUnlockDone(); return; }
 var away = 0;
 try { away = Date.now() - Number(localStorage.getItem(BIO_AWAY_KEY) || Date.now()); } catch (e) { away = 0; }
-if (bioLocked || away >= Number(cfg.after || 0) * 60000) {
+
+
+if (!bioLocked && away >= Number(cfg.after || 0) * 60000) {
 bioShowLock();
-setTimeout(bioAutoUnlock, 350);
+setTimeout(bioAutoUnlock, 450);
 }
 });
 var toggle = document.getElementById('bioToggle');
@@ -6793,11 +6822,16 @@ if (row) row.addEventListener('click', lkOnClick);
 var card = document.getElementById('settingsLockAccordion');
 if (card) card.addEventListener('toggle', function () { if (card.open) renderLockCard(); });
 
+
 try {
 pb.authStore.onChange(function () {
 var valid = false;
 try { valid = pb.authStore.isValid; } catch (e) { valid = false; }
-if (!valid) { lkVerifiedUntil = 0; lkFails = 0; }
+if (!valid) {
+lkVerifiedUntil = 0; lkFails = 0;
+bioUnlockDone();
+try { if (typeof mlsHideGate === 'function') mlsHideGate(); } catch (e2) {   }
+}
 });
 } catch (e) {   }
 
@@ -7001,7 +7035,9 @@ var box = b.closest('[data-mls-sub]');
 if (box) mlsSubUnlock(box, b.dataset.mlsSubAct);
 });
  
+var mlsBioCancelled = false;
 function mlsHideGate() {
+mlsBioCancelled = false;
 if (mlsGate) { mlsGate.el.remove(); mlsGate = null; }
 }
 function mlsShowGate(view) {
@@ -7050,8 +7086,13 @@ document.body.appendChild(el);
 mlsGate = { view: view, el: el };
 try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {   }
 
+
+
 if (pinOk && !bioOk) setTimeout(function () { if (mlsGate && mlsGate.view === view) mlsGatePin(); }, 150);
-else if (bioOk) setTimeout(function () { if (mlsGate && mlsGate.view === view) mlsGateBio(true); }, 350);
+else if (bioOk) setTimeout(function () {
+if (mlsGate && mlsGate.view === view && !mlsBioCancelled &&
+(!navigator.userActivation || navigator.userActivation.hasBeenActive)) mlsGateBio(true);
+}, 350);
 }
 function mlsGateUnlocked() {
 var c = mlsActive();
@@ -7063,10 +7104,13 @@ mlsHideGate();
 async function mlsGateBio(quiet) {
 var c = mlsActive();
 if (!c || !mlsGate || mlsBusy || document.hidden) return;
+if (!quiet && mlsBioCancelled) mlsBioCancelled = false;
+if (quiet && mlsBioCancelled) return;
 mlsBusy = true;
 try {
 if (await lkBioVerify()) mlsGateUnlocked();
-else if (!quiet && mlsGate) mlsGate.el.querySelector('[data-mls="msg"]').textContent = tk('lock.failed');
+else if (quiet) mlsBioCancelled = true;
+else if (mlsGate) mlsGate.el.querySelector('[data-mls="msg"]').textContent = tk('lock.failed');
 } finally { mlsBusy = false; }
 }
 async function mlsGatePin() {

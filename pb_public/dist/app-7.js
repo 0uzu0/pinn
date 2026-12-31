@@ -1365,28 +1365,91 @@ const view = viewNew(page);
 if (['lists', 'finance', 'tasks'].indexOf(view) >= 0) setView(view);
 } catch (e) {   }
 }
+
+
+
+var bootErrBox = null;
+var bootRetryBusy = false;
+var bootRetryTimer = null;
+function bootStatusCardRemove() {
+if (bootErrBox) { bootErrBox.remove(); bootErrBox = null; }
+}
+function bootStatusCardShow(text, canRetry, onRetry) {
+if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
+hideDashboardScreen();
+if (!bootErrBox || !bootErrBox.isConnected) {
+bootErrBox = document.createElement('div');
+bootErrBox.id = 'pinnBootErrorCard';
+bootErrBox.className = 'fixed inset-0 z-[99990] bg-paper text-ink';
+bootErrBox.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:24px';
+bootErrBox.innerHTML =
+'<div class="bg-white text-ink" style="max-width:380px;width:100%;border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 12px 36px -16px rgba(0,0,0,.2);border:1px solid rgba(128,128,128,.22)">' +
+'<div style="font-size:28px;margin-bottom:8px">pinn.</div>' +
+'<p data-boot="msg" style="font-size:14px;line-height:1.6;opacity:.82;margin:0 0 18px;word-break:break-word"></p>' +
+'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">' +
+'<button type="button" data-boot="retry" style="display:none;padding:10px 20px;border-radius:10px;border:0;background:var(--c-pine,#00374A);color:#fff;font-size:14px;font-weight:600;cursor:pointer"></button>' +
+'<button type="button" data-boot="reload" style="padding:10px 18px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:14px;cursor:pointer"></button>' +
+'</div>' +
+'</div>';
+bootErrBox.querySelector('[data-boot="reload"]').textContent = tk('common.reload');
+bootErrBox.querySelector('[data-boot="reload"]').addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
+document.body.appendChild(bootErrBox);
+}
+var msgEl = bootErrBox.querySelector('[data-boot="msg"]');
+var retryBtn = bootErrBox.querySelector('[data-boot="retry"]');
+if (msgEl) msgEl.textContent = text || '';
+if (retryBtn) {
+var freshBtn = retryBtn.cloneNode(false);
+retryBtn.parentNode.replaceChild(freshBtn, retryBtn);
+freshBtn.textContent = tk('common.retry');
+freshBtn.style.display = canRetry ? '' : 'none';
+freshBtn.addEventListener('click', function () { if (typeof onRetry === 'function') onRetry(); });
+}
+}
+
+
+
+async function bootLoadFamilyWithRetry() {
+if (bootRetryTimer) { clearTimeout(bootRetryTimer); bootRetryTimer = null; }
+var delays = [3000, 6000, 12000, 20000];
+var attempt = 0;
+while (true) {
+try {
+await loadFamilyData();
+bootStatusCardRemove();
+return true;
+} catch (err) {
+console.warn('Could not load the family data (attempt ' + (attempt + 1) + ')', err);
+attempt++;
+var note = tk('app.serverConnectFailed', { url: PB_URL }) + (attempt <= delays.length ? ' (' + tk('common.loading') + ')' : '');
+bootStatusCardShow(note, true, function () { bootLoadFamilyWithRetry(); });
+if (attempt > delays.length) return false;
+await new Promise(function (resolve) { bootRetryTimer = setTimeout(resolve, delays[attempt - 1]); });
+bootRetryTimer = null;
+}
+}
+}
 async function bootApp() {
+try {
 registerOfflineWorker(); 
 await ensureAuthenticated();
 if (isCurrentUserMainAdmin()) {
+if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 showMainAdminScreen(); 
 return;
 }
 if (!currentUser() || !currentUser().family) {
-hideDashboardScreen();
-alert(tk('app.profileDoesntBelongAny'));
-pb.authStore.clear();
-location.reload();
+bootStatusCardShow(tk('app.profileDoesntBelongAny'), true, function () { pb.authStore.clear(); location.reload(); });
 return;
 }
-try {
-await loadFamilyData();
+if (!(await bootLoadFamilyWithRetry())) return;
+await bootAppReady();
 } catch (err) {
-console.error('Could not load the family data', err);
-hideDashboardScreen();
-alert(tk('app.serverConnectFailed', { url: PB_URL }));
-return;
+console.error('bootApp failed', err);
+bootStatusCardShow(tk('app.serverConnectFailed', { url: PB_URL }), true, function () { location.reload(); });
 }
+}
+async function bootAppReady() {
 await enforceDashboardPin(); 
 await loadFamilyProfiles();
 
@@ -1400,14 +1463,16 @@ timeSync().catch(() => {   });
 }
 applyRoleRestrictions();
 applyDashboardChrome();
-document.querySelector('.mode-btn[data-mode="week"]').classList.add('active');
-document.querySelector('.recipe-input-mode-btn[data-mode="freetext"]').classList.add('active');
-document.querySelector('.display-mode-btn[data-display="name"]').classList.add('active');
+['.mode-btn[data-mode="week"]', '.recipe-input-mode-btn[data-mode="freetext"]', '.display-mode-btn[data-display="name"]'].forEach(function (sel) {
+var el = document.querySelector(sel);
+if (el) el.classList.add('active');
+});
 renderLastName();
 renderMemberChips();
 document.body.classList.toggle('mobile-mode', isMobile());
 lastKnownPortrait = isPortraitOrientation(); 
-attachSwipeNavigation(document.getElementById('calendarBody'));
+var calBody = document.getElementById('calendarBody');
+if (calBody) attachSwipeNavigation(calBody);
 checkForAppUpdate(false); 
 setView('overview');
 try { resumeRestore(); resumeStart(); } catch (e) { console.warn('Could not continue at the last page', e); } 
@@ -1425,19 +1490,27 @@ sosStart();
 googleReturnFromUrl(); 
 openPageFromUrl(); 
 hideDashboardScreen();
+if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 if (dashSession) startDashboardIdleWatch();
+
+
+try {
 await syncAppleCalendarFile(true);
+} catch (e) { console.warn('Calendar sync on start failed', e); }
+try {
 calSyncOnOpen(); 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') calSyncOnOpen(); });
 await loadTaskRecords(); 
 ntStart(); 
 if (!guest) loadExpenses(); 
 if (!guest) docStart(); 
+} catch (e) { console.warn('Background sync on start failed', e); }
 setInterval(() => syncAppleCalendarFile(false), 60 * 1000); 
 setInterval(() => { if (document.visibilityState === 'visible') loadTaskRecords(); }, 60 * 1000); 
 setInterval(pullRemoteChanges, 60 * 1000); 
 setInterval(() => { if (document.visibilityState === 'visible' && currentView === 'finance') loadExpenses(); }, 60 * 1000); 
-document.getElementById('refreshCalendarBtn').addEventListener('click', () => triggerFullCalendarResync());
+var refreshBtn = document.getElementById('refreshCalendarBtn');
+if (refreshBtn) refreshBtn.addEventListener('click', () => triggerFullCalendarResync());
 
 homeLoadCache(outboxFamily());
 hcInvalidate();
@@ -7058,305 +7131,3 @@ if (acc) acc.addEventListener('toggle', () => { if (acc.open) nbRenderSettings()
 })();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('menubar');
-
-;
-/* js/streaks.js */
-
-
-const SR_STORE = 'pinn.streaks';
-const SR_FIXED = [3, 7, 30, 100, 200, 300, 365];
-let srState = {};
-let srOff = [];
-let srQueue = [];
-let srShowing = false;
-let srCheckTimer = 0;
-let srLoaded = false;
- 
-
-function srMedalsUpTo(n) {
-const out = SR_FIXED.filter(t => t <= n);
-for (let t = 400; t <= n; t += 100) out.push(t);
-return out;
-}
-function srNextMedal(n) {
-const f = SR_FIXED.find(t => t > n);
-if (f) return f;
-return Math.max(400, (Math.floor(n / 100) + 1) * 100);
-}
-function srDaysText(n) {
-if (n === 365) return tk('sr.year');
-return tk('sr.days', { n: n });
-}
- 
-function srToday() { return isoDate(new Date()); }
-function srShift(day, delta) {
-const d = new Date(day + 'T12:00:00');
-d.setDate(d.getDate() + delta);
-return isoDate(d);
-}
-function srDiff(a, b) { 
-return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
-}
- 
-function srValid(id) { return typeof id === 'string' && /^[a-z][a-z0-9_]{0,23}(:[A-Za-z0-9_-]{1,40})?$/.test(id); }
-function srParse(list) {
-const out = {};
-(Array.isArray(list) ? list : []).forEach(line => {
-const p = String(line || '').split('|');
-if (p.length < 5 || !srValid(p[0]) || !/^\d{4}-\d{2}-\d{2}$/.test(p[2])) return;
-const n = x => Math.max(0, Math.min(100000, parseInt(x, 10) || 0));
-out[p[0]] = { c: n(p[1]), l: p[2], b: n(p[3]), s: n(p[4]) };
-});
-return out;
-}
-function srPack(state) {
-return Object.keys(state).sort((a, b) => (state[b].l || '').localeCompare(state[a].l || '')).slice(0, 30).map(id => {
-const s = state[id];
-return [id, s.c, s.l, s.b, s.s].join('|');
-});
-}
-function srReadLocal() {
-try {
-const raw = JSON.parse(localStorage.getItem(SR_STORE + '.' + srWho()) || 'null');
-return raw && typeof raw === 'object' ? { state: srParse(raw.state), off: Array.isArray(raw.off) ? raw.off : [] } : null;
-} catch (e) { return null; }
-}
-function srWriteLocal() {
-try { localStorage.setItem(SR_STORE + '.' + srWho(), JSON.stringify({ state: srPack(srState), off: srOff })); } catch (e) {   }
-}
-function srWho() {
-try { const u = currentUser(); return u && u.id ? u.id : 'device'; } catch (e) { return 'device'; }
-}
-
-function srMerge(a, b) {
-const out = Object.assign({}, a);
-Object.keys(b).forEach(id => {
-const x = out[id], y = b[id];
-if (!x || y.l > x.l || (y.l === x.l && y.c > x.c)) out[id] = Object.assign({}, y, { b: Math.max(y.b, x ? x.b : 0) });
-else out[id].b = Math.max(x.b, y.b);
-});
-return out;
-}
-
-function srApplyPrefs(w) {
-w = w || {};
-const local = srReadLocal();
-srLoaded = true;
-srState = srMerge(local ? local.state : {}, srParse(w.srState));
-const off = Array.isArray(w.srOff) ? w.srOff : (local ? local.off : []);
-srOff = off.filter((a, i, all) => typeof a === 'string' && /^[a-z][a-z0-9_]{0,23}$/.test(a) && all.indexOf(a) === i).slice(0, 20);
-srWriteLocal();
-srRenderSettings();
-srCheckSoon(1500);
-}
-function srDesignValues() {
-return { srState: srPack(srState), srOff: srOff.slice(0, 20) };
-}
-function srSave() {
-srWriteLocal();
-try { if (typeof savePersonalDesign === 'function' && currentUser()) savePersonalDesign(); } catch (e) {   }
-}
- 
-
-function srTasksMet(day) {
-if (day !== srToday()) return null;
-const me = typeof currentMember === 'function' ? currentMember() : null;
-if (!me || typeof deriveTasks !== 'function') return null;
-const mine = deriveTasks().filter(t => {
-if (typeof taskDoneOverrides !== 'undefined' && taskDoneOverrides.has(t.id)) t.done = taskDoneOverrides.get(t.id);
-return t.dueDate === day && assigneesForTask(t).some(m => m.id === me.id);
-});
-return mine.length > 0 && mine.every(t => t.done);
-}
-function srSources() {
-const out = [];
-try {
-if (typeof currentMember === 'function' && currentMember() && !(typeof isCurrentUserGuest === 'function' && isCurrentUserGuest())) {
-out.push({ id: 'tasks', area: 'tasks', icon: '✅', label: tk('sr.a.tasks'), met: srTasksMet, lookback: 0, mine: true });
-}
-} catch (e) {   }
-try {
-if (typeof paCallAll === 'function') {
-paCallAll('streak.sources').forEach(list => (Array.isArray(list) ? list : []).forEach(s => {
-if (s && srValid(s.id) && typeof s.met === 'function' && /^[a-z][a-z0-9_]{0,23}$/.test(s.area || '')) out.push(s);
-}));
-}
-} catch (e) {   }
-return out;
-}
-function srAreaOn(area) { return !srOff.includes(area); }
- 
-function srMet(src, day) {
-try { return src.met(day) === true; } catch (e) { return false; }
-}
-function srCount(src) {
-const today = srToday();
-let changed = false;
-[srShift(today, -1), today].forEach(day => {
-if (!srMet(src, day)) return;
-const st = srState[src.id] || { c: 0, l: '', b: 0, s: 0 };
-if (st.l && st.l >= day) return;
-
-let run = 1;
-const back = Math.max(0, Math.min(400, Number(src.lookback) || 0));
-for (let k = 1; k <= back; k++) { if (srMet(src, srShift(day, -k))) run++; else break; }
-let c, keep = false;
-if (st.l && srDiff(st.l, day) === 1) { c = st.c + 1; keep = true; }
-else if (st.l && srDiff(st.l, day) <= run) { c = st.c + srDiff(st.l, day); keep = true; }
-else c = run;
-srState[src.id] = { c: c, l: day, b: Math.max(st.b || 0, c), s: keep ? (st.s || 0) : 0 };
-changed = true;
-});
-return changed;
-}
-
-function srCurrent(id) {
-const st = srState[id];
-if (!st || !st.l) return 0;
-return srDiff(st.l, srToday()) <= 1 ? st.c : 0;
-}
-function srCheck() {
-clearTimeout(srCheckTimer);
-if (!(typeof currentUser === 'function' && currentUser()) && !(typeof isDashboardDevice === 'function' && isDashboardDevice())) return;
-if (!srLoaded) {
-const local = srReadLocal();
-if (local) { srState = local.state; srOff = local.off; }
-srLoaded = true;
-}
-let changed = false;
-srSources().forEach(src => {
-if (srCount(src)) changed = true;
-const st = srState[src.id];
-if (!st || srCurrent(src.id) === 0) return;
-const medals = srMedalsUpTo(st.c).filter(t => t > (st.s || 0));
-if (!medals.length) return;
-st.s = medals[medals.length - 1];
-changed = true;
-if (srAreaOn(src.area) && src.mine !== false) srQueue.push({ icon: String(src.icon || '🏅'), label: String(src.label || ''), n: st.s });
-});
-if (changed) { srSave(); srRenderSettings(); }
-srNext();
-}
-function srCheckSoon(ms) {
-clearTimeout(srCheckTimer);
-srCheckTimer = setTimeout(srCheck, ms == null ? 400 : ms);
-}
- 
-function srNext() {
-if (srShowing || !srQueue.length) return;
-
-if (document.getElementById('allDoneCelebrate') || document.querySelector('.kid-celebrate')) { setTimeout(srNext, 1200); return; }
-srShowing = true;
-srShow(srQueue.shift());
-}
-function srShow(m) {
-const box = document.createElement('div');
-box.className = 'sr-celebrate';
-box.setAttribute('role', 'dialog');
-const inner = document.createElement('div');
-inner.className = 'sr-box';
-const medal = document.createElement('div');
-medal.className = 'sr-medal ' + srTier(m.n);
-medal.innerHTML = '<span class="sr-ribbon sr-ribbon-l"></span><span class="sr-ribbon sr-ribbon-r"></span><span class="sr-disc"><span class="sr-shine"></span><span class="sr-ico"></span><span class="sr-num"></span></span>';
-medal.querySelector('.sr-ico').textContent = m.icon;
-medal.querySelector('.sr-num').textContent = String(m.n);
-const title = document.createElement('div');
-title.className = 'font-head text-2xl mt-3';
-title.textContent = tk('sr.medalTitle', { days: srDaysText(m.n) });
-const sub = document.createElement('div');
-sub.className = 'text-sm text-ink/60 mt-1';
-sub.textContent = m.label;
-const next = document.createElement('div');
-next.className = 'sr-next';
-next.textContent = tk('sr.next', { days: srDaysText(srNextMedal(m.n)) });
-inner.append(medal, title, sub, next);
-box.appendChild(inner);
-const dismiss = () => {
-if (!box.isConnected) return;
-box.classList.add('out');
-setTimeout(() => { box.remove(); srShowing = false; srNext(); }, 260);
-};
-box.addEventListener('click', dismiss);
-document.body.appendChild(box);
-setTimeout(dismiss, 5200);
-if (navigator.vibrate) { try { navigator.vibrate([40, 70, 40, 70, 120]); } catch (e) {   } }
-try { if (typeof kidConfettiRain === 'function') kidConfettiRain(); } catch (e) {   }
-try { if (typeof kidPlaySound === 'function') kidPlaySound('win'); } catch (e) {   }
-}
-
-function srTier(n) {
-if (n <= 7) return 'sr-bronze';
-if (n <= 100) return 'sr-silver';
-if (n <= 300) return 'sr-gold';
-if (n === 365) return 'sr-year';
-return 'sr-diamond';
-}
- 
-function srRenderSettings() {
-const box = document.getElementById('srSettingsBox');
-if (!box) return;
-const card = document.getElementById('settingsStreakAccordion');
-const guest = typeof isCurrentUserGuest === 'function' && isCurrentUserGuest();
-if (card) card.classList.toggle('hidden', guest || !(typeof currentUser === 'function' && currentUser()));
-box.textContent = '';
-const intro = document.createElement('p');
-intro.className = 'text-xs text-ink/50 mb-3';
-intro.textContent = tk('sr.intro');
-box.appendChild(intro);
-
-const areas = {};
-srSources().forEach(s => {
-const a = areas[s.area] || (areas[s.area] = { area: s.area, icon: s.icon, label: s.areaLabel || s.label, cur: 0, best: 0 });
-a.cur = Math.max(a.cur, srCurrent(s.id));
-a.best = Math.max(a.best, (srState[s.id] || {}).b || 0);
-});
-const list = Object.values(areas);
-if (!list.length) {
-const p = document.createElement('p');
-p.className = 'text-sm text-ink/50';
-p.textContent = tk('sr.none');
-box.appendChild(p);
-return;
-}
-list.forEach(a => {
-const row = document.createElement('label');
-row.className = 'sr-row';
-const ico = document.createElement('span');
-ico.className = 'sr-row-ico';
-ico.textContent = String(a.icon || '🏅');
-const txt = document.createElement('span');
-txt.className = 'sr-row-txt';
-const name = document.createElement('span');
-name.className = 'sr-row-name';
-name.textContent = String(a.label || '');
-const info = document.createElement('small');
-info.textContent = a.cur ? tk('sr.current', { days: srDaysText(a.cur) }) : tk('sr.noRun');
-if (a.best) info.textContent += ' · ' + tk('sr.best', { days: srDaysText(a.best) });
-txt.append(name, info);
-const medals = document.createElement('span');
-medals.className = 'sr-row-medals';
-srMedalsUpTo(a.best).slice(-4).forEach(t => {
-const mm = document.createElement('span');
-mm.className = 'sr-mini ' + srTier(t);
-mm.textContent = String(t);
-medals.appendChild(mm);
-});
-const sw = document.createElement('input');
-sw.type = 'checkbox';
-sw.className = 'sr-switch';
-sw.checked = srAreaOn(a.area);
-sw.setAttribute('aria-label', String(a.label || ''));
-sw.addEventListener('change', () => {
-srOff = srOff.filter(x => x !== a.area);
-if (!sw.checked) srOff.push(a.area);
-srSave();
-});
-row.append(ico, txt, medals, sw);
-box.appendChild(row);
-});
-}
- 
-window.pinnStreak = { check: () => srCheckSoon(600), medals: srMedalsUpTo };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) srCheckSoon(1200); });
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('streaks');

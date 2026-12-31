@@ -3105,7 +3105,7 @@ window.PINN_I18N && window.PINN_I18N.keys("zh", {
   "loc.statusOnTheWay": "在路上",
   "lock.failed": "未识别，请重试。",
   "lock.password": "使用密码登录",
-  "lock.passwordConfirm": "退出并用密码重新登录？此设备上的锁定（pinn. 和菜单）将被关闭。",
+  "lock.passwordConfirm": "退出并改用账号密码重新登录？此设备已设置的解锁方式（人脸/指纹和菜单锁）会保留，重新登录后仍可正常使用。",
   "lock.title": "pinn. 已锁定",
   "lock.unlock": "使用 {method} 解锁",
   "lockc.appOff": "已关闭 pinn. 锁定。",

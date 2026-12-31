@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-u4mXMu6ozpYRRVxSeqPKx3xG9EDAfLgik3msWlNaHm0=' 'sha256-Vk8p5VmcCTAwVYOmWmXLneSUDDDrptzHw0CunzkV4Fk=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Atbp7kaLKaP4y3ldCVY3+g5NdHbeVJcDGEIqfhV0oQY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-XYmAQ8gf0P4tdkIvUrR6rQz4r4Ons9jE9p2antbfXcg=' 'sha256-tk/UbO1bOzIrWTsT2I5uTQJ7h2yFu0+ZDxIVAQz1hVQ=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-xC/zyNmjD8HrZcFkiB9LUW/wiQ7iDFYLSC6HXcjQn5c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4665,7 +4665,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '2.9.9.1';
+var FILE_VERSION = '2.9.9.2';
 
 
 
@@ -5264,7 +5264,7 @@ return v === null ? '' : v;
 <!-- Texts of the language: deferred (not a document.write in js/languages.js), so the parser is never
      blocked and the download starts together with the head. First deferred script tag on the page, i.e. it
      runs before every app part. Name = reference language of this build (pinn-setup.sh installs i18n/zh.i18n.js). -->
-<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=77e61fa9ac"></script>
+<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=ddc43716f6"></script>
 <script>
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
@@ -5274,6 +5274,17 @@ return v === null ? '' : v;
   // <style data-pinn-app="…"> in the head of index.html and one at the end of the page (terminal, glocke).
   // Inline because a render-blocking <link> costs a round trip before the first paint.
   var PINN_APP_STYLES = ["app","app-tail"];
+  // Boot splash: covers the static HTML shell until scripts, lock check and auth decide what to show.
+  // Removes itself (never traps the user) on login, lock screen, app start, error box or after 20 s.
+  window.pinnBootSplashHide = function () {
+    var el = document.getElementById('pinnBootSplash');
+    if (!el || el.dataset.hiding === '1') return;
+    el.dataset.hiding = '1';
+    el.style.opacity = '0';
+    el.style.pointerEvents = 'none';
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+  };
+  setTimeout(function () { if (window.pinnBootSplashHide) window.pinnBootSplashHide(); }, 20000);
   window.addEventListener('DOMContentLoaded', function () {
     var missing = [];
     if (!window.PocketBase) missing.push('<b>vendor/pocketbase/pocketbase.umd.js</b> – the PocketBase client (nothing works without it)');
@@ -5310,6 +5321,7 @@ return v === null ? '' : v;
     // Show the notice (only if something is missing)
     function report(missing) {
       if (!missing.length) return;
+      if (window.pinnBootSplashHide) window.pinnBootSplashHide();
       // Which addresses does the server really deliver? (shows the status of each file, helps with a wrong folder/name)
       var checks = [
         'vendor/pinn.css',
@@ -5354,6 +5366,13 @@ return v === null ? '' : v;
 </script>
 </head>
 <body class="font-sans text-ink antialiased">
+
+<!-- Boot splash: plain HTML + CSS, visible before any deferred script chunk arrives so nobody sees or taps
+     the half-built static markup underneath. Uses bg-paper / text-ink so dark mode applies from the first paint. -->
+<div id="pinnBootSplash" class="fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4" style="transition:opacity .18s ease">
+  <div class="text-3xl font-bold tracking-tight">pinn.</div>
+  <div class="w-8 h-8 rounded-full border-2 border-current animate-spin" style="border-top-color:transparent;opacity:.55"></div>
+</div>
 
 <!-- Sign-in: 1. choose/enter the family, 2. profile + password -->
 <div id="loginScreen" class="hidden pinn-auth-screen z-[400] bg-paper" data-no-term>
@@ -10363,18 +10382,18 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '2.9.9.1';
+const APP_VERSION = '2.9.9.2';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js -->
-<script defer src="dist/app-1.js?v=f31d3d34eb"></script>
+<script defer src="dist/app-1.js?v=3d74bcca07"></script>
 <script defer src="dist/app-2.js?v=b3aa44547a"></script>
 <script defer src="dist/app-3.js?v=c1e6e2a77c"></script>
-<script defer src="dist/app-4.js?v=dba4e15bb3"></script>
+<script defer src="dist/app-4.js?v=1a271f2df5"></script>
 <script defer src="dist/app-5.js?v=86f8852e97"></script>
 <script defer src="dist/app-6.js?v=ef4f7ef37e"></script>
-<script defer src="dist/app-7.js?v=05c7d064a7"></script>
-<script defer src="dist/app-8.js?v=90275fe88c"></script>
+<script defer src="dist/app-7.js?v=da2ed5ffd0"></script>
+<script defer src="dist/app-8.js?v=49ca6becac"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
      in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->

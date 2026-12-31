@@ -4779,6 +4779,7 @@ const toggleCreateBtn = document.getElementById('loginToggleCreateBtn');
 const mainAdminBtn = document.getElementById('loginMainAdminBtn');
 const createSection = document.getElementById('loginCreateAccountSection');
 screen.classList.remove('hidden');
+if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 let mode = 'family'; 
 let familyName = ''; 
 let creatingAccount = false;
@@ -6137,6 +6138,7 @@ const res = await apiFetch('/api/pinn/dashboard/pins', { cache: 'no-store' });
 if (res.ok) {
 const body = await res.json();
 dashPinInfo = { own: Number(body.own) || 0, profiles: body.profiles || {}, required: !!body.required, loaded: true };
+if (typeof bioLocked !== 'undefined' && bioLocked && typeof bioOverlayButtons === 'function') bioOverlayButtons();
 }
 } catch (e) {   }
 return dashPinInfo;

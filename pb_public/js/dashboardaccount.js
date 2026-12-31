@@ -14,6 +14,7 @@ async function loadDashboardPins() {
     if (res.ok) {
       const body = await res.json();
       dashPinInfo = { own: Number(body.own) || 0, profiles: body.profiles || {}, required: !!body.required, loaded: true };
+      if (typeof bioLocked !== 'undefined' && bioLocked && typeof bioOverlayButtons === 'function') bioOverlayButtons();
     }
   } catch (e) { /* offline - last known state */ }
   return dashPinInfo;

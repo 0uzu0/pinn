@@ -224,7 +224,9 @@ document.addEventListener('click', function (ev) {
 });
 
 /* ---------- Lock screen over a locked menu ---------- */
+var mlsBioCancelled = false;
 function mlsHideGate() {
+  mlsBioCancelled = false;
   if (mlsGate) { mlsGate.el.remove(); mlsGate = null; }
 }
 function mlsShowGate(view) {
@@ -272,9 +274,14 @@ function mlsShowGate(view) {
   document.body.appendChild(el);
   mlsGate = { view: view, el: el };
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* ignore */ }
-  // Only a PIN: the PIN pad opens right away; with Face ID the device asks by itself
+  // Only a PIN: the PIN pad opens right away. Face ID is asked automatically only once per fresh gate and
+  // only after the person has interacted with the page (a gate restored during boot never pops a delayed
+  // non-gesture Face ID sheet by itself).
   if (pinOk && !bioOk) setTimeout(function () { if (mlsGate && mlsGate.view === view) mlsGatePin(); }, 150);
-  else if (bioOk) setTimeout(function () { if (mlsGate && mlsGate.view === view) mlsGateBio(true); }, 350);
+  else if (bioOk) setTimeout(function () {
+    if (mlsGate && mlsGate.view === view && !mlsBioCancelled &&
+        (!navigator.userActivation || navigator.userActivation.hasBeenActive)) mlsGateBio(true);
+  }, 350);
 }
 function mlsGateUnlocked() {
   var c = mlsActive();
@@ -286,10 +293,13 @@ function mlsGateUnlocked() {
 async function mlsGateBio(quiet) {
   var c = mlsActive();
   if (!c || !mlsGate || mlsBusy || document.hidden) return;
+  if (!quiet && mlsBioCancelled) mlsBioCancelled = false;
+  if (quiet && mlsBioCancelled) return;
   mlsBusy = true;
   try {
     if (await lkBioVerify()) mlsGateUnlocked();
-    else if (!quiet && mlsGate) mlsGate.el.querySelector('[data-mls="msg"]').textContent = tk('lock.failed');
+    else if (quiet) mlsBioCancelled = true;
+    else if (mlsGate) mlsGate.el.querySelector('[data-mls="msg"]').textContent = tk('lock.failed');
   } finally { mlsBusy = false; }
 }
 async function mlsGatePin() {
