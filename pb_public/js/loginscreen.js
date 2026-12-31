@@ -263,6 +263,8 @@ function showLoginScreen() {
         blurActive();
         screen.classList.add('hidden');
         fitAuthScreensToViewport();
+        // Keep the opaque boot splash over the static shell while family data and views load below.
+        if (typeof window.pinnBootSplashSync === 'function') window.pinnBootSplashSync();
         resolve();
       } catch (e) {
         err.textContent = e.message;

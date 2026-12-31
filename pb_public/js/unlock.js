@@ -353,11 +353,11 @@ function bioShowLock() {
   bioLocked = true;
   lkFreshLock = !wasLocked;
   if (!wasLocked) lkAutoCancelled = false;
-  if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
   var el = bioBuildOverlay();
   if (!el.isConnected) (document.body || document.documentElement).appendChild(el);
   bioOverlayButtons();
   el.querySelector('[data-bio="msg"]').textContent = '';
+  if (typeof window.pinnBootSplashSync === 'function') window.pinnBootSplashSync();
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* ignore */ }
 }
 function bioUnlockDone() {
@@ -365,6 +365,8 @@ function bioUnlockDone() {
   lkFreshLock = false;
   lkAutoCancelled = false;
   if (bioOverlay) { bioOverlay.remove(); bioOverlay = null; }
+  // Lifting the lock before startup finishes keeps the opaque splash up until the app is ready.
+  if (typeof window.pinnBootSplashSync === 'function') window.pinnBootSplashSync();
 }
 // Starts the unlock by itself (only on a fresh foreground return after user activity, never on cold boot):
 // WebKit delays non-gesture WebAuthn until page load or rejects it, and a cancel must never re-trigger it.

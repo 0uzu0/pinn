@@ -33,9 +33,9 @@ var bootRetryBusy = false;
 var bootRetryTimer = null;
 function bootStatusCardRemove() {
   if (bootErrBox) { bootErrBox.remove(); bootErrBox = null; }
+  if (typeof window.pinnBootSplashSync === 'function') window.pinnBootSplashSync();
 }
 function bootStatusCardShow(text, canRetry, onRetry) {
-  if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
   hideDashboardScreen();
   if (!bootErrBox || !bootErrBox.isConnected) {
     bootErrBox = document.createElement('div');
@@ -65,6 +65,7 @@ function bootStatusCardShow(text, canRetry, onRetry) {
     freshBtn.style.display = canRetry ? '' : 'none';
     freshBtn.addEventListener('click', function () { if (typeof onRetry === 'function') onRetry(); });
   }
+  if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 }
 // Loads family data with automatic backoff (a freshly restarted NAS container answers static files before
 // PocketBase routes and collections are ready). Shows progress instead of an alert and keeps retrying until
@@ -94,8 +95,8 @@ async function bootApp() {
     registerOfflineWorker(); // keep the app on the device so that it also starts offline
     await ensureAuthenticated();
     if (isCurrentUserMainAdmin()) {
-      if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
       showMainAdminScreen(); // the main admin only manages the families
+      if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
       return;
     }
     if (!currentUser() || !currentUser().family) {
@@ -152,6 +153,7 @@ async function bootAppReady() {
   googleReturnFromUrl(); // return from the Google login (Android calendar): open the calendar settings
   openPageFromUrl(); // from a widget tile: open lists, finances or tasks
   hideDashboardScreen();
+  if (typeof window !== 'undefined') window.__pinnBootSettled = true;
   if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
   if (dashSession) startDashboardIdleWatch();
 

@@ -4963,6 +4963,8 @@ pw.value = '';
 blurActive();
 screen.classList.add('hidden');
 fitAuthScreensToViewport();
+
+if (typeof window.pinnBootSplashSync === 'function') window.pinnBootSplashSync();
 resolve();
 } catch (e) {
 err.textContent = e.message;

@@ -6646,11 +6646,11 @@ var wasLocked = bioLocked && !!(bioOverlay && bioOverlay.isConnected);
 bioLocked = true;
 lkFreshLock = !wasLocked;
 if (!wasLocked) lkAutoCancelled = false;
-if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 var el = bioBuildOverlay();
 if (!el.isConnected) (document.body || document.documentElement).appendChild(el);
 bioOverlayButtons();
 el.querySelector('[data-bio="msg"]').textContent = '';
+if (typeof window.pinnBootSplashSync === 'function') window.pinnBootSplashSync();
 try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {   }
 }
 function bioUnlockDone() {
@@ -6658,6 +6658,8 @@ bioLocked = false;
 lkFreshLock = false;
 lkAutoCancelled = false;
 if (bioOverlay) { bioOverlay.remove(); bioOverlay = null; }
+
+if (typeof window.pinnBootSplashSync === 'function') window.pinnBootSplashSync();
 }
 
 

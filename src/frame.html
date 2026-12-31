@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -65,16 +65,147 @@
   // Inline because a render-blocking <link> costs a round trip before the first paint.
   var PINN_APP_STYLES = [{{PINN_APP_STYLES}}];
   // Boot splash: covers the static HTML shell until scripts, lock check and auth decide what to show.
-  // Removes itself (never traps the user) on login, lock screen, app start, error box or after 20 s.
-  window.pinnBootSplashHide = function () {
+  // Invariants kept in sync on DOM changes and page lifecycle events:
+  // - When a full-screen surface (sign-in, family picker, invite, forced password, main admin, app lock,
+  //   boot error card) is visible, or the app is ready: no splash node remains in the DOM. Removing it at
+  //   once cannot cause a flash because that surface is opaque and already covers the screen.
+  // - Otherwise, until the main app is ready (__pinnBootSettled): the splash is attached and fully opaque,
+  //   so nobody ever sees the half-built static markup underneath.
+  window.__pinnBootSettled = false;
+  var pinnSplashTimers = { remove: null, guard: null, hideAt: 0 };
+  function pinnSplashClearTimers() {
+    if (pinnSplashTimers.remove) { clearTimeout(pinnSplashTimers.remove); pinnSplashTimers.remove = null; }
+    if (pinnSplashTimers.guard) { clearInterval(pinnSplashTimers.guard); pinnSplashTimers.guard = null; }
+  }
+  function pinnSplashSurfaceVisible() {
+    var ids = ['loginScreen', 'dashboardScreen', 'mainAdminScreen', 'inviteScreen', 'forcePasswordScreen'];
+    for (var i = 0; i < ids.length; i++) {
+      var s = document.getElementById(ids[i]);
+      if (s && s.isConnected && !s.classList.contains('hidden')) return true;
+    }
+    return !!(document.getElementById('bioLockScreen') || document.getElementById('pinnBootErrorCard'));
+  }
+  function pinnSplashDetach() {
+    pinnSplashClearTimers();
     var el = document.getElementById('pinnBootSplash');
-    if (!el || el.dataset.hiding === '1') return;
-    el.dataset.hiding = '1';
-    el.style.opacity = '0';
-    el.style.pointerEvents = 'none';
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+    if (!el) return;
+    if (el.getAnimations) {
+      try { el.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) {}
+    }
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }
+  function pinnSplashCreate() {
+    var el = document.createElement('div');
+    el.id = 'pinnBootSplash';
+    el.className = 'fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4';
+    el.style.transition = 'opacity .18s ease';
+    var logo = document.createElement('div');
+    logo.className = 'text-3xl font-bold tracking-tight';
+    logo.textContent = 'pinn.';
+    var spin = document.createElement('div');
+    spin.className = 'w-8 h-8 rounded-full border-2 border-current animate-spin';
+    spin.style.borderTopColor = 'transparent';
+    spin.style.opacity = '.55';
+    el.appendChild(logo);
+    el.appendChild(spin);
+    return el;
+  }
+  window.pinnBootSplashEnsure = function () {
+    pinnSplashClearTimers();
+    var el = document.getElementById('pinnBootSplash');
+    if (!el) {
+      el = pinnSplashCreate();
+      (document.body || document.documentElement).appendChild(el);
+    }
+    if (el.dataset.hiding === '1' || el.style.opacity !== '1' || el.style.pointerEvents !== 'auto') {
+      if (el.getAnimations) {
+        try { el.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) {}
+      }
+      if (el.dataset.hiding) delete el.dataset.hiding;
+      el.style.transition = 'none';
+      el.style.opacity = '1';
+      el.style.pointerEvents = 'auto';
+      void el.offsetHeight;
+      el.style.transition = 'opacity .18s ease';
+    }
   };
-  setTimeout(function () { if (window.pinnBootSplashHide) window.pinnBootSplashHide(); }, 20000);
+  window.pinnBootSplashRemove = function () { pinnSplashDetach(); };
+  window.pinnBootSplashSync = function () {
+    var el = document.getElementById('pinnBootSplash');
+    if (pinnSplashSurfaceVisible()) {
+      pinnSplashDetach();
+      return;
+    }
+    if (window.__pinnBootSettled) {
+      if (!el) return;
+      if (el.dataset.hiding !== '1') {
+        el.dataset.hiding = '1';
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        pinnSplashTimers.hideAt = Date.now();
+        pinnSplashTimers.remove = setTimeout(function () { pinnSplashDetach(); }, 200);
+        // Independent interval guard: removes the splash even when the single timeout callback was lost.
+        pinnSplashTimers.guard = setInterval(function () {
+          if (!document.getElementById('pinnBootSplash')) { pinnSplashClearTimers(); return; }
+          if (Date.now() - pinnSplashTimers.hideAt > 600) pinnSplashDetach();
+        }, 250);
+      } else if (!pinnSplashTimers.remove && !pinnSplashTimers.guard) {
+        // Marked as hiding but no live timer is tracking it (restored snapshot): remove immediately.
+        pinnSplashDetach();
+      }
+      return;
+    }
+    window.pinnBootSplashEnsure();
+  };
+  window.pinnBootSplashHide = function () { window.pinnBootSplashSync(); };
+  window.addEventListener('pagehide', function () {
+    var el = document.getElementById('pinnBootSplash');
+    if (el && el.dataset.hiding === '1') pinnSplashDetach();
+  });
+  window.addEventListener('pageshow', function () { window.pinnBootSplashSync(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') window.pinnBootSplashSync();
+  });
+  function pinnSplashBootFailsafe() {
+    if (window.__pinnBootSettled || pinnSplashSurfaceVisible()) { window.pinnBootSplashSync(); return; }
+    if (typeof bootStatusCardShow === 'function') {
+      try {
+        var url = (typeof PB_URL !== 'undefined' && PB_URL) ? PB_URL : location.origin;
+        var msg = typeof tk === 'function' ? tk('app.serverConnectFailed', { url: url }) : '';
+        bootStatusCardShow(msg, true, function () { location.href = location.pathname + '?_r=' + Date.now(); });
+        window.pinnBootSplashSync();
+        return;
+      } catch (e) {}
+    }
+    window.pinnBootSplashEnsure();
+    setTimeout(pinnSplashBootFailsafe, 30000);
+  }
+  setTimeout(pinnSplashBootFailsafe, 20000);
+  (function pinnSplashWatchDom() {
+    if (!window.MutationObserver || !document.documentElement) return;
+    var watched = { loginScreen: 1, dashboardScreen: 1, mainAdminScreen: 1, inviteScreen: 1, forcePasswordScreen: 1, pinnBootSplash: 1, bioLockScreen: 1, pinnBootErrorCard: 1 };
+    function touchesWatched(list) {
+      for (var j = 0; j < list.length; j++) {
+        var n = list[j];
+        if (n && n.nodeType === 1 && n.id && watched[n.id]) return true;
+      }
+      return false;
+    }
+    var obs = new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        var r = records[i];
+        if (r.type === 'childList' && (touchesWatched(r.addedNodes || []) || touchesWatched(r.removedNodes || []))) {
+          window.pinnBootSplashSync();
+          return;
+        }
+        if (r.type === 'attributes' && r.target && r.target.id && watched[r.target.id]) {
+          window.pinnBootSplashSync();
+          return;
+        }
+      }
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  })();
   window.addEventListener('DOMContentLoaded', function () {
     var missing = [];
     if (!window.PocketBase) missing.push('<b>vendor/pocketbase/pocketbase.umd.js</b> – the PocketBase client (nothing works without it)');

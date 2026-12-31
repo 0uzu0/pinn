@@ -1437,9 +1437,9 @@ var bootRetryBusy = false;
 var bootRetryTimer = null;
 function bootStatusCardRemove() {
 if (bootErrBox) { bootErrBox.remove(); bootErrBox = null; }
+if (typeof window.pinnBootSplashSync === 'function') window.pinnBootSplashSync();
 }
 function bootStatusCardShow(text, canRetry, onRetry) {
-if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 hideDashboardScreen();
 if (!bootErrBox || !bootErrBox.isConnected) {
 bootErrBox = document.createElement('div');
@@ -1469,6 +1469,7 @@ freshBtn.textContent = tk('common.retry');
 freshBtn.style.display = canRetry ? '' : 'none';
 freshBtn.addEventListener('click', function () { if (typeof onRetry === 'function') onRetry(); });
 }
+if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 }
 
 
@@ -1498,8 +1499,8 @@ try {
 registerOfflineWorker(); 
 await ensureAuthenticated();
 if (isCurrentUserMainAdmin()) {
-if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 showMainAdminScreen(); 
+if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 return;
 }
 if (!currentUser() || !currentUser().family) {
@@ -1554,6 +1555,7 @@ sosStart();
 googleReturnFromUrl(); 
 openPageFromUrl(); 
 hideDashboardScreen();
+if (typeof window !== 'undefined') window.__pinnBootSettled = true;
 if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 if (dashSession) startDashboardIdleWatch();
 
