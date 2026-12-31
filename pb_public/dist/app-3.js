@@ -1447,7 +1447,7 @@ const words = recipeUnitIndex().filter(r => r.u.pinch).map(r => r.w.replace(/[.*
 recipePinchRe = new RegExp(`^(?:(\\d+)\\s+)?(?:${RECIPE_ARTICLE}\\s+)?(${words.join('|')})(?![\\p{L}])\\.?\\s*(?:(?:of|de|d'|di|van|av|af)\\s+)?(.*)$`, 'iu');
 return recipePinchRe;
 }
-function parseLeadingQuantity(rawLine) {
+function parseLeadingQuantityUncached(rawLine) {
 
 
 let line = String(rawLine || '').replace(RECIPE_OR, '');
@@ -1522,6 +1522,20 @@ return done(min, max, (unitText ? unitText + ' ' : '') + name, m[1] + m[2], m[5]
 }
 return null;
 }
+
+const parseLeadingQtyCache = new Map();
+function parseLeadingQuantity(rawLine) {
+const key = String(rawLine || '');
+if (parseLeadingQtyCache.has(key)) return parseLeadingQtyCache.get(key);
+const val = parseLeadingQuantityUncached(rawLine);
+if (val && typeof val === 'object') Object.freeze(val);
+if (parseLeadingQtyCache.size >= 4000) {
+let drop = 800;
+for (const k of parseLeadingQtyCache.keys()) { parseLeadingQtyCache.delete(k); if (--drop <= 0) break; }
+}
+parseLeadingQtyCache.set(key, val);
+return val;
+}
 function formatScaledNumber(n) {
 const oneDecimal = Math.round(n * 10) / 10;
 return Number.isInteger(oneDecimal) ? String(oneDecimal) : numDec(String(oneDecimal));
@@ -1549,18 +1563,18 @@ return (RECIPE_HEAD_FOR.test(t) || RECIPE_HEAD_SUFFIX.test(t)) && !/\d/.test(t);
 
 
 function renderRecipeItemsHtml(items, numbered, transformLine) {
-if (!items.length) return `<p class="text-sm text-ink/30 italic">${escapeHtml(tk('recipe.noDetails'))}</p>`;
+if (!items || !items.length) return `<p class="rp-empty-note">${escapeHtml(tk('recipe.noDetails'))}</p>`;
 let n = 0;
-return `<div class="flex flex-col ${numbered ? 'gap-2' : 'gap-1'}">` + items.map(line => {
+return '<div class="rp-items ' + (numbered ? 'rp-items-steps' : 'rp-items-ing') + '">' + items.map(line => {
 if (isLikelyGroupHeader(line)) {
-return `<div class="text-xs font-semibold uppercase tracking-wide text-ink/50 mt-2 first:mt-0">${escapeHtml(line)}</div>`;
+return `<div class="rp-item-group">${escapeHtml(line)}</div>`;
 }
 n++;
 const displayText = transformLine ? transformLine(line) : line;
 return numbered
-? `<div class="flex gap-2 text-sm text-ink/80"><span class="text-ink/40 shrink-0">${n}.</span><span>${escapeHtml(displayText)}</span></div>`
-: `<div class="flex gap-2 text-sm text-ink/80"><span class="text-ink/30 shrink-0">•</span><span>${escapeHtml(displayText)}</span></div>`;
-}).join('') + `</div>`;
+? `<div class="rp-step-row"><span class="rp-step-num">${n}</span><span class="rp-step-text">${escapeHtml(displayText)}</span></div>`
+: `<div class="rp-ing-row"><span class="rp-ing-dot"></span><span class="rp-ing-text">${escapeHtml(displayText)}</span></div>`;
+}).join('') + '</div>';
 }
 function scaleIngredientLine(line, factor) {
 const parsed = parseLeadingQuantity(line);
@@ -4646,20 +4660,33 @@ const RP_DIETS = [
 { id: 'nf', icon: '🥜', no: ['nuts', 'peanut'] },
 ];
 const RP_ALG_SHOWN = ['gluten', 'milk', 'egg', 'nuts', 'peanut', 'fish', 'soy'];
+
+const RP_ALG_LOW = {};
+Object.keys(RP_ALG).forEach(a => { RP_ALG_LOW[a] = RP_ALG[a].map(rpLow); });
+const RP_ALG_NOT_LOW = {};
+Object.keys(RP_ALG_NOT).forEach(a => { RP_ALG_NOT_LOW[a] = RP_ALG_NOT[a].map(rpLow); });
+const rpWordReCache = new Map();
 function rpHasWord(low, w) {
 const k = rpLow(w);
 if (KB_CJK.test(k) || Array.from(k).length > 3) return low.includes(k);
-return new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u').test(low);
+let re = rpWordReCache.get(k);
+if (!re) {
+re = new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u');
+if (rpWordReCache.size < 2000) rpWordReCache.set(k, re);
+}
+return re.test(low);
 }
 function rpTextHas(low, alg, extraWords) {
-const words = RP_ALG[alg].concat(extraWords || []);
-if (!words.some(w => rpHasWord(low, w))) return false;
-const not = RP_ALG_NOT[alg] || [];
+const base = RP_ALG_LOW[alg] || [];
+const hasExtra = !!(extraWords && extraWords.length);
+if (!base.length && !hasExtra) return false;
+if (!base.some(w => rpHasWord(low, w)) && !(hasExtra && extraWords.some(w => rpHasWord(low, w)))) return false;
+const not = RP_ALG_NOT_LOW[alg] || [];
 if (!not.length) return true;
 
 let rest = low;
-not.forEach(n => { rest = rest.split(rpLow(n)).join(' '); });
-return words.some(w => rpHasWord(rest, w));
+not.forEach(n => { if (rest.indexOf(n) !== -1) rest = rest.split(n).join(' '); });
+return base.some(w => rpHasWord(rest, w)) || (hasExtra && extraWords.some(w => rpHasWord(rest, w)));
 }
 const rpAlgCache = new Map();
 function rpDetected(r) {
@@ -4673,13 +4700,19 @@ rpAlgCache.set(key, found);
 return found;
 }
 
+const rpDietCache = new Map();
 function rpDiet(r) {
 const m = rpMeta(r.id);
 if (Array.isArray(m.diet)) return { tags: m.diet, guessed: false };
 const found = rpDetected(r);
 const lines = (r.ingredients || []).filter(l => l && !isLikelyGroupHeader(l));
 if (!lines.length) return { tags: [], guessed: true };
-return { tags: RP_DIETS.filter(d => !d.no.some(a => found.has(a))).map(d => d.id), guessed: true };
+const dietKey = 'auto|' + r.id + '|' + lines.join('\n');
+if (rpDietCache.has(dietKey)) return rpDietCache.get(dietKey);
+const res = { tags: RP_DIETS.filter(d => !d.no.some(a => found.has(a))).map(d => d.id), guessed: true };
+if (rpDietCache.size > 500) rpDietCache.clear();
+rpDietCache.set(dietKey, res);
+return res;
 }
 
 function rpAllergens(r) {
@@ -4689,18 +4722,26 @@ if (Array.isArray(m.diet)) RP_DIETS.filter(d => m.diet.includes(d.id)).forEach(d
 return found;
 }
 
+const rpClashCache = new Map();
 function rpAllergyClashes(r) {
 if (typeof mlsHidden === 'function' && mlsHidden(['family', 'family:gesundheit'])) return [];
 const passes = (typeof emergencyPasses === 'object' && emergencyPasses) || {};
+let noteSig = '';
+members.forEach(m => { noteSig += m.id + ':' + (((passes[m.id] || {}).allergies) || '') + ';'; });
+const ckey = r.id + '|' + (r.ingredients || []).join('\n') + '|' + noteSig;
+if (rpClashCache.has(ckey)) return rpClashCache.get(ckey);
 const has = rpAllergens(r);
-if (!has.size) return [];
 const out = [];
+if (has.size) {
 members.forEach(m => {
 const note = rpLow((passes[m.id] || {}).allergies || '');
 if (!note) return;
 const hit = RP_ALG_SHOWN.filter(a => has.has(a) && rpTextHas(note, a, RP_ALG_NOTE[a]));
 if (hit.length) out.push({ m, hit });
 });
+}
+if (rpClashCache.size > 300) rpClashCache.clear();
+rpClashCache.set(ckey, out);
 return out;
 }
 function rpDietLabel(id) { return tk('rp.diet.' + id); }
@@ -4845,8 +4886,13 @@ const RP_BASICS = /^(salz|pfeffer|wasser|salt|pepper|water|sel|poivre|eau|sal|pi
 const rpCostCache = new Map();
 function rpCost(r, servings) {
 const sv = servings || r.servings || 2;
-const key = r.id + '|' + sv + '|' + (shoppingPrices || []).length + '|' + ((shoppingPrices || [])[0] || {}).at + '|' + (r.ingredients || []).join('\n');
-if (rpCostCache.has(key)) return rpCostCache.get(key);
+const pr = shoppingPrices || [];
+const ings = r.ingredients || [];
+const key = r.id + '|' + sv + '|' + pr.length + '|' + ((pr[0] || {}).at || '') + '|' + ((pr[pr.length - 1] || {}).at || '');
+if (rpCostCache.has(key)) {
+const hit = rpCostCache.get(key);
+if (hit.ingLen === ings.length && hit.firstIng === ings[0] && hit.lastIng === ings[ings.length - 1]) return hit.res;
+}
 const factor = sv / (r.servings || 2);
 const rows = [];
 let total = 0, known = 0, count = 0;
@@ -4870,8 +4916,11 @@ if (cost !== null) { total += cost; known++; }
 rows.push({ line: factor === 1 ? line : scaleIngredientLine(line, factor), cost, price });
 });
 const res = { total: kbRound(total), per: known ? kbRound(total / sv) : 0, known, count, rows, servings: sv };
-if (rpCostCache.size > 300) rpCostCache.clear();
-rpCostCache.set(key, res);
+if (rpCostCache.size >= 3000) {
+let drop = 600;
+for (const k of rpCostCache.keys()) { rpCostCache.delete(k); if (--drop <= 0) break; }
+}
+rpCostCache.set(key, { res, ingLen: ings.length, firstIng: ings[0], lastIng: ings[ings.length - 1] });
 return res;
 }
 function rpOpenCost(id, servings) {
@@ -4953,12 +5002,35 @@ else if (rpFilterDietVal) out = out.filter(r => rpDiet(r).tags.includes(rpFilter
 return out;
 }
 function rpSortRecipes(arr, how) {
-const t = (a, b) => a.title.localeCompare(b.title, sysLocale());
-if (how === 'rated') return arr.sort((a, b) => ((rpAvg(b.id) || {}).avg || 0) - ((rpAvg(a.id) || {}).avg || 0) || t(a, b));
-if (how === 'longAgo') return arr.sort((a, b) => (rpLastCooked(a.id) || '0').localeCompare(rpLastCooked(b.id) || '0') || t(a, b));
+const coll = new Intl.Collator(sysLocale());
+const t = (a, b) => coll.compare(a.title, b.title);
+if (how === 'rated') {
+const avg = new Map();
+arr.forEach(r => { const a = rpAvg(r.id); avg.set(r.id, a ? a.avg : 0); });
+return arr.sort((a, b) => (avg.get(b.id) || 0) - (avg.get(a.id) || 0) || t(a, b));
+}
+if (how === 'longAgo') {
 
-const per = r => { const c = rpCost(r); return c.known ? c.per : Infinity; };
-return arr.sort((a, b) => per(a) - per(b) || t(a, b));
+const today = isoDate(new Date());
+const lastInPlan = new Map();
+mealPlan.forEach(p => {
+if (!p || !p.cooked || !p.recipeId || !p.date || p.date > today) return;
+const k = String(p.recipeId);
+if (!lastInPlan.has(k) || p.date > lastInPlan.get(k)) lastInPlan.set(k, p.date);
+});
+const lastMap = new Map();
+arr.forEach(r => {
+let best = lastInPlan.get(String(r.id)) || '';
+const extra = (rpMeta(r.id).cooked || []).filter(Boolean);
+extra.forEach(d => { if (d > best) best = d; });
+lastMap.set(r.id, best || '0');
+});
+return arr.sort((a, b) => (lastMap.get(a.id) || '0').localeCompare(lastMap.get(b.id) || '0') || t(a, b));
+}
+
+const perMap = new Map();
+arr.forEach(r => { const c = rpCost(r); perMap.set(r.id, c.known ? c.per : Infinity); });
+return arr.sort((a, b) => perMap.get(a.id) - perMap.get(b.id) || t(a, b));
 }
 function rpRenderFilters() {
 const cs = document.getElementById('rpCollectionFilter');
@@ -5024,14 +5096,14 @@ const cols = rpCollectionsOf(id);
 info.innerHTML = `
     <div class="rp-box">
       <div class="flex items-center justify-between gap-2 mb-1.5">
-        <span class="text-xs uppercase tracking-wide text-ink/40">${escapeHtml(tk('rp.rate.heading'))}</span>
+        <span class="rp-detail-sub-h">${escapeHtml(tk('rp.rate.heading'))}</span>
         ${avg ? `<span class="text-xs text-ink/60">★ ${escapeHtml(String(avg.avg).replace('.', ','))} (${avg.n})${avg.kidsLike ? ' · ' + escapeHtml(tk('rp.kidsLike')) : ''}</span>` : ''}
       </div>
       <div class="flex flex-wrap gap-1.5">${members.map(m => `<button type="button" class="rp-rate" data-rprate="${escapeHtml(m.id)}" title="${escapeHtml(memberLabel(m))}">${rpAvatar(m, 22)}<span class="rp-rate-stars">${ratings[m.id] ? rpStarsHtml(Number(ratings[m.id])) : `<span class="text-ink/35">${escapeHtml(tk('rp.rate.tap'))}</span>`}</span></button>`).join('')}</div>
     </div>
     <div class="rp-box rp-rows">
       <button type="button" class="rp-row" data-rpact="hist"><span class="rp-row-ico">🕐</span><span class="flex-1 min-w-0">${escapeHtml(rpHistoryText(id))}</span></button>
-      ${cost && cost.known ? `<button type="button" class="rp-row" data-rpact="cost"><span class="rp-row-ico">€</span><span class="flex-1 min-w-0">≈ ${escapeHtml(tk('rp.price.per', { amount: fmtEur(cost.per) }))} <span class="text-[11px] text-ink/40">${escapeHtml(tk('rp.price.cover', { known: cost.known, count: cost.count }))}</span></span><span class="text-ink/30">›</span></button>` : ''}
+      ${cost && cost.known ? `<button type="button" class="rp-row" data-rpact="cost"><span class="rp-row-ico">${escapeHtml((typeof window.PINN_REGION !== 'undefined' && window.PINN_REGION.symbol) || '\u00a5')}</span><span class="flex-1 min-w-0">≈ ${escapeHtml(tk('rp.price.per', { amount: fmtEur(cost.per) }))} <span class="text-[11px] text-ink/40">${escapeHtml(tk('rp.price.cover', { known: cost.known, count: cost.count }))}</span></span><span class="text-ink/30">›</span></button>` : ''}
       <button type="button" class="rp-row" data-rpact="diet"><span class="rp-row-ico">🥗</span><span class="flex-1 min-w-0">${diet.tags.length ? diet.tags.map(t => { const d = RP_DIETS.find(x => x.id === t); return `<span class="rp-chip">${d.icon} ${escapeHtml(rpDietLabel(t))}</span>`; }).join(' ') : `<span class="text-ink/45">${escapeHtml(tk('rp.diet.none'))}</span>`}${diet.guessed && diet.tags.length ? ` <span class="text-[11px] text-ink/40">${escapeHtml(tk('rp.guessed'))}</span>` : ''}
         ${algs.length ? `<span class="block text-[11px] text-ink/50 mt-0.5">${escapeHtml(tk('rp.alg.contains', { list: algs.map(rpAlgLabel).join(', ') }))}</span>` : ''}</span><span class="text-ink/30">›</span></button>
       ${clashes.length ? `<div class="rp-warn">⚠︎ ${clashes.map(c => escapeHtml(tk('rp.alg.clash', { name: memberLabel(c.m), list: c.hit.map(rpAlgLabel).join(', ') }))).join('<br>')}</div>` : ''}
@@ -5051,7 +5123,7 @@ else if (act === 'left') rpPlanLeftovers(id, isoDate(new Date()), 'dinner');
 else if (act === 'hist') rpOpenHistory(id);
 };
 notes.innerHTML = `
-    <h3 class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">${escapeHtml(tk('rp.notes.title'))}</h3>
+    <h3 class="rp-detail-h3 rp-notes-h">${escapeHtml(tk('rp.notes.title'))}</h3>
     <div class="flex flex-col gap-1.5 mb-2">${rpNotesListHtml(id) || `<p class="text-sm text-ink/35 italic">${escapeHtml(tk('rp.notes.none'))}</p>`}</div>
     <div class="flex gap-2">
       <input id="rpNoteInput" maxlength="500" placeholder="${escapeHtml(tk('rp.notes.ph'))}" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-base" />
@@ -5089,96 +5161,80 @@ function rpPrintHtml(r, card, servings) {
 const sv = servings || r.servings || 2;
 const lines = rpScaledLines(r, sv);
 const notes = rpRecipe(r.id) ? rpNotes(r.id) : [];
+const steps = r.steps || [];
 const time = totalTime(r) ? formatRecipeDuration(totalTime(r)) : '';
-const list = (items, numbered) => {
-let n = 0;
-return items.map(l => isLikelyGroupHeader(l) ? `<div class="rp-p-group">${escapeHtml(l)}</div>`
-: `<div class="rp-p-line">${numbered ? `<b>${++n}.</b> ` : '• '}${escapeHtml(l)}</div>`).join('');
-};
-return `<div class="rp-print ${card ? 'rp-print-card' : ''}">
-    ${!card && r.image ? `<img class="rp-p-img" src="${escapeHtml(r.image)}" alt="" />` : ''}
-    <h1>${escapeHtml(r.title)}</h1>
-    <div class="rp-p-meta">${escapeHtml([tk('recipe.persons', { n: sv }), time].filter(Boolean).join(' · '))}</div>
-    <div class="rp-p-cols">
-      <div class="rp-p-ing"><h2>${escapeHtml(tk('recipe.ingredients'))}</h2>${list(lines, false)}</div>
-      <div class="rp-p-steps"><h2>${escapeHtml(tk('recipe.method'))}</h2>${list(r.steps || [], true)}</div>
+const cats = (r.categories || []).filter(Boolean).slice(0, 2).map(c => (typeof i18nT === 'function' ? i18nT(c) : c));
+const meta = [tk('recipe.persons', { n: sv }), time, ...cats].filter(Boolean);
+const totalChars = lines.join('').length + steps.join('').length;
+const compactClass = (lines.length + steps.length >= 24 || totalChars >= 950) ? ' rp-card-compact' : '';
+let stepNo = 0;
+const ingHtml = lines.map(l => isLikelyGroupHeader(l)
+? `<div class="rp-p-group">${escapeHtml(l)}</div>`
+: `<div class="rp-p-line rp-p-ingline"><span class="rp-p-bullet" aria-hidden="true"></span><span class="rp-p-ingtext">${escapeHtml(l)}</span></div>`).join('');
+const stepHtml = steps.map(l => isLikelyGroupHeader(l)
+? `<div class="rp-p-group">${escapeHtml(l)}</div>`
+: `<div class="rp-p-line rp-p-stepline"><span class="rp-p-num">${++stepNo}</span><span class="rp-p-steptext">${escapeHtml(l)}</span></div>`).join('');
+
+const photo = r.image ? `<img class="rp-card-photo" src="${escapeHtml(typeof recipeImageSrc === 'function' ? recipeImageSrc(r.image, false) : r.image)}" alt="" />` : '';
+return `<div class="rp-print rp-print-card"><div class="rp-card-sheet${compactClass}">
+    <div class="rp-card-head">
+      <div class="rp-card-head-text">
+        <div class="rp-card-brand">pinn. · ${escapeHtml(tk('recipe.title'))}</div>
+        <h1>${escapeHtml(r.title || '')}</h1>
+        <div class="rp-card-meta">${meta.map(m => `<span class="rp-meta-pill">${escapeHtml(m)}</span>`).join('')}</div>
+      </div>
+      ${photo}
     </div>
-    ${notes.length && !card ? `<div class="rp-p-notes"><h2>${escapeHtml(tk('rp.notes.title'))}</h2>${notes.map(n => `<div>– ${escapeHtml(n.t)}</div>`).join('')}</div>` : ''}
-    <div class="rp-p-foot">pinn.</div>
-  </div>`;
+    <div class="rp-p-cols">
+      <div class="rp-p-ing"><h2>${escapeHtml(tk('recipe.ingredients'))}</h2><div class="rp-p-ingbox">${ingHtml}</div></div>
+      <div class="rp-p-steps"><h2>${escapeHtml(tk('recipe.method'))}</h2><div class="rp-p-steplist">${stepHtml}</div></div>
+    </div>
+    ${notes.length ? `<div class="rp-p-notes"><span class="rp-p-notes-h">${escapeHtml(tk('rp.notes.title'))}</span>${notes.slice(0, 4).map(n => `<span class="rp-p-note-item">• ${escapeHtml(n.t)}</span>`).join('')}</div>` : ''}
+    <div class="rp-p-foot"><span class="rp-p-brand">pinn.</span><span>${escapeHtml(isoDate(new Date()))}</span></div>
+  </div></div>`;
 }
 function rpPrint(r, card, servings) {
 let root = document.getElementById('rpPrintRoot');
 if (!root) { root = document.createElement('div'); root.id = 'rpPrintRoot'; document.body.appendChild(root); }
-root.innerHTML = rpPrintHtml(r, card, servings);
+root.innerHTML = rpPrintHtml(r, true, servings);
 let st = document.getElementById('rpPrintPage');
 if (!st) { st = document.createElement('style'); st.id = 'rpPrintPage'; document.head.appendChild(st); }
-st.textContent = card ? '@page { size: A6 landscape; margin: 7mm; }' : '@page { size: A4; margin: 14mm; }';
+st.textContent = '@page { size: A4 portrait; margin: 11mm; }';
 document.body.classList.add('rp-printing');
-const done = () => { document.body.classList.remove('rp-printing'); root.innerHTML = ''; st.textContent = ''; window.removeEventListener('afterprint', done); };
-window.addEventListener('afterprint', done);
-const go = () => { try { window.print(); } finally { setTimeout(() => { if (document.body.classList.contains('rp-printing')) done(); }, 1500); } };
-const img = root.querySelector('img');
-if (img && !img.complete) { img.onload = img.onerror = go; setTimeout(go, 2500); } else go();
-}
-function rpRecipeText(r, servings) {
-const sv = servings || r.servings || 2;
-let n = 0;
-return [r.title, tk('recipe.persons', { n: sv }), '', tk('recipe.ingredients') + ':', ...rpScaledLines(r, sv).map(l => isLikelyGroupHeader(l) ? l : '• ' + l),
-'', tk('recipe.method') + ':', ...(r.steps || []).map(s => isLikelyGroupHeader(s) ? s : (++n) + '. ' + s), '', '— pinn.'].join('\n');
-}
-async function rpExportFile(r) {
-let image = null;
-if (r.image) {
-try { const res = await fetch(r.image, { cache: 'no-store' }); if (res.ok) image = await blobToDataUrl(await res.blob()); } catch (e) {   }
-}
-const toolLabels = (r.tools || []).map(id => (typeof kitchenToolById === 'function' ? kitchenToolById(id) : null)).filter(Boolean).map(t => t.label);
-const data = {
-type: 'pinn-recipe', v: 1,
-recipe: { title: r.title, servings: r.servings || 2, prepTime: r.prepTime || 0, cookTime: r.cookTime || 0, ingredients: r.ingredients || [],
-steps: r.steps || [], categories: r.categories || [], tools: toolLabels, diet: Array.isArray(rpMeta(r.id).diet) ? rpMeta(r.id).diet : undefined,
-imageFrame: r.imageFrame || undefined },
-image,
+let cleaned = false;
+const done = () => {
+if (cleaned) return;
+cleaned = true;
+document.body.classList.remove('rp-printing');
+root.innerHTML = '';
+st.textContent = '';
+window.removeEventListener('afterprint', done);
 };
-const name = (r.title || 'rezept').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.pinnrecipe.json';
-const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
-try {
-if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: r.title }); return; }
-} catch (e) { if (e && e.name === 'AbortError') return; }
-const a = document.createElement('a');
-a.href = URL.createObjectURL(file);
-a.download = name;
-document.body.appendChild(a);
-a.click();
-setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-finShowToast(tk('rp.share.saved'));
-}
-async function rpShareText(r, servings) {
-const text = rpRecipeText(r, servings);
-try { if (navigator.share) { await navigator.share({ title: r.title, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-try { await navigator.clipboard.writeText(text); finShowToast(tk('rp.share.copied')); } catch (e) { finShowToast(tk('rp.share.failed'), true); }
+window.addEventListener('afterprint', done);
+let started = false;
+const go = () => {
+if (started || cleaned) return;
+started = true;
+try { window.print(); } finally { setTimeout(done, 1500); }
+};
+const img = root.querySelector('img');
+if (img && !img.complete) { img.onload = go; img.onerror = go; setTimeout(go, 2500); } else if (img && img.decode) { img.decode().then(go, go); setTimeout(go, 1500); } else go();
 }
 function rpOpenShare(r) {
 const sv = typeof recipeDetailCurrentServings !== 'undefined' ? recipeDetailCurrentServings : r.servings;
-const opt = (id, ico, title, sub) => `<button type="button" class="rp-opt" data-rpshare="${id}"><span class="text-xl">${ico}</span><span class="flex-1 min-w-0 text-left"><span class="block text-sm font-medium">${escapeHtml(title)}</span><span class="block text-[11px] text-ink/50">${escapeHtml(sub)}</span></span></button>`;
-fzOpenModal2(`
-    <h3 class="font-head text-lg mb-3 pr-6">${escapeHtml(tk('rp.share'))}</h3>
-    <div class="flex flex-col gap-2 mb-4">
-      ${opt('page', '🖨', tk('rp.print.page'), tk('rp.print.pageSub', { n: sv }))}
-      ${opt('card', '🗂', tk('rp.print.card'), tk('rp.print.cardSub'))}
-      ${opt('file', '📤', tk('rp.share.file'), tk('rp.share.fileSub'))}
-      ${opt('text', '💬', tk('rp.share.text'), tk('rp.share.textSub'))}
-    </div>
-    <div class="flex"><div class="flex-1"></div><button type="button" id="rpShareClose" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${escapeHtml(tk('common.cancel'))}</button></div>`, (b) => {
-document.getElementById('rpShareClose').addEventListener('click', fzCloseModal2);
-b.querySelectorAll('[data-rpshare]').forEach(x => x.addEventListener('click', () => {
-const k = x.dataset.rpshare;
-fzCloseModal2();
-if (k === 'page') rpPrint(r, false, sv);
-else if (k === 'card') rpPrint(r, true, sv);
-else if (k === 'file') rpExportFile(r);
-else rpShareText(r, sv);
-}));
+fzOpenModal(`
+    <h3 class="font-head font-bold rp-share-modal-title">${escapeHtml(tk('rp.print.card'))}</h3>
+    <p class="rp-share-modal-sub">${escapeHtml(tk('rp.print.cardSub'))}</p>
+    <div class="rp-card-preview">${rpPrintHtml(r, true, sv)}</div>
+    <div class="rp-card-preview-actions">
+      <button type="button" id="rpShareClose" class="rp-card-btn-sec">${escapeHtml(tk('common.close'))}</button>
+      <button type="button" id="rpSharePrintBtn" class="rp-card-btn-primary">🖨 ${escapeHtml(tk('rp.print.card'))}</button>
+    </div>`, () => {
+document.getElementById('rpShareClose').addEventListener('click', fzCloseModal);
+document.getElementById('rpSharePrintBtn').addEventListener('click', () => {
+fzCloseModal();
+rpPrint(r, true, sv);
+});
 });
 }
 function rpPickImport() {
@@ -6315,6 +6371,14 @@ const from = isoDate(monday), to = isoDate(sunday);
 return mealPlan.some(p => p.recipeId === recipeId && p.date >= from && p.date <= to);
 }
 
+function plannedRecipeIdsThisWeek() {
+const { monday, sunday } = actualCurrentWeekRange();
+const from = isoDate(monday), to = isoDate(sunday);
+const ids = new Set();
+(mealPlan || []).forEach(p => { if (p && p.recipeId && p.date >= from && p.date <= to) ids.add(String(p.recipeId)); });
+return ids;
+}
+
 
 let recipeFilterCategory = '';
 let recipeFilterTool = '';
@@ -6331,8 +6395,18 @@ const p = r.publicEntry;
 if (p) return p.own && p.recipeId ? String(p.recipeId) : 'pub:' + p.id;
 return String(r.id);
 }
+let recipeFavSetCache = null;
+function recipeFavSet() {
+const arr = Array.isArray(recipeFavorites) ? recipeFavorites : [];
+if (!recipeFavSetCache || recipeFavSetCache.arr !== arr || recipeFavSetCache.len !== arr.length) {
+const set = new Set();
+arr.forEach(f => { if (f && f.id != null) set.add(f.id); });
+recipeFavSetCache = { arr, len: arr.length, set };
+}
+return recipeFavSetCache.set;
+}
 function isRecipeFavorite(key) {
-return !!key && recipeFavorites.some(f => f.id === key);
+return !!key && recipeFavSet().has(key);
 }
 function setRecipeFavorite(key, on) {
 if (!key) return;
@@ -6367,11 +6441,25 @@ else if (!detailOpen && currentView === 'recipes') renderRecipeFavSlider();
 }
 
 function wireRecipeFavButtons(container) {
-container.querySelectorAll('.recipe-fav-btn[data-fav-key]:not(.recipe-fav-badge)').forEach(btn => {
-btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleRecipeFavorite(btn.dataset.favKey); });
-btn.addEventListener('keydown', (e) => {
-if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleRecipeFavorite(btn.dataset.favKey); }
+if (!container || container.dataset.rfWired === '1') return;
+container.dataset.rfWired = '1';
+const favBtnOf = (e) => {
+const btn = e.target && e.target.closest ? e.target.closest('.recipe-fav-btn[data-fav-key]') : null;
+if (!btn || !container.contains(btn) || btn.classList.contains('recipe-fav-badge') || btn.id === 'recipeDetailFavBtn') return null;
+return btn;
+};
+container.addEventListener('click', (e) => {
+const btn = favBtnOf(e);
+if (!btn) return;
+e.preventDefault(); e.stopPropagation();
+toggleRecipeFavorite(btn.dataset.favKey);
 });
+container.addEventListener('keydown', (e) => {
+if (e.key !== 'Enter' && e.key !== ' ') return;
+const btn = favBtnOf(e);
+if (!btn) return;
+e.preventDefault(); e.stopPropagation();
+toggleRecipeFavorite(btn.dataset.favKey);
 });
 }
 function sortedRecipes(source = recipes) {
@@ -6382,11 +6470,18 @@ if (recipeFilterTool) arr = arr.filter(r => (r.tools || []).includes(recipeFilte
 const q = recipeSearch.trim().toLowerCase();
 if (q) arr = arr.filter(r => recipeSearchText(r).includes(q));
 if (typeof rpFilterRecipes === 'function') arr = rpFilterRecipes(arr); 
-switch (document.getElementById('recipeSort').value) {
-case 'rated': case 'longAgo': case 'cheapest': return rpSortRecipes(arr, document.getElementById('recipeSort').value);
-case 'title': arr.sort((a, b) => a.title.localeCompare(b.title, sysLocale())); break;
+const sortEl = document.getElementById('recipeSort');
+const how = sortEl ? sortEl.value : '';
+if (how === 'rated' || how === 'longAgo' || how === 'cheapest') return rpSortRecipes(arr, how);
+const coll = new Intl.Collator(sysLocale());
+switch (how) {
+case 'title': arr.sort((a, b) => coll.compare(a.title, b.title)); break;
 case 'fastest': arr.sort((a, b) => totalTime(a) - totalTime(b)); break;
-case 'planned': arr.sort((a, b) => (isPlannedThisWeek(b.id) ? 1 : 0) - (isPlannedThisWeek(a.id) ? 1 : 0) || a.title.localeCompare(b.title, sysLocale())); break;
+case 'planned': {
+const plannedIds = plannedRecipeIdsThisWeek();
+arr.sort((a, b) => (plannedIds.has(String(b.id)) ? 1 : 0) - (plannedIds.has(String(a.id)) ? 1 : 0) || coll.compare(a.title, b.title));
+break;
+}
 default: arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 return arr;
@@ -6535,8 +6630,15 @@ if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
 }
 }
 
+const recipeSearchCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 function recipeSearchText(r) {
-return [r.title || '', ...(r.categories || []), ...(r.ingredients || []).map(i => typeof i === 'string' ? i : '')].join(' ').toLowerCase();
+if (recipeSearchCache) {
+const hit = recipeSearchCache.get(r);
+if (hit && hit.title === r.title && Date.now() - hit.at < 5000) return hit.text;
+}
+const text = [r.title || '', ...(r.categories || []), ...(r.ingredients || []).map(i => typeof i === 'string' ? i : '')].join(' ').toLowerCase();
+if (recipeSearchCache) recipeSearchCache.set(r, { title: r.title, at: Date.now(), text });
+return text;
 }
 function recipeIsFiltered() {
 return !!(recipeFilterCategory || recipeFilterTool || recipeSearch.trim() || recipeFavoritesFilterActive || (typeof rpFilterActive === 'function' && rpFilterActive()));
@@ -6629,7 +6731,7 @@ const copy = p.own ? null : adoptedCopyOf(p);
 const card = document.createElement('div');
 card.setAttribute('role', 'button');
 card.tabIndex = 0;
-card.className = 'recipe-card w-full text-left rounded-xl border border-ink/10 bg-white overflow-hidden fade-in px-4 py-3 flex items-start gap-3 cursor-pointer';
+card.className = 'recipe-card rp-list-card w-full text-left rounded-xl border border-ink/10 bg-white overflow-hidden px-4 py-3 flex items-start gap-3 cursor-pointer';
 const timeLabel = totalTime(r) ? `🕐 ${formatRecipeDuration(totalTime(r))}` : null;
 const sourceBadge = p.own
 ? '<span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-pine/10 text-pine">' + escapeHtml(tk('recipe.pub.yours')) + '</span>'
@@ -6682,33 +6784,38 @@ count.textContent = visible.length
 empty.textContent = !recipes.length ? tk('recipe.empty')
 : recipeOnlyFavoritesFilter() ? tk('recipe.noFav')
 : isFiltered ? tk('recipe.noneMatch') : tk('recipe.empty');
-list.innerHTML = '';
 empty.classList.toggle('hidden', visible.length > 0);
-visible.forEach(r => {
-const card = document.createElement('button');
-card.type = 'button';
-card.className = 'recipe-card w-full text-left rounded-xl border border-ink/10 bg-white overflow-hidden fade-in px-4 py-3 flex items-start gap-3';
-const timeLabel = totalTime(r) ? `🕐 ${formatRecipeDuration(totalTime(r))}` : null;
-const plannedBadge = (isPlannedThisWeek(r.id) ? '<span class="inline-block mt-1 mr-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-mustard-50 text-mustard border border-mustard/30">' + escapeHtml(tk('recipe.plannedThisWeek')) + '</span>' : '')
-+ (r.public ? '<span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-pine/10 text-pine">' + escapeHtml(tk('recipe.public')) + '</span>' : '');
-card.innerHTML = `
-      <div class="recipe-thumb w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-ink/5">${r.image ? `<img src="${recipeImageSrc(r.image, true, r.imageFrame)}" loading="lazy" class="w-full h-full object-cover" alt=""${recipeImgStyleAttr(r)} />` : '<div class="w-full h-full grid place-items-center text-2xl opacity-30">🍽️</div>'}${recipeFavButtonHtml(recipeFavKey(r))}</div>
-      <div class="flex-1 min-w-0">
-        <div class="font-head text-base font-bold truncate">${escapeHtml(r.title)}</div>
-        <div class="text-xs text-ink/40 mt-0.5">${escapeHtml(timeLabel || tk('recipe.ingredientsN', { n: r.ingredients.length }) + ' · ' + tk('recipe.stepsN', { n: r.steps.length }))}</div>
-        ${typeof rpCardBadgesHtml === 'function' ? rpCardBadgesHtml(r) : ''}
-        ${plannedBadge}
-        <div class="flex items-center gap-1.5 mt-2 flex-wrap">
-          <button class="plan-recipe px-2.5 py-1 rounded-lg border border-ink/15 text-[11px] text-ink/60 hover:text-mustard hover:border-mustard transition" data-id="${r.id}" title="${escapeHtml(tk('recipe.planForDay'))}">${escapeHtml(tk('recipe.planShort'))}</button>
-          <button class="edit-recipe px-2.5 py-1 rounded-lg border border-ink/15 text-[11px] text-ink/60 hover:text-pine hover:border-pine transition" data-id="${r.id}" title="${hasUnquantifiedIngredients(r.ingredients) ? escapeHtml(tk('recipe.hasUnquantified')) : ''}">${hasUnquantifiedIngredients(r.ingredients) ? '⚠️ ' : ''}${escapeHtml(tk('common.edit'))}</button>
-        </div>
-      </div>
-    `;
-card.dataset.recipeId = r.id;
-wireRecipeFavButtons(card);
-list.appendChild(card);
-});
 
+const plannedIds = plannedRecipeIdsThisWeek();
+const showBadges = typeof rpCardBadgesHtml === 'function';
+const editLabel = escapeHtml(tk('common.edit'));
+const unquantTitle = escapeHtml(tk('recipe.hasUnquantified'));
+const plannedBadgeHtml = '<span class="inline-block mt-1 mr-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-mustard-50 text-mustard border border-mustard/30">' + escapeHtml(tk('recipe.plannedThisWeek')) + '</span>';
+const publicBadgeHtml = '<span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-pine/10 text-pine">' + escapeHtml(tk('recipe.public')) + '</span>';
+const planTitle = escapeHtml(tk('recipe.planForDay'));
+const planLabel = escapeHtml(tk('recipe.planShort'));
+list.innerHTML = visible.map(r => {
+const timeLabel = totalTime(r) ? '\u23f1 ' + escapeHtml(formatRecipeDuration(totalTime(r))) : escapeHtml(tk('recipe.ingredientsN', { n: r.ingredients.length }) + ' \u00b7 ' + tk('recipe.stepsN', { n: r.steps.length }));
+const plannedBadge = (plannedIds.has(String(r.id)) ? plannedBadgeHtml : '') + (r.public ? publicBadgeHtml : '');
+const badges = showBadges ? rpCardBadgesHtml(r) : '';
+const unquant = hasUnquantifiedIngredients(r.ingredients);
+const thumb = r.image
+? '<img src="' + recipeImageSrc(r.image, true, r.imageFrame) + '" loading="lazy" decoding="async" class="w-full h-full object-cover" alt=""' + recipeImgStyleAttr(r) + ' />'
+: '<div class="w-full h-full grid place-items-center text-2xl opacity-30">\ud83c\udf7d\ufe0f</div>';
+return '<div role="button" tabindex="0" class="recipe-card rp-list-card w-full cursor-pointer text-left rounded-xl border border-ink/10 bg-white overflow-hidden px-4 py-3 flex items-start gap-3" data-recipe-id="' + escapeHtml(String(r.id)) + '">'
++ '<div class="recipe-thumb w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-ink/5">' + thumb + recipeFavButtonHtml(recipeFavKey(r)) + '</div>'
++ '<div class="flex-1 min-w-0">'
++ '<div class="font-head text-base font-bold truncate">' + escapeHtml(r.title) + '</div>'
++ '<div class="text-xs text-ink/50 mt-0.5">' + timeLabel + '</div>'
++ badges + plannedBadge
++ '<div class="flex items-center gap-1.5 mt-2 flex-wrap">'
++ '<button type="button" class="plan-recipe px-2.5 py-1 rounded-lg border border-ink/15 text-[11px] text-ink/60 hover:text-mustard hover:border-mustard transition" data-id="' + escapeHtml(String(r.id)) + '" title="' + planTitle + '">' + planLabel + '</button>'
++ '<button type="button" class="edit-recipe px-2.5 py-1 rounded-lg border border-ink/15 text-[11px] text-ink/60 hover:text-pine hover:border-pine transition" data-id="' + escapeHtml(String(r.id)) + '" title="' + (unquant ? unquantTitle : '') + '">' + (unquant ? '\u26a0\ufe0f ' : '') + editLabel + '</button>'
++ '</div>'
++ '</div>'
++ '</div>';
+}).join('');
+wireRecipeFavButtons(list);
 
 renderRecipeWeekSlider();
 renderRecipeCookSlider();
@@ -6725,6 +6832,13 @@ if (e.target.closest('.plan-recipe')) { openMealModal(isoDate(new Date()), 'lunc
 if (e.target.closest('.recipe-fav-btn')) return;
 openRecipeDetailPage(card.dataset.recipeId);
 });
+list.addEventListener('keydown', (e) => {
+if (e.key !== 'Enter' && e.key !== ' ') return;
+const card = e.target && e.target.closest ? e.target.closest('.recipe-card') : null;
+if (!card || !card.dataset.recipeId || e.target !== card || e.target.closest('.recipe-fav-btn')) return;
+e.preventDefault();
+openRecipeDetailPage(card.dataset.recipeId);
+});
 })();
 
 
@@ -6739,13 +6853,15 @@ return;
 const favs = [...recipeFavorites].sort((a, b) => (b.at || 0) - (a.at || 0));
 if (favs.some(f => String(f.id).startsWith('pub:')) && !publicRecipesLoadedAt) loadPublicRecipes(false);
 const items = [];
+const pubByKey = new Map(publicRecipes.map(x => ['pub:' + x.id, x]));
+const ownById = new Map(recipes.map(x => [String(x.id), x]));
 favs.forEach(f => {
 const key = String(f.id);
 if (key.startsWith('pub:')) {
-const p = publicRecipes.find(x => 'pub:' + x.id === key);
+const p = pubByKey.get(key);
 if (p) items.push({ recipe: publicEntryToRecipe(p), publicEntry: p, key });
 } else {
-const r = recipes.find(x => String(x.id) === key);
+const r = ownById.get(key);
 if (r) items.push({ recipe: r, publicEntry: null, key });
 }
 });
@@ -6760,7 +6876,7 @@ slider.innerHTML = edgeSpacer + items.map((it, i) => {
 const r = it.recipe;
 const time = totalTime(r) ? `🕐 ${formatRecipeDuration(totalTime(r))}` : tk('recipe.ingredientsN', { n: r.ingredients.length });
 return `
-      <button type="button" class="fav-slider-card shrink-0 w-32 text-left rounded-xl border border-ink/10 bg-white p-2 fade-in" data-index="${i}" style="scroll-snap-align: start;">
+      <button type="button" class="fav-slider-card shrink-0 w-32 text-left rounded-xl border border-ink/10 bg-white p-2" data-index="${i}" style="scroll-snap-align: start;">
         <div class="recipe-thumb w-full aspect-square rounded-lg overflow-hidden bg-ink/5">${recipeFavButtonHtml(it.key, 'recipe-fav-badge')}${r.image ? `<img src="${recipeImageSrc(r.image, true, r.imageFrame)}" loading="lazy" class="w-full h-full object-cover" alt="" data-pinn-rm-on-error${recipeImgStyleAttr(r)} />` : '<div class="w-full h-full grid place-items-center text-2xl opacity-30">🍽️</div>'}</div>
         <div class="font-head text-sm font-bold mt-1.5 line-clamp-2 leading-tight min-h-[2.25rem]">${escapeHtml(r.title)}</div>
         <div class="text-[11px] text-ink/40 mt-0.5 min-h-[1rem]">${time}</div>
@@ -6843,12 +6959,14 @@ wrap.classList.remove('hidden');
 
 
 const edgeSpacer = `<div class="shrink-0" style="width:${WEEK_SLIDER_PEEK_PX}px" aria-hidden="true"></div>`;
+const recipeById = new Map(recipes.map(r => [String(r.id), r]));
+const weekLoc = sysLocale();
 slider.innerHTML = edgeSpacer + entries.map(p => {
-const recipe = p.recipeId ? recipes.find(r => r.id === p.recipeId) : null;
+const recipe = p.recipeId ? (recipeById.get(String(p.recipeId)) || null) : null;
 const title = recipe ? recipe.title : (p.title || tk('meal.noTitle'));
-const dayLabel = new Date(p.date).toLocaleDateString(sysLocale(), { weekday: 'short' });
+const dayLabel = new Date(p.date).toLocaleDateString(weekLoc, { weekday: 'short' });
 return `
-      <button type="button" class="week-slider-card shrink-0 ${compactSlider ? 'is-compact' : 'w-32 p-2'} text-left rounded-xl border border-ink/10 bg-white fade-in" data-recipe-id="${recipe ? recipe.id : ''}" data-meal-id="${escapeHtml(String(p.id))}" title="${escapeHtml(tk('meal.longPressHint'))}" style="scroll-snap-align: start;">
+      <button type="button" class="week-slider-card shrink-0 ${compactSlider ? 'is-compact' : 'w-32 p-2'} text-left rounded-xl border border-ink/10 bg-white" data-recipe-id="${recipe ? recipe.id : ''}" data-meal-id="${escapeHtml(String(p.id))}" title="${escapeHtml(tk('meal.longPressHint'))}" style="scroll-snap-align: start;">
         <div class="recipe-thumb w-full aspect-square rounded-lg overflow-hidden bg-ink/5">${mealCookedButtonHtml(p.id)}${recipe && isRecipeFavorite(recipe.id) ? recipeFavButtonHtml(recipe.id, 'recipe-fav-badge') : ''}${recipe && recipe.image ? `<img src="${recipeImageSrc(recipe.image, true, recipe.imageFrame)}" loading="lazy" draggable="false" class="w-full h-full object-cover" alt=""${recipeImgStyleAttr(recipe)} />` : recipe ? '<div class="w-full h-full grid place-items-center text-2xl opacity-30">🍽️</div>' : `<img src="${NO_RECIPE_MEAL_IMAGE}" draggable="false" class="w-full h-full object-cover opacity-70" alt="" />`}</div>
         <div class="wsc-title font-head text-sm font-bold mt-1.5 line-clamp-2 leading-tight min-h-[2.25rem]">${escapeHtml(title)}</div>
         <div class="wsc-meta text-[11px] text-ink/40 mt-0.5 min-h-[1rem]" title="${mealTypeLabel(p.mealType, true)}">${dayLabel} · ${mealTypeIcon(p.mealType)}</div>

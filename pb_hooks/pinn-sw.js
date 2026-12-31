@@ -13,7 +13,7 @@ const META_CACHE = 'pinn-push-meta';
 const META_URL = '/__pinn-push-endpoint';
 
 // ---------- Offline start ----------
-const SHELL_CACHE = 'pinn-app-v6'; // v6: network-first page with offline fallback, /dist/ chunks served and cached like /js/
+const SHELL_CACHE = 'pinn-app-v8'; // v8: forced ?_r= reloads never serve a cached shell while the server answers, flushing stale HTML
 const IMG_CACHE = 'pinn-images-v1'; // until 2.0.0 'pinn-bilder-v1' (dropped on activation, the pictures load again)
 // 'pinn-data': calendar file for offline use (js/offline.js); 'pinn-daten' = its name until 2.0.0, kept until the app has taken it over
 const OWN_CACHES = [SHELL_CACHE, IMG_CACHE, META_CACHE, 'pinn-data', 'pinn-daten'];
@@ -134,6 +134,13 @@ async function appShell(event, req) {
       const fresh = await withTimeout(network, 3500);
       if (fresh) return fresh;
     } catch (e) { /* slow or offline: fall back to the last cached page below */ }
+  } else {
+    // Cache-busting reloads (?_r=, retry buttons, chunk guard) must not receive the cached shell when the
+    // server answers: serving it again would repeat the exact broken HTML/chunk-hash mismatch loop.
+    try {
+      const fresh = await withTimeout(network, 8000);
+      if (fresh) return fresh;
+    } catch (e) { /* offline even on a forced reload: fall back to the cached shell below */ }
   }
   const cached = await cache.match(SHELL_URL);
   if (cached) {
@@ -145,8 +152,8 @@ async function appShell(event, req) {
   } catch (e) {
     try { return await network; } catch (e2) { /* nothing available */ }
     return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pinn.</title>' +
-      '<body style="font-family:system-ui;padding:2rem;text-align:center;color:#2F4B41;background:#F6F3EC">' +
-      '<h2>pinn. is not reachable right now</h2><p>Please check the connection and try again.</p></body>',
+      '<body style="font-family:system-ui,-apple-system,sans-serif;padding:2rem;text-align:center;color:#25231F;background:#FFFBFB">' +
+      '<h2 style="margin:0 0 8px">pinn. 暂时连不上服务器</h2><p style="color:#6b6760">请检查网络连接，或确认 NAS 上的 pinn. 已开机，然后刷新重试。</p></body>',
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
 }
@@ -175,13 +182,20 @@ async function cacheFirstAsset(event, key) {
   if (cached) return cached;
   let res = null;
   try { res = await fetch(event.request); } catch (e) { res = null; }
-  if (res && (res.ok || res.type === 'opaque')) {
-    const store = (async () => {
-      if (await assetHashOk(key, res.clone())) await cache.put(key, res.clone());
-    })().catch(() => { /* ignore */ });
+  if (res && res.ok) {
+    const hashOk = await assetHashOk(key, res.clone());
+    if (!hashOk) {
+      // Server now serves a different build under the requested old ?v= hash (PocketBase ignores ?v=).
+      // Never execute a wrong-version chunk: answer 503 so the page's chunk guard reloads fresh HTML.
+      const lateMatch = await cache.match(key);
+      if (lateMatch) return lateMatch;
+      return new Response('stale chunk hash', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+    const store = cache.put(key, res.clone()).catch(() => { /* ignore */ });
     if (event && event.waitUntil) event.waitUntil(store);
     return res;
   }
+  if (res && res.type === 'opaque') return res;
   const late = await cache.match(key);
   return late || new Response('', { status: 504 });
 }

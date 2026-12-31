@@ -164,7 +164,7 @@ function recipePinchPattern() {
   recipePinchRe = new RegExp(`^(?:(\\d+)\\s+)?(?:${RECIPE_ARTICLE}\\s+)?(${words.join('|')})(?![\\p{L}])\\.?\\s*(?:(?:of|de|d'|di|van|av|af)\\s+)?(.*)$`, 'iu');
   return recipePinchRe;
 }
-function parseLeadingQuantity(rawLine) {
+function parseLeadingQuantityUncached(rawLine) {
   // "oder 200g Butter" -> treat like "200g Butter", only the prefix has to go, quantity and name
   // already follow in the right order.
   let line = String(rawLine || '').replace(RECIPE_OR, '');
@@ -241,6 +241,21 @@ function parseLeadingQuantity(rawLine) {
   return null;
 }
 
+// Bounded cache for ingredient quantity parsing: the same line always returns the same read-only result.
+const parseLeadingQtyCache = new Map();
+function parseLeadingQuantity(rawLine) {
+  const key = String(rawLine || '');
+  if (parseLeadingQtyCache.has(key)) return parseLeadingQtyCache.get(key);
+  const val = parseLeadingQuantityUncached(rawLine);
+  if (val && typeof val === 'object') Object.freeze(val);
+  if (parseLeadingQtyCache.size >= 4000) {
+    let drop = 800;
+    for (const k of parseLeadingQtyCache.keys()) { parseLeadingQtyCache.delete(k); if (--drop <= 0) break; }
+  }
+  parseLeadingQtyCache.set(key, val);
+  return val;
+}
+
 function formatScaledNumber(n) {
   const oneDecimal = Math.round(n * 10) / 10;
   return Number.isInteger(oneDecimal) ? String(oneDecimal) : numDec(String(oneDecimal));
@@ -270,18 +285,18 @@ function isLikelyGroupHeader(line) {
 // numbering of the preparation steps counts through cleanly (headings themselves are not
 // counted) - independent of the original numbering in the imported text.
 function renderRecipeItemsHtml(items, numbered, transformLine) {
-  if (!items.length) return `<p class="text-sm text-ink/30 italic">${escapeHtml(tk('recipe.noDetails'))}</p>`;
+  if (!items || !items.length) return `<p class="rp-empty-note">${escapeHtml(tk('recipe.noDetails'))}</p>`;
   let n = 0;
-  return `<div class="flex flex-col ${numbered ? 'gap-2' : 'gap-1'}">` + items.map(line => {
+  return '<div class="rp-items ' + (numbered ? 'rp-items-steps' : 'rp-items-ing') + '">' + items.map(line => {
     if (isLikelyGroupHeader(line)) {
-      return `<div class="text-xs font-semibold uppercase tracking-wide text-ink/50 mt-2 first:mt-0">${escapeHtml(line)}</div>`;
+      return `<div class="rp-item-group">${escapeHtml(line)}</div>`;
     }
     n++;
     const displayText = transformLine ? transformLine(line) : line;
     return numbered
-      ? `<div class="flex gap-2 text-sm text-ink/80"><span class="text-ink/40 shrink-0">${n}.</span><span>${escapeHtml(displayText)}</span></div>`
-      : `<div class="flex gap-2 text-sm text-ink/80"><span class="text-ink/30 shrink-0">•</span><span>${escapeHtml(displayText)}</span></div>`;
-  }).join('') + `</div>`;
+      ? `<div class="rp-step-row"><span class="rp-step-num">${n}</span><span class="rp-step-text">${escapeHtml(displayText)}</span></div>`
+      : `<div class="rp-ing-row"><span class="rp-ing-dot"></span><span class="rp-ing-text">${escapeHtml(displayText)}</span></div>`;
+  }).join('') + '</div>';
 }
 
 function scaleIngredientLine(line, factor) {

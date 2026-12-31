@@ -67,52 +67,66 @@
         </div>
       </div>
 
-      <!-- Recipe detail page: its own view instead of expanding in the list -->
-      <div id="recipeDetailView" class="hidden flex-1 min-h-0 flex flex-col overflow-y-auto">
-        <button id="recipeDetailBackBtn" class="sticky top-0 z-10 bg-paper/95 backdrop-blur px-4 py-3 border-b border-ink/10 flex items-center gap-1.5 text-sm font-medium text-ink/70 hover:text-pine transition text-left w-full">
-          <span class="text-lg leading-none">‹</span> <span data-tk="recipe.back" id="recipeDetailBackLabel">返回</span>
+      <!-- Recipe detail page: structured reading view (hero, actions, two-column ingredients/steps) -->
+      <div id="recipeDetailView" class="hidden flex-1 min-h-0 flex flex-col overflow-y-auto rp-detail-view">
+        <button id="recipeDetailBackBtn" type="button" class="rp-detail-back">
+          <span class="rp-detail-back-arrow" aria-hidden="true">‹</span> <span data-tk="recipe.back" id="recipeDetailBackLabel">返回</span>
         </button>
-        <div id="recipeDetailHero" class="w-full aspect-video shrink-0 bg-ink/10 overflow-hidden" style="position: relative;">
-          <span data-tk-attr="aria-label:recipe.markFavourite" id="recipeDetailFavBtn" role="button" tabindex="0" class="recipe-fav-btn recipe-fav-large" aria-label="Mark as favourite"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
-          <img id="recipeDetailHeroImg" class="hidden w-full h-full object-cover" alt="" />
-          <div id="recipeDetailHeroPlaceholder" class="w-full h-full grid place-items-center text-4xl opacity-20">🍽️</div>
-        </div>
-        <div class="px-5 py-4">
-          <h1 id="recipeDetailTitle" class="font-head text-2xl font-bold mb-2"></h1>
-          <div id="recipeDetailMeta" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink/50 mb-3"></div>
-          <div id="recipeDetailCategories" class="flex flex-wrap gap-1.5 mb-4"></div>
-          <p id="recipeDetailSource" class="hidden text-xs text-ink/50 -mt-2 mb-4"></p>
-          <!-- Ratings, price, cooking history, diet, collections (js/recipeplus.js, since 1.170.0) -->
-          <div id="rpDetailInfo" class="mb-4"></div>
-          <button id="recipeDetailCookBtn" type="button" class="w-full mb-4 px-4 py-3 rounded-xl bg-pine text-white text-sm font-semibold hover:bg-pine/90 transition"><span aria-hidden="true">👩‍🍳</span> <span data-tk="cook.start">开始烹饪模式</span></button>
-
-          <div class="flex items-center justify-between gap-2 mb-4 rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-2.5">
-            <span data-tk="recipe.servings" class="text-xs uppercase tracking-wide text-ink/40">份数</span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button data-tk-attr="aria-label:recipe.fewerPeople" id="recipeDetailServingsMinus" class="w-7 h-7 rounded-full border border-ink/20 text-ink/60 hover:border-pine hover:text-pine transition grid place-items-center text-xs" aria-label="Fewer people">–</button>
-              <span id="recipeDetailServingsLabel" class="text-sm font-medium w-20 text-center"></span>
-              <button data-tk-attr="aria-label:recipe.morePeople" id="recipeDetailServingsPlus" class="w-7 h-7 rounded-full border border-ink/20 text-ink/60 hover:border-pine hover:text-pine transition grid place-items-center text-xs" aria-label="More people">+</button>
+        <div class="rp-detail-wrap">
+          <div class="rp-detail-head">
+            <div id="recipeDetailHero" class="rp-detail-hero">
+              <span data-tk-attr="aria-label:recipe.markFavourite" id="recipeDetailFavBtn" role="button" tabindex="0" class="recipe-fav-btn recipe-fav-large" aria-label="Mark as favourite"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+              <img id="recipeDetailHeroImg" class="hidden w-full h-full object-cover" alt="" />
+              <div id="recipeDetailHeroPlaceholder" class="rp-detail-hero-ph">🍽️</div>
+            </div>
+            <div class="rp-detail-head-info">
+              <h1 id="recipeDetailTitle" class="font-head font-bold rp-detail-title"></h1>
+              <div id="recipeDetailMeta" class="rp-detail-meta"></div>
+              <div id="recipeDetailCategories" class="rp-detail-cats"></div>
+              <p id="recipeDetailSource" class="rp-detail-source hidden"></p>
+              <div class="rp-detail-actions">
+                <button id="recipeDetailCookBtn" type="button" class="rp-detail-btn rp-detail-btn-primary"><span aria-hidden="true">👩‍🍳</span> <span data-tk="cook.start">开始烹饪模式</span></button>
+                <button data-tk="recipe.planDay" id="recipeDetailPlanBtn" type="button" class="rp-detail-btn rp-detail-btn-sec">📅 按一天计划</button>
+                <button data-tk="common.edit" id="recipeDetailEditBtn" type="button" class="rp-detail-btn rp-detail-btn-sec">编辑</button>
+                <button data-tk="rp.share" id="recipeDetailShareBtn" type="button" class="rp-detail-btn rp-detail-btn-sec">打印卡片</button>
+                <button data-tk="common.delete" id="recipeDetailDeleteBtn" type="button" class="rp-detail-btn rp-detail-btn-danger">删除</button>
+                <button data-tk="recipe.addToMine" id="recipeDetailAdoptBtn" type="button" class="rp-detail-btn rp-detail-btn-primary hidden">＋ 添加到我的食谱</button>
+              </div>
             </div>
           </div>
 
-          <div id="recipeDetailToolsWrap" class="hidden mb-4">
-            <h3 data-tk="recipe.tools" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">厨房电器</h3>
-            <p id="recipeDetailTools" class="text-sm text-ink/70"></p>
+          <div class="rp-detail-grid">
+            <div class="rp-detail-col">
+              <div class="rp-detail-card">
+                <div class="rp-detail-card-head">
+                  <h3 data-tk="recipe.ingredients" class="rp-detail-h3">食材</h3>
+                  <div class="rp-servings-ctl">
+                    <span data-tk="recipe.servings" class="rp-servings-label">份数</span>
+                    <button data-tk-attr="aria-label:recipe.fewerPeople" id="recipeDetailServingsMinus" type="button" class="rp-step-btn" aria-label="Fewer people">–</button>
+                    <span id="recipeDetailServingsLabel" class="rp-servings-val"></span>
+                    <button data-tk-attr="aria-label:recipe.morePeople" id="recipeDetailServingsPlus" type="button" class="rp-step-btn" aria-label="More people">+</button>
+                  </div>
+                </div>
+                <div id="recipeDetailIngredients"></div>
+              </div>
+
+              <div id="recipeDetailToolsWrap" class="rp-detail-card rp-detail-tools hidden">
+                <h3 data-tk="recipe.tools" class="rp-detail-h3 rp-tools-h">厨房电器</h3>
+                <p id="recipeDetailTools" class="rp-tools-text"></p>
+              </div>
+            </div>
+
+            <div class="rp-detail-col">
+              <div class="rp-detail-card">
+                <h3 data-tk="recipe.method" class="rp-detail-h3 rp-method-h">做法</h3>
+                <div id="recipeDetailSteps"></div>
+              </div>
+            </div>
           </div>
 
-          <h3 data-tk="recipe.ingredients" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">食材</h3>
-          <div id="recipeDetailIngredients" class="mb-5"></div>
-
-          <h3 data-tk="recipe.method" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">做法</h3>
-          <div id="recipeDetailSteps" class="mb-5"></div>
-          <div id="rpDetailNotes" class="mb-5"></div>
-
-          <div class="flex flex-wrap gap-2 pt-2 border-t border-ink/10">
-            <button data-tk="recipe.planDay" id="recipeDetailPlanBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-mustard hover:border-mustard transition">📅 按一天计划</button>
-            <button data-tk="common.edit" id="recipeDetailEditBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">编辑</button>
-            <button data-tk="common.delete" id="recipeDetailDeleteBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-red-500 hover:border-red-500 transition">删除</button>
-            <button data-tk="rp.share" id="recipeDetailShareBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">分享 / 打印</button>
-            <button data-tk="recipe.addToMine" id="recipeDetailAdoptBtn" class="hidden px-3 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">＋ 添加到我的食谱</button>
+          <div class="rp-detail-bottom">
+            <div id="rpDetailInfo" class="rp-detail-extra"></div>
+            <div id="rpDetailNotes" class="rp-detail-notes"></div>
           </div>
         </div>
       </div>

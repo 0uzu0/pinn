@@ -1,11 +1,11 @@
 {
- "dist/app-1.js": "f8bfeb6d73",
- "dist/app-2.js": "f6ebe0f4a0",
- "dist/app-3.js": "3697f5aa73",
+ "dist/app-1.js": "ed74b4cd87",
+ "dist/app-2.js": "e5190f6151",
+ "dist/app-3.js": "4a2e8b378f",
  "dist/app-4.js": "e9dfbc63f4",
  "dist/app-5.js": "84b11f2cdd",
- "dist/app-6.js": "b0a933495d",
- "dist/app-7.js": "4c5f48d88e",
+ "dist/app-6.js": "41a7fa7e8c",
+ "dist/app-7.js": "64b71a4933",
  "dist/app-8.js": "5090bee8ec",
  "favicon.ico": "118a91c8ba",
  "favicon-32x32.png": "4311651340",
@@ -15,7 +15,7 @@
  "manifest.json": "581446a4e7",
  "vendor/pinn.css": "84f764ca0a",
  "vendor/pocketbase/pocketbase.umd.js": "2b3a9b917b",
- "i18n/zh.i18n.js": "f14007b970",
+ "i18n/zh.i18n.js": "f9b2a8aa4a",
  "pinn-symbol.png": "95ad2d367e",
  "pinn-symbol-dark.png": "2cd879e387"
 }

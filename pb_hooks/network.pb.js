@@ -20,9 +20,14 @@ routerUse((e) => {
     // Versioned app assets are immutable: browsers and reverse proxies may keep them for a year.
     // index.html and API responses stay uncached so updates and live data still arrive at once.
     try {
-        if (String(e.request.method || "").toUpperCase() === "GET" && /^\/(js|css|i18n|lang|dist)\//.test(path) &&
+        if (String(e.request.method || "").toUpperCase() === "GET" && /^\/(js|css|i18n|lang|dist|vendor)\//.test(path) &&
             String(e.request.url.query().get("v") || "")) {
             e.response.header().set("Cache-Control", "public, max-age=31536000, immutable");
+        }
+        // The HTML shell has no content hash: always revalidate it with PocketBase so a refresh after an
+        // update never opens a stale page pointing at chunks that no longer exist (heuristic caching did).
+        if (path === "/" || path === "/index.html" || path === "/manifest.json") {
+            e.response.header().set("Cache-Control", "no-cache, must-revalidate");
         }
     } catch (err) { /* ignore */ }
     const admin = path === "/_" || path.indexOf("/_/") === 0;

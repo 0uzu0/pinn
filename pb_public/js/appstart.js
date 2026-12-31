@@ -41,9 +41,9 @@ function bootStatusCardShow(text, canRetry, onRetry) {
     bootErrBox = document.createElement('div');
     bootErrBox.id = 'pinnBootErrorCard';
     bootErrBox.className = 'fixed inset-0 z-[99990] bg-paper text-ink';
-    bootErrBox.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:24px';
+    bootErrBox.style.cssText = 'position:fixed;inset:0;z-index:99990;background:var(--c-paper,#FFFBFB);color:var(--c-ink,#25231F);display:flex;align-items:center;justify-content:center;padding:24px';
     bootErrBox.innerHTML =
-      '<div class="bg-white text-ink" style="max-width:380px;width:100%;border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 12px 36px -16px rgba(0,0,0,.2);border:1px solid rgba(128,128,128,.22)">' +
+      '<div class="bg-white" style="max-width:380px;width:100%;border-radius:20px;padding:26px 24px;text-align:center;color:#25231F;box-shadow:0 12px 36px -16px rgba(0,0,0,.2);border:1px solid rgba(128,128,128,.22)">' +
         '<div style="font-size:28px;margin-bottom:8px">pinn.</div>' +
         '<p data-boot="msg" style="font-size:14px;line-height:1.6;opacity:.82;margin:0 0 18px;word-break:break-word"></p>' +
         '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">' +
@@ -55,6 +55,7 @@ function bootStatusCardShow(text, canRetry, onRetry) {
     bootErrBox.querySelector('[data-boot="reload"]').addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
     document.body.appendChild(bootErrBox);
   }
+  if (typeof window.pinnBootSplashRemove === 'function') window.pinnBootSplashRemove();
   var msgEl = bootErrBox.querySelector('[data-boot="msg"]');
   var retryBtn = bootErrBox.querySelector('[data-boot="retry"]');
   if (msgEl) msgEl.textContent = text || '';
@@ -70,13 +71,21 @@ function bootStatusCardShow(text, canRetry, onRetry) {
 // Loads family data with automatic backoff (a freshly restarted NAS container answers static files before
 // PocketBase routes and collections are ready). Shows progress instead of an alert and keeps retrying until
 // it connects, or until the person taps Retry / Reload.
+// Settles a boot promise within ms: a stalled SDK request must reject into the retry card instead of hanging on the splash.
+function withBootDeadline(promise, ms, label) {
+  let timer = null;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error((label || 'boot') + ' timeout')), ms); })
+  ]).finally(() => { if (timer) clearTimeout(timer); });
+}
 async function bootLoadFamilyWithRetry() {
   if (bootRetryTimer) { clearTimeout(bootRetryTimer); bootRetryTimer = null; }
   var delays = [3000, 6000, 12000, 20000];
   var attempt = 0;
   while (true) {
     try {
-      await loadFamilyData();
+      await withBootDeadline(loadFamilyData(), 30000, 'family data');
       bootStatusCardRemove();
       return true;
     } catch (err) {
@@ -111,9 +120,9 @@ async function bootApp() {
   }
 }
 async function bootAppReady() {
-  await enforceDashboardPin(); // the family has a dashboard and this profile has no PIN yet: set it now
+  try { await withBootDeadline(enforceDashboardPin(), 12000, 'dashboard PIN'); } catch (e) { console.warn('Dashboard PIN check skipped', e); }
 
-  await loadFamilyProfiles();
+  try { await withBootDeadline(loadFamilyProfiles(), 15000, 'family profiles'); } catch (e) { console.warn('Profiles load timed out', e); }
   // Personal notifications: not on the family dashboard (shared device) and not for guests
   const dashSession = isDashboardSession();
   const guest = isCurrentUserGuest();

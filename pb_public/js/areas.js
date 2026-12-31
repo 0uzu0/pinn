@@ -208,15 +208,23 @@ async function areasLoad(force) {
   if (!force && areaLoadedAt && Date.now() - areaLoadedAt < 20 * 1000) return false;
   areaLoading = (async () => {
     let res, body;
+    let areaTimer = null;
+    let areaCtrl = null;
     try {
       const stand = {};
       Object.keys(areaState).forEach(n => { if (areaState[n].updated) stand[n] = areaState[n].updated; });
+      if (typeof AbortController !== 'undefined') {
+        areaCtrl = new AbortController();
+        areaTimer = setTimeout(() => { try { areaCtrl.abort(); } catch (e) {} }, 15000);
+      }
       res = await apiFetch('/api/pinn/areas', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
         body: JSON.stringify({ revision: stand }),
+        ...(areaCtrl ? { signal: areaCtrl.signal } : {}),
       });
       body = await res.json().catch(() => ({}));
-    } catch (e) { areaLoadFailed = true; return false; } // offline – carry on with the cached state
+    } catch (e) { areaLoadFailed = true; return false; } // offline or timed out – carry on with the cached state
+    finally { if (areaTimer) clearTimeout(areaTimer); }
     if (res.status === 404 && !Array.isArray(body.areas)) {
       // Server without areas (pinn. older than 1.104 on the server): nothing can be loaded
       if (!areasActive()) areaServer = false;

@@ -13,13 +13,18 @@
   --c-paper: #FFFBFB;
   --c-pine: #00374A;
   --c-mustard: #A67B01;
-  /* Since 1.186.0 the app has no serif font any more: headings and numbers use Inter (semibold). Old rules of add-ons that ask for
-     var(--font-serif) get Inter as well. Do not bring a serif font back unless it is asked for explicitly. */
-  --font-serif: 'Inter', system-ui, sans-serif;
-  --font-head: 'Inter', system-ui, sans-serif;
+  /* Unified sans stack: system UI Latin font plus native Chinese fonts (PingFang, YaHei, Noto CJK).
+     No local Inter font files are bundled, so naming only Inter fell back inconsistently per element. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-sans);
+  --font-head: var(--font-sans);
 }
-/* Headings (class font-head; the old class font-serif of add-ons and of private add-ons looks the same) */
-.font-head, .font-serif { font-family: var(--font-head) !important; font-weight: 600; letter-spacing: -0.011em; }
+html { font-family: var(--font-sans); }
+/* Headings (class font-head; the old class font-serif of add-ons looks the same); keep explicit weights working */
+.font-sans { font-family: var(--font-sans); }
+.font-head, .font-serif { font-family: var(--font-head) !important; font-weight: 600; letter-spacing: 0; }
+.font-head.font-bold, .font-serif.font-bold { font-weight: 700; }
+.font-head.font-medium, .font-serif.font-medium { font-weight: 500; }
 /* overflow: hidden + overscroll-behavior: the document itself must never scroll. Otherwise a quick
    double tap on empty areas makes iOS shift the layout viewport, #appRoot (fixed) jumps briefly
    and afterwards every hit area is off by that offset. Inner areas still scroll. */
@@ -30,6 +35,7 @@ body {
     radial-gradient(1200px 500px at -10% 110%, color-mix(in srgb, var(--c-mustard) 7%, transparent), transparent),
     var(--c-paper);
   touch-action: manipulation; /* Disable double-tap zoom on the iPad, pinch zoom still works */
+  font-family: var(--font-sans);
 }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: rgba(37,35,31,0.18); border-radius: 8px; }
@@ -109,7 +115,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
   outline-offset: 2px;
 }
 
-textarea { font-family: 'Inter', sans-serif; }
+button, input, select, textarea, optgroup { font-family: var(--font-sans); }
 
 /* Shopping input: text field and plus button look like ONE element. That is why the focus ring
    sits on the shared wrapper instead of on the text field alone. */
@@ -331,7 +337,6 @@ html.dark .hamburger-bar { background-color: #EDEAE2 !important; } /* FIX: menu 
 
 /* ---------- Design (formerly the "Minimal" theme, now the only, fixed design) ---------- */
 body { background: var(--c-paper); }
-.font-serif { font-family: 'Inter', system-ui, sans-serif !important; font-weight: 600; }
 .recipe-card,
 section,
 header,
@@ -346,3 +351,50 @@ header,
 .rounded-full.border { border-width: 1px !important; }
 .border-ink\/10, .border-ink\/15 { border-color: rgba(37,35,31,0.08) !important; }
 html.dark .border-ink\/10, html.dark .border-ink\/15 { border-color: rgba(255,255,255,0.08) !important; }
+
+/* ---------- Unified Chinese typography and add-on heading consistency ---------- */
+h1, h2, h3, h4 { line-height: 1.38; }
+/* Western uppercase + wide tracking fragments Chinese strokes; keep coloured headings' own colour */
+h1.uppercase, h2.uppercase, h3.uppercase, h4.uppercase { text-transform: none; letter-spacing: 0.01em; }
+h3.text-ink\/40.uppercase, h4.text-ink\/40.uppercase,
+h3.text-ink\/50.uppercase, h4.text-ink\/50.uppercase { font-weight: 600; color: rgba(37,35,31,0.62); }
+html.dark h3.text-ink\/40.uppercase, html.dark h4.text-ink\/40.uppercase,
+html.dark h3.text-ink\/50.uppercase, html.dark h4.text-ink\/50.uppercase { color: rgba(237,234,226,0.65) !important; }
+
+/* Section labels inside dialogs also drop all-caps */
+#fzModalBody .uppercase, #fzModal2Body .uppercase, [role="dialog"] .uppercase,
+#recipeModal .uppercase, #mealModal .uppercase, .pinn-addon-page .uppercase { text-transform: none !important; letter-spacing: 0.01em; }
+
+/* Dialog main heading: one size/weight across core and add-ons */
+#fzModalBody > h3:first-child, #fzModal2Body > h3:first-child {
+  font-family: var(--font-head) !important;
+  font-size: 1.125rem; font-weight: 600; line-height: 1.38;
+  margin: 0 0 12px; padding-right: 28px; letter-spacing: 0;
+}
+#fzModalBody h3.font-head, #fzModal2Body h3.font-head { font-weight: 600; letter-spacing: 0; }
+
+/* Classless headings (used heavily by add-on dialogs and pages) get a real heading hierarchy */
+[role="dialog"] h3:not([class]), .pinn-addon-page h3:not([class]) {
+  font-size: 1.05rem; font-weight: 600; line-height: 1.4; margin: 0 28px 8px 0;
+}
+#fzModalBody h3:not([class]), #fzModal2Body h3:not([class]) {
+  font-size: 1.05rem; font-weight: 600; line-height: 1.4; margin: 0 0 8px;
+}
+#fzModalBody h2:not([class]), #fzModal2Body h2:not([class]), .pinn-addon-page h2:not([class]) {
+  font-size: 1.15rem; font-weight: 600; line-height: 1.38; margin: 0 0 10px;
+}
+section h4:not([class]), .ct-card h4:not([class]), [role="dialog"] h4:not([class]),
+.pinn-addon-page h4:not([class]), #fzModalBody h4:not([class]), #fzModal2Body h4:not([class]) {
+  font-size: 0.92rem; font-weight: 600; line-height: 1.42; margin: 0 0 6px;
+}
+section h4:not([class]):first-child, .ct-card h4:not([class]):first-child,
+.pinn-addon-page h4:not([class]):first-child { margin-top: 0; }
+
+/* Add-on compact card labels (e.g. sleep .sl-card-h) stop shrinking Chinese text to tiny all-caps */
+.sl-card-h { font-size: 12px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0.01em !important; }
+html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
+
+/* Inherited body baseline inside dialogs (children with explicit size classes keep their own size) */
+#fzModalBody, #fzModal2Body { font-size: 14px; line-height: 1.58; }
+#fzModalBody label, #fzModal2Body label { line-height: 1.45; }
+#fzModalBody p, #fzModal2Body p, .pinn-addon-page p { overflow-wrap: break-word; }

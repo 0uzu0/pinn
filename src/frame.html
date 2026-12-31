@@ -94,18 +94,39 @@
     }
     if (el.parentNode) el.parentNode.removeChild(el);
   }
+  // Inline critical styles: the splash must stay opaque and on top even before any stylesheet applies.
+  function pinnSplashApplyBase(el) {
+    el.style.position = 'fixed';
+    el.style.inset = '0';
+    el.style.zIndex = '2000000';
+    el.style.backgroundColor = 'var(--c-paper,#FFFBFB)';
+    el.style.color = 'var(--c-ink,#25231F)';
+    el.style.display = 'flex';
+    el.style.flexDirection = 'column';
+    el.style.alignItems = 'center';
+    el.style.justifyContent = 'center';
+    el.style.gap = '16px';
+  }
   function pinnSplashCreate() {
     var el = document.createElement('div');
     el.id = 'pinnBootSplash';
     el.className = 'fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4';
+    pinnSplashApplyBase(el);
     el.style.transition = 'opacity .18s ease';
     var logo = document.createElement('div');
     logo.className = 'text-3xl font-bold tracking-tight';
+    logo.style.fontSize = '30px';
+    logo.style.fontWeight = '700';
     logo.textContent = 'pinn.';
     var spin = document.createElement('div');
     spin.className = 'w-8 h-8 rounded-full border-2 border-current animate-spin';
+    spin.style.width = '32px';
+    spin.style.height = '32px';
+    spin.style.borderRadius = '9999px';
+    spin.style.border = '2px solid currentColor';
     spin.style.borderTopColor = 'transparent';
-    spin.style.opacity = '.55';
+    spin.style.opacity = '.65';
+    spin.style.animation = 'pinn-spin 1s linear infinite';
     el.appendChild(logo);
     el.appendChild(spin);
     return el;
@@ -116,6 +137,8 @@
     if (!el) {
       el = pinnSplashCreate();
       (document.body || document.documentElement).appendChild(el);
+    } else {
+      pinnSplashApplyBase(el);
     }
     if (el.dataset.hiding === '1' || el.style.opacity !== '1' || el.style.pointerEvents !== 'auto') {
       if (el.getAnimations) {
@@ -166,6 +189,38 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') window.pinnBootSplashSync();
   });
+  // Self-contained card built from inline code only: must work when the chunk holding bootStatusCardShow never loaded.
+  window.pinnBootFallbackCardShow = function (text) {
+    window.pinnBootSplashRemove();
+    var box = document.getElementById('pinnBootErrorCard');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'pinnBootErrorCard';
+      box.setAttribute('style', 'position:fixed;inset:0;z-index:2000001;background:#FFFBFB;color:#25231F;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;');
+      var inner = document.createElement('div');
+      inner.setAttribute('style', 'max-width:380px;width:100%;background:#fff;border:1px solid rgba(37,35,31,.12);border-radius:20px;padding:26px 24px;text-align:center;box-sizing:border-box');
+      var logo = document.createElement('div');
+      logo.style.cssText = 'font-size:28px;font-weight:700;margin-bottom:10px';
+      logo.textContent = 'pinn.';
+      var msg = document.createElement('p');
+      msg.setAttribute('data-boot', 'msg');
+      msg.style.cssText = 'font-size:14px;line-height:1.65;color:#4b4742;margin:0 0 18px';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pinnStartRetry';
+      btn.style.cssText = 'padding:10px 22px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:14px;font-weight:600;cursor:pointer';
+      btn.textContent = '\u91cd\u65b0\u52a0\u8f7d';
+      btn.addEventListener('click', function () {
+        try { sessionStorage.removeItem('pinnChunkReloadAt'); } catch (e) {}
+        location.href = location.pathname + '?_r=' + Date.now();
+      });
+      inner.appendChild(logo); inner.appendChild(msg); inner.appendChild(btn);
+      box.appendChild(inner);
+      (document.body || document.documentElement).appendChild(box);
+    }
+    var m = box.querySelector('[data-boot="msg"]');
+    if (m) m.textContent = text || '\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u91cd\u65b0\u52a0\u8f7d\u3002';
+  };
   function pinnSplashBootFailsafe() {
     if (window.__pinnBootSettled || pinnSplashSurfaceVisible()) { window.pinnBootSplashSync(); return; }
     if (typeof bootStatusCardShow === 'function') {
@@ -177,8 +232,7 @@
         return;
       } catch (e) {}
     }
-    window.pinnBootSplashEnsure();
-    setTimeout(pinnSplashBootFailsafe, 30000);
+    window.pinnBootFallbackCardShow('\u542f\u52a8\u8d85\u65f6\uff0c\u5e94\u7528\u6587\u4ef6\u53ef\u80fd\u6ca1\u6709\u4ece\u670d\u52a1\u5668\u4e0b\u8f7d\u5b8c\u6574\u3002\u8bf7\u68c0\u67e5 NAS \u7f51\u7edc\u540e\u70b9\u51fb\u300c\u91cd\u65b0\u52a0\u8f7d\u300d\u3002');
   }
   setTimeout(pinnSplashBootFailsafe, 20000);
   (function pinnSplashWatchDom() {
@@ -206,82 +260,96 @@
     });
     obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   })();
+  // A failed bundle chunk (NAS restarting, bad cache entry) would otherwise leave a silent half-built page.
+  // Reload once with a fresh cache-busting address; if chunks still fail, show the retry card instead.
+  window.addEventListener('error', function (ev) {
+    var t = ev && ev.target;
+    if (!t || t.tagName !== 'SCRIPT') return;
+    var src = String(t.src || '');
+    if (src.indexOf('/dist/') === -1 && src.indexOf('/i18n/') === -1) return;
+    if (window.__pinnBootSettled) return;
+    var last = 0;
+    try { last = Number(sessionStorage.getItem('pinnChunkReloadAt') || 0); } catch (e) {}
+    if (Date.now() - last > 45000) {
+      try { sessionStorage.setItem('pinnChunkReloadAt', String(Date.now())); } catch (e2) {}
+      location.href = location.pathname + '?_r=' + Date.now();
+      return;
+    }
+    setTimeout(function () {
+      if (window.__pinnBootSettled || document.getElementById('pinnBootErrorCard')) return;
+      if (typeof bootStatusCardShow === 'function') {
+        bootStatusCardShow('\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u70b9\u300c\u91cd\u8bd5\u300d\u3002', true, function () { location.href = location.pathname + '?_r=' + Date.now(); });
+      } else {
+        window.pinnBootFallbackCardShow('\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u70b9\u51fb\u4e0b\u65b9\u6309\u94ae\u91cd\u65b0\u52a0\u8f7d\u3002');
+      }
+    }, 1200);
+  }, true);
   window.addEventListener('DOMContentLoaded', function () {
     var missing = [];
-    if (!window.PocketBase) missing.push('<b>vendor/pocketbase/pocketbase.umd.js</b> – the PocketBase client (nothing works without it)');
+    if (!window.PocketBase) missing.push('PocketBase \u5ba2\u6237\u7aef\uff08vendor/pocketbase/pocketbase.umd.js\uff09');
     var probe = document.createElement('div');
     probe.className = 'hidden';
     document.body.appendChild(probe);
-    if (getComputedStyle(probe).display !== 'none') missing.push('<b>vendor/pinn.css</b> – the styles');
+    if (getComputedStyle(probe).display !== 'none') missing.push('\u57fa\u7840\u6837\u5f0f\u8868\uff08vendor/pinn.css\uff09');
     probe.remove();
     var loadedParts = window.PINN_PARTS || [];
+    var missingParts = [];
     PINN_APP_PARTS.forEach(function (part) {
-      if (loadedParts.indexOf(part) === -1) missing.push('<b>js/' + part + '.js</b> – a part of the app');
+      if (loadedParts.indexOf(part) === -1) missingParts.push(part);
     });
-    // Texts of the chosen language (pb_public/i18n/<code>.i18n.js, since 1.111.0)
-    if (window.PINN_I18N && PINN_I18N.keysMissing) missing.push('<b>' + PINN_I18N.keysMissing + '</b> – the texts of the app');
-    // The styles count as loaded when the browser has taken over their rules. They sit inline in the page
-    // (<style data-pinn-app="…">), so this only fails when the build produced an empty block.
+    if (missingParts.length) missing.push('\u5e94\u7528\u6a21\u5757\u672a\u52a0\u8f7d\uff08' + missingParts.slice(0, 6).join(', ') + (missingParts.length > 6 ? ' \u7b49 ' + missingParts.length + ' \u4e2a' : '') + '\uff09');
+    if (window.PINN_I18N && PINN_I18N.keysMissing) missing.push('\u8bed\u8a00\u6587\u4ef6\u672a\u52a0\u8f7d\u5b8c\u6574');
     function missingStyles() {
       var out = [];
       PINN_APP_STYLES.forEach(function (name) {
         var block = document.querySelector('style[data-pinn-app="' + name + '"]');
         var ok = false;
         try { ok = !!(block && block.sheet && block.sheet.cssRules.length); } catch (e) { ok = false; }
-        if (!ok) out.push('<b>the inline styles "' + name + '"</b> – a part of the app');
+        if (!ok) out.push('\u5185\u8054\u6837\u5f0f ' + name);
       });
       return out;
     }
-    // The browser may still be loading the files at the end of the page (after the js/ files) when DOMContentLoaded
-    // fires – then only check for good after the page has loaded completely (load)
     if (missingStyles().length && document.readyState !== 'complete') {
       window.addEventListener('load', function () { report(missing.concat(missingStyles())); });
       return;
     }
     report(missing.concat(missingStyles()));
-    // Show the notice (only if something is missing)
-    function report(missing) {
-      if (!missing.length) return;
-      if (window.pinnBootSplashHide) window.pinnBootSplashHide();
-      // Which addresses does the server really deliver? (shows the status of each file, helps with a wrong folder/name)
-      var checks = [
-        'vendor/pinn.css',
-        'vendor/pocketbase/pocketbase.umd.js'
-      ]
-        .concat(PINN_APP_PARTS.map(function (part) { return 'js/' + part + '.js'; }))
-        .concat(window.PINN_I18N && PINN_I18N.keysMissing ? [PINN_I18N.keysMissing] : []);
+    function report(list) {
+      if (!list.length) return;
+      if (window.pinnBootSplashRemove) window.pinnBootSplashRemove();
       var box = document.createElement('div');
-      box.setAttribute('style', 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#FFFBFB;font-family:system-ui,sans-serif;color:#25231F;overflow:auto;');
-      box.innerHTML = '<div style="max-width:460px;line-height:1.5">'
-        + '<div style="font-size:20px;font-weight:700;margin-bottom:10px">pinn. cannot start</div>'
-        + '<p style="margin:0 0 10px">Missing on the NAS in the folder <code>pb_public/</code>:</p>'
-        + '<ul style="margin:0 0 14px;padding-left:20px">' + missing.map(function (m) { return '<li>' + m + '</li>'; }).join('') + '</ul>'
-        + '<p style="margin:0 0 6px;font-size:13px;font-weight:600">What the server answers:</p>'
-        + '<div id="pinnStartChecks" style="font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:0 0 14px;word-break:break-all">checking …</div>'
-        + '<p style="margin:0 0 16px;font-size:14px;color:#6b6760">Expected: <code>pb_public/vendor/pinn.css</code>, <code>pb_public/vendor/pocketbase/pocketbase.umd.js</code> and the files in <code>pb_public/js/</code> – in the same <code>pb_public</code> as this <code>index.html</code>. Upper/lower case matters.</p>'
-        + '<button type="button" id="pinnStartReload" style="padding:10px 16px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:15px">Reload</button>'
-        + '</div>';
-      document.body.appendChild(box);
-      var reloadBtn = document.getElementById('pinnStartReload');
-      if (reloadBtn) reloadBtn.addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
-      var out = document.getElementById('pinnStartChecks');
-      var lines = [];
-      function show() { out.innerHTML = lines.join('<br>'); }
-      checks.forEach(function (path, i) {
-        lines[i] = path + ' → …';
-        fetch(path + '?_r=' + Date.now(), { cache: 'no-store' }).then(function (res) {
-          var type = res.headers.get('Content-Type') || '';
-          var okType = /\.css$/.test(path) ? /css/.test(type) : /javascript|ecmascript/.test(type);
-          // For unknown paths PocketBase may deliver index.html - that does not count as found
-          var found = res.ok && okType;
-          lines[i] = (found ? '✅ ' : '❌ ') + path + ' → ' + res.status + (res.ok && !okType ? ' (' + (type.split(';')[0] || 'unknown type') + ', not the file)' : '');
-          show();
-        }).catch(function () {
-          lines[i] = '❌ ' + path + ' → no answer';
-          show();
-        });
+      box.setAttribute('style', 'position:fixed;inset:0;z-index:2000001;display:flex;align-items:center;justify-content:center;padding:24px;background:#FFFBFB;font-family:system-ui,-apple-system,sans-serif;color:#25231F;overflow:auto;');
+      var inner = document.createElement('div');
+      inner.style.cssText = 'max-width:440px;line-height:1.6;background:#fff;border:1px solid rgba(37,35,31,.12);border-radius:16px;padding:24px';
+      var title = document.createElement('div');
+      title.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:8px';
+      title.textContent = 'pinn. \u6682\u65f6\u65e0\u6cd5\u542f\u52a8';
+      var desc = document.createElement('p');
+      desc.style.cssText = 'margin:0 0 10px;font-size:14px;color:#5b564f';
+      desc.textContent = '\u4ee5\u4e0b\u5185\u5bb9\u6ca1\u6709\u4ece\u670d\u52a1\u5668\u52a0\u8f7d\u6210\u529f\uff1a';
+      var ul = document.createElement('ul');
+      ul.style.cssText = 'margin:0 0 14px;padding-left:20px;font-size:13px';
+      list.forEach(function (m) {
+        var li = document.createElement('li');
+        li.textContent = m;
+        ul.appendChild(li);
       });
-      show();
+      var hint = document.createElement('p');
+      hint.style.cssText = 'margin:0 0 16px;font-size:13px;color:#6b6760';
+      hint.textContent = '\u8bf7\u786e\u8ba4 NAS \u4e0a\u7684 pinn. \u5bb9\u5668\u5df2\u5b8c\u5168\u542f\u52a8\u5e76\u4f7f\u7528\u5b8c\u6574\u7684\u540c\u4e00\u7248\u672c\u955c\u50cf\u3002';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pinnStartReload';
+      btn.style.cssText = 'padding:10px 18px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:14px;cursor:pointer';
+      btn.textContent = '\u91cd\u65b0\u52a0\u8f7d';
+      inner.appendChild(title);
+      inner.appendChild(desc);
+      inner.appendChild(ul);
+      inner.appendChild(hint);
+      inner.appendChild(btn);
+      box.appendChild(inner);
+      document.body.appendChild(box);
+      btn.addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
     }
   });
 </script>
@@ -324,9 +392,9 @@
 
 <!-- Boot splash: plain HTML + CSS, visible before any deferred script chunk arrives so nobody sees or taps
      the half-built static markup underneath. Uses bg-paper / text-ink so dark mode applies from the first paint. -->
-<div id="pinnBootSplash" class="fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4" style="transition:opacity .18s ease">
-  <div class="text-3xl font-bold tracking-tight">pinn.</div>
-  <div class="w-8 h-8 rounded-full border-2 border-current animate-spin" style="border-top-color:transparent;opacity:.55"></div>
+<div id="pinnBootSplash" class="fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4" style="position:fixed;inset:0;z-index:2000000;background-color:var(--c-paper,#FFFBFB);color:var(--c-ink,#25231F);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .18s ease">
+  <div class="text-3xl font-bold tracking-tight" style="font-size:30px;font-weight:700">pinn.</div>
+  <div class="w-8 h-8 rounded-full border-2 border-current animate-spin" style="width:32px;height:32px;border-radius:9999px;border:2px solid currentColor;border-top-color:transparent;opacity:.65;animation:pinn-spin 1s linear infinite"></div>
 </div>
 
 <!-- @include login.html -->

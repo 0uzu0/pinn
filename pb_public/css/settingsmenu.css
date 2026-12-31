@@ -55,7 +55,7 @@ html.dark #settingsView.setm-on .setm-row.setm-active::before { background: #6FA
 #settingsView.setm-on .setm-back { align-self: flex-start; font-size: 0.9rem; padding: 0.25rem 0; opacity: 0.7; }
 #settingsView.setm-on .setm-empty { font-size: 0.85rem; opacity: 0.6; }
 #settingsView.setm-on .setm-nav .setm-text small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#settingsView.setm-on .setm-sub { margin: 0.6rem 0 -0.2rem 0.2rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.45; }
+#settingsView.setm-on .setm-sub { margin: 0.6rem 0 -0.2rem 0.2rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em; text-transform: none; opacity: 0.6; }
 @media (min-width: 720px) {
   #settingsView.setm-on:not(.hidden) { grid-template-columns: 18rem minmax(0, 1fr); width: 100%; }
   #settingsView.setm-on .setm-searchbox { width: 16rem; }

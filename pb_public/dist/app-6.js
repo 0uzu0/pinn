@@ -56,9 +56,12 @@ apiFetch('/api/pinn/pantry/check', { method: 'POST' }).catch(() => {   });
 const PCOOK_UNITS = new Set(['g', 'gr', 'gramm', 'kg', 'kilo', 'mg', 'ml', 'l', 'liter', 'cl', 'dl', 'el', 'tl', 'msp', 'messerspitze', 'messerspitzen', 'prise', 'prisen', 'pck', 'p\u00e4ckchen', 'packung', 'packungen', 'pkg', 'dose', 'dosen', 'glas', 'gl\u00e4ser', 'becher', 'bund', 'st\u00fcck', 'stk', 'st', 'zehe', 'zehen', 'scheibe', 'scheiben', 'tasse', 'tassen', 'tropfen', 'handvoll', 'zweig', 'zweige', 'stiel', 'stiele', 'blatt', 'bl\u00e4tter', 'w\u00fcrfel', 'beutel', 'flasche', 'flaschen', 'kopf', 'k\u00f6pfe', 'stange', 'stangen', 'knolle', 'knollen', 't\u00fcte', 't\u00fcten', 'schuss', 'spritzer', 'cup', 'cups', 'tbsp', 'tsp', 'oz', 'lb', 'can', 'cans', 'pinch', 'clove', 'cloves']);
 const PCOOK_STOP = new Set(['frisch', 'frische', 'frischer', 'frisches', 'gross', 'grosse', 'grosser', 'grosses', 'klein', 'kleine', 'kleiner', 'kleines', 'mittelgross', 'mittelgrosse', 'gehackt', 'gehackte', 'gehackter', 'gerieben', 'geriebene', 'geriebener', 'gewurfelt', 'gewurfelte', 'weich', 'weiche', 'kalt', 'kalte', 'kaltes', 'warm', 'warme', 'reif', 'reife', 'fein', 'feine', 'grob', 'grobe', 'getrocknet', 'getrocknete', 'gemahlen', 'gemahlene', 'geschalt', 'geschalte', 'zimmerwarm', 'zimmerwarme', 'etwas', 'evtl', 'und', 'oder', 'mit', 'vom', 'von', 'der', 'die', 'das', 'den', 'fur', 'zum', 'zur', 'nach', 'belieben', 'bio', 'tiefgekuhlt', 'tiefgekuhlte', 'ca', 'circa', 'gut', 'nicht', 'ohne', 'aus', 'dem', 'ein', 'eine', 'einer', 'fresh', 'large', 'small', 'chopped']);
 const PCOOK_BASICS = new Set(['salz', 'pfeffer', 'wasser', 'leitungswasser', 'eiswurfel', 'salt', 'pepper', 'water']);
+
+const PCOOK_CJK_BASICS = new Set(['\u76d0', '\u98df\u76d0', '\u6d77\u76d0', '\u767d\u7cd6', '\u7cd6', '\u7ec6\u7802\u7cd6', '\u767d\u7802\u7cd6', '\u51b0\u7cd6', '\u7ea2\u7cd6', '\u9171\u6cb9', '\u751f\u62bd', '\u8001\u62bd', '\u918b', '\u9999\u918b', '\u9648\u918b', '\u7c73\u918b', '\u767d\u918b', '\u6599\u9152', '\u9ec4\u9152', '\u8764\u6cb9', '\u98df\u7528\u6cb9', '\u6cb9', '\u690d\u7269\u6cb9', '\u83dc\u7c7d\u6cb9', '\u82b1\u751f\u6cb9', '\u7389\u7c73\u6cb9', '\u8272\u62c9\u6cb9', '\u9999\u6cb9', '\u829d\u9ebb\u6cb9', '\u9ebb\u6cb9', '\u6a44\u6984\u6cb9', '\u6c34', '\u6e05\u6c34', '\u6e29\u6c34', '\u5f00\u6c34', '\u996e\u7528\u6c34', '\u59dc', '\u751f\u59dc', '\u59dc\u7247', '\u8471', '\u5c0f\u8471', '\u8471\u82b1', '\u849c', '\u5927\u849c', '\u849c\u672b', '\u849c\u74e3', '\u80e1\u6912\u7c89', '\u767d\u80e1\u6912\u7c89', '\u9ed1\u80e1\u6912\u7c89', '\u82b1\u6912', '\u82b1\u6912\u7c89', '\u4e94\u9999\u7c89', '\u9e21\u7cbe', '\u5473\u7cbe', '\u9e21\u7c89', '\u6dc0\u7c89', '\u751f\u7c89', '\u7389\u7c73\u6dc0\u7c89', '\u5c0f\u82cf\u6253', '\u6ce1\u6253\u7c89']);
+const PCOOK_CJK_TEST = /[\u3400-\u9fff]/;
 const PCOOK_FORMS = ['zeh', 'zehe', 'zehen', 'wurfel', 'scheib', 'scheibe', 'scheiben', 'streifen', 'stuck', 'stucke', 'blatt', 'blatter', 'knoll', 'knolle'];
 const PCOOK_SYN = { ei: 'eier' };
-const PCOOK_OPTIONAL = /nach belieben|optional|zum garnieren|zum bestreuen|zum servieren|zum anbraten|zum braten|evtl\.?|n\. ?b\./i;
+const PCOOK_OPTIONAL = /nach belieben|optional|zum garnieren|zum bestreuen|zum servieren|zum anbraten|zum braten|evtl\.?|n\. ?b\.|\u53ef\u9009|\u53ef\u4e0d\u653e|\u53ef\u7701\u7565|\u88c5\u9970\u7528|\u70b9\u7f00/i;
 let pcookOnlyExpiring = false;
 let pcookOnlyFav = false;
 let pcookOnlyQuick = false; 
@@ -72,12 +75,16 @@ if (w.endsWith(suf) && w.length - suf.length >= 3) return w.slice(0, -suf.length
 return w;
 }
 function pcookWords(text) {
-return gsNorm(text).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/)
-.filter(w => w.length >= 2 && !PCOOK_STOP.has(w) && !/^\d+$/.test(w))
-.map(pcookStem);
+
+return gsNorm(text).replace(/[^a-z0-9\u3400-\u9fff ]+/g, ' ').split(/\s+/)
+.filter(w => (w.length >= 2 || PCOOK_CJK_TEST.test(w)) && w.length <= 24 && !PCOOK_STOP.has(w) && !/\d/.test(w))
+.map(w => PCOOK_CJK_TEST.test(w) ? w : pcookStem(w));
 }
 function pcookWordMatch(a, b) {
 if (a === b) return true;
+if (PCOOK_CJK_TEST.test(a) || PCOOK_CJK_TEST.test(b)) {
+return a.length >= 2 && b.length >= 2 && (a.indexOf(b) !== -1 || b.indexOf(a) !== -1);
+}
 const short = a.length <= b.length ? a : b, long = a.length <= b.length ? b : a;
 if (short.length < 4) return false;
 if (long.endsWith(short)) return true; 
@@ -85,51 +92,101 @@ if (long.startsWith(short) && PCOOK_FORMS.includes(long.slice(short.length))) re
 return false;
 }
 
+const pcookLineCache = new Map();
+const pcookUnitDimCache = new Map();
+const PCOOK_CJK_UNITS = { '\u514b': ['g', 1], '\u5343\u514b': ['g', 1000], '\u516c\u65a4': ['g', 1000], '\u6beb\u5347': ['ml', 1], '\u5347': ['ml', 1000], '\u516c\u5347': ['ml', 1000] };
 function pcookParseLine(line) {
 const raw = String(line || '').trim();
 if (!raw || isLikelyGroupHeader(raw)) return null;
+if (pcookLineCache.has(raw)) return pcookLineCache.get(raw);
 const optional = PCOOK_OPTIONAL.test(raw);
 let s = raw, qty = null, unit = '';
 const q = parseLeadingQuantity(raw);
 if (q) { s = q.rest; qty = q.max; }
-
 const ru = typeof recipeUnitAt === 'function' ? recipeUnitAt(s) : null;
 const um = ru ? null : s.match(/^([A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df]+)\.?(?:\s+|$)/);
 if (ru) { unit = ru.unit; s = s.slice(ru.len).replace(RECIPE_UNIT_OF, ''); }
 else if (um && PCOOK_UNITS.has(um[1].toLowerCase())) { unit = um[1].toLowerCase(); s = s.slice(um[0].length); }
-s = s.split(/[,(;]| oder | or | – | - /)[0].trim();
+
+s = s.split(/[\uff08(\u3010\[;,\uff1b]| oder | or | \u6216\u8005 | \u6216\s|– | - /)[0]
+.replace(/(\u5c11\u8bb8|\u9002\u91cf|\u914c\u60c5|\u6309\u9700|\u82e5\u5e72|\u5927\u7ea6|\u7ea6|\u5c11\u91cf|\u8803\u88c5\u9970)+$/u, '')
+.replace(/\s+/g, ' ').trim();
 if (!s) return null;
 const words = pcookWords(s);
 const allWords = gsNorm(raw).replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(w => w && !PCOOK_STOP.has(w) && !PCOOK_UNITS.has(w));
-const basic = !!allWords.length && allWords.every(w => PCOOK_BASICS.has(w));
-return { raw, core: s, words, qty, unit, optional, basic };
+const compactCore = s.toLowerCase().replace(/\s+/g, '');
+const basic = (!!allWords.length && allWords.every(w => PCOOK_BASICS.has(w))) || PCOOK_CJK_BASICS.has(compactCore);
+const parsed = { raw, core: s, words, qty, unit, optional, basic };
+if (pcookLineCache.size > 4000) pcookLineCache.clear();
+pcookLineCache.set(raw, parsed);
+return parsed;
 }
 function pcookUnitDim(u) {
-const x = String(u || '').trim().toLowerCase().replace(/\.$/, '');
-if (x === 'g' || x === 'gr' || x === 'gramm') return ['g', 1];
-if (x === 'kg' || x === 'kilo') return ['g', 1000];
-if (x === 'ml') return ['ml', 1];
-if (x === 'l' || x === 'liter') return ['ml', 1000];
-if (x === 'cl') return ['ml', 10];
-if (x === 'mg') return ['g', 0.001];
-if (x === 'pc') return ['stk', 1];
-if (x === 'dl') return ['ml', 100];
-if (!x || x === 'st\u00fcck' || x === 'stk' || x === 'st') return ['stk', 1];
-return null;
+const key = String(u || '').trim();
+if (pcookUnitDimCache.has(key)) return pcookUnitDimCache.get(key);
+const low = key.toLowerCase().replace(/\.$/, '');
+let out = null;
+if (PCOOK_CJK_UNITS[low]) out = PCOOK_CJK_UNITS[low];
+else if (low === 'g' || low === 'gr' || low === 'gramm') out = ['g', 1];
+else if (low === 'kg' || low === 'kilo') out = ['g', 1000];
+else if (low === 'ml') out = ['ml', 1];
+else if (low === 'l' || low === 'liter') out = ['ml', 1000];
+else if (low === 'cl') out = ['ml', 10];
+else if (low === 'mg') out = ['g', 0.001];
+else if (low === 'pc') out = ['stk', 1];
+else if (low === 'dl') out = ['ml', 100];
+else if (!low || low === 'st\u00fcck' || low === 'stk' || low === 'st') out = ['stk', 1];
+if (pcookUnitDimCache.size < 500) pcookUnitDimCache.set(key, out);
+return out;
 }
 
-function pcookFindPantry(words, avail) {
+function pcookFindPantry(words, avail, byWordMin) {
 if (!words.length) return null;
+if (byWordMin) {
+let best = avail.length;
+for (let i = 0; i < words.length; i++) {
+const idx = byWordMin.get(words[i]);
+if (idx !== undefined && idx < best) best = idx;
+}
+if (best < avail.length) return { p: avail[best].p, exact: true };
+} else {
 const ex = avail.find(a => words.some(w => a.words.includes(w)));
 if (ex) return { p: ex.p, exact: true };
-const part = avail.find(a => words.some(w => a.words.some(pw => pcookWordMatch(w, pw))));
+}
+const longWords = words.filter(w => w.length >= 4 || (PCOOK_CJK_TEST.test(w) && w.length >= 2));
+if (!longWords.length) return null;
+const part = avail.find(a => longWords.some(w => a.words.some(pw => pcookWordMatch(w, pw))));
 return part ? { p: part.p, exact: false } : null;
 }
 const PCOOK_QUICK_MIN = 30;
 function pcookCompute() {
-const avail = pantryItems.filter(p => (pantryNum(p.qty) || 0) > 0).map(p => ({ p, words: pcookWords(p.name) }));
+
+const avail = [];
+const byWordMin = new Map();
+pantryItems.forEach(p => {
+const qtyNum = pantryNum(p.qty) || 0;
+if (qtyNum <= 0) return;
+const expDays = pantryExpiryDays(p);
+avail.push({ p, words: pcookWords(p.name), qtyNum, unitDim: pcookUnitDim(p.unit), expDays, isExp: expDays !== null && expDays <= pantrySettings.mhdDays });
+});
+avail.forEach((a, idx) => {
+for (let i = 0; i < a.words.length; i++) {
+const w = a.words[i];
+if (!byWordMin.has(w)) byWordMin.set(w, idx);
+}
+});
+const byEntry = new Map(avail.map(a => [a.p, a]));
+const matchMemo = new Map();
+const matchFor = (words) => {
+const key = words.join('|');
+if (matchMemo.has(key)) return matchMemo.get(key);
+const hit = pcookFindPantry(words, avail, byWordMin);
+matchMemo.set(key, hit);
+return hit;
+};
 const out = [];
 const todayIso = isoDate(new Date());
+const plannedIds = typeof plannedRecipeIdsThisWeek === 'function' ? plannedRecipeIdsThisWeek() : null;
 
 const cooked = {};
 mealPlan.forEach(m => { if (m && m.cooked && m.recipeId && m.date && m.date <= todayIso && (!cooked[String(m.recipeId)] || m.date > cooked[String(m.recipeId)])) cooked[String(m.recipeId)] = m.date; });
@@ -139,35 +196,35 @@ const counted = lines.filter(l => !l.optional && !l.basic);
 if (!counted.length) return;
 const have = [], short = [], missing = [], expiring = [];
 counted.forEach(l => {
-const hit = pcookFindPantry(l.words, avail);
+const hit = matchFor(l.words);
 if (!hit) { missing.push(l); return; }
 const p = hit.p;
-if (pantryIsExpiring(p) && !expiring.includes(p)) expiring.push(p);
+const info = byEntry.get(p);
+if (info && info.isExp && !expiring.includes(p)) expiring.push(p);
 const du = l.qty !== null ? pcookUnitDim(l.unit) : null;
-const pu = pcookUnitDim(p.unit);
+const pu = info ? info.unitDim : pcookUnitDim(p.unit);
 
 if (du && pu && du[0] === pu[0] && (du[0] !== 'stk' || hit.exact)) {
 const need = l.qty * du[1];
-const got = (pantryNum(p.qty) || 0) * pu[1];
+const got = (info ? info.qtyNum : (pantryNum(p.qty) || 0)) * pu[1];
 if (got + 1e-9 < need) { short.push({ line: l, p }); return; }
 }
 have.push({ line: l, p });
 });
-
-
-const urgency = expiring.length ? Math.min(...expiring.map(p => pantryExpiryDays(p))) : null;
+const urgency = expiring.length ? Math.min(...expiring.map(p => byEntry.get(p).expDays)) : null;
 const lastCooked = cooked[String(r.id)] || '';
-const sinceCooked = lastCooked ? Math.max(0, pantryDaysUntil(todayIso) - pantryDaysUntil(lastCooked)) : null;
+const sinceCooked = lastCooked ? Math.max(0, pantryDaysUntil(lastCooked) - pantryDaysUntil(todayIso)) : null;
 const minutes = (Number(r.prepTime) || 0) + (Number(r.cookTime) || 0);
 out.push({
 r, total: counted.length, have, short, missing, expiring, fav: isRecipeFavorite(String(r.id)),
-urgency, sinceCooked, planned: isPlannedThisWeek(r.id), quick: minutes > 0 && minutes <= PCOOK_QUICK_MIN,
+urgency, sinceCooked, planned: plannedIds ? plannedIds.has(String(r.id)) : isPlannedThisWeek(r.id), quick: minutes > 0 && minutes <= PCOOK_QUICK_MIN,
 });
 });
 
 
 const lacks = x => x.missing.length + x.short.length;
 const recent = x => x.sinceCooked !== null && x.sinceCooked <= 7 ? 2 : (x.sinceCooked !== null && x.sinceCooked <= 14 ? 1 : 0);
+const coll = new Intl.Collator(typeof sysLocale === 'function' ? sysLocale() : 'zh-CN', { sensitivity: 'base' });
 out.sort((a, b) => lacks(a) - lacks(b)
 || (a.urgency === null ? 999 : a.urgency) - (b.urgency === null ? 999 : b.urgency)
 || (a.planned ? 1 : 0) - (b.planned ? 1 : 0)
@@ -175,7 +232,7 @@ out.sort((a, b) => lacks(a) - lacks(b)
 || (b.fav ? 1 : 0) - (a.fav ? 1 : 0)
 || (b.quick ? 1 : 0) - (a.quick ? 1 : 0)
 || b.have.length / b.total - a.have.length / a.total
-|| String(a.r.title || '').localeCompare(String(b.r.title || ''), 'de', { sensitivity: 'base' }));
+|| coll.compare(String(a.r.title || ''), String(b.r.title || '')));
 return out;
 }
 function pcookTimeText(r) {
@@ -306,7 +363,7 @@ const status = lack.length
 ? `<span class="pcook-chip pcook-miss">${escapeHtml(tk('pantry.cook.lacks', { name: lack.slice(0, 2).join(', ') }))}</span>`
 : `<span class="pcook-ok">${escapeHtml(tk('pantry.cook.allThere'))}</span>`;
 return `
-      <button type="button" class="fav-slider-card shrink-0 w-32 text-left rounded-xl border border-ink/10 bg-white p-2 fade-in" data-index="${i}" style="scroll-snap-align: start;">
+      <button type="button" class="fav-slider-card shrink-0 w-32 text-left rounded-xl border border-ink/10 bg-white p-2" data-index="${i}" style="scroll-snap-align: start;">
         <div class="recipe-thumb w-full aspect-square rounded-lg overflow-hidden bg-ink/5">${r.image ? `<img src="${recipeImageSrc(r.image, true, r.imageFrame)}" loading="lazy" class="w-full h-full object-cover" alt="" data-pinn-rm-on-error${recipeImgStyleAttr(r)} />` : '<div class="w-full h-full grid place-items-center text-2xl opacity-30">🍽️</div>'}</div>
         <div class="font-head text-sm font-bold mt-1.5 line-clamp-2 leading-tight min-h-[2.25rem]">${escapeHtml(r.title)}</div>
         <div class="text-[11px] mt-0.5 min-h-[1rem]">${status}</div>

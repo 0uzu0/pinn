@@ -166,20 +166,33 @@ const RP_DIETS = [
   { id: 'nf', icon: '🥜', no: ['nuts', 'peanut'] },
 ];
 const RP_ALG_SHOWN = ['gluten', 'milk', 'egg', 'nuts', 'peanut', 'fish', 'soy'];
+// Pre-lowercased allergen tables and compiled boundary regexes: avoiding tens of thousands of new RegExp calls.
+const RP_ALG_LOW = {};
+Object.keys(RP_ALG).forEach(a => { RP_ALG_LOW[a] = RP_ALG[a].map(rpLow); });
+const RP_ALG_NOT_LOW = {};
+Object.keys(RP_ALG_NOT).forEach(a => { RP_ALG_NOT_LOW[a] = RP_ALG_NOT[a].map(rpLow); });
+const rpWordReCache = new Map();
 function rpHasWord(low, w) {
   const k = rpLow(w);
   if (KB_CJK.test(k) || Array.from(k).length > 3) return low.includes(k);
-  return new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u').test(low);
+  let re = rpWordReCache.get(k);
+  if (!re) {
+    re = new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u');
+    if (rpWordReCache.size < 2000) rpWordReCache.set(k, re);
+  }
+  return re.test(low);
 }
 function rpTextHas(low, alg, extraWords) {
-  const words = RP_ALG[alg].concat(extraWords || []);
-  if (!words.some(w => rpHasWord(low, w))) return false;
-  const not = RP_ALG_NOT[alg] || [];
+  const base = RP_ALG_LOW[alg] || [];
+  const hasExtra = !!(extraWords && extraWords.length);
+  if (!base.length && !hasExtra) return false;
+  if (!base.some(w => rpHasWord(low, w)) && !(hasExtra && extraWords.some(w => rpHasWord(low, w)))) return false;
+  const not = RP_ALG_NOT_LOW[alg] || [];
   if (!not.length) return true;
   // the allergen counts if it still shows up once the harmless phrases are taken out
   let rest = low;
-  not.forEach(n => { rest = rest.split(rpLow(n)).join(' '); });
-  return words.some(w => rpHasWord(rest, w));
+  not.forEach(n => { if (rest.indexOf(n) !== -1) rest = rest.split(n).join(' '); });
+  return base.some(w => rpHasWord(rest, w)) || (hasExtra && extraWords.some(w => rpHasWord(rest, w)));
 }
 const rpAlgCache = new Map();
 function rpDetected(r) {
@@ -193,13 +206,19 @@ function rpDetected(r) {
   return found;
 }
 // Diet tags: set by hand (recipeMeta.diet) or guessed; { tags: [...], guessed }
+const rpDietCache = new Map();
 function rpDiet(r) {
   const m = rpMeta(r.id);
   if (Array.isArray(m.diet)) return { tags: m.diet, guessed: false };
   const found = rpDetected(r);
   const lines = (r.ingredients || []).filter(l => l && !isLikelyGroupHeader(l));
   if (!lines.length) return { tags: [], guessed: true };
-  return { tags: RP_DIETS.filter(d => !d.no.some(a => found.has(a))).map(d => d.id), guessed: true };
+  const dietKey = 'auto|' + r.id + '|' + lines.join('\n');
+  if (rpDietCache.has(dietKey)) return rpDietCache.get(dietKey);
+  const res = { tags: RP_DIETS.filter(d => !d.no.some(a => found.has(a))).map(d => d.id), guessed: true };
+  if (rpDietCache.size > 500) rpDietCache.clear();
+  rpDietCache.set(dietKey, res);
+  return res;
 }
 // Allergens that remain after the diet tags set by hand ("lactose-free version" removes milk)
 function rpAllergens(r) {
@@ -209,18 +228,26 @@ function rpAllergens(r) {
   return found;
 }
 // Family members whose allergy note (emergency pass) clashes – not shown while the health area is locked
+const rpClashCache = new Map();
 function rpAllergyClashes(r) {
   if (typeof mlsHidden === 'function' && mlsHidden(['family', 'family:gesundheit'])) return [];
   const passes = (typeof emergencyPasses === 'object' && emergencyPasses) || {};
+  let noteSig = '';
+  members.forEach(m => { noteSig += m.id + ':' + (((passes[m.id] || {}).allergies) || '') + ';'; });
+  const ckey = r.id + '|' + (r.ingredients || []).join('\n') + '|' + noteSig;
+  if (rpClashCache.has(ckey)) return rpClashCache.get(ckey);
   const has = rpAllergens(r);
-  if (!has.size) return [];
   const out = [];
-  members.forEach(m => {
-    const note = rpLow((passes[m.id] || {}).allergies || '');
-    if (!note) return;
-    const hit = RP_ALG_SHOWN.filter(a => has.has(a) && rpTextHas(note, a, RP_ALG_NOTE[a]));
-    if (hit.length) out.push({ m, hit });
-  });
+  if (has.size) {
+    members.forEach(m => {
+      const note = rpLow((passes[m.id] || {}).allergies || '');
+      if (!note) return;
+      const hit = RP_ALG_SHOWN.filter(a => has.has(a) && rpTextHas(note, a, RP_ALG_NOTE[a]));
+      if (hit.length) out.push({ m, hit });
+    });
+  }
+  if (rpClashCache.size > 300) rpClashCache.clear();
+  rpClashCache.set(ckey, out);
   return out;
 }
 function rpDietLabel(id) { return tk('rp.diet.' + id); }
@@ -367,8 +394,13 @@ const RP_BASICS = /^(salz|pfeffer|wasser|salt|pepper|water|sel|poivre|eau|sal|pi
 const rpCostCache = new Map();
 function rpCost(r, servings) {
   const sv = servings || r.servings || 2;
-  const key = r.id + '|' + sv + '|' + (shoppingPrices || []).length + '|' + ((shoppingPrices || [])[0] || {}).at + '|' + (r.ingredients || []).join('\n');
-  if (rpCostCache.has(key)) return rpCostCache.get(key);
+  const pr = shoppingPrices || [];
+  const ings = r.ingredients || [];
+  const key = r.id + '|' + sv + '|' + pr.length + '|' + ((pr[0] || {}).at || '') + '|' + ((pr[pr.length - 1] || {}).at || '');
+  if (rpCostCache.has(key)) {
+    const hit = rpCostCache.get(key);
+    if (hit.ingLen === ings.length && hit.firstIng === ings[0] && hit.lastIng === ings[ings.length - 1]) return hit.res;
+  }
   const factor = sv / (r.servings || 2);
   const rows = [];
   let total = 0, known = 0, count = 0;
@@ -392,8 +424,11 @@ else if (price.u === 'pc' && (!ru || (unit === 'pc' && /^(?:st|stk|st\u00fcck|pi
     rows.push({ line: factor === 1 ? line : scaleIngredientLine(line, factor), cost, price });
   });
   const res = { total: kbRound(total), per: known ? kbRound(total / sv) : 0, known, count, rows, servings: sv };
-  if (rpCostCache.size > 300) rpCostCache.clear();
-  rpCostCache.set(key, res);
+  if (rpCostCache.size >= 3000) {
+    let drop = 600;
+    for (const k of rpCostCache.keys()) { rpCostCache.delete(k); if (--drop <= 0) break; }
+  }
+  rpCostCache.set(key, { res, ingLen: ings.length, firstIng: ings[0], lastIng: ings[ings.length - 1] });
   return res;
 }
 function rpOpenCost(id, servings) {
@@ -477,12 +512,35 @@ function rpFilterRecipes(arr) {
   return out;
 }
 function rpSortRecipes(arr, how) {
-  const t = (a, b) => a.title.localeCompare(b.title, sysLocale());
-  if (how === 'rated') return arr.sort((a, b) => ((rpAvg(b.id) || {}).avg || 0) - ((rpAvg(a.id) || {}).avg || 0) || t(a, b));
-  if (how === 'longAgo') return arr.sort((a, b) => (rpLastCooked(a.id) || '0').localeCompare(rpLastCooked(b.id) || '0') || t(a, b));
+  const coll = new Intl.Collator(sysLocale());
+  const t = (a, b) => coll.compare(a.title, b.title);
+  if (how === 'rated') {
+    const avg = new Map();
+    arr.forEach(r => { const a = rpAvg(r.id); avg.set(r.id, a ? a.avg : 0); });
+    return arr.sort((a, b) => (avg.get(b.id) || 0) - (avg.get(a.id) || 0) || t(a, b));
+  }
+  if (how === 'longAgo') {
+    // One pass over the meal plan instead of rebuilding the cooked-date set per comparison
+    const today = isoDate(new Date());
+    const lastInPlan = new Map();
+    mealPlan.forEach(p => {
+      if (!p || !p.cooked || !p.recipeId || !p.date || p.date > today) return;
+      const k = String(p.recipeId);
+      if (!lastInPlan.has(k) || p.date > lastInPlan.get(k)) lastInPlan.set(k, p.date);
+    });
+    const lastMap = new Map();
+    arr.forEach(r => {
+      let best = lastInPlan.get(String(r.id)) || '';
+      const extra = (rpMeta(r.id).cooked || []).filter(Boolean);
+      extra.forEach(d => { if (d > best) best = d; });
+      lastMap.set(r.id, best || '0');
+    });
+    return arr.sort((a, b) => (lastMap.get(a.id) || '0').localeCompare(lastMap.get(b.id) || '0') || t(a, b));
+  }
   // cheapest: recipes without a price at the end
-  const per = r => { const c = rpCost(r); return c.known ? c.per : Infinity; };
-  return arr.sort((a, b) => per(a) - per(b) || t(a, b));
+  const perMap = new Map();
+  arr.forEach(r => { const c = rpCost(r); perMap.set(r.id, c.known ? c.per : Infinity); });
+  return arr.sort((a, b) => perMap.get(a.id) - perMap.get(b.id) || t(a, b));
 }
 function rpRenderFilters() {
   const cs = document.getElementById('rpCollectionFilter');
@@ -549,14 +607,14 @@ function rpDetailExtras(r, pub) {
   info.innerHTML = `
     <div class="rp-box">
       <div class="flex items-center justify-between gap-2 mb-1.5">
-        <span class="text-xs uppercase tracking-wide text-ink/40">${escapeHtml(tk('rp.rate.heading'))}</span>
+        <span class="rp-detail-sub-h">${escapeHtml(tk('rp.rate.heading'))}</span>
         ${avg ? `<span class="text-xs text-ink/60">★ ${escapeHtml(String(avg.avg).replace('.', ','))} (${avg.n})${avg.kidsLike ? ' · ' + escapeHtml(tk('rp.kidsLike')) : ''}</span>` : ''}
       </div>
       <div class="flex flex-wrap gap-1.5">${members.map(m => `<button type="button" class="rp-rate" data-rprate="${escapeHtml(m.id)}" title="${escapeHtml(memberLabel(m))}">${rpAvatar(m, 22)}<span class="rp-rate-stars">${ratings[m.id] ? rpStarsHtml(Number(ratings[m.id])) : `<span class="text-ink/35">${escapeHtml(tk('rp.rate.tap'))}</span>`}</span></button>`).join('')}</div>
     </div>
     <div class="rp-box rp-rows">
       <button type="button" class="rp-row" data-rpact="hist"><span class="rp-row-ico">🕐</span><span class="flex-1 min-w-0">${escapeHtml(rpHistoryText(id))}</span></button>
-      ${cost && cost.known ? `<button type="button" class="rp-row" data-rpact="cost"><span class="rp-row-ico">€</span><span class="flex-1 min-w-0">≈ ${escapeHtml(tk('rp.price.per', { amount: fmtEur(cost.per) }))} <span class="text-[11px] text-ink/40">${escapeHtml(tk('rp.price.cover', { known: cost.known, count: cost.count }))}</span></span><span class="text-ink/30">›</span></button>` : ''}
+      ${cost && cost.known ? `<button type="button" class="rp-row" data-rpact="cost"><span class="rp-row-ico">${escapeHtml((typeof window.PINN_REGION !== 'undefined' && window.PINN_REGION.symbol) || '\u00a5')}</span><span class="flex-1 min-w-0">≈ ${escapeHtml(tk('rp.price.per', { amount: fmtEur(cost.per) }))} <span class="text-[11px] text-ink/40">${escapeHtml(tk('rp.price.cover', { known: cost.known, count: cost.count }))}</span></span><span class="text-ink/30">›</span></button>` : ''}
       <button type="button" class="rp-row" data-rpact="diet"><span class="rp-row-ico">🥗</span><span class="flex-1 min-w-0">${diet.tags.length ? diet.tags.map(t => { const d = RP_DIETS.find(x => x.id === t); return `<span class="rp-chip">${d.icon} ${escapeHtml(rpDietLabel(t))}</span>`; }).join(' ') : `<span class="text-ink/45">${escapeHtml(tk('rp.diet.none'))}</span>`}${diet.guessed && diet.tags.length ? ` <span class="text-[11px] text-ink/40">${escapeHtml(tk('rp.guessed'))}</span>` : ''}
         ${algs.length ? `<span class="block text-[11px] text-ink/50 mt-0.5">${escapeHtml(tk('rp.alg.contains', { list: algs.map(rpAlgLabel).join(', ') }))}</span>` : ''}</span><span class="text-ink/30">›</span></button>
       ${clashes.length ? `<div class="rp-warn">⚠︎ ${clashes.map(c => escapeHtml(tk('rp.alg.clash', { name: memberLabel(c.m), list: c.hit.map(rpAlgLabel).join(', ') }))).join('<br>')}</div>` : ''}
@@ -576,7 +634,7 @@ function rpDetailExtras(r, pub) {
     else if (act === 'hist') rpOpenHistory(id);
   };
   notes.innerHTML = `
-    <h3 class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">${escapeHtml(tk('rp.notes.title'))}</h3>
+    <h3 class="rp-detail-h3 rp-notes-h">${escapeHtml(tk('rp.notes.title'))}</h3>
     <div class="flex flex-col gap-1.5 mb-2">${rpNotesListHtml(id) || `<p class="text-sm text-ink/35 italic">${escapeHtml(tk('rp.notes.none'))}</p>`}</div>
     <div class="flex gap-2">
       <input id="rpNoteInput" maxlength="500" placeholder="${escapeHtml(tk('rp.notes.ph'))}" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-base" />
@@ -615,96 +673,80 @@ function rpPrintHtml(r, card, servings) {
   const sv = servings || r.servings || 2;
   const lines = rpScaledLines(r, sv);
   const notes = rpRecipe(r.id) ? rpNotes(r.id) : [];
+  const steps = r.steps || [];
   const time = totalTime(r) ? formatRecipeDuration(totalTime(r)) : '';
-  const list = (items, numbered) => {
-    let n = 0;
-    return items.map(l => isLikelyGroupHeader(l) ? `<div class="rp-p-group">${escapeHtml(l)}</div>`
-      : `<div class="rp-p-line">${numbered ? `<b>${++n}.</b> ` : '• '}${escapeHtml(l)}</div>`).join('');
-  };
-  return `<div class="rp-print ${card ? 'rp-print-card' : ''}">
-    ${!card && r.image ? `<img class="rp-p-img" src="${escapeHtml(r.image)}" alt="" />` : ''}
-    <h1>${escapeHtml(r.title)}</h1>
-    <div class="rp-p-meta">${escapeHtml([tk('recipe.persons', { n: sv }), time].filter(Boolean).join(' · '))}</div>
-    <div class="rp-p-cols">
-      <div class="rp-p-ing"><h2>${escapeHtml(tk('recipe.ingredients'))}</h2>${list(lines, false)}</div>
-      <div class="rp-p-steps"><h2>${escapeHtml(tk('recipe.method'))}</h2>${list(r.steps || [], true)}</div>
+  const cats = (r.categories || []).filter(Boolean).slice(0, 2).map(c => (typeof i18nT === 'function' ? i18nT(c) : c));
+  const meta = [tk('recipe.persons', { n: sv }), time, ...cats].filter(Boolean);
+  const totalChars = lines.join('').length + steps.join('').length;
+  const compactClass = (lines.length + steps.length >= 24 || totalChars >= 950) ? ' rp-card-compact' : '';
+  let stepNo = 0;
+  const ingHtml = lines.map(l => isLikelyGroupHeader(l)
+    ? `<div class="rp-p-group">${escapeHtml(l)}</div>`
+    : `<div class="rp-p-line rp-p-ingline"><span class="rp-p-bullet" aria-hidden="true"></span><span class="rp-p-ingtext">${escapeHtml(l)}</span></div>`).join('');
+  const stepHtml = steps.map(l => isLikelyGroupHeader(l)
+    ? `<div class="rp-p-group">${escapeHtml(l)}</div>`
+    : `<div class="rp-p-line rp-p-stepline"><span class="rp-p-num">${++stepNo}</span><span class="rp-p-steptext">${escapeHtml(l)}</span></div>`).join('');
+  // Use the same full-size source the detail hero already loaded: browser cache hit and crisp A4 print resolution.
+  const photo = r.image ? `<img class="rp-card-photo" src="${escapeHtml(typeof recipeImageSrc === 'function' ? recipeImageSrc(r.image, false) : r.image)}" alt="" />` : '';
+  return `<div class="rp-print rp-print-card"><div class="rp-card-sheet${compactClass}">
+    <div class="rp-card-head">
+      <div class="rp-card-head-text">
+        <div class="rp-card-brand">pinn. · ${escapeHtml(tk('recipe.title'))}</div>
+        <h1>${escapeHtml(r.title || '')}</h1>
+        <div class="rp-card-meta">${meta.map(m => `<span class="rp-meta-pill">${escapeHtml(m)}</span>`).join('')}</div>
+      </div>
+      ${photo}
     </div>
-    ${notes.length && !card ? `<div class="rp-p-notes"><h2>${escapeHtml(tk('rp.notes.title'))}</h2>${notes.map(n => `<div>– ${escapeHtml(n.t)}</div>`).join('')}</div>` : ''}
-    <div class="rp-p-foot">pinn.</div>
-  </div>`;
+    <div class="rp-p-cols">
+      <div class="rp-p-ing"><h2>${escapeHtml(tk('recipe.ingredients'))}</h2><div class="rp-p-ingbox">${ingHtml}</div></div>
+      <div class="rp-p-steps"><h2>${escapeHtml(tk('recipe.method'))}</h2><div class="rp-p-steplist">${stepHtml}</div></div>
+    </div>
+    ${notes.length ? `<div class="rp-p-notes"><span class="rp-p-notes-h">${escapeHtml(tk('rp.notes.title'))}</span>${notes.slice(0, 4).map(n => `<span class="rp-p-note-item">• ${escapeHtml(n.t)}</span>`).join('')}</div>` : ''}
+    <div class="rp-p-foot"><span class="rp-p-brand">pinn.</span><span>${escapeHtml(isoDate(new Date()))}</span></div>
+  </div></div>`;
 }
 function rpPrint(r, card, servings) {
   let root = document.getElementById('rpPrintRoot');
   if (!root) { root = document.createElement('div'); root.id = 'rpPrintRoot'; document.body.appendChild(root); }
-  root.innerHTML = rpPrintHtml(r, card, servings);
+  root.innerHTML = rpPrintHtml(r, true, servings);
   let st = document.getElementById('rpPrintPage');
   if (!st) { st = document.createElement('style'); st.id = 'rpPrintPage'; document.head.appendChild(st); }
-  st.textContent = card ? '@page { size: A6 landscape; margin: 7mm; }' : '@page { size: A4; margin: 14mm; }';
+  st.textContent = '@page { size: A4 portrait; margin: 11mm; }';
   document.body.classList.add('rp-printing');
-  const done = () => { document.body.classList.remove('rp-printing'); root.innerHTML = ''; st.textContent = ''; window.removeEventListener('afterprint', done); };
-  window.addEventListener('afterprint', done);
-  const go = () => { try { window.print(); } finally { setTimeout(() => { if (document.body.classList.contains('rp-printing')) done(); }, 1500); } };
-  const img = root.querySelector('img');
-  if (img && !img.complete) { img.onload = img.onerror = go; setTimeout(go, 2500); } else go();
-}
-function rpRecipeText(r, servings) {
-  const sv = servings || r.servings || 2;
-  let n = 0;
-  return [r.title, tk('recipe.persons', { n: sv }), '', tk('recipe.ingredients') + ':', ...rpScaledLines(r, sv).map(l => isLikelyGroupHeader(l) ? l : '• ' + l),
-    '', tk('recipe.method') + ':', ...(r.steps || []).map(s => isLikelyGroupHeader(s) ? s : (++n) + '. ' + s), '', '— pinn.'].join('\n');
-}
-async function rpExportFile(r) {
-  let image = null;
-  if (r.image) {
-    try { const res = await fetch(r.image, { cache: 'no-store' }); if (res.ok) image = await blobToDataUrl(await res.blob()); } catch (e) { /* without picture */ }
-  }
-  const toolLabels = (r.tools || []).map(id => (typeof kitchenToolById === 'function' ? kitchenToolById(id) : null)).filter(Boolean).map(t => t.label);
-  const data = {
-    type: 'pinn-recipe', v: 1,
-    recipe: { title: r.title, servings: r.servings || 2, prepTime: r.prepTime || 0, cookTime: r.cookTime || 0, ingredients: r.ingredients || [],
-      steps: r.steps || [], categories: r.categories || [], tools: toolLabels, diet: Array.isArray(rpMeta(r.id).diet) ? rpMeta(r.id).diet : undefined,
-      imageFrame: r.imageFrame || undefined },
-    image,
+  let cleaned = false;
+  const done = () => {
+    if (cleaned) return;
+    cleaned = true;
+    document.body.classList.remove('rp-printing');
+    root.innerHTML = '';
+    st.textContent = '';
+    window.removeEventListener('afterprint', done);
   };
-  const name = (r.title || 'rezept').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.pinnrecipe.json';
-  const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: r.title }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file);
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  finShowToast(tk('rp.share.saved'));
-}
-async function rpShareText(r, servings) {
-  const text = rpRecipeText(r, servings);
-  try { if (navigator.share) { await navigator.share({ title: r.title, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); finShowToast(tk('rp.share.copied')); } catch (e) { finShowToast(tk('rp.share.failed'), true); }
+  window.addEventListener('afterprint', done);
+  let started = false;
+  const go = () => {
+    if (started || cleaned) return;
+    started = true;
+    try { window.print(); } finally { setTimeout(done, 1500); }
+  };
+  const img = root.querySelector('img');
+  if (img && !img.complete) { img.onload = go; img.onerror = go; setTimeout(go, 2500); } else if (img && img.decode) { img.decode().then(go, go); setTimeout(go, 1500); } else go();
 }
 function rpOpenShare(r) {
   const sv = typeof recipeDetailCurrentServings !== 'undefined' ? recipeDetailCurrentServings : r.servings;
-  const opt = (id, ico, title, sub) => `<button type="button" class="rp-opt" data-rpshare="${id}"><span class="text-xl">${ico}</span><span class="flex-1 min-w-0 text-left"><span class="block text-sm font-medium">${escapeHtml(title)}</span><span class="block text-[11px] text-ink/50">${escapeHtml(sub)}</span></span></button>`;
-  fzOpenModal2(`
-    <h3 class="font-head text-lg mb-3 pr-6">${escapeHtml(tk('rp.share'))}</h3>
-    <div class="flex flex-col gap-2 mb-4">
-      ${opt('page', '🖨', tk('rp.print.page'), tk('rp.print.pageSub', { n: sv }))}
-      ${opt('card', '🗂', tk('rp.print.card'), tk('rp.print.cardSub'))}
-      ${opt('file', '📤', tk('rp.share.file'), tk('rp.share.fileSub'))}
-      ${opt('text', '💬', tk('rp.share.text'), tk('rp.share.textSub'))}
-    </div>
-    <div class="flex"><div class="flex-1"></div><button type="button" id="rpShareClose" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${escapeHtml(tk('common.cancel'))}</button></div>`, (b) => {
-    document.getElementById('rpShareClose').addEventListener('click', fzCloseModal2);
-    b.querySelectorAll('[data-rpshare]').forEach(x => x.addEventListener('click', () => {
-      const k = x.dataset.rpshare;
-      fzCloseModal2();
-      if (k === 'page') rpPrint(r, false, sv);
-      else if (k === 'card') rpPrint(r, true, sv);
-      else if (k === 'file') rpExportFile(r);
-      else rpShareText(r, sv);
-    }));
+  fzOpenModal(`
+    <h3 class="font-head font-bold rp-share-modal-title">${escapeHtml(tk('rp.print.card'))}</h3>
+    <p class="rp-share-modal-sub">${escapeHtml(tk('rp.print.cardSub'))}</p>
+    <div class="rp-card-preview">${rpPrintHtml(r, true, sv)}</div>
+    <div class="rp-card-preview-actions">
+      <button type="button" id="rpShareClose" class="rp-card-btn-sec">${escapeHtml(tk('common.close'))}</button>
+      <button type="button" id="rpSharePrintBtn" class="rp-card-btn-primary">🖨 ${escapeHtml(tk('rp.print.card'))}</button>
+    </div>`, () => {
+    document.getElementById('rpShareClose').addEventListener('click', fzCloseModal);
+    document.getElementById('rpSharePrintBtn').addEventListener('click', () => {
+      fzCloseModal();
+      rpPrint(r, true, sv);
+    });
   });
 }
 function rpPickImport() {

@@ -1,85 +1,3 @@
-/* js/export.js */
-
-
-
-
-const PINN_EXPORT_TEXTS = {
-de: { btn: '\ud83d\udce6 {F} exportieren', short: '\ud83d\udce6 Export', text: 'Alle Daten {Fd} als ZIP-Datei \u2013 mit Dokumenten, Belegen und Bildern. Zum Beispiel f\u00fcr den Umzug auf ein anderes NAS oder als eigene Sicherung.', loadError: 'Der Export konnte nicht geladen werden (pb_public/dataexport.js fehlt?).', F: 'Familie', FW: 'WG', Fd: 'der Familie', FWd: 'der WG' },
-en: { btn: '📦 Export {F}', short: '📦 Export', text: 'All data {Fd} as a ZIP file – including documents, receipts and pictures. For example to move to another NAS or as your own backup.', loadError: 'The export could not be loaded (pb_public/dataexport.js missing?).', F: 'family', FW: 'flatshare', Fd: 'of your family', FWd: 'of your flatshare' },
-fr: { btn: '📦 Exporter la {F}', short: '📦 Export', text: 'Toutes les données {Fd} dans un fichier ZIP – avec documents, justificatifs et images. Par exemple pour déménager sur un autre NAS ou comme sauvegarde personnelle.', loadError: 'L\'export n\'a pas pu être chargé (pb_public/dataexport.js manquant ?).', F: 'famille', FW: 'colocation', Fd: 'de la famille', FWd: 'de la colocation' },
-es: { btn: '📦 Exportar {F}', short: '📦 Exportar', text: 'Todos los datos {Fd} en un archivo ZIP – con documentos, recibos e imágenes. Por ejemplo para mudarse a otro NAS o como copia de seguridad propia.', loadError: 'No se pudo cargar la exportación (¿falta pb_public/dataexport.js?).', F: 'familia', FW: 'piso compartido', Fd: 'de la familia', FWd: 'del piso compartido' },
-it: { btn: '📦 Esporta {F}', short: '📦 Esporta', text: 'Tutti i dati {Fd} in un file ZIP, con documenti, ricevute e immagini. Ad esempio per passare a un altro NAS o come backup personale.', loadError: 'Impossibile caricare l’esportazione (manca pb_public/dataexport.js?).', F: 'famiglia', FW: 'casa condivisa', Fd: 'della famiglia', FWd: 'della casa condivisa' },
-pt: { btn: '📦 Exportar {F}', short: '📦 Exportar', text: 'Todos os dados {Fd} em um arquivo ZIP – com documentos, comprovantes e imagens. Por exemplo, para mudar para outro NAS ou como backup próprio.', loadError: 'Não foi possível carregar a exportação (falta pb_public/dataexport.js?).', F: 'família', FW: 'casa compartilhada', Fd: 'da família', FWd: 'da casa compartilhada' },
-zh: { btn: '📦 导出{F}', short: '📦 导出', text: '将{Fd}的全部数据导出为一个 ZIP 文件——包含文档、凭证和图片。例如用于迁移到另一台 NAS，或作为你自己的备份。', loadError: '无法加载导出功能（缺少 pb_public/dataexport.js？）。', F: '家庭', FW: '合租', Fd: '你的家庭', FWd: '你的合租' },
-ja: { btn: '📦 {F}をエクスポート', short: '📦 エクスポート', text: '{Fd}のすべてのデータを1つの ZIP ファイルに。書類、領収書、画像も含みます。別の NAS への引っ越しや、自分用のバックアップなどに。', loadError: 'エクスポートを読み込めませんでした（pb_public/dataexport.js がありませんか？）。', F: '家族', FW: 'ルームシェア', Fd: '家族', FWd: 'ルームシェア' },
-ko: { btn: '📦 {F} 내보내기', short: '📦 내보내기', text: '{Fd}의 모든 데이터를 ZIP 파일 하나로 – 문서, 영수증, 사진까지 포함해요. 다른 NAS로 옮기거나 개인 백업용으로 쓸 수 있어요.', loadError: '내보내기를 불러올 수 없어요(pb_public/dataexport.js가 없나요?).', F: '가족', FW: '셰어하우스', Fd: '가족', FWd: '셰어하우스' },
-
-ru: { btn: '📦 Экспортировать {F}', short: '📦 Экспорт', text: 'Все данные {Fd} одним ZIP-файлом – вместе с документами, чеками и изображениями. Например, для переезда на другой NAS или как собственная резервная копия.', loadError: 'Не удалось загрузить экспорт (нет pb_public/dataexport.js?).', F: 'семью', FW: 'квартиру', Fd: 'вашей семьи', FWd: 'вашей квартиры' },
-
-nl: { btn: '📦 {F} exporteren', short: '📦 Export', text: 'Alle gegevens {Fd} als ZIP-bestand – inclusief documenten, bonnetjes en afbeeldingen. Bijvoorbeeld voor de verhuizing naar een andere NAS of als eigen back-up.', loadError: 'De export kon niet worden geladen (ontbreekt pb_public/dataexport.js?).', F: 'gezin', FW: 'woongroep', Fd: 'van je gezin', FWd: 'van je woongroep' },
-
-tr: { btn: '\ud83d\udce6 D\u0131\u015fa aktar: {F}', short: '\ud83d\udce6 D\u0131\u015fa aktar', text: 'ZIP dosyas\u0131 olarak {Fd} t\u00fcm verileri \u2013 belgeler, fi\u015fler ve resimler dahil. \u00d6rne\u011fin ba\u015fka bir NAS\'a ta\u015f\u0131nmak veya kendi yede\u011fin i\u00e7in.', loadError: 'D\u0131\u015fa aktar\u0131m y\u00fcklenemedi (pb_public/dataexport.js eksik mi?).', F: 'aile', FW: 'ortak ev', Fd: 'ailenin', FWd: 'ortak evin' },
-
-pl: { btn: '📦 Eksport: {F}', short: '📦 Eksport', text: 'Wszystkie dane {Fd} jako plik ZIP – razem z dokumentami, paragonami i obrazami. Na przykład do przeniesienia na inny NAS albo jako własna kopia zapasowa.', loadError: 'Nie udało się wczytać eksportu (brakuje pb_public/dataexport.js?).', F: 'rodzina', FW: 'wspólne mieszkanie', Fd: 'rodziny', FWd: 'wspólnego mieszkania' },
-
-uk: { btn: '📦 Експорт: {F}', short: '📦 Експорт', text: 'Усі дані {Fd} як файл ZIP – разом із документами, чеками та зображеннями. Наприклад, щоб перенести на інший NAS або як власну резервну копію.', loadError: 'Не вдалося завантажити експорт (бракує pb_public/dataexport.js?).', F: 'сім’я', FW: 'спільна квартира', Fd: 'сім’ї', FWd: 'спільної квартири' },
-cs: { btn: '📦 Export: {F}', short: '📦 Export', text: 'Všechna data {Fd} jako soubor ZIP – včetně dokumentů, účtenek a obrázků. Například pro přechod na jiný NAS nebo jako vlastní záloha.', loadError: 'Export se nepodařilo načíst (chybí pb_public/dataexport.js?).', F: 'rodina', FW: 'společná domácnost', Fd: 'rodiny', FWd: 'společné domácnosti' },
-
-sv: { btn: '\ud83d\udce6 Export: {F}', short: '\ud83d\udce6 Export', text: 'Alla data f\u00f6r {Fd} som en ZIP-fil \u2013 inklusive dokument, kvitton och bilder. Till exempel f\u00f6r att flytta till en annan NAS eller som egen s\u00e4kerhetskopia.', loadError: 'Exporten kunde inte laddas (pb_public/dataexport.js saknas?).', F: 'familj', FW: 'hush\u00e5ll', Fd: 'familjen', FWd: 'hush\u00e5llet' },
-
-da: { btn: '📦 Eksport: {F}', short: '📦 Eksport', text: 'Alle data for {Fd} som en ZIP-fil – inklusive dokumenter, kvitteringer og billeder. For eksempel til flytning til en anden NAS eller som egen sikkerhedskopi.', loadError: 'Eksporten kunne ikke indlæses (mangler pb_public/dataexport.js?).', F: 'familie', FW: 'husstand', Fd: 'familien', FWd: 'husstanden' },
-
-nb: { btn: '📦 Eksporter: {F}', short: '📦 Eksporter', text: 'Alle data for {Fd} som en ZIP-fil – inkludert dokumenter, kvitteringer og bilder. For eksempel for flytting til en annen NAS eller som egen sikkerhetskopi.', loadError: 'Eksporten kunne ikke lastes (mangler pb_public/dataexport.js?).', F: 'familie', FW: 'husstand', Fd: 'familien', FWd: 'husstanden' },
-
-fi: { btn: '\ud83d\udce6 Vie: {F}', short: '\ud83d\udce6 Vie', text: 'Kaikki {Fd} tiedot ZIP-tiedostona \u2013 my\u00f6s asiakirjat, kuitit ja kuvat. Esimerkiksi siirtoa varten toiselle NAS-laitteelle tai omana varmuuskopiona.', loadError: 'Vienti\u00e4 ei voitu ladata (puuttuuko pb_public/dataexport.js?).', F: 'perhe', FW: 'kotitalous', Fd: 'perheesi', FWd: 'kotitaloutesi' },
-
-hu: { btn: '\ud83d\udce6 {F} export\u00e1l\u00e1sa', short: '\ud83d\udce6 Export\u00e1l\u00e1s', text: 'A(z) {Fd} \u00f6sszes adata ZIP-f\u00e1jlk\u00e9nt \u2013 a dokumentumokat, blokkokat \u00e9s k\u00e9peket is bele\u00e9rtve. P\u00e9ld\u00e1ul m\u00e1sik NAS-ra k\u00f6lt\u00f6z\u00e9shez vagy saj\u00e1t biztons\u00e1gi ment\u00e9sk\u00e9nt.', loadError: 'Az exportot nem siker\u00fclt bet\u00f6lteni (hi\u00e1nyzik a pb_public/dataexport.js?).', F: 'csal\u00e1d', FW: 'h\u00e1ztart\u00e1s', Fd: 'csal\u00e1dod', FWd: 'h\u00e1ztart\u00e1sod' },
-};
-function pinnExportText(key) {
-const l = (window.PINN_I18N && window.PINN_I18N.current) || 'en';
-const d = PINN_EXPORT_TEXTS[l] || PINN_EXPORT_TEXTS.en;
-const wg = typeof householdType !== 'undefined' && householdType === 'shared_flat';
-return String(d[key] || PINN_EXPORT_TEXTS.en[key] || key)
-.replace(/\{Fd\}/g, wg ? d.FWd : d.Fd).replace(/\{F\}/g, wg ? d.FW : d.F);
-}
-let pinnExportLoading = null;
-function loadPinnExportScript() {
-if (window.PinnExport) return Promise.resolve(window.PinnExport);
-if (pinnExportLoading) return pinnExportLoading;
-pinnExportLoading = new Promise((resolve, reject) => {
-const s = document.createElement('script');
-s.src = 'dataexport.js?v=' + APP_VERSION;
-s.onload = () => (window.PinnExport ? resolve(window.PinnExport) : reject(new Error('PinnExport missing')));
-s.onerror = () => { pinnExportLoading = null; s.remove(); reject(new Error('dataexport.js missing')); };
-document.head.appendChild(s);
-});
-return pinnExportLoading;
-}
-async function openPinnExport(familyId) {
-try {
-const px = await loadPinnExportScript();
-px.open({ apiFetch, family: familyId || '', wg: typeof householdType !== 'undefined' && householdType === 'shared_flat' });
-} catch (e) {
-alert(pinnExportText('loadError'));
-}
-}
-
-function exportRefreshSub() {
-const sub = document.getElementById('dataExportSub');
-if (!sub) return;
-const show = (isCurrentUserAdmin() || isCurrentUserMainAdmin()) && !isCurrentUserGuest()
-&& !(typeof childLockActive === 'function' && childLockActive());
-sub.classList.toggle('hidden', !show);
-if (!show) return;
-document.getElementById('dataExportText').textContent = pinnExportText('text');
-const b = document.getElementById('dataExportBtn');
-b.textContent = pinnExportText('btn');
-b.onclick = () => openPinnExport('');
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('export');
-
-;
 /* js/mainadmin.js */
 
 
@@ -232,15 +150,28 @@ if (await showInviteScreen(invite)) return;
 } else if (invite) inviteClearUrl();
 
 
+
+function pinnAuthRefreshDeadline(ms) {
+return Promise.race([
+pb.collection(PINN_USERS).authRefresh(),
+new Promise(function (_, reject) { setTimeout(function () { reject({ status: 0, message: 'authRefresh timeout' }); }, ms || 8000); })
+]);
+}
+
+
+function pinnAuthRefreshKeepsSession(err) {
+var st = err && typeof err.status === 'number' ? err.status : 0;
+return st !== 401 && st !== 403;
+}
 const dash = readDashboardConfig();
 if (dash) {
 
 if (ssGet(SS_DASH_ACTIVE) !== '1' && ssGet(SS_DASH_FOREIGN) !== '1') pb.authStore.clear();
 if (pb.authStore.isValid) {
 try {
-await pb.collection(PINN_USERS).authRefresh();
+await pinnAuthRefreshDeadline(8000);
 } catch (e) {
-if (!(e && e.status === 0)) pb.authStore.clear(); 
+if (!pinnAuthRefreshKeepsSession(e)) pb.authStore.clear(); 
 }
 }
 if (pb.authStore.isValid) return;
@@ -266,13 +197,9 @@ return;
 applySessionOnlyRule();
 if (pb.authStore.isValid) {
 try {
-await pb.collection(PINN_USERS).authRefresh(); 
+await pinnAuthRefreshDeadline(8000); 
 } catch (e) {
-if (e && e.status === 0) {
-
-} else {
-pb.authStore.clear();
-}
+if (!pinnAuthRefreshKeepsSession(e)) pb.authStore.clear();
 }
 }
 if (!pb.authStore.isValid) await showLoginScreen();
@@ -3462,15 +3389,23 @@ if (areaLoading) return areaLoading;
 if (!force && areaLoadedAt && Date.now() - areaLoadedAt < 20 * 1000) return false;
 areaLoading = (async () => {
 let res, body;
+let areaTimer = null;
+let areaCtrl = null;
 try {
 const stand = {};
 Object.keys(areaState).forEach(n => { if (areaState[n].updated) stand[n] = areaState[n].updated; });
+if (typeof AbortController !== 'undefined') {
+areaCtrl = new AbortController();
+areaTimer = setTimeout(() => { try { areaCtrl.abort(); } catch (e) {} }, 15000);
+}
 res = await apiFetch('/api/pinn/areas', {
 method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
 body: JSON.stringify({ revision: stand }),
+...(areaCtrl ? { signal: areaCtrl.signal } : {}),
 });
 body = await res.json().catch(() => ({}));
 } catch (e) { areaLoadFailed = true; return false; } 
+finally { if (areaTimer) clearTimeout(areaTimer); }
 if (res.status === 404 && !Array.isArray(body.areas)) {
 
 if (!areasActive()) areaServer = false;

@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-lo+DUUM0YE0Urvxkvsr7UfQuElVAcR0VvdjKRLGeKzM=' 'sha256-1fdoxfwcg9b76/3Yuz6h92sQq6HS1iWjwv3pCSLGcVI=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-MsUabeJc+RgKSybUG12SS+MQF31nSUISYhsv1syprAc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ULnUDLrgcIhO4mP/FsvKH6O2DGudBuy69nNcJlUf0xc=' 'sha256-1CQbAYdn8j2gMc046yatUi9ThDNIwV0Sq+zLUrPtv1s=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-GeuHhG9jfi3nNjge0q7fqq2BQgR5Ole983LBdbcq3lI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -84,6 +84,41 @@
 .max-h-\[94vh\] { max-height: 94vh; }
 .tabular-nums { font-variant-numeric: tabular-nums; }
 .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+ 
+.z-\[2000000\] { z-index: 2000000; }
+.z-\[99990\] { z-index: 99990; }
+.z-\[220\] { z-index: 220; }
+.z-\[470\] { z-index: 470; }
+.whitespace-pre-wrap { white-space: pre-wrap; }
+.text-amber-700 { color: rgb(180 83 9); }
+.max-w-xl { max-width: 36rem; }
+.w-24 { width: 6rem; }
+.ml-6 { margin-left: 1.5rem; }
+.mr-auto { margin-right: auto; }
+.mr-3 { margin-right: 0.75rem; }
+.gap-x-4 { column-gap: 1rem; }
+.justify-start { justify-content: flex-start; }
+.my-6 { margin-top: 1.5rem; margin-bottom: 1.5rem; }
+.py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+.max-h-\[50vh\] { max-height: 50vh; }
+.max-w-\[45\%\] { max-width: 45%; }
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+.space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
+.min-h-\[1em\] { min-height: 1em; }
+.-mx-1 { margin-left: -0.25rem; margin-right: -0.25rem; }
+.border-pine\/30 { border-color: color-mix(in srgb, var(--c-pine) 30%, transparent); }
+.bg-white\/80 { background-color: rgb(255 255 255 / 0.8); }
+.bg-paper\/95 { background-color: color-mix(in srgb, var(--c-paper) 95%, transparent); }
+@keyframes pinn-spin { to { transform: rotate(360deg); } }
+.animate-spin { animation: pinn-spin 1s linear infinite; }
+@media (min-width: 640px) {
+.sm\:px-4 { padding-left: 1rem; padding-right: 1rem; }
+.sm\:ml-0 { margin-left: 0; }
+.sm\:ml-auto { margin-left: auto; }
+.sm\:w-auto { width: auto; }
+.sm\:w-56 { width: 14rem; }
+.sm\:order-last { order: 9999; }
+}
 
 
 html.pinn-idle .fin-goal-reached, html.pinn-idle .fin-piggy, html.pinn-idle .fin-etf-spin,
@@ -111,11 +146,16 @@ html.pinn-idle .ofs-bday-ic, html.pinn-idle .ov-fam-item.is-soon .ov-fam-ava, ht
 --c-mustard: #A67B01;
 
 
---font-serif: 'Inter', system-ui, sans-serif;
---font-head: 'Inter', system-ui, sans-serif;
+--font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Helvetica Neue", Arial, sans-serif;
+--font-serif: var(--font-sans);
+--font-head: var(--font-sans);
 }
+html { font-family: var(--font-sans); }
  
-.font-head, .font-serif { font-family: var(--font-head) !important; font-weight: 600; letter-spacing: -0.011em; }
+.font-sans { font-family: var(--font-sans); }
+.font-head, .font-serif { font-family: var(--font-head) !important; font-weight: 600; letter-spacing: 0; }
+.font-head.font-bold, .font-serif.font-bold { font-weight: 700; }
+.font-head.font-medium, .font-serif.font-medium { font-weight: 500; }
 
 
 html, body { height: 100%; touch-action: manipulation; overflow: hidden; overscroll-behavior: none; }
@@ -125,6 +165,7 @@ radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, var(--c-pine) 6%, 
 radial-gradient(1200px 500px at -10% 110%, color-mix(in srgb, var(--c-mustard) 7%, transparent), transparent),
 var(--c-paper);
 touch-action: manipulation;  
+font-family: var(--font-sans);
 }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: rgba(37,35,31,0.18); border-radius: 8px; }
@@ -196,7 +237,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
 outline: 2px solid var(--c-pine);
 outline-offset: 2px;
 }
-textarea { font-family: 'Inter', sans-serif; }
+button, input, select, textarea, optgroup { font-family: var(--font-sans); }
 
 
 #shoppingAddInput:focus { outline: none; }
@@ -403,7 +444,6 @@ html.dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); }
 html.dark .hamburger-bar { background-color: #EDEAE2 !important; }  
  
 body { background: var(--c-paper); }
-.font-serif { font-family: 'Inter', system-ui, sans-serif !important; font-weight: 600; }
 .recipe-card,
 section,
 header,
@@ -418,6 +458,47 @@ box-shadow: none !important;
 .rounded-full.border { border-width: 1px !important; }
 .border-ink\/10, .border-ink\/15 { border-color: rgba(37,35,31,0.08) !important; }
 html.dark .border-ink\/10, html.dark .border-ink\/15 { border-color: rgba(255,255,255,0.08) !important; }
+ 
+h1, h2, h3, h4 { line-height: 1.38; }
+ 
+h1.uppercase, h2.uppercase, h3.uppercase, h4.uppercase { text-transform: none; letter-spacing: 0.01em; }
+h3.text-ink\/40.uppercase, h4.text-ink\/40.uppercase,
+h3.text-ink\/50.uppercase, h4.text-ink\/50.uppercase { font-weight: 600; color: rgba(37,35,31,0.62); }
+html.dark h3.text-ink\/40.uppercase, html.dark h4.text-ink\/40.uppercase,
+html.dark h3.text-ink\/50.uppercase, html.dark h4.text-ink\/50.uppercase { color: rgba(237,234,226,0.65) !important; }
+ 
+#fzModalBody .uppercase, #fzModal2Body .uppercase, [role="dialog"] .uppercase,
+#recipeModal .uppercase, #mealModal .uppercase, .pinn-addon-page .uppercase { text-transform: none !important; letter-spacing: 0.01em; }
+ 
+#fzModalBody > h3:first-child, #fzModal2Body > h3:first-child {
+font-family: var(--font-head) !important;
+font-size: 1.125rem; font-weight: 600; line-height: 1.38;
+margin: 0 0 12px; padding-right: 28px; letter-spacing: 0;
+}
+#fzModalBody h3.font-head, #fzModal2Body h3.font-head { font-weight: 600; letter-spacing: 0; }
+ 
+[role="dialog"] h3:not([class]), .pinn-addon-page h3:not([class]) {
+font-size: 1.05rem; font-weight: 600; line-height: 1.4; margin: 0 28px 8px 0;
+}
+#fzModalBody h3:not([class]), #fzModal2Body h3:not([class]) {
+font-size: 1.05rem; font-weight: 600; line-height: 1.4; margin: 0 0 8px;
+}
+#fzModalBody h2:not([class]), #fzModal2Body h2:not([class]), .pinn-addon-page h2:not([class]) {
+font-size: 1.15rem; font-weight: 600; line-height: 1.38; margin: 0 0 10px;
+}
+section h4:not([class]), .ct-card h4:not([class]), [role="dialog"] h4:not([class]),
+.pinn-addon-page h4:not([class]), #fzModalBody h4:not([class]), #fzModal2Body h4:not([class]) {
+font-size: 0.92rem; font-weight: 600; line-height: 1.42; margin: 0 0 6px;
+}
+section h4:not([class]):first-child, .ct-card h4:not([class]):first-child,
+.pinn-addon-page h4:not([class]):first-child { margin-top: 0; }
+ 
+.sl-card-h { font-size: 12px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0.01em !important; }
+html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
+ 
+#fzModalBody, #fzModal2Body { font-size: 14px; line-height: 1.58; }
+#fzModalBody label, #fzModal2Body label { line-height: 1.45; }
+#fzModalBody p, #fzModal2Body p, .pinn-addon-page p { overflow-wrap: break-word; }
 
 
  
@@ -1427,27 +1508,216 @@ html.dark .rp-badge-warn, html.dark .rp-warn { color: #F1948A; background: rgba(
 html.dark .rp-x { color: rgba(255,255,255,.45); }
 html.dark .rp-rate:hover, html.dark .rp-opt:hover { border-color: #E9C46A; }
  
+.rp-list-card { content-visibility: auto; contain-intrinsic-size: auto 108px; }
+ 
+.rp-detail-view { background: transparent; }
+.rp-detail-back {
+position: sticky; top: 0; z-index: 10; width: 100%;
+display: flex; align-items: center; gap: 6px; text-align: left;
+padding: 10px 18px; font-size: 14px; font-weight: 600;
+color: rgba(37,35,31,0.72); background: color-mix(in srgb, var(--c-paper) 94%, transparent);
+border-bottom: 1px solid rgba(37,35,31,0.08); cursor: pointer;
+-webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.rp-detail-back:hover { color: var(--c-pine); }
+.rp-detail-back-arrow { font-size: 20px; line-height: 1; }
+.rp-detail-wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 14px 18px 40px; box-sizing: border-box; }
+.rp-detail-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 16px; }
+.rp-detail-hero { position: relative; width: 100%; height: 168px; border-radius: 12px; overflow: hidden; background: rgba(37,35,31,0.06); }
+.rp-detail-hero-ph { width: 100%; height: 100%; display: grid; place-items: center; font-size: 40px; opacity: 0.22; }
+.rp-detail-hero-ph.hidden { display: none !important; }
+.rp-detail-title { font-size: 22px; line-height: 1.3; color: var(--c-ink, #25231F); margin: 0 0 8px; overflow-wrap: break-word; }
+.rp-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: rgba(37,35,31,0.6); margin-bottom: 8px; }
+.rp-detail-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-detail-cats:not(:empty) { margin-bottom: 10px; }
+.rp-detail-source { font-size: 12px; color: rgba(37,35,31,0.5); margin: 0 0 10px; }
+.rp-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.rp-detail-btn {
+display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+min-height: 38px; padding: 7px 14px; border-radius: 10px; font-size: 14px; font-weight: 500;
+line-height: 1.25; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+border: 1px solid transparent; box-sizing: border-box;
+}
+.rp-detail-btn.hidden { display: none !important; }
+.rp-detail-btn-primary { background: var(--c-pine); color: #fff; font-weight: 600; }
+.rp-detail-btn-primary:hover { background: color-mix(in srgb, var(--c-pine) 88%, #000); }
+.rp-detail-btn-sec { background: rgba(255,255,255,0.85); border-color: rgba(37,35,31,0.15); color: rgba(37,35,31,0.78); }
+.rp-detail-btn-sec:hover { border-color: var(--c-pine); color: var(--c-pine); background: #fff; }
+.rp-detail-btn-danger { background: transparent; border-color: rgba(37,35,31,0.12); color: #B03A2E; }
+.rp-detail-btn-danger:hover { border-color: #C0392B; background: rgba(192,57,43,0.05); }
+.rp-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.rp-detail-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.rp-detail-col + .rp-detail-col { margin-top: 0; }
+.rp-detail-card {
+background: #fff; border: 1px solid rgba(37,35,31,0.09); border-radius: 12px; padding: 15px 18px;
+}
+.rp-detail-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.rp-detail-h3 { font-size: 16px; font-weight: 600; color: var(--c-ink, #25231F); line-height: 1.35; margin: 0; letter-spacing: 0; }
+.rp-method-h { margin-bottom: 10px; }
+.rp-tools-h { margin-bottom: 6px; }
+.rp-tools-text { margin: 0; font-size: 14px; line-height: 1.6; color: rgba(37,35,31,0.72); }
+.rp-servings-ctl { display: inline-flex; align-items: center; gap: 6px; }
+.rp-servings-label { font-size: 12px; color: rgba(37,35,31,0.5); margin-right: 2px; }
+.rp-step-btn {
+width: 30px; height: 30px; border-radius: 999px; border: 1px solid rgba(37,35,31,0.2);
+background: #fff; color: rgba(37,35,31,0.7); font-size: 15px; line-height: 1;
+display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+}
+.rp-step-btn:hover { border-color: var(--c-pine); color: var(--c-pine); }
+.rp-servings-val { min-width: 52px; text-align: center; font-size: 14px; font-weight: 600; color: var(--c-ink, #25231F); }
+ 
+.rp-items { display: flex; flex-direction: column; gap: 0; }
+.rp-item-group { font-size: 12.5px; font-weight: 600; color: var(--c-pine); margin: 12px 0 4px; letter-spacing: 0.01em; }
+.rp-item-group:first-child { margin-top: 0; }
+.rp-step-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px dashed rgba(37,35,31,0.08); }
+.rp-step-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.rp-step-num {
+flex-shrink: 0; width: 24px; height: 24px; margin-top: 2px; border-radius: 999px;
+display: inline-flex; align-items: center; justify-content: center;
+background: color-mix(in srgb, var(--c-pine) 10%, transparent); color: var(--c-pine);
+font-size: 12px; font-weight: 600; line-height: 1;
+}
+.rp-step-text { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.68; color: rgba(37,35,31,0.88); overflow-wrap: break-word; }
+.rp-ing-row { display: flex; align-items: flex-start; gap: 9px; padding: 6px 0; border-bottom: 1px dashed rgba(37,35,31,0.07); }
+.rp-ing-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.rp-ing-dot { flex-shrink: 0; width: 6px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--c-pine) 65%, transparent); margin-top: 9px; }
+.rp-ing-text { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.6; color: rgba(37,35,31,0.88); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.rp-empty-note { margin: 0; font-size: 14px; font-style: italic; color: rgba(37,35,31,0.38); }
+.rp-detail-bottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
+.rp-detail-extra:empty, .rp-detail-notes:empty { display: none; }
+.rp-detail-extra .rp-box { background: #fff; border: 1px solid rgba(37,35,31,0.09); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; }
+.rp-detail-sub-h { font-size: 13px; font-weight: 600; color: rgba(37,35,31,0.62); }
+.rp-detail-notes { background: #fff; border: 1px solid rgba(37,35,31,0.09); border-radius: 12px; padding: 14px 16px; }
+.rp-notes-h { margin-bottom: 8px; }
+@media (min-width: 900px) {
+.rp-detail-wrap { padding: 18px 24px 48px; }
+.rp-detail-head { grid-template-columns: 300px minmax(0, 1fr); align-items: start; gap: 22px; margin-bottom: 20px; }
+.rp-detail-hero { height: 100%; min-height: 176px; max-height: 216px; }
+.rp-detail-title { font-size: 25px; margin-top: 2px; }
+.rp-detail-grid { grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.28fr); gap: 18px; }
+.rp-detail-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+}
+html.dark .rp-detail-view { background: transparent; }
+html.dark .rp-detail-back { background: rgba(30,29,26,0.94); color: rgba(237,234,226,0.8); border-bottom-color: rgba(255,255,255,0.1); }
+html.dark .rp-detail-title, html.dark .rp-detail-h3, html.dark .rp-servings-val { color: #EDEAE2; }
+html.dark .rp-detail-meta, html.dark .rp-tools-text { color: rgba(237,234,226,0.65); }
+html.dark .rp-detail-source, html.dark .rp-servings-label { color: rgba(237,234,226,0.5); }
+html.dark .rp-detail-card, html.dark .rp-detail-extra .rp-box, html.dark .rp-detail-notes { background: #25231F; border-color: rgba(255,255,255,0.12); }
+html.dark .rp-detail-btn-sec { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.16); color: rgba(237,234,226,0.85); }
+html.dark .rp-detail-btn-sec:hover { background: rgba(255,255,255,0.1); color: #EDEAE2; }
+html.dark .rp-step-btn { background: transparent; border-color: rgba(255,255,255,0.22); color: rgba(237,234,226,0.8); }
+html.dark .rp-step-text, html.dark .rp-ing-text { color: rgba(237,234,226,0.88); }
+html.dark .rp-step-row, html.dark .rp-ing-row { border-bottom-color: rgba(255,255,255,0.08); }
+html.dark .rp-step-num { background: rgba(233,196,106,0.15); color: #E9C46A; }
+html.dark .rp-item-group { color: #E9C46A; }
+ 
+.rp-share-modal-title { font-size: 18px; line-height: 1.35; margin: 0 0 4px; padding-right: 28px; color: var(--c-ink, #25231F); }
+.rp-share-modal-sub { font-size: 12.5px; line-height: 1.5; color: rgba(37,35,31,0.55); margin: 0 0 12px; }
+.rp-card-preview { max-height: 56vh; overflow-y: auto; border-radius: 12px; background: #ECEAE4; padding: 12px; margin-bottom: 14px; border: 1px solid rgba(0,0,0,0.06); }
+.rp-card-preview-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.rp-card-btn-sec, .rp-card-btn-primary {
+min-height: 40px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+}
+.rp-card-btn-sec { background: transparent; border-color: rgba(37,35,31,0.16); color: rgba(37,35,31,0.7); }
+.rp-card-btn-sec:hover { border-color: var(--c-pine); color: var(--c-pine); }
+.rp-card-btn-primary { background: var(--c-pine); color: #fff; padding: 9px 22px; }
+.rp-card-btn-primary:hover { background: color-mix(in srgb, var(--c-pine) 88%, #000); }
+html.dark .rp-card-preview { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); }
+html.dark .rp-share-modal-title { color: #EDEAE2; }
+html.dark .rp-share-modal-sub { color: rgba(237,234,226,0.6); }
+html.dark .rp-card-btn-sec { border-color: rgba(255,255,255,0.18); color: rgba(237,234,226,0.8); }
+ 
+.rp-card-sheet {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+background: #FFFDFC; color: #25231F; border: 1.5px solid rgba(0,55,74,0.28); border-radius: 10px; overflow: hidden;
+-webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.rp-card-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #F7F4EC; padding: 14px 16px; border-bottom: 1px solid rgba(0,55,74,0.12); }
+.rp-card-head-text { flex: 1; min-width: 0; }
+.rp-card-brand { font-size: 11px; font-weight: 700; color: #00374A; letter-spacing: 0.04em; margin-bottom: 4px; }
+.rp-card-sheet h1 { font-size: 21px; font-weight: 700; line-height: 1.28; margin: 0 0 8px; color: #1D1B18; letter-spacing: 0; }
+.rp-card-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-meta-pill { display: inline-block; font-size: 11px; font-weight: 500; color: #3E4A48; background: rgba(0,55,74,0.07); border-radius: 999px; padding: 2px 8px; line-height: 1.45; }
+.rp-card-photo { flex-shrink: 0; width: 68px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(0,55,74,0.12); }
+.rp-p-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 16px; padding: 12px 16px 4px; align-items: start; }
+.rp-card-sheet h2 { font-size: 13px; font-weight: 700; color: #00374A; margin: 0 0 8px; padding-left: 8px; border-left: 3px solid #00374A; line-height: 1.2; letter-spacing: 0; }
+.rp-p-ingbox { background: #FAF8F3; border-radius: 8px; padding: 8px 10px; }
+.rp-p-line { break-inside: avoid; page-break-inside: avoid; }
+.rp-p-ingline { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; line-height: 1.5; padding: 2.5px 0; color: #25231F; }
+.rp-p-bullet { flex-shrink: 0; width: 4px; height: 4px; border-radius: 999px; background: #00374A; margin-top: 7px; opacity: 0.65; }
+.rp-p-steplist { display: flex; flex-direction: column; gap: 5px; }
+.rp-p-stepline { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.55; color: #25231F; }
+.rp-p-num {
+flex-shrink: 0; width: 19px; height: 19px; border-radius: 999px; margin-top: 1px;
+display: inline-flex; align-items: center; justify-content: center;
+background: rgba(0,55,74,0.1); color: #00374A; font-size: 10.5px; font-weight: 700; line-height: 1;
+}
+.rp-p-steptext { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.rp-p-group { font-size: 11px; font-weight: 700; color: #00374A; margin: 7px 0 3px; }
+.rp-p-group:first-child { margin-top: 0; }
+.rp-p-notes { margin: 10px 16px 0; padding: 8px 12px; background: #FBF6E8; border-left: 3px solid #D9A520; border-radius: 8px; font-size: 11.5px; line-height: 1.5; color: #4A4232; }
+.rp-p-notes-h { display: block; font-weight: 700; color: #7A5A00; margin-bottom: 2px; }
+.rp-p-note-item { display: block; margin: 1px 0; overflow-wrap: break-word; }
+.rp-p-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 12px; font-size: 10px; color: #7A756D; }
+.rp-p-brand { font-weight: 700; color: #00374A; }
+@media (max-width: 560px) {
+.rp-p-cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+ 
 #rpPrintRoot { display: none; }
 @media print {
+html, body.rp-printing { height: auto !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
+body.rp-printing { background: #FFFFFF !important; color: #25231F !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 body.rp-printing > *:not(#rpPrintRoot) { display: none !important; }
-body.rp-printing #rpPrintRoot { display: block !important; }
-body.rp-printing { background: #fff !important; }
+body.rp-printing #rpPrintRoot { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+.rp-print-card { width: 100% !important; margin: 0 !important; }
+.rp-print-card .rp-card-sheet {
+display: flex !important; flex-direction: column !important;
+width: 100% !important; height: 273mm !important; box-sizing: border-box !important; margin: 0 !important;
+border: 1pt solid rgba(0,55,74,0.32) !important; border-radius: 3.5mm !important; overflow: visible !important;
+background: #FFFFFF !important; color: #25231F !important;
 }
-.rp-print { font-family: 'Inter', system-ui, Arial, sans-serif; color: #000; font-size: 11pt; line-height: 1.4; }
-.rp-print h1 { font-size: 20pt; margin: 0 0 2pt; }
-.rp-print h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: .06em; margin: 10pt 0 4pt; font-family: Helvetica, Arial, sans-serif; color: #444; }
-.rp-p-meta { font-size: 9.5pt; color: #555; font-family: Helvetica, Arial, sans-serif; }
-.rp-p-img { width: 100%; max-height: 70mm; object-fit: cover; border-radius: 4mm; margin-bottom: 6mm; }
-.rp-p-cols { display: grid; grid-template-columns: 1fr 1.7fr; gap: 8mm; }
-.rp-p-line { margin: 1.5pt 0; break-inside: avoid; }
-.rp-p-group { font-weight: 700; margin-top: 6pt; }
-.rp-p-notes { margin-top: 8mm; font-size: 10pt; }
-.rp-p-foot { margin-top: 8mm; font-size: 8pt; color: #999; font-family: Helvetica, Arial, sans-serif; }
-.rp-print-card { font-size: 8.5pt; line-height: 1.3; }
-.rp-print-card h1 { font-size: 13pt; }
-.rp-print-card h2 { font-size: 7.5pt; margin: 4pt 0 2pt; }
-.rp-print-card .rp-p-cols { grid-template-columns: 1fr 1.8fr; gap: 4mm; }
-.rp-print-card .rp-p-foot { margin-top: 2mm; }
+.rp-print-card .rp-card-head { display: flex !important; align-items: center !important; justify-content: space-between !important; flex-shrink: 0 !important; padding: 6mm 7mm !important; gap: 6mm !important; background: #F6F1E6 !important; border-bottom: 0.8pt solid rgba(0,55,74,0.2) !important; }
+.rp-print-card .rp-card-head-text { flex: 1 1 auto !important; min-width: 0 !important; }
+.rp-print-card .rp-card-brand { font-size: 9pt !important; font-weight: 700 !important; color: #00374A !important; margin-bottom: 2mm !important; letter-spacing: 0.04em !important; }
+.rp-print-card h1 { font-size: 23pt !important; font-weight: 700 !important; margin: 0 0 3mm !important; line-height: 1.22 !important; color: #1D1B18 !important; letter-spacing: 0 !important; }
+.rp-print-card .rp-card-meta { display: flex !important; flex-wrap: wrap !important; gap: 4pt !important; }
+.rp-print-card .rp-meta-pill { display: inline-block !important; font-size: 9.5pt !important; font-weight: 500 !important; padding: 1.5pt 7pt !important; border-radius: 999px !important; background: rgba(0,55,74,0.08) !important; color: #00374A !important; }
+.rp-print-card .rp-card-photo { display: block !important; flex-shrink: 0 !important; width: 40mm !important; height: 40mm !important; object-fit: cover !important; border-radius: 2.5mm !important; border: 0.8pt solid rgba(0,55,74,0.18) !important; background: #EFECE6 !important; }
+.rp-print-card .rp-p-cols { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) !important; gap: 7mm !important; padding: 6mm 7mm 3mm !important; align-items: stretch !important; flex: 1 1 auto !important; }
+.rp-print-card .rp-p-ing { display: flex !important; flex-direction: column !important; }
+.rp-print-card h2 { font-size: 12pt !important; font-weight: 700 !important; color: #00374A !important; margin: 0 0 3mm !important; padding-left: 2.5mm !important; border-left: 2.5pt solid #00374A !important; line-height: 1.2 !important; letter-spacing: 0 !important; }
+.rp-print-card .rp-p-ingbox { flex: 1 1 auto !important; padding: 3mm 3.5mm !important; border-radius: 2.5mm !important; background: #FAF8F3 !important; border: 0.5pt solid rgba(0,55,74,0.08) !important; }
+.rp-print-card .rp-p-line { break-inside: avoid; page-break-inside: avoid; }
+.rp-print-card .rp-p-ingline { display: flex !important; align-items: flex-start !important; font-size: 10.5pt !important; line-height: 1.5 !important; padding: 1mm 0 !important; gap: 2.2mm !important; color: #25231F !important; }
+.rp-print-card .rp-p-ingtext { flex: 1 !important; min-width: 0 !important; overflow-wrap: break-word !important; }
+.rp-print-card .rp-p-bullet { flex-shrink: 0 !important; width: 1.4mm !important; height: 1.4mm !important; border-radius: 999px !important; background: #00374A !important; opacity: 0.65 !important; margin-top: 2.3mm !important; }
+.rp-print-card .rp-p-steps { display: flex !important; flex-direction: column !important; }
+.rp-print-card .rp-p-steplist { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; gap: 2.2mm !important; padding: 3mm 3.5mm !important; border-radius: 2.5mm !important; background: #FAF8F3 !important; border: 0.5pt solid rgba(0,55,74,0.08) !important; box-sizing: border-box !important; }
+.rp-print-card .rp-p-stepline { display: flex !important; align-items: flex-start !important; font-size: 10.5pt !important; line-height: 1.5 !important; gap: 2.6mm !important; color: #25231F !important; }
+.rp-print-card .rp-p-num { flex-shrink: 0 !important; width: 5.8mm !important; min-width: 5.8mm !important; height: 5.8mm !important; border-radius: 999px !important; padding: 0 !important; margin-top: 0.6mm !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; font-size: 8.5pt !important; font-weight: 700 !important; line-height: 1 !important; background: rgba(0,55,74,0.11) !important; color: #00374A !important; }
+.rp-print-card .rp-p-steptext { flex: 1 !important; min-width: 0 !important; overflow-wrap: break-word !important; }
+.rp-print-card .rp-p-group { font-size: 10pt !important; font-weight: 700 !important; color: #00374A !important; margin: 2.5mm 0 1mm !important; }
+.rp-print-card .rp-p-group:first-child { margin-top: 0 !important; }
+.rp-print-card .rp-p-notes { flex-shrink: 0 !important; margin: 2mm 7mm 0 !important; padding: 2.5mm 3.5mm !important; font-size: 9.5pt !important; line-height: 1.45 !important; background: #FBF6E8 !important; border-left: 2.5pt solid #D9A520 !important; border-radius: 1.5mm !important; color: #4A4232 !important; break-inside: avoid !important; }
+.rp-print-card .rp-p-notes-h { display: block !important; font-weight: 700 !important; color: #7A5A00 !important; margin: 0 0 1mm !important; font-size: 9.5pt !important; }
+.rp-print-card .rp-p-note-item { display: block !important; margin: 0.6mm 0 0 !important; }
+.rp-print-card .rp-p-foot { flex-shrink: 0 !important; display: flex !important; align-items: center !important; justify-content: space-between !important; margin: auto 7mm 0 !important; padding: 3.5mm 0 4.5mm !important; font-size: 8.5pt !important; color: #6E695F !important; border-top: 0.6pt solid rgba(0,55,74,0.12) !important; }
+.rp-print-card .rp-p-brand { font-weight: 700 !important; color: #00374A !important; }
+ 
+.rp-print-card .rp-card-compact .rp-card-head { padding: 4.5mm 6mm !important; }
+.rp-print-card .rp-card-compact h1 { font-size: 19pt !important; margin-bottom: 2mm !important; }
+.rp-print-card .rp-card-compact .rp-card-photo { width: 31mm !important; height: 31mm !important; }
+.rp-print-card .rp-card-compact .rp-p-cols { padding: 4mm 6mm 2mm !important; gap: 5.5mm !important; }
+.rp-print-card .rp-card-compact .rp-p-ingbox { padding: 2mm 3mm !important; }
+.rp-print-card .rp-card-compact .rp-p-ingline, .rp-print-card .rp-card-compact .rp-p-stepline { font-size: 9pt !important; line-height: 1.38 !important; }
+.rp-print-card .rp-card-compact .rp-p-ingline { padding: 0.5mm 0 !important; }
+.rp-print-card .rp-card-compact .rp-p-bullet { margin-top: 1.9mm !important; }
+.rp-print-card .rp-card-compact .rp-p-steplist { gap: 1.2mm !important; padding: 2mm 3mm !important; }
+.rp-print-card .rp-card-compact .rp-p-num { width: 5mm !important; min-width: 5mm !important; height: 5mm !important; font-size: 7.5pt !important; margin-top: 0.4mm !important; }
+.rp-print-card .rp-card-compact .rp-p-notes { margin: 1.5mm 6mm 0 !important; padding: 1.8mm 3mm !important; font-size: 8.8pt !important; }
+.rp-print-card .rp-card-compact .rp-p-foot { margin-left: 6mm !important; margin-right: 6mm !important; padding-top: 2.5mm !important; padding-bottom: 3mm !important; }
+}
  
 #recipeFilterBar select { min-width: 7.5rem; }
 
@@ -3384,7 +3654,7 @@ html.dark #settingsView.setm-on .setm-row.setm-active::before { background: #6FA
 #settingsView.setm-on .setm-back { align-self: flex-start; font-size: 0.9rem; padding: 0.25rem 0; opacity: 0.7; }
 #settingsView.setm-on .setm-empty { font-size: 0.85rem; opacity: 0.6; }
 #settingsView.setm-on .setm-nav .setm-text small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#settingsView.setm-on .setm-sub { margin: 0.6rem 0 -0.2rem 0.2rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.45; }
+#settingsView.setm-on .setm-sub { margin: 0.6rem 0 -0.2rem 0.2rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em; text-transform: none; opacity: 0.6; }
 @media (min-width: 720px) {
 #settingsView.setm-on:not(.hidden) { grid-template-columns: 18rem minmax(0, 1fr); width: 100%; }
 #settingsView.setm-on .setm-searchbox { width: 16rem; }
@@ -4665,7 +4935,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '2.9.9.6';
+var FILE_VERSION = '2.9.9.7';
 
 
 
@@ -5264,7 +5534,7 @@ return v === null ? '' : v;
 <!-- Texts of the language: deferred (not a document.write in js/languages.js), so the parser is never
      blocked and the download starts together with the head. First deferred script tag on the page, i.e. it
      runs before every app part. Name = reference language of this build (pinn-setup.sh installs i18n/zh.i18n.js). -->
-<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=f14007b970"></script>
+<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=f9b2a8aa4a"></script>
 <script>
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
@@ -5304,18 +5574,39 @@ return v === null ? '' : v;
     }
     if (el.parentNode) el.parentNode.removeChild(el);
   }
+  // Inline critical styles: the splash must stay opaque and on top even before any stylesheet applies.
+  function pinnSplashApplyBase(el) {
+    el.style.position = 'fixed';
+    el.style.inset = '0';
+    el.style.zIndex = '2000000';
+    el.style.backgroundColor = 'var(--c-paper,#FFFBFB)';
+    el.style.color = 'var(--c-ink,#25231F)';
+    el.style.display = 'flex';
+    el.style.flexDirection = 'column';
+    el.style.alignItems = 'center';
+    el.style.justifyContent = 'center';
+    el.style.gap = '16px';
+  }
   function pinnSplashCreate() {
     var el = document.createElement('div');
     el.id = 'pinnBootSplash';
     el.className = 'fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4';
+    pinnSplashApplyBase(el);
     el.style.transition = 'opacity .18s ease';
     var logo = document.createElement('div');
     logo.className = 'text-3xl font-bold tracking-tight';
+    logo.style.fontSize = '30px';
+    logo.style.fontWeight = '700';
     logo.textContent = 'pinn.';
     var spin = document.createElement('div');
     spin.className = 'w-8 h-8 rounded-full border-2 border-current animate-spin';
+    spin.style.width = '32px';
+    spin.style.height = '32px';
+    spin.style.borderRadius = '9999px';
+    spin.style.border = '2px solid currentColor';
     spin.style.borderTopColor = 'transparent';
-    spin.style.opacity = '.55';
+    spin.style.opacity = '.65';
+    spin.style.animation = 'pinn-spin 1s linear infinite';
     el.appendChild(logo);
     el.appendChild(spin);
     return el;
@@ -5326,6 +5617,8 @@ return v === null ? '' : v;
     if (!el) {
       el = pinnSplashCreate();
       (document.body || document.documentElement).appendChild(el);
+    } else {
+      pinnSplashApplyBase(el);
     }
     if (el.dataset.hiding === '1' || el.style.opacity !== '1' || el.style.pointerEvents !== 'auto') {
       if (el.getAnimations) {
@@ -5376,6 +5669,38 @@ return v === null ? '' : v;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') window.pinnBootSplashSync();
   });
+  // Self-contained card built from inline code only: must work when the chunk holding bootStatusCardShow never loaded.
+  window.pinnBootFallbackCardShow = function (text) {
+    window.pinnBootSplashRemove();
+    var box = document.getElementById('pinnBootErrorCard');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'pinnBootErrorCard';
+      box.setAttribute('style', 'position:fixed;inset:0;z-index:2000001;background:#FFFBFB;color:#25231F;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;');
+      var inner = document.createElement('div');
+      inner.setAttribute('style', 'max-width:380px;width:100%;background:#fff;border:1px solid rgba(37,35,31,.12);border-radius:20px;padding:26px 24px;text-align:center;box-sizing:border-box');
+      var logo = document.createElement('div');
+      logo.style.cssText = 'font-size:28px;font-weight:700;margin-bottom:10px';
+      logo.textContent = 'pinn.';
+      var msg = document.createElement('p');
+      msg.setAttribute('data-boot', 'msg');
+      msg.style.cssText = 'font-size:14px;line-height:1.65;color:#4b4742;margin:0 0 18px';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pinnStartRetry';
+      btn.style.cssText = 'padding:10px 22px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:14px;font-weight:600;cursor:pointer';
+      btn.textContent = '\u91cd\u65b0\u52a0\u8f7d';
+      btn.addEventListener('click', function () {
+        try { sessionStorage.removeItem('pinnChunkReloadAt'); } catch (e) {}
+        location.href = location.pathname + '?_r=' + Date.now();
+      });
+      inner.appendChild(logo); inner.appendChild(msg); inner.appendChild(btn);
+      box.appendChild(inner);
+      (document.body || document.documentElement).appendChild(box);
+    }
+    var m = box.querySelector('[data-boot="msg"]');
+    if (m) m.textContent = text || '\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u91cd\u65b0\u52a0\u8f7d\u3002';
+  };
   function pinnSplashBootFailsafe() {
     if (window.__pinnBootSettled || pinnSplashSurfaceVisible()) { window.pinnBootSplashSync(); return; }
     if (typeof bootStatusCardShow === 'function') {
@@ -5387,8 +5712,7 @@ return v === null ? '' : v;
         return;
       } catch (e) {}
     }
-    window.pinnBootSplashEnsure();
-    setTimeout(pinnSplashBootFailsafe, 30000);
+    window.pinnBootFallbackCardShow('\u542f\u52a8\u8d85\u65f6\uff0c\u5e94\u7528\u6587\u4ef6\u53ef\u80fd\u6ca1\u6709\u4ece\u670d\u52a1\u5668\u4e0b\u8f7d\u5b8c\u6574\u3002\u8bf7\u68c0\u67e5 NAS \u7f51\u7edc\u540e\u70b9\u51fb\u300c\u91cd\u65b0\u52a0\u8f7d\u300d\u3002');
   }
   setTimeout(pinnSplashBootFailsafe, 20000);
   (function pinnSplashWatchDom() {
@@ -5416,82 +5740,96 @@ return v === null ? '' : v;
     });
     obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   })();
+  // A failed bundle chunk (NAS restarting, bad cache entry) would otherwise leave a silent half-built page.
+  // Reload once with a fresh cache-busting address; if chunks still fail, show the retry card instead.
+  window.addEventListener('error', function (ev) {
+    var t = ev && ev.target;
+    if (!t || t.tagName !== 'SCRIPT') return;
+    var src = String(t.src || '');
+    if (src.indexOf('/dist/') === -1 && src.indexOf('/i18n/') === -1) return;
+    if (window.__pinnBootSettled) return;
+    var last = 0;
+    try { last = Number(sessionStorage.getItem('pinnChunkReloadAt') || 0); } catch (e) {}
+    if (Date.now() - last > 45000) {
+      try { sessionStorage.setItem('pinnChunkReloadAt', String(Date.now())); } catch (e2) {}
+      location.href = location.pathname + '?_r=' + Date.now();
+      return;
+    }
+    setTimeout(function () {
+      if (window.__pinnBootSettled || document.getElementById('pinnBootErrorCard')) return;
+      if (typeof bootStatusCardShow === 'function') {
+        bootStatusCardShow('\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u70b9\u300c\u91cd\u8bd5\u300d\u3002', true, function () { location.href = location.pathname + '?_r=' + Date.now(); });
+      } else {
+        window.pinnBootFallbackCardShow('\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u70b9\u51fb\u4e0b\u65b9\u6309\u94ae\u91cd\u65b0\u52a0\u8f7d\u3002');
+      }
+    }, 1200);
+  }, true);
   window.addEventListener('DOMContentLoaded', function () {
     var missing = [];
-    if (!window.PocketBase) missing.push('<b>vendor/pocketbase/pocketbase.umd.js</b> – the PocketBase client (nothing works without it)');
+    if (!window.PocketBase) missing.push('PocketBase \u5ba2\u6237\u7aef\uff08vendor/pocketbase/pocketbase.umd.js\uff09');
     var probe = document.createElement('div');
     probe.className = 'hidden';
     document.body.appendChild(probe);
-    if (getComputedStyle(probe).display !== 'none') missing.push('<b>vendor/pinn.css</b> – the styles');
+    if (getComputedStyle(probe).display !== 'none') missing.push('\u57fa\u7840\u6837\u5f0f\u8868\uff08vendor/pinn.css\uff09');
     probe.remove();
     var loadedParts = window.PINN_PARTS || [];
+    var missingParts = [];
     PINN_APP_PARTS.forEach(function (part) {
-      if (loadedParts.indexOf(part) === -1) missing.push('<b>js/' + part + '.js</b> – a part of the app');
+      if (loadedParts.indexOf(part) === -1) missingParts.push(part);
     });
-    // Texts of the chosen language (pb_public/i18n/<code>.i18n.js, since 1.111.0)
-    if (window.PINN_I18N && PINN_I18N.keysMissing) missing.push('<b>' + PINN_I18N.keysMissing + '</b> – the texts of the app');
-    // The styles count as loaded when the browser has taken over their rules. They sit inline in the page
-    // (<style data-pinn-app="…">), so this only fails when the build produced an empty block.
+    if (missingParts.length) missing.push('\u5e94\u7528\u6a21\u5757\u672a\u52a0\u8f7d\uff08' + missingParts.slice(0, 6).join(', ') + (missingParts.length > 6 ? ' \u7b49 ' + missingParts.length + ' \u4e2a' : '') + '\uff09');
+    if (window.PINN_I18N && PINN_I18N.keysMissing) missing.push('\u8bed\u8a00\u6587\u4ef6\u672a\u52a0\u8f7d\u5b8c\u6574');
     function missingStyles() {
       var out = [];
       PINN_APP_STYLES.forEach(function (name) {
         var block = document.querySelector('style[data-pinn-app="' + name + '"]');
         var ok = false;
         try { ok = !!(block && block.sheet && block.sheet.cssRules.length); } catch (e) { ok = false; }
-        if (!ok) out.push('<b>the inline styles "' + name + '"</b> – a part of the app');
+        if (!ok) out.push('\u5185\u8054\u6837\u5f0f ' + name);
       });
       return out;
     }
-    // The browser may still be loading the files at the end of the page (after the js/ files) when DOMContentLoaded
-    // fires – then only check for good after the page has loaded completely (load)
     if (missingStyles().length && document.readyState !== 'complete') {
       window.addEventListener('load', function () { report(missing.concat(missingStyles())); });
       return;
     }
     report(missing.concat(missingStyles()));
-    // Show the notice (only if something is missing)
-    function report(missing) {
-      if (!missing.length) return;
-      if (window.pinnBootSplashHide) window.pinnBootSplashHide();
-      // Which addresses does the server really deliver? (shows the status of each file, helps with a wrong folder/name)
-      var checks = [
-        'vendor/pinn.css',
-        'vendor/pocketbase/pocketbase.umd.js'
-      ]
-        .concat(PINN_APP_PARTS.map(function (part) { return 'js/' + part + '.js'; }))
-        .concat(window.PINN_I18N && PINN_I18N.keysMissing ? [PINN_I18N.keysMissing] : []);
+    function report(list) {
+      if (!list.length) return;
+      if (window.pinnBootSplashRemove) window.pinnBootSplashRemove();
       var box = document.createElement('div');
-      box.setAttribute('style', 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#FFFBFB;font-family:system-ui,sans-serif;color:#25231F;overflow:auto;');
-      box.innerHTML = '<div style="max-width:460px;line-height:1.5">'
-        + '<div style="font-size:20px;font-weight:700;margin-bottom:10px">pinn. cannot start</div>'
-        + '<p style="margin:0 0 10px">Missing on the NAS in the folder <code>pb_public/</code>:</p>'
-        + '<ul style="margin:0 0 14px;padding-left:20px">' + missing.map(function (m) { return '<li>' + m + '</li>'; }).join('') + '</ul>'
-        + '<p style="margin:0 0 6px;font-size:13px;font-weight:600">What the server answers:</p>'
-        + '<div id="pinnStartChecks" style="font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:0 0 14px;word-break:break-all">checking …</div>'
-        + '<p style="margin:0 0 16px;font-size:14px;color:#6b6760">Expected: <code>pb_public/vendor/pinn.css</code>, <code>pb_public/vendor/pocketbase/pocketbase.umd.js</code> and the files in <code>pb_public/js/</code> – in the same <code>pb_public</code> as this <code>index.html</code>. Upper/lower case matters.</p>'
-        + '<button type="button" id="pinnStartReload" style="padding:10px 16px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:15px">Reload</button>'
-        + '</div>';
-      document.body.appendChild(box);
-      var reloadBtn = document.getElementById('pinnStartReload');
-      if (reloadBtn) reloadBtn.addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
-      var out = document.getElementById('pinnStartChecks');
-      var lines = [];
-      function show() { out.innerHTML = lines.join('<br>'); }
-      checks.forEach(function (path, i) {
-        lines[i] = path + ' → …';
-        fetch(path + '?_r=' + Date.now(), { cache: 'no-store' }).then(function (res) {
-          var type = res.headers.get('Content-Type') || '';
-          var okType = /\.css$/.test(path) ? /css/.test(type) : /javascript|ecmascript/.test(type);
-          // For unknown paths PocketBase may deliver index.html - that does not count as found
-          var found = res.ok && okType;
-          lines[i] = (found ? '✅ ' : '❌ ') + path + ' → ' + res.status + (res.ok && !okType ? ' (' + (type.split(';')[0] || 'unknown type') + ', not the file)' : '');
-          show();
-        }).catch(function () {
-          lines[i] = '❌ ' + path + ' → no answer';
-          show();
-        });
+      box.setAttribute('style', 'position:fixed;inset:0;z-index:2000001;display:flex;align-items:center;justify-content:center;padding:24px;background:#FFFBFB;font-family:system-ui,-apple-system,sans-serif;color:#25231F;overflow:auto;');
+      var inner = document.createElement('div');
+      inner.style.cssText = 'max-width:440px;line-height:1.6;background:#fff;border:1px solid rgba(37,35,31,.12);border-radius:16px;padding:24px';
+      var title = document.createElement('div');
+      title.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:8px';
+      title.textContent = 'pinn. \u6682\u65f6\u65e0\u6cd5\u542f\u52a8';
+      var desc = document.createElement('p');
+      desc.style.cssText = 'margin:0 0 10px;font-size:14px;color:#5b564f';
+      desc.textContent = '\u4ee5\u4e0b\u5185\u5bb9\u6ca1\u6709\u4ece\u670d\u52a1\u5668\u52a0\u8f7d\u6210\u529f\uff1a';
+      var ul = document.createElement('ul');
+      ul.style.cssText = 'margin:0 0 14px;padding-left:20px;font-size:13px';
+      list.forEach(function (m) {
+        var li = document.createElement('li');
+        li.textContent = m;
+        ul.appendChild(li);
       });
-      show();
+      var hint = document.createElement('p');
+      hint.style.cssText = 'margin:0 0 16px;font-size:13px;color:#6b6760';
+      hint.textContent = '\u8bf7\u786e\u8ba4 NAS \u4e0a\u7684 pinn. \u5bb9\u5668\u5df2\u5b8c\u5168\u542f\u52a8\u5e76\u4f7f\u7528\u5b8c\u6574\u7684\u540c\u4e00\u7248\u672c\u955c\u50cf\u3002';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pinnStartReload';
+      btn.style.cssText = 'padding:10px 18px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:14px;cursor:pointer';
+      btn.textContent = '\u91cd\u65b0\u52a0\u8f7d';
+      inner.appendChild(title);
+      inner.appendChild(desc);
+      inner.appendChild(ul);
+      inner.appendChild(hint);
+      inner.appendChild(btn);
+      box.appendChild(inner);
+      document.body.appendChild(box);
+      btn.addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
     }
   });
 </script>
@@ -5500,9 +5838,9 @@ return v === null ? '' : v;
 
 <!-- Boot splash: plain HTML + CSS, visible before any deferred script chunk arrives so nobody sees or taps
      the half-built static markup underneath. Uses bg-paper / text-ink so dark mode applies from the first paint. -->
-<div id="pinnBootSplash" class="fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4" style="transition:opacity .18s ease">
-  <div class="text-3xl font-bold tracking-tight">pinn.</div>
-  <div class="w-8 h-8 rounded-full border-2 border-current animate-spin" style="border-top-color:transparent;opacity:.55"></div>
+<div id="pinnBootSplash" class="fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4" style="position:fixed;inset:0;z-index:2000000;background-color:var(--c-paper,#FFFBFB);color:var(--c-ink,#25231F);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .18s ease">
+  <div class="text-3xl font-bold tracking-tight" style="font-size:30px;font-weight:700">pinn.</div>
+  <div class="w-8 h-8 rounded-full border-2 border-current animate-spin" style="width:32px;height:32px;border-radius:9999px;border:2px solid currentColor;border-top-color:transparent;opacity:.65;animation:pinn-spin 1s linear infinite"></div>
 </div>
 
 <!-- Sign-in: 1. choose/enter the family, 2. profile + password -->
@@ -5942,52 +6280,66 @@ return v === null ? '' : v;
         </div>
       </div>
 
-      <!-- Recipe detail page: its own view instead of expanding in the list -->
-      <div id="recipeDetailView" class="hidden flex-1 min-h-0 flex flex-col overflow-y-auto">
-        <button id="recipeDetailBackBtn" class="sticky top-0 z-10 bg-paper/95 backdrop-blur px-4 py-3 border-b border-ink/10 flex items-center gap-1.5 text-sm font-medium text-ink/70 hover:text-pine transition text-left w-full">
-          <span class="text-lg leading-none">‹</span> <span data-tk="recipe.back" id="recipeDetailBackLabel">返回</span>
+      <!-- Recipe detail page: structured reading view (hero, actions, two-column ingredients/steps) -->
+      <div id="recipeDetailView" class="hidden flex-1 min-h-0 flex flex-col overflow-y-auto rp-detail-view">
+        <button id="recipeDetailBackBtn" type="button" class="rp-detail-back">
+          <span class="rp-detail-back-arrow" aria-hidden="true">‹</span> <span data-tk="recipe.back" id="recipeDetailBackLabel">返回</span>
         </button>
-        <div id="recipeDetailHero" class="w-full aspect-video shrink-0 bg-ink/10 overflow-hidden" style="position: relative;">
-          <span data-tk-attr="aria-label:recipe.markFavourite" id="recipeDetailFavBtn" role="button" tabindex="0" class="recipe-fav-btn recipe-fav-large" aria-label="Mark as favourite"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
-          <img id="recipeDetailHeroImg" class="hidden w-full h-full object-cover" alt="" />
-          <div id="recipeDetailHeroPlaceholder" class="w-full h-full grid place-items-center text-4xl opacity-20">🍽️</div>
-        </div>
-        <div class="px-5 py-4">
-          <h1 id="recipeDetailTitle" class="font-head text-2xl font-bold mb-2"></h1>
-          <div id="recipeDetailMeta" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink/50 mb-3"></div>
-          <div id="recipeDetailCategories" class="flex flex-wrap gap-1.5 mb-4"></div>
-          <p id="recipeDetailSource" class="hidden text-xs text-ink/50 -mt-2 mb-4"></p>
-          <!-- Ratings, price, cooking history, diet, collections (js/recipeplus.js, since 1.170.0) -->
-          <div id="rpDetailInfo" class="mb-4"></div>
-          <button id="recipeDetailCookBtn" type="button" class="w-full mb-4 px-4 py-3 rounded-xl bg-pine text-white text-sm font-semibold hover:bg-pine/90 transition"><span aria-hidden="true">👩‍🍳</span> <span data-tk="cook.start">开始烹饪模式</span></button>
-
-          <div class="flex items-center justify-between gap-2 mb-4 rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-2.5">
-            <span data-tk="recipe.servings" class="text-xs uppercase tracking-wide text-ink/40">份数</span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button data-tk-attr="aria-label:recipe.fewerPeople" id="recipeDetailServingsMinus" class="w-7 h-7 rounded-full border border-ink/20 text-ink/60 hover:border-pine hover:text-pine transition grid place-items-center text-xs" aria-label="Fewer people">–</button>
-              <span id="recipeDetailServingsLabel" class="text-sm font-medium w-20 text-center"></span>
-              <button data-tk-attr="aria-label:recipe.morePeople" id="recipeDetailServingsPlus" class="w-7 h-7 rounded-full border border-ink/20 text-ink/60 hover:border-pine hover:text-pine transition grid place-items-center text-xs" aria-label="More people">+</button>
+        <div class="rp-detail-wrap">
+          <div class="rp-detail-head">
+            <div id="recipeDetailHero" class="rp-detail-hero">
+              <span data-tk-attr="aria-label:recipe.markFavourite" id="recipeDetailFavBtn" role="button" tabindex="0" class="recipe-fav-btn recipe-fav-large" aria-label="Mark as favourite"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+              <img id="recipeDetailHeroImg" class="hidden w-full h-full object-cover" alt="" />
+              <div id="recipeDetailHeroPlaceholder" class="rp-detail-hero-ph">🍽️</div>
+            </div>
+            <div class="rp-detail-head-info">
+              <h1 id="recipeDetailTitle" class="font-head font-bold rp-detail-title"></h1>
+              <div id="recipeDetailMeta" class="rp-detail-meta"></div>
+              <div id="recipeDetailCategories" class="rp-detail-cats"></div>
+              <p id="recipeDetailSource" class="rp-detail-source hidden"></p>
+              <div class="rp-detail-actions">
+                <button id="recipeDetailCookBtn" type="button" class="rp-detail-btn rp-detail-btn-primary"><span aria-hidden="true">👩‍🍳</span> <span data-tk="cook.start">开始烹饪模式</span></button>
+                <button data-tk="recipe.planDay" id="recipeDetailPlanBtn" type="button" class="rp-detail-btn rp-detail-btn-sec">📅 按一天计划</button>
+                <button data-tk="common.edit" id="recipeDetailEditBtn" type="button" class="rp-detail-btn rp-detail-btn-sec">编辑</button>
+                <button data-tk="rp.share" id="recipeDetailShareBtn" type="button" class="rp-detail-btn rp-detail-btn-sec">打印卡片</button>
+                <button data-tk="common.delete" id="recipeDetailDeleteBtn" type="button" class="rp-detail-btn rp-detail-btn-danger">删除</button>
+                <button data-tk="recipe.addToMine" id="recipeDetailAdoptBtn" type="button" class="rp-detail-btn rp-detail-btn-primary hidden">＋ 添加到我的食谱</button>
+              </div>
             </div>
           </div>
 
-          <div id="recipeDetailToolsWrap" class="hidden mb-4">
-            <h3 data-tk="recipe.tools" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">厨房电器</h3>
-            <p id="recipeDetailTools" class="text-sm text-ink/70"></p>
+          <div class="rp-detail-grid">
+            <div class="rp-detail-col">
+              <div class="rp-detail-card">
+                <div class="rp-detail-card-head">
+                  <h3 data-tk="recipe.ingredients" class="rp-detail-h3">食材</h3>
+                  <div class="rp-servings-ctl">
+                    <span data-tk="recipe.servings" class="rp-servings-label">份数</span>
+                    <button data-tk-attr="aria-label:recipe.fewerPeople" id="recipeDetailServingsMinus" type="button" class="rp-step-btn" aria-label="Fewer people">–</button>
+                    <span id="recipeDetailServingsLabel" class="rp-servings-val"></span>
+                    <button data-tk-attr="aria-label:recipe.morePeople" id="recipeDetailServingsPlus" type="button" class="rp-step-btn" aria-label="More people">+</button>
+                  </div>
+                </div>
+                <div id="recipeDetailIngredients"></div>
+              </div>
+
+              <div id="recipeDetailToolsWrap" class="rp-detail-card rp-detail-tools hidden">
+                <h3 data-tk="recipe.tools" class="rp-detail-h3 rp-tools-h">厨房电器</h3>
+                <p id="recipeDetailTools" class="rp-tools-text"></p>
+              </div>
+            </div>
+
+            <div class="rp-detail-col">
+              <div class="rp-detail-card">
+                <h3 data-tk="recipe.method" class="rp-detail-h3 rp-method-h">做法</h3>
+                <div id="recipeDetailSteps"></div>
+              </div>
+            </div>
           </div>
 
-          <h3 data-tk="recipe.ingredients" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">食材</h3>
-          <div id="recipeDetailIngredients" class="mb-5"></div>
-
-          <h3 data-tk="recipe.method" class="text-xs uppercase tracking-wide text-ink/40 mb-1.5">做法</h3>
-          <div id="recipeDetailSteps" class="mb-5"></div>
-          <div id="rpDetailNotes" class="mb-5"></div>
-
-          <div class="flex flex-wrap gap-2 pt-2 border-t border-ink/10">
-            <button data-tk="recipe.planDay" id="recipeDetailPlanBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-mustard hover:border-mustard transition">📅 按一天计划</button>
-            <button data-tk="common.edit" id="recipeDetailEditBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">编辑</button>
-            <button data-tk="common.delete" id="recipeDetailDeleteBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-red-500 hover:border-red-500 transition">删除</button>
-            <button data-tk="rp.share" id="recipeDetailShareBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">分享 / 打印</button>
-            <button data-tk="recipe.addToMine" id="recipeDetailAdoptBtn" class="hidden px-3 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">＋ 添加到我的食谱</button>
+          <div class="rp-detail-bottom">
+            <div id="rpDetailInfo" class="rp-detail-extra"></div>
+            <div id="rpDetailNotes" class="rp-detail-notes"></div>
           </div>
         </div>
       </div>
@@ -6108,7 +6460,7 @@ return v === null ? '' : v;
         <div id="hhFairCard" class="mb-3"></div>
         <div id="hhMaintCard" class="mb-3" data-addon-only="home"></div>
         <div id="roomList" class="flex flex-col gap-3"></div>
-        <p id="emptyRooms" class="hidden text-sm text-ink/40 italic">No rooms yet – add one.</p>
+        <p id="emptyRooms" class="hidden text-sm text-ink/40 italic">还没有房间——先添加一个吧。</p>
       </div>
     </section>
 
@@ -10513,17 +10865,17 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '2.9.9.6';
+const APP_VERSION = '2.9.9.7';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js -->
-<script defer src="dist/app-1.js?v=f8bfeb6d73"></script>
-<script defer src="dist/app-2.js?v=f6ebe0f4a0"></script>
-<script defer src="dist/app-3.js?v=3697f5aa73"></script>
+<script defer src="dist/app-1.js?v=ed74b4cd87"></script>
+<script defer src="dist/app-2.js?v=e5190f6151"></script>
+<script defer src="dist/app-3.js?v=4a2e8b378f"></script>
 <script defer src="dist/app-4.js?v=e9dfbc63f4"></script>
 <script defer src="dist/app-5.js?v=84b11f2cdd"></script>
-<script defer src="dist/app-6.js?v=b0a933495d"></script>
-<script defer src="dist/app-7.js?v=4c5f48d88e"></script>
+<script defer src="dist/app-6.js?v=41a7fa7e8c"></script>
+<script defer src="dist/app-7.js?v=64b71a4933"></script>
 <script defer src="dist/app-8.js?v=5090bee8ec"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name

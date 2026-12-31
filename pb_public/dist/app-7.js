@@ -1445,9 +1445,9 @@ if (!bootErrBox || !bootErrBox.isConnected) {
 bootErrBox = document.createElement('div');
 bootErrBox.id = 'pinnBootErrorCard';
 bootErrBox.className = 'fixed inset-0 z-[99990] bg-paper text-ink';
-bootErrBox.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:24px';
+bootErrBox.style.cssText = 'position:fixed;inset:0;z-index:99990;background:var(--c-paper,#FFFBFB);color:var(--c-ink,#25231F);display:flex;align-items:center;justify-content:center;padding:24px';
 bootErrBox.innerHTML =
-'<div class="bg-white text-ink" style="max-width:380px;width:100%;border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 12px 36px -16px rgba(0,0,0,.2);border:1px solid rgba(128,128,128,.22)">' +
+'<div class="bg-white" style="max-width:380px;width:100%;border-radius:20px;padding:26px 24px;text-align:center;color:#25231F;box-shadow:0 12px 36px -16px rgba(0,0,0,.2);border:1px solid rgba(128,128,128,.22)">' +
 '<div style="font-size:28px;margin-bottom:8px">pinn.</div>' +
 '<p data-boot="msg" style="font-size:14px;line-height:1.6;opacity:.82;margin:0 0 18px;word-break:break-word"></p>' +
 '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">' +
@@ -1459,6 +1459,7 @@ bootErrBox.querySelector('[data-boot="reload"]').textContent = tk('common.reload
 bootErrBox.querySelector('[data-boot="reload"]').addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
 document.body.appendChild(bootErrBox);
 }
+if (typeof window.pinnBootSplashRemove === 'function') window.pinnBootSplashRemove();
 var msgEl = bootErrBox.querySelector('[data-boot="msg"]');
 var retryBtn = bootErrBox.querySelector('[data-boot="retry"]');
 if (msgEl) msgEl.textContent = text || '';
@@ -1474,13 +1475,21 @@ if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide()
 
 
 
+
+function withBootDeadline(promise, ms, label) {
+let timer = null;
+return Promise.race([
+Promise.resolve(promise),
+new Promise((_, reject) => { timer = setTimeout(() => reject(new Error((label || 'boot') + ' timeout')), ms); })
+]).finally(() => { if (timer) clearTimeout(timer); });
+}
 async function bootLoadFamilyWithRetry() {
 if (bootRetryTimer) { clearTimeout(bootRetryTimer); bootRetryTimer = null; }
 var delays = [3000, 6000, 12000, 20000];
 var attempt = 0;
 while (true) {
 try {
-await loadFamilyData();
+await withBootDeadline(loadFamilyData(), 30000, 'family data');
 bootStatusCardRemove();
 return true;
 } catch (err) {
@@ -1515,8 +1524,8 @@ bootStatusCardShow(tk('app.serverConnectFailed', { url: PB_URL }), true, functio
 }
 }
 async function bootAppReady() {
-await enforceDashboardPin(); 
-await loadFamilyProfiles();
+try { await withBootDeadline(enforceDashboardPin(), 12000, 'dashboard PIN'); } catch (e) { console.warn('Dashboard PIN check skipped', e); }
+try { await withBootDeadline(loadFamilyProfiles(), 15000, 'family profiles'); } catch (e) { console.warn('Profiles load timed out', e); }
 
 const dashSession = isDashboardSession();
 const guest = isCurrentUserGuest();

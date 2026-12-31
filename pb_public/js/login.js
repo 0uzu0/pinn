@@ -52,15 +52,28 @@ async function ensureAuthenticated() {
   } else if (invite) inviteClearUrl();
   // Family dashboard: profile selection instead of login. A profile opened at the dashboard only counts
   // while the app is open (sessionStorage) - after that the profile selection appears again.
+// Renew the stored login with a deadline (a stalled NAS or reverse proxy must never block the app start).
+function pinnAuthRefreshDeadline(ms) {
+  return Promise.race([
+    pb.collection(PINN_USERS).authRefresh(),
+    new Promise(function (_, reject) { setTimeout(function () { reject({ status: 0, message: 'authRefresh timeout' }); }, ms || 8000); })
+  ]);
+}
+// Only an explicit auth rejection means the session is invalid. 502/503/504 and timeouts during a NAS
+// restart are temporary: keep the stored token so the family member is not logged out on every reboot.
+function pinnAuthRefreshKeepsSession(err) {
+  var st = err && typeof err.status === 'number' ? err.status : 0;
+  return st !== 401 && st !== 403;
+}
   const dash = readDashboardConfig();
   if (dash) {
     // A profile of another family that signed in with a password stays signed in (normal session, no dashboard)
     if (ssGet(SS_DASH_ACTIVE) !== '1' && ssGet(SS_DASH_FOREIGN) !== '1') pb.authStore.clear();
     if (pb.authStore.isValid) {
       try {
-        await pb.collection(PINN_USERS).authRefresh();
+        await pinnAuthRefreshDeadline(8000);
       } catch (e) {
-        if (!(e && e.status === 0)) pb.authStore.clear(); // offline: keep working with the existing login
+        if (!pinnAuthRefreshKeepsSession(e)) pb.authStore.clear(); // keep stored login offline and on 5xx errors
       }
     }
     if (pb.authStore.isValid) return;
@@ -86,13 +99,9 @@ async function ensureAuthenticated() {
   applySessionOnlyRule();
   if (pb.authStore.isValid) {
     try {
-      await pb.collection(PINN_USERS).authRefresh(); // extends the login at every start
+      await pinnAuthRefreshDeadline(8000); // extends the login at every start
     } catch (e) {
-      if (e && e.status === 0) {
-        // offline: keep working with the stored login
-      } else {
-        pb.authStore.clear();
-      }
+      if (!pinnAuthRefreshKeepsSession(e)) pb.authStore.clear();
     }
   }
   if (!pb.authStore.isValid) await showLoginScreen();
