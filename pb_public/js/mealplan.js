@@ -136,8 +136,14 @@ document.getElementById('addMealOverviewBtn').addEventListener('click', () => op
    mostly in the pantry come first, ingredients that expire soon count extra. ↻ swaps a day to the next candidate,
    ticked days go into the meal plan. Basics (salt, pepper, water, oil, sugar, flour …) are not counted. */
 const MEAL_PP_BASICS = /^(salz|pfeffer|wasser|\u00f6l|oliven\u00f6l|zucker|mehl|salt|pepper|water|oil|olive oil|sugar|flour)\b/i;
+// Pure text normalisation: the same ingredient line always yields the same name, so remember it
+// (cost badges ask for every ingredient line of every recipe on the first recipes render).
+const mealIngredientNameCache = new Map();
 function mealIngredientName(line) {
-  let rest = String(line || '').trim();
+  const key = String(line || '');
+  const cached = mealIngredientNameCache.get(key);
+  if (cached !== undefined) return cached;
+  let rest = key.trim();
   const q = typeof parseLeadingQuantity === 'function' ? parseLeadingQuantity(rest) : null;
   if (q && typeof q.rest === 'string') rest = q.rest;
   else rest = rest.replace(/^[\d.,/\s-]+/, '');
@@ -146,7 +152,10 @@ function mealIngredientName(line) {
     rest = rest.slice(unit.length).replace(/^[\s.]+/, '');
     if (typeof RECIPE_UNIT_OF !== 'undefined') rest = rest.replace(RECIPE_UNIT_OF, '');
   }
-  return rest.replace(/\(.*?\)/g, '').replace(/（.*?）/g, '').split(/[,，、]/)[0].trim().toLowerCase();
+  const name = rest.replace(/\(.*?\)/g, '').replace(/（.*?）/g, '').split(/[,，、]/)[0].trim().toLowerCase();
+  if (mealIngredientNameCache.size >= 3000) mealIngredientNameCache.clear();
+  mealIngredientNameCache.set(key, name);
+  return name;
 }
 function mealPantryScore(r, today) {
   const lines = (r.ingredients || []).filter(l => l && !(typeof isLikelyGroupHeader === 'function' && isLikelyGroupHeader(l)));

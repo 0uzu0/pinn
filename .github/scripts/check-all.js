@@ -27,6 +27,8 @@ const steps = [
   ['HTML safety', ['.github/scripts/check-html-safety.js']],
   ['Secrets', ['.github/scripts/check-secrets.js']],
   ['Frontend unit tests', ['.github/scripts/check-web.js']],
+  ['Performance budget', ['.github/scripts/check-perf-budget.js']],
+  ['Lazy script groups', ['.github/scripts/check-lazy.js']],
   ['GitHub workflows', ['.github/scripts/check-workflows.js']],
 ];
 if (process.argv[2]) steps.push(['PocketBase smoke test', ['.github/scripts/smoke-pocketbase.js', path.resolve(process.argv[2])]]);

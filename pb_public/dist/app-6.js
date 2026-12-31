@@ -1,1194 +1,3 @@
-/* js/pantry2.js */
-
-
-
-
-function pantryIsoValid(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
-function pantryDaysUntil(iso) {
-if (!pantryIsoValid(iso)) return null;
-const [y, m, d] = iso.split('-').map(Number);
-const now = new Date();
-const a = new Date(y, m - 1, d);
-const b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-return Math.round((a - b) / 86400000);
-}
-function pantryExpiryDays(p) {
-if (!p || !pantryIsoValid(p.bestBefore) || (pantryNum(p.qty) || 0) <= 0) return null;
-return pantryDaysUntil(p.bestBefore);
-}
-function pantryIsExpiring(p) { const d = pantryExpiryDays(p); return d !== null && d <= pantrySettings.mhdDays; }
-function pantryExpiryLabel(d) {
-if (d === null) return '';
-if (d < -1) return tk('pantry.exp.since', { n: -d });
-if (d === -1) return tk('pantry.exp.sinceYesterday');
-if (d === 0) return tk('pantry.exp.today');
-if (d === 1) return tk('pantry.exp.tomorrow');
-return tk('pantry.exp.left', { n: d });
-}
-function pantryShortDate(iso) {
-if (!pantryIsoValid(iso)) return '';
-const [y, m, d] = iso.split('-').map(Number);
-return new Date(y, m - 1, d).toLocaleDateString(sysLocale(), { day: '2-digit', month: '2-digit' });
-}
-function pantryExpiryPillHtml(p) {
-const d = pantryExpiryDays(p);
-if (d === null || d > pantrySettings.mhdDays) return '';
-const cls = d < 0 ? 'pantry-exp-bad' : 'pantry-exp-soon';
-return `<span class="pantry-exp-pill ${cls} shrink-0">⏳ ${escapeHtml(pantryExpiryLabel(d))}</span>`;
-}
-
-function pantryMergeBestBefore(p, iso) {
-if (!pantryIsoValid(iso)) return (pantryNum(p.qty) || 0) > 0 ? (p.bestBefore || '') : '';
-if ((pantryNum(p.qty) || 0) <= 0 || !pantryIsoValid(p.bestBefore)) return iso;
-return iso < p.bestBefore ? iso : p.bestBefore;
-}
-
-let pantryCheckTimer = 0;
-function pantryScheduleExpiryCheck() {
-if (!pantryItems.some(pantryIsExpiring)) return;
-clearTimeout(pantryCheckTimer);
-pantryCheckTimer = setTimeout(() => {
-if (!navigator.onLine || (typeof isCurrentUserGuest === 'function' && isCurrentUserGuest())) return;
-apiFetch('/api/pinn/pantry/check', { method: 'POST' }).catch(() => {   });
-}, 6000);
-}
- 
-const PCOOK_UNITS = new Set(['g', 'gr', 'gramm', 'kg', 'kilo', 'mg', 'ml', 'l', 'liter', 'cl', 'dl', 'el', 'tl', 'msp', 'messerspitze', 'messerspitzen', 'prise', 'prisen', 'pck', 'p\u00e4ckchen', 'packung', 'packungen', 'pkg', 'dose', 'dosen', 'glas', 'gl\u00e4ser', 'becher', 'bund', 'st\u00fcck', 'stk', 'st', 'zehe', 'zehen', 'scheibe', 'scheiben', 'tasse', 'tassen', 'tropfen', 'handvoll', 'zweig', 'zweige', 'stiel', 'stiele', 'blatt', 'bl\u00e4tter', 'w\u00fcrfel', 'beutel', 'flasche', 'flaschen', 'kopf', 'k\u00f6pfe', 'stange', 'stangen', 'knolle', 'knollen', 't\u00fcte', 't\u00fcten', 'schuss', 'spritzer', 'cup', 'cups', 'tbsp', 'tsp', 'oz', 'lb', 'can', 'cans', 'pinch', 'clove', 'cloves']);
-const PCOOK_STOP = new Set(['frisch', 'frische', 'frischer', 'frisches', 'gross', 'grosse', 'grosser', 'grosses', 'klein', 'kleine', 'kleiner', 'kleines', 'mittelgross', 'mittelgrosse', 'gehackt', 'gehackte', 'gehackter', 'gerieben', 'geriebene', 'geriebener', 'gewurfelt', 'gewurfelte', 'weich', 'weiche', 'kalt', 'kalte', 'kaltes', 'warm', 'warme', 'reif', 'reife', 'fein', 'feine', 'grob', 'grobe', 'getrocknet', 'getrocknete', 'gemahlen', 'gemahlene', 'geschalt', 'geschalte', 'zimmerwarm', 'zimmerwarme', 'etwas', 'evtl', 'und', 'oder', 'mit', 'vom', 'von', 'der', 'die', 'das', 'den', 'fur', 'zum', 'zur', 'nach', 'belieben', 'bio', 'tiefgekuhlt', 'tiefgekuhlte', 'ca', 'circa', 'gut', 'nicht', 'ohne', 'aus', 'dem', 'ein', 'eine', 'einer', 'fresh', 'large', 'small', 'chopped']);
-const PCOOK_BASICS = new Set(['salz', 'pfeffer', 'wasser', 'leitungswasser', 'eiswurfel', 'salt', 'pepper', 'water']);
-
-const PCOOK_CJK_BASICS = new Set(['\u76d0', '\u98df\u76d0', '\u6d77\u76d0', '\u767d\u7cd6', '\u7cd6', '\u7ec6\u7802\u7cd6', '\u767d\u7802\u7cd6', '\u51b0\u7cd6', '\u7ea2\u7cd6', '\u9171\u6cb9', '\u751f\u62bd', '\u8001\u62bd', '\u918b', '\u9999\u918b', '\u9648\u918b', '\u7c73\u918b', '\u767d\u918b', '\u6599\u9152', '\u9ec4\u9152', '\u8764\u6cb9', '\u98df\u7528\u6cb9', '\u6cb9', '\u690d\u7269\u6cb9', '\u83dc\u7c7d\u6cb9', '\u82b1\u751f\u6cb9', '\u7389\u7c73\u6cb9', '\u8272\u62c9\u6cb9', '\u9999\u6cb9', '\u829d\u9ebb\u6cb9', '\u9ebb\u6cb9', '\u6a44\u6984\u6cb9', '\u6c34', '\u6e05\u6c34', '\u6e29\u6c34', '\u5f00\u6c34', '\u996e\u7528\u6c34', '\u59dc', '\u751f\u59dc', '\u59dc\u7247', '\u8471', '\u5c0f\u8471', '\u8471\u82b1', '\u849c', '\u5927\u849c', '\u849c\u672b', '\u849c\u74e3', '\u80e1\u6912\u7c89', '\u767d\u80e1\u6912\u7c89', '\u9ed1\u80e1\u6912\u7c89', '\u82b1\u6912', '\u82b1\u6912\u7c89', '\u4e94\u9999\u7c89', '\u9e21\u7cbe', '\u5473\u7cbe', '\u9e21\u7c89', '\u6dc0\u7c89', '\u751f\u7c89', '\u7389\u7c73\u6dc0\u7c89', '\u5c0f\u82cf\u6253', '\u6ce1\u6253\u7c89']);
-const PCOOK_CJK_TEST = /[\u3400-\u9fff]/;
-const PCOOK_FORMS = ['zeh', 'zehe', 'zehen', 'wurfel', 'scheib', 'scheibe', 'scheiben', 'streifen', 'stuck', 'stucke', 'blatt', 'blatter', 'knoll', 'knolle'];
-const PCOOK_SYN = { ei: 'eier' };
-const PCOOK_OPTIONAL = /nach belieben|optional|zum garnieren|zum bestreuen|zum servieren|zum anbraten|zum braten|evtl\.?|n\. ?b\.|\u53ef\u9009|\u53ef\u4e0d\u653e|\u53ef\u7701\u7565|\u88c5\u9970\u7528|\u70b9\u7f00/i;
-let pcookOnlyExpiring = false;
-let pcookOnlyFav = false;
-let pcookOnlyQuick = false; 
-let pcookShowAll = false;
-let pcookResults = [];
-function pcookStem(w) {
-if (PCOOK_SYN[w]) return PCOOK_SYN[w];
-for (const suf of ['ern', 'en', 'er', 'n', 'e', 's']) {
-if (w.endsWith(suf) && w.length - suf.length >= 3) return w.slice(0, -suf.length);
-}
-return w;
-}
-function pcookWords(text) {
-
-return gsNorm(text).replace(/[^a-z0-9\u3400-\u9fff ]+/g, ' ').split(/\s+/)
-.filter(w => (w.length >= 2 || PCOOK_CJK_TEST.test(w)) && w.length <= 24 && !PCOOK_STOP.has(w) && !/\d/.test(w))
-.map(w => PCOOK_CJK_TEST.test(w) ? w : pcookStem(w));
-}
-function pcookWordMatch(a, b) {
-if (a === b) return true;
-if (PCOOK_CJK_TEST.test(a) || PCOOK_CJK_TEST.test(b)) {
-return a.length >= 2 && b.length >= 2 && (a.indexOf(b) !== -1 || b.indexOf(a) !== -1);
-}
-const short = a.length <= b.length ? a : b, long = a.length <= b.length ? b : a;
-if (short.length < 4) return false;
-if (long.endsWith(short)) return true; 
-if (long.startsWith(short) && PCOOK_FORMS.includes(long.slice(short.length))) return true; 
-return false;
-}
-
-const pcookLineCache = new Map();
-const pcookUnitDimCache = new Map();
-const PCOOK_CJK_UNITS = { '\u514b': ['g', 1], '\u5343\u514b': ['g', 1000], '\u516c\u65a4': ['g', 1000], '\u6beb\u5347': ['ml', 1], '\u5347': ['ml', 1000], '\u516c\u5347': ['ml', 1000] };
-function pcookParseLine(line) {
-const raw = String(line || '').trim();
-if (!raw || isLikelyGroupHeader(raw)) return null;
-if (pcookLineCache.has(raw)) return pcookLineCache.get(raw);
-const optional = PCOOK_OPTIONAL.test(raw);
-let s = raw, qty = null, unit = '';
-const q = parseLeadingQuantity(raw);
-if (q) { s = q.rest; qty = q.max; }
-const ru = typeof recipeUnitAt === 'function' ? recipeUnitAt(s) : null;
-const um = ru ? null : s.match(/^([A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df]+)\.?(?:\s+|$)/);
-if (ru) { unit = ru.unit; s = s.slice(ru.len).replace(RECIPE_UNIT_OF, ''); }
-else if (um && PCOOK_UNITS.has(um[1].toLowerCase())) { unit = um[1].toLowerCase(); s = s.slice(um[0].length); }
-
-s = s.split(/[\uff08(\u3010\[;,\uff1b]| oder | or | \u6216\u8005 | \u6216\s|– | - /)[0]
-.replace(/(\u5c11\u8bb8|\u9002\u91cf|\u914c\u60c5|\u6309\u9700|\u82e5\u5e72|\u5927\u7ea6|\u7ea6|\u5c11\u91cf|\u8803\u88c5\u9970)+$/u, '')
-.replace(/\s+/g, ' ').trim();
-if (!s) return null;
-const words = pcookWords(s);
-const allWords = gsNorm(raw).replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(w => w && !PCOOK_STOP.has(w) && !PCOOK_UNITS.has(w));
-const compactCore = s.toLowerCase().replace(/\s+/g, '');
-const basic = (!!allWords.length && allWords.every(w => PCOOK_BASICS.has(w))) || PCOOK_CJK_BASICS.has(compactCore);
-const parsed = { raw, core: s, words, qty, unit, optional, basic };
-if (pcookLineCache.size > 4000) pcookLineCache.clear();
-pcookLineCache.set(raw, parsed);
-return parsed;
-}
-function pcookUnitDim(u) {
-const key = String(u || '').trim();
-if (pcookUnitDimCache.has(key)) return pcookUnitDimCache.get(key);
-const low = key.toLowerCase().replace(/\.$/, '');
-let out = null;
-if (PCOOK_CJK_UNITS[low]) out = PCOOK_CJK_UNITS[low];
-else if (low === 'g' || low === 'gr' || low === 'gramm') out = ['g', 1];
-else if (low === 'kg' || low === 'kilo') out = ['g', 1000];
-else if (low === 'ml') out = ['ml', 1];
-else if (low === 'l' || low === 'liter') out = ['ml', 1000];
-else if (low === 'cl') out = ['ml', 10];
-else if (low === 'mg') out = ['g', 0.001];
-else if (low === 'pc') out = ['stk', 1];
-else if (low === 'dl') out = ['ml', 100];
-else if (!low || low === 'st\u00fcck' || low === 'stk' || low === 'st') out = ['stk', 1];
-if (pcookUnitDimCache.size < 500) pcookUnitDimCache.set(key, out);
-return out;
-}
-
-function pcookFindPantry(words, avail, byWordMin) {
-if (!words.length) return null;
-if (byWordMin) {
-let best = avail.length;
-for (let i = 0; i < words.length; i++) {
-const idx = byWordMin.get(words[i]);
-if (idx !== undefined && idx < best) best = idx;
-}
-if (best < avail.length) return { p: avail[best].p, exact: true };
-} else {
-const ex = avail.find(a => words.some(w => a.words.includes(w)));
-if (ex) return { p: ex.p, exact: true };
-}
-const longWords = words.filter(w => w.length >= 4 || (PCOOK_CJK_TEST.test(w) && w.length >= 2));
-if (!longWords.length) return null;
-const part = avail.find(a => longWords.some(w => a.words.some(pw => pcookWordMatch(w, pw))));
-return part ? { p: part.p, exact: false } : null;
-}
-const PCOOK_QUICK_MIN = 30;
-function pcookCompute() {
-
-const avail = [];
-const byWordMin = new Map();
-pantryItems.forEach(p => {
-const qtyNum = pantryNum(p.qty) || 0;
-if (qtyNum <= 0) return;
-const expDays = pantryExpiryDays(p);
-avail.push({ p, words: pcookWords(p.name), qtyNum, unitDim: pcookUnitDim(p.unit), expDays, isExp: expDays !== null && expDays <= pantrySettings.mhdDays });
-});
-avail.forEach((a, idx) => {
-for (let i = 0; i < a.words.length; i++) {
-const w = a.words[i];
-if (!byWordMin.has(w)) byWordMin.set(w, idx);
-}
-});
-const byEntry = new Map(avail.map(a => [a.p, a]));
-const matchMemo = new Map();
-const matchFor = (words) => {
-const key = words.join('|');
-if (matchMemo.has(key)) return matchMemo.get(key);
-const hit = pcookFindPantry(words, avail, byWordMin);
-matchMemo.set(key, hit);
-return hit;
-};
-const out = [];
-const todayIso = isoDate(new Date());
-const plannedIds = typeof plannedRecipeIdsThisWeek === 'function' ? plannedRecipeIdsThisWeek() : null;
-
-const cooked = {};
-mealPlan.forEach(m => { if (m && m.cooked && m.recipeId && m.date && m.date <= todayIso && (!cooked[String(m.recipeId)] || m.date > cooked[String(m.recipeId)])) cooked[String(m.recipeId)] = m.date; });
-recipes.forEach(r => {
-const lines = (r.ingredients || []).map(pcookParseLine).filter(Boolean);
-const counted = lines.filter(l => !l.optional && !l.basic);
-if (!counted.length) return;
-const have = [], short = [], missing = [], expiring = [];
-counted.forEach(l => {
-const hit = matchFor(l.words);
-if (!hit) { missing.push(l); return; }
-const p = hit.p;
-const info = byEntry.get(p);
-if (info && info.isExp && !expiring.includes(p)) expiring.push(p);
-const du = l.qty !== null ? pcookUnitDim(l.unit) : null;
-const pu = info ? info.unitDim : pcookUnitDim(p.unit);
-
-if (du && pu && du[0] === pu[0] && (du[0] !== 'stk' || hit.exact)) {
-const need = l.qty * du[1];
-const got = (info ? info.qtyNum : (pantryNum(p.qty) || 0)) * pu[1];
-if (got + 1e-9 < need) { short.push({ line: l, p }); return; }
-}
-have.push({ line: l, p });
-});
-const urgency = expiring.length ? Math.min(...expiring.map(p => byEntry.get(p).expDays)) : null;
-const lastCooked = cooked[String(r.id)] || '';
-const sinceCooked = lastCooked ? Math.max(0, pantryDaysUntil(lastCooked) - pantryDaysUntil(todayIso)) : null;
-const minutes = (Number(r.prepTime) || 0) + (Number(r.cookTime) || 0);
-out.push({
-r, total: counted.length, have, short, missing, expiring, fav: isRecipeFavorite(String(r.id)),
-urgency, sinceCooked, planned: plannedIds ? plannedIds.has(String(r.id)) : isPlannedThisWeek(r.id), quick: minutes > 0 && minutes <= PCOOK_QUICK_MIN,
-});
-});
-
-
-const lacks = x => x.missing.length + x.short.length;
-const recent = x => x.sinceCooked !== null && x.sinceCooked <= 7 ? 2 : (x.sinceCooked !== null && x.sinceCooked <= 14 ? 1 : 0);
-const coll = new Intl.Collator(typeof sysLocale === 'function' ? sysLocale() : 'zh-CN', { sensitivity: 'base' });
-out.sort((a, b) => lacks(a) - lacks(b)
-|| (a.urgency === null ? 999 : a.urgency) - (b.urgency === null ? 999 : b.urgency)
-|| (a.planned ? 1 : 0) - (b.planned ? 1 : 0)
-|| recent(a) - recent(b)
-|| (b.fav ? 1 : 0) - (a.fav ? 1 : 0)
-|| (b.quick ? 1 : 0) - (a.quick ? 1 : 0)
-|| b.have.length / b.total - a.have.length / a.total
-|| coll.compare(String(a.r.title || ''), String(b.r.title || '')));
-return out;
-}
-function pcookTimeText(r) {
-const t = (Number(r.prepTime) || 0) + (Number(r.cookTime) || 0);
-return t > 0 ? '⏱ ' + tk('recipe.minutes', { n: t }) : '';
-}
-function pcookCardHtml(x, idx) {
-const r = x.r;
-const ok = x.have.length;
-const pct = Math.round(ok / x.total * 100);
-const lack = [...x.missing.map(l => ({ t: l.core, cls: 'pcook-miss' })), ...x.short.map(s => ({ t: s.line.core, cls: 'pcook-short' }))];
-const meta = [tk('pantry.cook.have', { n: ok, total: x.total }), pcookTimeText(r),
-x.planned ? '📅 ' + tk('recipe.plannedThisWeek') : '',
-x.sinceCooked !== null && x.sinceCooked <= 14 ? tk('pantry.cook.cookedDaysAgo', { n: x.sinceCooked }) : '',
-].filter(Boolean).join(' · ');
-return `
-    <div class="pcook-card" data-idx="${idx}">
-      <div class="flex items-start gap-3">
-        <div class="pcook-ring shrink-0" style="--p:${pct}"><span>${ok}/${x.total}</span></div>
-        <div class="flex-1 min-w-0">
-          <div class="font-medium text-sm leading-snug">${x.fav ? '❤️ ' : ''}${escapeHtml(r.title || tk('recipe.untitled'))}</div>
-          <div class="text-[11px] text-ink/50 mt-0.5">${escapeHtml(meta)}</div>
-          ${x.expiring.length ? `<div class="pcook-exp mt-1">⏳ ${escapeHtml(tk('pantry.cook.usesUp'))} ${escapeHtml(x.expiring.map(p => p.name).join(', '))}</div>` : ''}
-          ${lack.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${lack.map(l => `<span class="pcook-chip ${l.cls}">${escapeHtml(l.t)}</span>`).join('')}</div>` : ''}
-        </div>
-      </div>
-      <div class="flex flex-wrap gap-2 mt-2.5 justify-end">
-        <button type="button" data-pc="open" class="px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/70 hover:border-pine hover:text-pine">${escapeHtml(tk('pantry.cook.view'))}</button>
-        <button type="button" data-pc="plan" class="pcook-act px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/70 hover:border-pine hover:text-pine">${escapeHtml(tk('pantry.cook.plan'))}</button>
-        ${lack.length ? '<button type="button" data-pc="shop" class="pcook-act px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium">' + escapeHtml(tk('pantry.cook.missing')) + '</button>' : ''}
-      </div>
-      <div class="pcook-shop hidden mt-2.5"></div>
-    </div>`;
-}
-function openPantryCook(opts = {}) {
-pcookOnlyExpiring = !!opts.expiring;
-pcookOnlyFav = false;
-pcookOnlyQuick = false;
-pcookShowAll = false;
-renderPantryCook();
-document.getElementById('pantryCookModal').classList.remove('hidden');
-}
-function closePantryCook() { document.getElementById('pantryCookModal').classList.add('hidden'); }
-function renderPantryCook() {
-const list = document.getElementById('pantryCookList');
-const sub = document.getElementById('pantryCookSub');
-document.getElementById('pantryCookExpOnly').classList.toggle('active', pcookOnlyExpiring);
-document.getElementById('pantryCookFavOnly').classList.toggle('active', pcookOnlyFav);
-document.getElementById('pantryCookQuickOnly').classList.toggle('active', pcookOnlyQuick);
-const stock = pantryItems.filter(p => (pantryNum(p.qty) || 0) > 0).length;
-if (!recipes.length) {
-sub.textContent = '';
-list.innerHTML = '<p class="text-sm text-ink/45 italic text-center py-6">' + escapeHtml(tk('pantry.cook.noRecipes')) + '</p>';
-return;
-}
-if (!stock) {
-sub.textContent = '';
-list.innerHTML = '<p class="text-sm text-ink/45 italic text-center py-6">' + escapeHtml(tk('pantry.cook.noStock')) + '</p>';
-return;
-}
-pcookResults = pcookCompute();
-let rows = pcookResults;
-if (pcookOnlyExpiring) rows = rows.filter(x => x.expiring.length);
-if (pcookOnlyFav) rows = rows.filter(x => x.fav);
-if (pcookOnlyQuick) rows = rows.filter(x => x.quick);
-sub.textContent = tk('pantry.cook.stock', { n: stock }) + ' · ' + tk('pantry.cook.checked', { n: pcookResults.length });
-if (!rows.length) {
-list.innerHTML = `<p class="text-sm text-ink/45 italic text-center py-6">${escapeHtml(pcookOnlyExpiring ? tk('pantry.cook.noneExpiring') : tk('pantry.cook.noneMatch'))}</p>`;
-return;
-}
-
-
-const urgent = !pcookOnlyExpiring && !pcookOnlyFav && !pcookOnlyQuick
-? rows.filter(x => x.expiring.length && x.missing.length + x.short.length <= 2)
-.sort((a, b) => a.urgency - b.urgency || (a.missing.length + a.short.length) - (b.missing.length + b.short.length)).slice(0, 3)
-: [];
-const rest0 = rows.filter(x => !urgent.includes(x));
-const all = rest0.filter(x => !x.missing.length && !x.short.length);
-const near = rest0.filter(x => (x.missing.length || x.short.length) && x.missing.length + x.short.length <= 2);
-const rest = rest0.filter(x => x.missing.length + x.short.length > 2);
-const sec = (title, items) => items.length ? `
-    <div>
-      <h4 class="text-xs uppercase tracking-wide text-ink/40 mb-2">${escapeHtml(title)} <span class="normal-case tracking-normal text-ink/30">· ${items.length}</span></h4>
-      <div class="flex flex-col gap-2">${items.map(x => pcookCardHtml(x, pcookResults.indexOf(x))).join('')}</div>
-    </div>` : '';
-let html = sec(tk('pantry.cook.useFirst'), urgent) + sec(tk('pantry.cook.allThere'), all) + sec(tk('pantry.cook.nearly'), near);
-if (rest.length) {
-html += pcookShowAll || (!all.length && !near.length && !urgent.length)
-? sec(tk('pantry.cook.more'), rest.slice(0, 30))
-: `<button type="button" id="pcookMoreBtn" class="self-center px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine">${escapeHtml(tk('pantry.cook.showMore', { n: rest.length }))}</button>`;
-}
-list.innerHTML = html;
-const more = document.getElementById('pcookMoreBtn');
-if (more) more.addEventListener('click', () => { pcookShowAll = true; renderPantryCook(); });
-list.querySelectorAll('.pcook-card').forEach(card => {
-const x = pcookResults[Number(card.dataset.idx)];
-if (!x) return;
-card.querySelectorAll('[data-pc]').forEach(b => b.addEventListener('click', () => pcookAction(b.dataset.pc, x, card)));
-});
-}
-
-
-
-function renderRecipeCookSlider() {
-const wrap = document.getElementById('recipeCookSliderWrap');
-const slider = document.getElementById('recipeCookSlider');
-if (!wrap || !slider) return;
-if (currentView !== 'recipes' || recipeListSource !== 'own' || recipeIsFiltered() || !recipes.length
-|| !pantryItems.some(p => (pantryNum(p.qty) || 0) > 0)) {
-wrap.classList.add('hidden');
-return;
-}
-const lacks = x => x.missing.length + x.short.length;
-const best = pcookCompute().filter(x => lacks(x) <= 2 && x.have.length > 0);
-
-const items = [...best.filter(x => x.expiring.length), ...best.filter(x => !x.expiring.length)].slice(0, 8);
-if (!items.length) {
-wrap.classList.add('hidden');
-slider.innerHTML = '';
-return;
-}
-wrap.classList.remove('hidden');
-const edgeSpacer = `<div class="shrink-0" style="width:${WEEK_SLIDER_PEEK_PX}px" aria-hidden="true"></div>`;
-slider.innerHTML = edgeSpacer + items.map((x, i) => {
-const r = x.r;
-const lack = [...x.missing.map(l => l.core), ...x.short.map(s => s.line.core)];
-const status = lack.length
-? `<span class="pcook-chip pcook-miss">${escapeHtml(tk('pantry.cook.lacks', { name: lack.slice(0, 2).join(', ') }))}</span>`
-: `<span class="pcook-ok">${escapeHtml(tk('pantry.cook.allThere'))}</span>`;
-return `
-      <button type="button" class="fav-slider-card shrink-0 w-32 text-left rounded-xl border border-ink/10 bg-white p-2" data-index="${i}" style="scroll-snap-align: start;">
-        <div class="recipe-thumb w-full aspect-square rounded-lg overflow-hidden bg-ink/5">${r.image ? `<img src="${recipeImageSrc(r.image, true, r.imageFrame)}" loading="lazy" class="w-full h-full object-cover" alt="" data-pinn-rm-on-error${recipeImgStyleAttr(r)} />` : '<div class="w-full h-full grid place-items-center text-2xl opacity-30">🍽️</div>'}</div>
-        <div class="font-head text-sm font-bold mt-1.5 line-clamp-2 leading-tight min-h-[2.25rem]">${escapeHtml(r.title)}</div>
-        <div class="text-[11px] mt-0.5 min-h-[1rem]">${status}</div>
-        ${x.expiring.length ? `<div class="pcook-exp mt-0.5">⏳ ${escapeHtml(tk('pantry.cook.usesUp'))}</div>` : ''}
-      </button>`;
-}).join('') + edgeSpacer;
-slider.querySelectorAll('.fav-slider-card').forEach(btn => {
-btn.addEventListener('click', () => {
-const x = items[Number(btn.dataset.index)];
-if (x) openRecipeDetailPage(x.r.id);
-});
-});
-}
-function pcookAction(act, x, card) {
-if (act === 'open') {
-closePantryCook();
-setView('recipes');
-openRecipeDetailPage(x.r.id);
-return;
-}
-if (act === 'plan') {
-closePantryCook();
-const hour = new Date().getHours();
-openMealModal(isoDate(new Date()), hour < 10 ? 'breakfast' : hour < 14 ? 'lunch' : 'dinner', x.r.id);
-return;
-}
-if (act === 'shop') {
-const box = card.querySelector('.pcook-shop');
-if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
-const hideMeal = typeof shoppingMealListHidden === 'function' && shoppingMealListHidden();
-const lists = allShoppingLists().filter(sl => !(hideMeal && sl.id === SHOPPING_MEAL_LIST_ID));
-const mainShop = shoppingMainShopId();
-box.innerHTML = `<div class="text-[11px] text-ink/50 mb-1.5">${escapeHtml(tk('lists.shop.title'))}</div><div class="ls-shop-grid">${lists.map(sl => `<button type="button" class="ls-shop-btn${sl.id === mainShop ? ' border-pine' : ''}" data-sl="${escapeHtml(sl.id)}">${shoppingListLogoHtml(sl, 28)}<span>${escapeHtml(sl.name || tk('shop.shareTitle'))}${sl.id === mainShop ? ' ⭐' : ''}</span></button>`).join('') || '<p class="text-sm text-ink/40">' + escapeHtml(tk('lists.shop.none')) + '</p>'}</div>`;
-box.classList.remove('hidden');
-box.querySelectorAll('[data-sl]').forEach(b => b.addEventListener('click', () => pcookToShopping(x, b.dataset.sl)));
-}
-}
-function pcookToShopping(x, listId) {
-const target = listId === SHOPPING_MEAL_LIST_ID ? '' : listId;
-const lines = [...x.missing, ...x.short.map(s => s.line)];
-let added = 0;
-lines.forEach(l => {
-const name = l.core.charAt(0).toUpperCase() + l.core.slice(1);
-const exists = shoppingItems.some(it => !it.done && (it.listId || '') === target && normalizeForGrouping(it.name || '') === normalizeForGrouping(name));
-if (exists) return;
-const qty = l.qty !== null ? (formatScaledNumber(l.qty) + (l.unit ? ' ' + l.unit : '')) : '';
-shoppingItems = [...shoppingItems, {
-id: 'si' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-name, qty, note: tk('lists.forPerson', { name: x.r.title || tk('search.type.recipe') }), done: false, createdAt: Date.now(), listId: target,
-}];
-added++;
-});
-persistState();
-if (currentView === 'lists') renderShoppingList();
-const list = getShoppingList(listId);
-const lname = list ? list.name : tk('shop.shareTitle');
-finShowToast(added ? tk('pantry.cook.added', { n: added, name: lname }) : tk('pantry.cook.alreadyAll'));
-renderPantryCook();
-}
- 
-document.getElementById('openPantryScanBtn').addEventListener('click', openPantryScan);
-document.getElementById('openPantryCookBtn').addEventListener('click', () => openPantryCook());
-document.getElementById('openRecipeCookBtn').addEventListener('click', () => openPantryCook());
-document.getElementById('recipeCookAllBtn').addEventListener('click', () => openPantryCook());
-document.getElementById('pantryExpCookBtn').addEventListener('click', () => openPantryCook({ expiring: true }));
-document.getElementById('pantryExpToggle').addEventListener('click', () => { pantryOnlyExpiring = !pantryOnlyExpiring; renderPantry(); });
-document.getElementById('pantryBestBeforeClear').addEventListener('click', () => { document.getElementById('pantryBestBeforeInput').value = ''; });
-document.getElementById('pantryScanClose').addEventListener('click', closePantryScan);
-document.getElementById('pantryScanDone').addEventListener('click', closePantryScan);
-document.getElementById('pantryScanModal').addEventListener('click', (e) => { if (e.target.id === 'pantryScanModal') closePantryScan(); });
-document.querySelectorAll('.pscan-mode').forEach(b => b.addEventListener('click', () => {
-pantryScan.mode = b.dataset.scanmode === 'out' ? 'out' : 'in';
-pantryScanRenderMode();
-const cur = pantryScan.current;
-if (cur && cur.kind === 'known') { const p = pantryItems.find(x => x.id === cur.id); if (p) pantryScanShowKnown(p, cur.code); }
-else if (cur && cur.kind === 'new') pantryScanHandleCode(cur.code);
-}));
-document.getElementById('pantryScanTorch').addEventListener('click', async () => {
-const track = pantryScan.track;
-const btn = document.getElementById('pantryScanTorch');
-if (!track) return;
-const want = !pantryScan.torch;
-const isOn = () => { try { const s = track.getSettings ? track.getSettings() : {}; return typeof s.torch === 'boolean' ? s.torch : null; } catch (e) { return null; } };
-let ok = false;
-for (const c of [{ advanced: [{ torch: want }] }, { torch: want }, { advanced: [{ fillLightMode: want ? 'flash' : 'off' }] }]) {
-try {
-await track.applyConstraints(c);
-const s = isOn();
-if (s === null || s === want) { ok = true; break; }
-} catch (e) {   }
-}
-if (ok) {
-pantryScan.torch = want;
-btn.classList.toggle('on', want);
-btn.setAttribute('aria-pressed', want ? 'true' : 'false');
-} else {
-pantryScan.torch = false;
-btn.classList.remove('on');
-pantryScanSetStatus(tk('pantry.scan.torchFailed'), true);
-}
-});
-document.getElementById('pantryScanCodeBtn').addEventListener('click', pantryScanManualLookup);
-document.getElementById('pantryScanPhotoInput').addEventListener('change', (e) => {
-const file = e.target.files && e.target.files[0];
-e.target.value = '';
-pantryScanFromPhoto(file);
-});
-document.getElementById('pantryScanCodeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pantryScanManualLookup(); } });
-document.getElementById('pantryCookClose').addEventListener('click', closePantryCook);
-document.getElementById('pantryCookModal').addEventListener('click', (e) => { if (e.target.id === 'pantryCookModal') closePantryCook(); });
-document.getElementById('pantryCookExpOnly').addEventListener('click', () => { pcookOnlyExpiring = !pcookOnlyExpiring; renderPantryCook(); });
-document.getElementById('pantryCookFavOnly').addEventListener('click', () => { pcookOnlyFav = !pcookOnlyFav; renderPantryCook(); });
-document.getElementById('pantryCookQuickOnly').addEventListener('click', () => { pcookOnlyQuick = !pcookOnlyQuick; renderPantryCook(); });
-
-document.addEventListener('visibilitychange', () => {
-if (!pantryScanModalOpen()) return;
-if (document.hidden) pantryScanStopCamera();
-else if (!pantryScan.paused) pantryScanStartCamera();
-});
-document.addEventListener('keydown', (e) => {
-if (e.key !== 'Escape') return;
-if (pantryScanModalOpen()) { closePantryScan(); return; }
-if (!document.getElementById('pantryCookModal').classList.contains('hidden')) closePantryCook();
-});
-
-
-let taskShoppingMode = false;
-let pendingTaskShoppingLists = [];
-let taskTitleAuto = false; 
-function shoppingPlanForTask(taskId) { return shoppingPlans.find(p => p.id === taskId) || null; }
-function saveShoppingPlan(taskId, listIds) {
-const existing = shoppingPlanForTask(taskId);
-if (existing) {
-shoppingPlans = shoppingPlans.map(p => p.id === taskId ? { ...p, listIds: [...listIds] } : p);
-} else {
-shoppingPlans = [...shoppingPlans, { id: taskId, listIds: [...listIds], createdAt: Date.now(), bookedAt: '' }];
-}
-persistState();
-paCall('shops.sync', false); 
-}
-function removeShoppingPlan(taskId) {
-if (!shoppingPlanForTask(taskId)) return;
-shoppingPlans = shoppingPlans.filter(p => p.id !== taskId);
-persistState();
-paCall('shops.sync', false); 
-ntRefresh();
-}
-
-
-function pruneShoppingPlans() {
-if (!shoppingPlans.length) return;
-const known = new Set(taskRecordsServer.map(a => a.id));
-outboxRead().forEach(op => { if (op.kind === 'task-save' && op.data) known.add(op.data.id); });
-const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-const keep = shoppingPlans.filter(p => known.has(p.id) || (p.createdAt || 0) > cutoff);
-if (keep.length !== shoppingPlans.length) { shoppingPlans = keep; persistState(); }
-}
-function shoppingPlanBadgeHtml(task) {
-const plan = shoppingPlanForTask(task.id);
-if (!plan) return '';
-const lists = plan.listIds.map(id => getShoppingList(id)).filter(Boolean);
-if (!lists.length) return '';
-return `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${lists.map(l => `
-    <span class="inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full border border-ink/10 text-[11px] text-ink/60">
-      ${shoppingListLogoHtml(l, 18)}<span class="truncate max-w-[7rem]">${escapeHtml(l.name || '')}</span>
-    </span>`).join('')}${plan.bookedAt ? '<span class="text-[10px] text-ink/40">· ' + escapeHtml(tk('shop.plan.booked')) + '</span>' : ''}${isViewAllowed('lists') ? `<span class="task-shopping-open">${escapeHtml(tk('shop.plan.openLists', { n: lists.length }))}</span>` : ''}</div>`;
-}
-function shoppingPlanAutoTitle() {
-const names = pendingTaskShoppingLists.map(id => getShoppingList(id)).filter(Boolean).map(l => l.name || '');
-return names.length ? tk('shop.shoppingAt', { names: names.join(', ') }) : tk('shop.plan.shopping');
-}
-function setTaskShoppingMode(on, selectedIds = []) {
-taskShoppingMode = !!on;
-pendingTaskShoppingLists = on ? [...selectedIds] : [];
-document.getElementById('taskShoppingBlock').classList.toggle('hidden', !on);
-if (on) renderTaskShoppingListPicker();
-else document.getElementById('taskShoppingListPicker').innerHTML = '';
-}
-function renderTaskShoppingListPicker() {
-const wrap = document.getElementById('taskShoppingListPicker');
-wrap.innerHTML = allShoppingLists().map(list => {
-const active = pendingTaskShoppingLists.includes(list.id);
-const { count } = shoppingListSummary(list.id);
-return `
-      <label class="plan-list-chip relative flex flex-col items-center gap-1 rounded-xl border border-ink/10 px-1.5 py-2.5 text-center cursor-pointer select-none ${active ? 'active' : ''}" data-list-id="${escapeHtml(list.id)}">
-        <input type="checkbox" class="plan-list-cb" value="${escapeHtml(list.id)}" ${active ? 'checked' : ''} style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;" />
-        <span class="plan-check absolute top-1 right-1 w-4 h-4 rounded-full bg-pine text-white grid place-items-center text-[10px] leading-none">✓</span>
-        ${shoppingListLogoHtml(list, 34)}
-        <span class="text-[11px] leading-tight w-full truncate">${escapeHtml(list.name || '')}</span>
-        <span class="text-[10px] leading-none text-ink/40">${escapeHtml(count ? tk('shop.nOpen', { n: count }) : tk('lists.emptySmall'))}</span>
-      </label>`;
-}).join('');
-wrap.querySelectorAll('.plan-list-cb').forEach(cb => cb.addEventListener('change', () => {
-const id = cb.value;
-if (cb.checked) { if (!pendingTaskShoppingLists.includes(id)) pendingTaskShoppingLists.push(id); }
-else pendingTaskShoppingLists = pendingTaskShoppingLists.filter(x => x !== id);
-cb.closest('.plan-list-chip').classList.toggle('active', cb.checked);
-if (taskTitleAuto) document.getElementById('taskTitleInput').value = shoppingPlanAutoTitle();
-document.getElementById('taskFormStatus').textContent = '';
-}));
-}
-function openShoppingPlanModal() {
-openTaskModal();
-
-const preselect = allShoppingLists().filter(l => shoppingListSummary(l.id).count > 0).map(l => l.id);
-setTaskShoppingMode(true, preselect);
-taskTitleAuto = true;
-document.getElementById('taskModalTitle').textContent = tk('shop.plan.title');
-document.getElementById('saveTask').textContent = tk('shop.plan.title');
-document.getElementById('taskTitleInput').value = shoppingPlanAutoTitle();
-if (isMobile()) document.getElementById('taskTitleInput').blur();
-armModalSnapshot('taskModal');
-}
-document.getElementById('openShoppingPlanBtn').addEventListener('click', () => openShoppingPlanModal());
-document.getElementById('taskTitleInput').addEventListener('input', () => { taskTitleAuto = false; });
-
-
-let planDoneTaskId = null;
-let planDoneRows = []; 
-function planDefaultTitle(list) {
-if (!list || list.id === SHOPPING_MEAL_LIST_ID) return tk('shop.plan.mealExpense');
-return tk('shop.plan.expenseAt', { name: list.name || tk('shop.list.shop') });
-}
-function planItemsOfList(listId) { return shoppingItemsOfList(listId); }
-function openShoppingPlanDone(taskId, taskTitle) {
-const plan = shoppingPlanForTask(taskId);
-if (!plan) return;
-const lists = plan.listIds.map(id => getShoppingList(id)).filter(Boolean);
-if (!lists.length) return;
-planDoneTaskId = taskId;
-planDoneRows = lists.map(l => {
-const items = planItemsOfList(l.id);
-const done = items.filter(it => it.done);
-return {
-listId: l.id,
-category: finDefaultCategoryForList(l.id),
-pickerOpen: false,
-
-answered: !items.length || done.length > 0,
-itemsOpen: false,
-bought: new Set(done.map(it => it.id)),
-};
-});
-document.getElementById('planDoneTaskTitle').textContent = taskTitle || tk('lists.type.shop');
-document.getElementById('planDoneDateInput').value = finTodayIso();
-fillFinPaidBySelect('planDonePaidBySelect', currentMember() ? currentMember().id : '');
-document.getElementById('planDoneError').classList.add('hidden');
-document.getElementById('planDoneLists').innerHTML = '';
-renderPlanDoneRows();
-updatePlanDoneTotals();
-document.getElementById('shoppingPlanDoneModal').classList.remove('hidden');
-const first = document.querySelector('#planDoneLists .plan-amount');
-if (first) finAutoFocusAmount(first);
-}
-function closeShoppingPlanDone() {
-document.getElementById('shoppingPlanDoneModal').classList.add('hidden');
-planDoneTaskId = null;
-planDoneRows = [];
-ntRefresh(); 
-}
-function planItemsHtml(row, i) {
-const items = planItemsOfList(row.listId);
-if (!items.length) {
-return listHasRecipeItems(row.listId)
-? '<p class="text-[11px] text-ink/40 mb-2">' + escapeHtml(tk('shop.done.noOwn')) + '</p>'
-: '<p class="text-[11px] text-ink/40 mb-2">' + escapeHtml(tk('shop.done.noItems')) + '</p>';
-}
-const boughtCount = items.filter(it => row.bought.has(it.id)).length;
-const allSelected = boughtCount === items.length;
-
-if (!row.answered) {
-return `
-      <div class="rounded-xl bg-mustard/10 border border-mustard/25 px-3 py-2.5 mb-2">
-        <div class="text-sm font-medium mb-2">${escapeHtml(tk('shop.done.allBought'))} <span class="text-xs font-normal text-ink/50">(${escapeHtml(tk('shop.done.itemsOnList', { n: items.length }))})</span></div>
-        <div class="flex gap-2">
-          <button type="button" class="plan-ans-all flex-1 px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition">${escapeHtml(tk('shop.done.yesAll'))}</button>
-          <button type="button" class="plan-ans-some flex-1 px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/70 hover:border-pine hover:text-pine transition">${escapeHtml(tk('shop.done.some'))}</button>
-        </div>
-      </div>`;
-}
-const summary = allSelected
-? tk('shop.done.allBoughtN', { n: items.length })
-: boughtCount
-? tk('shop.done.someBought', { done: boughtCount, total: items.length }) + ' – ' + tk('shop.done.stay', { n: items.length - boughtCount })
-: tk('shop.done.noneBought', { n: items.length });
-const listHtml = row.itemsOpen ? `
-    <div class="rounded-xl border border-ink/10 mt-2 overflow-hidden">
-      <div class="flex items-center justify-between gap-2 px-3 py-2 bg-ink/5">
-        <span class="text-[11px] uppercase tracking-wide text-ink/40">${escapeHtml(tk('shop.done.whatGot'))}</span>
-        <button type="button" class="plan-select-all px-2.5 py-1 rounded-lg border border-ink/15 bg-white text-xs text-ink/70 hover:border-pine hover:text-pine transition">${escapeHtml(allSelected ? tk('shop.done.selectNone') : tk('shop.done.selectAll'))}</button>
-      </div>
-      <div class="max-h-60 overflow-y-auto px-3">
-        ${items.map(it => {
-          const { qty } = manualItemQtyNote(it);
-          const on = row.bought.has(it.id);
-          return `
-          <button type="button" class="plan-item-row w-full flex items-center gap-2.5 py-2 border-b border-dashed border-ink/10 last:border-0 text-left select-none" data-item-id="${escapeHtml(it.id)}">
-            <span class="plan-item-dot shrink-0 w-5 h-5 rounded-full border-2 grid place-items-center ${on ? 'bg-pine border-pine' : 'border-ink/30'}">${on ? '<span class="text-white text-[11px] leading-none">✓</span>' : ''}</span>
-            <span class="flex-1 min-w-0 flex items-center gap-1.5"><span class="truncate text-sm ${on ? 'text-ink/80' : 'text-ink/50'}">${escapeHtml(it.name || '')}</span>${pantryItemForShopping(it) ? '<span class="pantry-tag shrink-0">' + escapeHtml(tk('shop.pantryTag')) + '</span>' : ''}</span>
-            ${qty ? `<span class="shrink-0 text-xs text-ink/40">${escapeHtml(qty)}</span>` : ''}
-          </button>`;
-        }).join('')}
-      </div>
-    </div>` : '';
-return `
-    <div class="mb-2">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs ${allSelected ? 'text-pine' : 'text-ink/60'} min-w-0">${escapeHtml(summary)}</span>
-        <button type="button" class="plan-items-toggle shrink-0 px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:border-pine hover:text-pine transition">${escapeHtml(row.itemsOpen ? tk('shop.done.closeItems') : tk('shop.done.chooseItems'))}</button>
-      </div>
-      ${listHtml}
-    </div>`;
-}
-function renderPlanDoneRows() {
-const wrap = document.getElementById('planDoneLists');
-
-const keep = {};
-wrap.querySelectorAll('.plan-done-card').forEach(card => {
-keep[card.dataset.idx] = {
-amount: card.querySelector('.plan-amount').value,
-title: card.querySelector('.plan-title').value,
-priv: card.querySelector('.plan-private') ? card.querySelector('.plan-private').value : '',
-};
-});
-const scroller = wrap.closest('.overflow-y-auto');
-const scrollTop = scroller ? scroller.scrollTop : 0;
-wrap.innerHTML = planDoneRows.map((row, i) => {
-const list = getShoppingList(row.listId);
-const cat = finCategory(row.category);
-const k = keep[i] || {};
-const titleVal = k.title !== undefined ? k.title : planDefaultTitle(list);
-return `
-      <div class="plan-done-card rounded-xl border border-ink/10 p-3" data-idx="${i}">
-        <div class="flex items-center gap-2.5 mb-2.5">
-          ${shoppingListLogoHtml(list, 36)}
-          <div class="min-w-0 flex-1">
-            <div class="font-head text-base leading-tight truncate">${escapeHtml(list ? list.name || '' : '')}</div>
-          </div>
-          <div class="fin-amount-field flex items-baseline gap-1 rounded-xl border border-ink/15 px-3 py-2 w-32 shrink-0">
-            <input type="text" inputmode="decimal" autocomplete="off" placeholder="${curZero()}" class="plan-amount w-full min-w-0 bg-transparent border-0 p-0 text-xl font-semibold tracking-tight text-right" value="${escapeHtml(k.amount || '')}" />
-            <span class="cur-sym text-base text-ink/40">${curSym()}</span>
-          </div>
-        </div>
-        ${planItemsHtml(row, i)}
-        ${fundPlanRowHtml(row, k)}
-        <label class="block text-[11px] uppercase tracking-wide text-ink/40 mb-1">${escapeHtml(tk('shop.done.expenseName'))}</label>
-        <input type="text" autocomplete="off" maxlength="200" class="plan-title w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-2" value="${escapeHtml(titleVal)}" />
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] uppercase tracking-wide text-ink/40">${escapeHtml(tk('shop.entry.category'))}</span>
-          <button type="button" class="plan-cat-toggle inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ink/15 text-xs hover:border-pine transition" style="--cat:${cat.color}">
-            <span class="text-base leading-none">${escapeHtml(cat.icon || '')}</span>
-            <span class="font-medium">${escapeHtml(i18nT(cat.label))}</span>
-            <span class="text-ink/40">${row.pickerOpen ? '▴' : '▾'}</span>
-          </button>
-        </div>
-        <div id="planCatPicker${i}" class="${row.pickerOpen ? '' : 'hidden'} grid grid-cols-4 gap-1.5 mt-2.5"></div>
-      </div>`;
-}).join('');
-if (scroller) scroller.scrollTop = scrollTop;
-wrap.querySelectorAll('.plan-done-card').forEach(card => {
-const i = Number(card.dataset.idx);
-const row = planDoneRows[i];
-const allIds = () => planItemsOfList(row.listId).map(it => it.id);
-card.querySelector('.plan-amount').addEventListener('input', updatePlanDoneTotals);
-card.querySelector('.plan-amount').addEventListener('keydown', (e) => {
-if (e.key !== 'Enter' || e.isComposing) return;
-e.preventDefault();
-const next = wrap.querySelector(`.plan-done-card[data-idx="${i + 1}"] .plan-amount`);
-if (next) next.focus(); else e.target.blur();
-});
-const ansAll = card.querySelector('.plan-ans-all');
-if (ansAll) ansAll.addEventListener('click', () => {
-row.answered = true; row.itemsOpen = false; row.bought = new Set(allIds());
-document.getElementById('planDoneError').classList.add('hidden');
-renderPlanDoneRows();
-});
-const ansSome = card.querySelector('.plan-ans-some');
-if (ansSome) ansSome.addEventListener('click', () => {
-row.answered = true; row.itemsOpen = true; row.bought = new Set();
-document.getElementById('planDoneError').classList.add('hidden');
-renderPlanDoneRows();
-});
-const itemsToggle = card.querySelector('.plan-items-toggle');
-if (itemsToggle) itemsToggle.addEventListener('click', () => { row.itemsOpen = !row.itemsOpen; renderPlanDoneRows(); });
-const selAll = card.querySelector('.plan-select-all');
-if (selAll) selAll.addEventListener('click', () => {
-const ids = allIds();
-row.bought = ids.every(id => row.bought.has(id)) ? new Set() : new Set(ids);
-renderPlanDoneRows();
-});
-card.querySelectorAll('.plan-item-row').forEach(btn => btn.addEventListener('click', () => {
-const id = btn.dataset.itemId;
-if (row.bought.has(id)) row.bought.delete(id); else row.bought.add(id);
-renderPlanDoneRows();
-}));
-card.querySelector('.plan-cat-toggle').addEventListener('click', () => {
-row.pickerOpen = !row.pickerOpen;
-renderPlanDoneRows();
-});
-if (row.pickerOpen) {
-renderFinCategoryPicker(`planCatPicker${i}`, row.category, id => {
-row.category = id;
-row.pickerOpen = false;
-renderPlanDoneRows();
-updatePlanDoneTotals();
-});
-}
-});
-}
-function planDoneAmounts() {
-return [...document.querySelectorAll('#planDoneLists .plan-done-card')].map(card => ({
-idx: Number(card.dataset.idx),
-amount: parseEuro(card.querySelector('.plan-amount').value) || 0,
-title: card.querySelector('.plan-title').value.trim(),
-priv: card.querySelector('.plan-private') ? (parseEuro(card.querySelector('.plan-private').value) || 0) : 0,
-}));
-}
-function updatePlanDoneTotals() {
-const rows = planDoneAmounts();
-const total = rows.reduce((s, r) => s + (r.amount > 0 ? r.amount : 0), 0);
-document.getElementById('planDoneTotal').textContent = fmtEur(total);
-document.getElementById('planDoneError').classList.add('hidden');
-const hint = document.getElementById('planDoneBudgetHint');
-const date = document.getElementById('planDoneDateInput').value || finTodayIso();
-const monthRange = finPeriodRange('month', 0);
-const inMonth = date >= monthRange.startIso && date <= monthRange.endIso;
-const parts = [];
-const monthBudget = finBudgetInfo('month', monthRange).budget;
-if (monthBudget && inMonth && total > 0) {
-const rest = monthBudget - finStats(monthRange).total - total;
-parts.push(rest >= 0
-? tk('shop.budget.left', { amount: `<b style="color:${FIN_GREEN}">${fmtEur(rest)}</b>`, period: escapeHtml(monthRange.longShort) })
-: tk('shop.budget.over', { amount: `<b style="color:${FIN_RED}">${fmtEur(-rest)}</b>`, period: escapeHtml(monthRange.longShort) }));
-}
-hint.innerHTML = parts.join(' ');
-hint.classList.toggle('hidden', !parts.length);
-}
-function finishShoppingPlanDone(withAmounts) {
-const taskId = planDoneTaskId;
-if (!taskId) { closeShoppingPlanDone(); return; }
-const errEl = document.getElementById('planDoneError');
-const rows = planDoneAmounts();
-const date = document.getElementById('planDoneDateInput').value || finTodayIso();
-const paidBy = document.getElementById('planDonePaidBySelect').value;
-let toast = tk('shop.done.finished');
-const itemLabel = it => { const { qty } = manualItemQtyNote(it); return (qty ? qty + ' ' : '') + (it.name || ''); };
-if (withAmounts) {
-const booked = rows.filter(r => r.amount > 0);
-if (!booked.length) {
-errEl.textContent = tk('shop.done.needAmount');
-errEl.classList.remove('hidden');
-return;
-}
-
-const unanswered = booked.map(r => planDoneRows[r.idx]).find(row => !row.answered);
-if (unanswered) {
-const l = getShoppingList(unanswered.listId);
-errEl.textContent = l ? tk('shop.done.answerFor', { name: l.name }) : tk('shop.done.answer');
-errEl.classList.remove('hidden');
-return;
-}
-const tooMuch = booked.find(r => r.priv < 0 || r.priv > r.amount);
-if (tooMuch) {
-errEl.textContent = tk('shop.done.privateTooBig');
-errEl.classList.remove('hidden');
-return;
-}
-const listCats = { ...finance.listCategories };
-let sum = 0;
-let fundNote = '';
-booked.forEach(r => {
-const row = planDoneRows[r.idx];
-const list = getShoppingList(row.listId);
-if (!list) return;
-const isMeal = row.listId === SHOPPING_MEAL_LIST_ID;
-const items = planItemsOfList(row.listId).filter(it => row.bought.has(it.id)).map(itemLabel).filter(Boolean);
-const res = fundBookPurchase({
-id: newRecordId(), amount: r.amount, date, category: row.category,
-title: r.title || planDefaultTitle(list),
-store: isMeal ? '' : (list.name || ''),
-listId: row.listId, items,
-paidBy,
-note: '',
-taskId,
-createdBy: (currentUser() && currentUser().id) || '',
-created: new Date().toISOString(),
-}, fundForList(row.listId), [], r.priv);
-if (res.note && booked.length === 1) fundNote = res.note;
-listCats[row.listId] = row.category;
-sum += r.amount;
-});
-finance.listCategories = listCats;
-toast = booked.length === 1
-? tk('shop.done.bookedUnder', { amount: fmtEur(sum), cat: i18nT(finCategory(planDoneRows[booked[0].idx].category).label) }) + (fundNote || finBudgetToastSuffix(date))
-: tk('shop.done.bookedMany', { n: booked.length, amount: fmtEur(sum) }) + finBudgetToastSuffix(date);
-}
-
-
-let removed = 0, kept = 0;
-const answeredRows = planDoneRows.filter(r => r.answered);
-const boughtIds = new Set();
-const keepIds = new Set();
-answeredRows.forEach(row => planItemsOfList(row.listId).forEach(it => {
-if (row.bought.has(it.id)) boughtIds.add(it.id); else keepIds.add(it.id);
-}));
-const pantryBooked = bookPurchasedIntoPantry(shoppingItems.filter(it => boughtIds.has(it.id)));
-shoppingItems = shoppingItems
-.filter(it => { if (boughtIds.has(it.id)) { removed++; return false; } return true; })
-.map(it => { if (keepIds.has(it.id)) { kept++; return it.done ? { ...it, done: false } : it; } return it; });
-if (kept) toast += ' ' + tk('shop.done.keptToast', { n: kept });
-if (pantryBooked) toast += ' ' + tk('shop.done.pantryBooked', { n: pantryBooked });
-syncPantryToShopping();
-shoppingPlans = shoppingPlans.map(p => p.id === taskId ? { ...p, bookedAt: new Date().toISOString() } : p);
-persistState();
-closeShoppingPlanDone();
-renderTasks();
-if (currentView === 'lists') renderShoppingList();
-if (currentView === 'finance') renderFinance();
-finShowToast(toast.trim());
-}
-document.getElementById('closePlanDoneBtn').addEventListener('click', closeShoppingPlanDone);
-document.getElementById('planDoneSaveBtn').addEventListener('click', () => finishShoppingPlanDone(true));
-document.getElementById('planDoneSkipBtn').addEventListener('click', () => finishShoppingPlanDone(false));
-document.getElementById('planDoneDateInput').addEventListener('change', updatePlanDoneTotals);
-document.getElementById('shoppingPlanDoneModal').addEventListener('click', (e) => {
-if (e.target.id !== 'shoppingPlanDoneModal') return;
-const typed = planDoneAmounts().some(r => r.amount > 0);
-if (typed && !confirm(tk('shop.done.confirmClose'))) return;
-closeShoppingPlanDone();
-});
- 
-let checkoutListId = null;
-let checkoutCategory = 'groceries';
-function openShoppingCheckout(listId) {
-checkoutListId = listId;
-const list = getShoppingList(listId);
-const doneItems = shoppingItemsOfList(listId).filter(it => it.done);
-if (!list || !doneItems.length) return;
-if (isCurrentUserGuest()) {
-
-if (confirm(tk('shop.complete.confirmClear', { n: doneItems.length }))) finishShoppingCheckout(false);
-else checkoutListId = null;
-return;
-}
-document.getElementById('checkoutLogo').innerHTML = shoppingListLogoHtml(list, 40);
-document.getElementById('checkoutListName').textContent = list.name + ' · ' + tk('shop.complete.checkedN', { n: doneItems.length });
-const preview = doneItems.slice(0, 12).map(it => `<span class="inline-block px-2 py-0.5 rounded-full bg-ink/5 text-xs text-ink/60">${escapeHtml(it.name || '')}</span>`).join(' ');
-document.getElementById('checkoutItems').innerHTML = preview + (doneItems.length > 12 ? ` <span class="text-xs text-ink/40">${escapeHtml(tk('shop.moreItems', { n: doneItems.length - 12 }))}</span>` : '');
-document.getElementById('checkoutAmountInput').value = '';
-document.getElementById('checkoutDateInput').value = finTodayIso();
-fillFinPaidBySelect('checkoutPaidBySelect', currentMember() ? currentMember().id : '');
-fundCheckoutSetup(listId);
-checkoutCategory = finDefaultCategoryForList(listId);
-renderFinCategoryPicker('checkoutCategoryPicker', checkoutCategory, id => { checkoutCategory = id; updateCheckoutBudgetHint(); });
-finHideNewCategoryForm('checkoutCategoryPicker');
-document.getElementById('checkoutError').classList.add('hidden');
-updateCheckoutBudgetHint();
-document.getElementById('shoppingCheckoutModal').classList.remove('hidden');
-finAutoFocusAmount(document.getElementById('checkoutAmountInput'));
-}
-function closeShoppingCheckout() {
-document.getElementById('shoppingCheckoutModal').classList.add('hidden');
-checkoutListId = null;
-}
-function updateCheckoutBudgetHint() {
-const hint = document.getElementById('checkoutBudgetHint');
-
-if (fundsActiveMode() && checkoutFundId && checkoutFundId !== activeFundId) { hint.classList.add('hidden'); return; }
-const date = document.getElementById('checkoutDateInput').value || finTodayIso();
-const amount = parseEuro(document.getElementById('checkoutAmountInput').value) || 0;
-const monthRange = finPeriodRange('month', 0);
-const inMonth = date >= monthRange.startIso && date <= monthRange.endIso;
-const parts = [];
-const monthBudget = finBudgetInfo('month', monthRange).budget;
-if (monthBudget && inMonth) {
-const rest = monthBudget - finStats(monthRange).total - amount;
-parts.push(rest >= 0
-? tk('shop.budget.left', { amount: `<b style="color:${FIN_GREEN}">${fmtEur(rest)}</b>`, period: escapeHtml(monthRange.longShort) })
-: tk('shop.budget.over', { amount: `<b style="color:${FIN_RED}">${fmtEur(-rest)}</b>`, period: escapeHtml(monthRange.longShort) }));
-}
-const cat = finCategory(checkoutCategory);
-const catBudget = cat.budget;
-if (catBudget && inMonth) {
-const spentCat = finStats(monthRange).byCat.find(c => c.cat.id === cat.id);
-const restCat = catBudget - (spentCat ? spentCat.total : 0) - amount;
-parts.push(`${escapeHtml(i18nT(cat.label))}: ${escapeHtml(restCat >= 0 ? tk('shop.budget.catLeft', { amount: fmtEur(restCat) }) : tk('shop.budget.catOver', { amount: fmtEur(-restCat) }))}.`);
-}
-hint.innerHTML = parts.join(' ');
-hint.classList.toggle('hidden', !parts.length);
-}
-function finishShoppingCheckout(withAmount) {
-const listId = checkoutListId;
-const list = getShoppingList(listId);
-if (!list) { closeShoppingCheckout(); return; }
-const doneItems = shoppingItemsOfList(listId).filter(it => it.done);
-let toast = tk('shop.complete.removed');
-if (withAmount) {
-const errEl = document.getElementById('checkoutError');
-const amount = parseEuro(document.getElementById('checkoutAmountInput').value);
-if (!(amount > 0)) { errEl.textContent = tk('shop.complete.needAmount'); errEl.classList.remove('hidden'); return; }
-const date = document.getElementById('checkoutDateInput').value || finTodayIso();
-const isMeal = listId === SHOPPING_MEAL_LIST_ID;
-const items = doneItems.map(it => {
-const { qty } = manualItemQtyNote(it);
-return (qty ? qty + ' ' : '') + (it.name || '');
-}).filter(Boolean);
-const booked = fundBookPurchase({
-id: newRecordId(), amount, date, category: checkoutCategory,
-title: isMeal ? tk('shop.plan.mealExpense') : '',
-store: isMeal ? '' : (list.name || ''),
-listId, items,
-paidBy: document.getElementById('checkoutPaidBySelect').value,
-note: '',
-createdBy: (currentUser() && currentUser().id) || '',
-created: new Date().toISOString(),
-}, checkoutFundId, fundSplitValue('checkout'), parseEuro(document.getElementById('checkoutPrivateInput').value) || 0);
-if (booked.error) { errEl.textContent = booked.error; errEl.classList.remove('hidden'); return; }
-finance.listCategories = { ...finance.listCategories, [listId]: checkoutCategory };
-toast = tk('shop.done.bookedUnder', { amount: fmtEur(amount), cat: i18nT(finCategory(checkoutCategory).label) }) + (booked.note || finBudgetToastSuffix(date));
-}
-const doneIds = new Set(doneItems.map(it => it.id));
-const pantryBooked = bookPurchasedIntoPantry(doneItems);
-shoppingItems = shoppingItems.filter(x => !doneIds.has(x.id));
-if (pantryBooked) toast += ' ' + tk('shop.done.pantryBooked', { n: pantryBooked });
-persistState();
-closeShoppingCheckout();
-renderShoppingList();
-finShowToast(toast);
-}
- 
-let finSettingsDraft = null;
-function openFinanceSettings(focusBudget = false) {
-finSettingsDraft = finance.categories.map(c => ({ ...c }));
-document.getElementById('finBudgetInput').value = finance.budgetAdjust ? euroInputValue(finance.budgetAdjust) : '';
-updateFinBudgetInfo();
-renderFinCategoryEditor();
-renderFinRecurringEditor();
-const years = new Set([new Date().getFullYear()]);
-expenses.forEach(a => a.date && years.add(Number(a.date.slice(0, 4))));
-finance.recurring.forEach(r => { const st = finRecStart(r); if (st) years.add(Number(st.slice(0, 4))); });
-const selYear = finPeriodRange(finPeriod, finOffset).start.getFullYear();
-years.add(selYear);
-const yearSel = document.getElementById('finExportYear');
-yearSel.innerHTML = [...years].sort((a, b) => b - a).map(y => `<option value="${y}">${y}</option>`).join('');
-yearSel.value = String(selYear);
-document.getElementById('financeSettingsModal').classList.remove('hidden');
-if (focusBudget) setTimeout(() => document.getElementById('finBudgetInput').focus(), 50);
-}
-function closeFinanceSettings() {
-document.getElementById('financeSettingsModal').classList.add('hidden');
-finSettingsDraft = null;
-}
-function updateFinBudgetInfo() {
-const raw = String(document.getElementById('finBudgetInput').value || '').replace(/^[-−–—]\s*$/, '').trim();
-const parsed = raw ? parseEuro(raw) : 0;
-const adj = isFinite(parsed) ? parsed : 0;
-const info = document.getElementById('finBudgetInfo');
-const range = finPeriodRange('month', 0);
-const income = finBudgetIncomeIn(range.startIso, range.endIso);
-const total = Math.round((income + adj) * 100) / 100;
-let text = tk('fin.settings.incomeOf', { period: range.longShort, amount: fmtEur(income) });
-if (adj) text += ` ${adj > 0 ? '+' : '−'} ${fmtEur(Math.abs(adj))}`;
-text += total > 0 ? ' = ' + tk('fin.settings.budgetIs', { amount: fmtEur(total) }) : ' ' + tk('fin.settings.noBudget');
-if (raw && !isFinite(parsed)) text = tk('fin.settings.invalidAdjust');
-info.textContent = text;
-info.style.color = adj < 0 ? FIN_RED : '';
-}
-
-function toggleFinBudgetSign() {
-const inp = document.getElementById('finBudgetInput');
-const raw = String(inp.value || '').trim();
-inp.value = /^[-−–—]/.test(raw) ? raw.replace(/^[-−–—]\s*/, '') : '-' + raw;
-updateFinBudgetInfo();
-}
-function renderFinCategoryEditor() {
-const wrap = document.getElementById('finCategoryEditor');
-if (!finSettingsDraft) return;
-wrap.innerHTML = finSettingsDraft.map((c, i) => {
-const isDefault = FIN_DEFAULT_CATEGORIES.some(d => d.id === c.id);
-const inactive = c.active === false;
-return `
-      <div class="fin-cat-edit rounded-xl border border-ink/10 p-2.5 ${inactive ? 'opacity-50' : ''}" data-idx="${i}">
-        <div class="flex items-center gap-2">
-          ${sympInput(c.icon, tk('household.icon'))}
-          <input type="color" data-field="color" value="${escapeHtml(c.color || '#9A9A9A')}" class="w-9 h-9 shrink-0 rounded-lg border border-ink/15 p-0.5 bg-white cursor-pointer" aria-label="${escapeHtml(tk('account.dashBg.color'))}" />
-          <input type="text" data-field="label" value="${escapeHtml(i18nT(c.label || ''))}" maxlength="40" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-2.5 py-1.5 text-sm" aria-label="${escapeHtml(tk('common.name'))}" />
-          ${c.id === 'other' ? '' : `<button type="button" data-action="toggle" class="shrink-0 px-2 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:border-pine transition">${escapeHtml(inactive ? tk('fin.settings.show') : tk('fin.settings.hide'))}</button>`}
-          ${isDefault ? '' : `<button type="button" data-action="delete" class="shrink-0 w-8 h-8 rounded-lg text-ink/40 hover:text-red-500 hover:bg-red-50 grid place-items-center text-lg leading-none" aria-label="${escapeHtml(tk('fin.settings.deleteCat'))}">×</button>`}
-        </div>
-        <div class="flex items-center gap-2 mt-2 pl-[3.25rem]">
-          <span class="text-[11px] text-ink/45 shrink-0">${escapeHtml(tk('fin.settings.monthlyBudget'))}</span>
-          <div class="fin-amount-field flex items-center rounded-lg border border-ink/15 px-2 py-1 w-28">
-            <input type="text" inputmode="decimal" data-field="budget" value="${escapeHtml(euroInputValue(c.budget))}" placeholder="${escapeHtml(tk('common.optional'))}" class="w-full min-w-0 bg-transparent border-0 p-0 text-sm text-right" />
-            <span class="cur-sym text-xs text-ink/40 ml-1">${curSym()}</span>
-          </div>
-        </div>
-      </div>`;
-}).join('');
-wrap.querySelectorAll('.fin-cat-edit').forEach(row => {
-const idx = Number(row.dataset.idx);
-row.querySelectorAll('input[data-field]').forEach(inp => {
-inp.addEventListener('input', () => {
-const f = inp.dataset.field;
-if (f === 'budget') { const v = parseEuro(inp.value); finSettingsDraft[idx].budget = v > 0 ? v : null; }
-else finSettingsDraft[idx][f] = inp.value;
-});
-});
-const toggle = row.querySelector('[data-action="toggle"]');
-if (toggle) toggle.addEventListener('click', () => { finSettingsDraft[idx].active = finSettingsDraft[idx].active === false; renderFinCategoryEditor(); });
-const del = row.querySelector('[data-action="delete"]');
-if (del) del.addEventListener('click', () => {
-const cat = finSettingsDraft[idx];
-const used = expenses.some(a => a.category === cat.id) || finance.recurring.some(r => r.category === cat.id);
-if (used && !confirm(tk('fin.settings.catInUse', { name: i18nT(cat.label) }))) return;
-finSettingsDraft.splice(idx, 1);
-renderFinCategoryEditor();
-});
-});
-}
-function renderFinRecurringEditor() {
-const wrap = document.getElementById('finRecurringList');
-if (!wrap) return;
-const todayIso = finTodayIso();
-const list = finance.recurring.slice().sort((a, b) =>
-(finRecIsRunning(a, todayIso) ? 0 : 1) - (finRecIsRunning(b, todayIso) ? 0 : 1)
-|| (finRecNext(a, todayIso) || '9999').localeCompare(finRecNext(b, todayIso) || '9999'));
-if (!list.length) {
-wrap.innerHTML = '<p class="text-xs text-ink/40 italic">' + escapeHtml(tk('fin.settings.noRecurring')) + '</p>';
-return;
-}
-const running = list.filter(r => finRecIsRunning(r, todayIso));
-const monthlyOut = running.reduce((s, r) => { const a = finRecMonthly(r, todayIso); return a > 0 ? s + a : s; }, 0);
-const monthlyIn = running.reduce((s, r) => { const a = finRecMonthly(r, todayIso); return a < 0 ? s - a : s; }, 0);
-wrap.innerHTML = list.map(r => {
-const cat = finCategory(r.category);
-const ended = !finRecIsRunning(r, todayIso);
-const linkLabel = finLinkLabel(r.link);
-return `
-      <button type="button" class="fin-rec-row w-full flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-ink/5 transition text-left ${ended ? 'opacity-50' : ''}" data-id="${escapeHtml(r.id)}">
-        <span class="shrink-0 w-9 h-9 rounded-full grid place-items-center text-lg" style="background:${cat.color}22">${escapeHtml(cat.icon || '')}</span>
-        <span class="flex-1 min-w-0">
-          <span class="block text-sm font-medium truncate">${escapeHtml(r.title || i18nT(cat.label))}</span>
-          <span class="block text-xs text-ink/45 truncate">${ended ? escapeHtml(tk('contract.endedLower')) : escapeHtml(finRecDescribe(r))} · ${escapeHtml(i18nT(cat.label))}${linkLabel ? ' · ' + escapeHtml(linkLabel) : ''}</span>
-        </span>
-        ${(() => { const a = finRecurringAmountFor(r, todayIso); return a < 0 ? `<span class="shrink-0 text-sm font-semibold" style="color:${FIN_GREEN}">+ ${fmtEur(-a)}</span>` : `<span class="shrink-0 text-sm font-semibold">${fmtEur(a)}</span>`; })()}
-      </button>`;
-}).join('') + `<p class="text-xs text-ink/50 text-right mt-1 pr-2">${escapeHtml(tk('fin.settings.perMonthOut', { amount: fmtEur(monthlyOut) }))}${monthlyIn > 0 ? ` · <span style="color:${FIN_GREEN}">${escapeHtml(tk('fin.stat.incomePlus', { amount: fmtEur(monthlyIn) }))}</span>` : ''}</p>`;
-wrap.querySelectorAll('.fin-rec-row').forEach(btn => btn.addEventListener('click', () => {
-const r = finance.recurring.find(x => x.id === btn.dataset.id);
-if (r) openExpenseModal({ recurring: r });
-}));
-}
-function saveFinanceSettings() {
-const budgetRaw = String(document.getElementById('finBudgetInput').value || '').replace(/^[-−–—]\s*$/, '').trim();
-const budgetAdjust = budgetRaw ? parseEuro(budgetRaw) : 0;
-if (!isFinite(budgetAdjust) || Math.abs(budgetAdjust) > 1000000) {
-updateFinBudgetInfo();
-document.getElementById('finBudgetInput').focus();
-return;
-}
-const prevById = new Map(finance.categories.map(c => [c.id, c]));
-const cats = (finSettingsDraft || finance.categories).map(c => {
-const prev = prevById.get(c.id) || {};
-return {
-...c,
-label: String(c.label || '').trim() || prev.label || tk('fin.settings.category'),
-icon: String(c.icon || '').trim() || prev.icon || '📦',
-color: /^#[0-9a-fA-F]{6}$/.test(c.color || '') ? c.color : (prev.color || '#9A9A9A'),
-budget: (typeof c.budget === 'number' && c.budget > 0) ? c.budget : null,
-active: c.id === 'other' ? true : c.active !== false,
-};
-});
-finance = normalizeFinance({ ...finance, budgetAdjust: Math.round(budgetAdjust * 100) / 100, categories: cats });
-persistState();
-closeFinanceSettings();
-renderFinance();
-finShowToast(tk('fin.settings.saved'));
-}
-function addFinCategory() {
-if (!finSettingsDraft) return;
-const palette = FIN_CUSTOM_PALETTE;
-const newCat = { id: 'k' + newRecordId().slice(0, 10), label: tk('fin.settings.newCategory'), icon: '🏷️', color: palette[finSettingsDraft.length % palette.length], active: true, budget: null };
-const idx = finSettingsDraft.findIndex(c => c.id === 'other');
-if (idx >= 0) finSettingsDraft.splice(idx, 0, newCat); else finSettingsDraft.push(newCat);
-renderFinCategoryEditor();
-const last = document.querySelector(`#finCategoryEditor .fin-cat-edit[data-idx="${finSettingsDraft.indexOf(newCat)}"]`);
-if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); const inp = last.querySelector('input[data-field="label"]'); inp.focus(); inp.select(); }
-}
- 
-function exportFinanceCsv(year) {
-const entries = finEntriesInRange(year + '-01-01', year + '-12-31').sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-const cell = v => {
-const s = String(v == null ? '' : v);
-return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-};
-const rows = [[tk('fin.csv.date'), tk('fin.csv.kind'), tk('fin.csv.amount'), tk('fin.csv.category'), tk('fin.csv.link'), tk('fin.csv.description'), tk('fin.csv.store'), tk('fin.csv.paidBy'), tk('fin.csv.note'), tk('fin.csv.items'), tk('fin.csv.recurring')]];
-entries.forEach(e => {
-const m = e.paidBy ? fundPartById(e.paidBy) : null;
-const [y, mo, d] = e.date.split('-');
-rows.push([
-`${d}.${mo}.${y}`, finIsIncome(e) ? tk('fin.csv.income') : tk('fin.csv.expense'), numDec(Number(e.amount || 0).toFixed(2)), i18nT(finCategory(e.category).label),
-finLinkLabel(e.link), e.title || '', e.store || '', m ? memberLabelRaw(m) : '', e.note || '', (e.items || []).join(', '),
-e.recurringId ? (() => { const r = finance.recurring.find(x => x.id === e.recurringId); return r ? finIntervalInfo(finRecInterval(r)).label : tk('fin.csv.yes'); })() : '',
-]);
-});
-const csv = '\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n');
-const name = `pinn-finanzen-${year}.csv`;
-let file = null;
-try { file = new File([csv], name, { type: 'text/csv' }); } catch (e) { file = null; }
-if (file && isMobile() && navigator.canShare && navigator.canShare({ files: [file] })) {
-navigator.share({ files: [file], title: name }).catch(() => {});
-return;
-}
-const blob = file || new Blob([csv], { type: 'text/csv' });
-const a = document.createElement('a');
-a.href = URL.createObjectURL(blob);
-a.download = name;
-document.body.appendChild(a);
-a.click();
-setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('pantry2');
-
-;
 /* js/savings.js */
 
 
@@ -3996,8 +2805,8 @@ renderExpenseDocs();
 }
 });
 
-setInterval(() => {
-if (document.visibilityState !== 'visible' || !document.querySelector('a.fin-doc-link')) return;
+viewPoll(['finance', 'documents'], () => {
+if (!document.querySelector('a.fin-doc-link')) return;
 ensureFinDocToken(true).then(refreshDocLinks);
 }, 60 * 1000);
  
@@ -7236,8 +6045,8 @@ docFlush();
 if (currentView === 'documents') loadDocuments();
 });
 
-setInterval(() => {
-if (document.visibilityState === 'visible' && currentView === 'documents' && familyRecordId) loadDocuments(true);
+viewPoll('documents', () => {
+if (familyRecordId) loadDocuments(true);
 }, 60 * 1000);
 })();
 
@@ -7331,3 +6140,1211 @@ return ids.join(',');
 document.querySelectorAll('.doc-vis-btn').forEach(b => b.addEventListener('click', () => { docVisMode = b.dataset.docvis; renderDocVis(); }));
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('documents');
+
+;
+/* js/pdfreader.js */
+
+
+
+
+const PDF_MONTHS = { january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4, may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8, september: 9, sep: 9, sept: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12 };
+
+async function pinnPdfLines(file, maxPages = 6) {
+const lib = await finLoadPdfJs();
+const buf = await file.arrayBuffer();
+const doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+const lines = [];
+const pages = Math.min(doc.numPages, maxPages);
+for (let p = 1; p <= pages; p++) {
+const page = await doc.getPage(p);
+const tc = await page.getTextContent();
+const rows = [];
+tc.items.forEach(it => {
+const str = String(it.str || '').replace(/\s+/g, ' ').trim();
+if (!str || !it.transform) return;
+const x = it.transform[4], y = it.transform[5];
+const size = Math.abs(it.transform[3]) || Math.abs(it.height) || 0;
+let row = rows.find(r => Math.abs(r.y - y) < Math.max(2.5, Math.min(r.size, size || r.size) * 0.45));
+if (!row) { row = { y, size, parts: [] }; rows.push(row); }
+row.size = Math.max(row.size, size);
+row.parts.push({ x, str });
+});
+rows.sort((a, b) => b.y - a.y);
+rows.forEach(r => {
+const text = r.parts.sort((a, b) => a.x - b.x).map(q => q.str).join(' ').replace(/\s+/g, ' ').trim();
+if (text) lines.push({ text, size: Math.round(r.size * 10) / 10, page: p, x0: Math.round(Math.min(...r.parts.map(q => q.x))) });
+});
+}
+try { doc.destroy(); } catch (e) {   }
+return lines;
+}
+function pinnPdfErrorText(err) {
+if (err && err.code === 'nopdfjs') return tk('pdf.err.noPdfJs');
+if (err && /password/i.test(String(err.name || '') + String(err.message || ''))) return tk('pdf.err.password');
+return tk('pdf.err.unreadable');
+}
+function pinnIsPdfFile(f) { return !!f && (/pdf/i.test(f.type || '') || /\.pdf$/i.test(f.name || '')); }
+ 
+function pdfIsoOk(y, m, d) {
+if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1950 && y <= 2100)) return '';
+const t = new Date(Date.UTC(y, m - 1, d));
+if (t.getUTCMonth() !== m - 1) return '';
+return y + '-' + pad2(m) + '-' + pad2(d);
+}
+function pdfDatesIn(text) {
+const out = [];
+const s = String(text || '');
+let m;
+const reNum = /(^|[^\d])(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2})(?!\d)/g;
+while ((m = reNum.exec(s))) {
+let y = Number(m[4]);
+if (m[4].length === 2) y += y > 60 ? 1900 : 2000;
+const iso = pdfIsoOk(y, Number(m[3]), Number(m[2]));
+if (iso) out.push({ iso, at: m.index });
+}
+const reIso = /(^|[^\d])((?:19|20)\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/g;
+const reCnDate = /(^|[^\d])((?:19|20)\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?/g;
+while ((m = reCnDate.exec(s))) {
+const iso = pdfIsoOk(Number(m[2]), Number(m[3]), Number(m[4]));
+if (iso) out.push({ iso, at: m.index });
+}
+while ((m = reIso.exec(s))) {
+const iso = pdfIsoOk(Number(m[2]), Number(m[3]), Number(m[4]));
+if (iso) out.push({ iso, at: m.index });
+}
+const reTxt = /(^|[^\d])(\d{1,2})\.?\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\.?\s+(\d{4})(?!\d)/gi;
+while ((m = reTxt.exec(s))) {
+const iso = pdfIsoOk(Number(m[4]), PDF_MONTHS[m[3].toLowerCase()] || 0, Number(m[2]));
+if (iso) out.push({ iso, at: m.index });
+}
+return out.sort((a, b) => a.at - b.at).map(x => x.iso);
+}
+function pdfAmountValue(raw) {
+let s = String(raw || '').replace(/[\s\u00a0\u3000€$£¥￥元]/g, '');
+s = s.replace(/^(CNY|RMB|EUR|USD)/i, '').replace(/(CNY|RMB|EUR|USD)$/i, '').replace(/\u2212/g, '-');
+const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+if (lc >= 0 && ld >= 0) {
+s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+} else if (lc >= 0) {
+s = /^[+-]?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+}
+const n = Number(s);
+if (!Number.isFinite(n) || Math.abs(n) >= 1e10) return NaN;
+return Math.round(n * 100) / 100;
+}
+
+
+function pdfAmountsIn(text) {
+const claims = [];
+const s = String(text || '');
+const NUM = '[+-]?\\d{1,3}(?:[.,]\\d{3})+[.,]\\d{1,2}|[+-]?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}|[+-]?\\d+\\.\\d{1,2}|[+-]?\\d+,\\d{1,2}|[+-]?\\d+';
+const claim = (start, end, raw) => {
+for (let i = 0; i < claims.length; i++) {
+if (start < claims[i].end && end > claims[i].start) return;
+}
+const v = pdfAmountValue(raw);
+if (Number.isFinite(v)) claims.push({ start, end, v });
+};
+const rePre = new RegExp('(?:¥|￥|€|\\$|£|CNY|RMB|EUR|USD|人民币)\\s*(' + NUM + ')(?!\\d)(?![.,]\\d)', 'gi');
+let m;
+while ((m = rePre.exec(s))) claim(m.index, m.index + m[0].length, m[1]);
+const rePost = new RegExp('(' + NUM + ')\\s*(?:¥|￥|€|元|人民币|CNY|RMB|EUR)(?![A-Za-z])', 'gi');
+while ((m = rePost.exec(s))) claim(m.index, m.index + m[0].length, m[1]);
+const reDe = /(^|[^\d.,])(-?\d{1,3}(?:\.\d{3})+,\d{2}|-?\d+,\d{1,2})(?![\d,])(?!\s*%)/g;
+while ((m = reDe.exec(s))) claim(m.index + m[1].length, m.index + m[0].length, m[2]);
+const reEnBare = /(^|[^\d.,])(-?\d{1,3}(?:,\d{3})+\.\d{2}|-?\d+\.\d{2})(?![\d,])(?![.,]\d)(?!\s*%)/g;
+while ((m = reEnBare.exec(s))) claim(m.index + m[1].length, m.index + m[0].length, m[2]);
+return claims.sort((a, b) => a.start - b.start).map(c => c.v);
+}
+function pdfCleanName(s) {
+return String(s || '')
+.split(/\s[·|•]\s|\s{2,}|,\s*(?=\S*\d)|\s-\s(?=.*\d{4,5})/)[0]
+.replace(/\b(invoice|receipt|delivery note|page \d+.*)$/i, '')
+.replace(/[\s,;:·|-]+$/, '')
+.trim()
+.slice(0, 60);
+}
+ 
+const PDF_KNOWN_SHOPS = [
+['amazon', 'Amazon'], ['media ?markt', 'MediaMarkt'], ['saturn', 'Saturn'], ['otto(?:\\.de)?\\b(?! ?gmbh & co)', 'Otto'], ['ikea', 'IKEA'],
+['lidl', 'Lidl'], ['aldi', 'Aldi'], ['rewe', 'REWE'], ['edeka', 'Edeka'], ['kaufland', 'Kaufland'], ['netto', 'Netto'], ['penny', 'Penny'],
+['rossmann', 'Rossmann'], ['dm-drogerie', 'dm'], ['obi', 'OBI'], ['bauhaus', 'Bauhaus'], ['hornbach', 'Hornbach'], ['toom', 'toom'],
+['apple', 'Apple'], ['zalando', 'Zalando'], ['cyberport', 'Cyberport'], ['notebooksbilliger', 'notebooksbilliger.de'], ['alternate', 'Alternate'],
+['conrad', 'Conrad'], ['thomann', 'Thomann'], ['tchibo', 'Tchibo'], ['decathlon', 'Decathlon'], ['euronics', 'Euronics'], ['expert', 'expert'],
+['galeria', 'Galeria'], ['xxxlutz', 'XXXLutz'], ['poco', 'POCO'], ['h&m', 'H&M'], ['douglas', 'Douglas'], ['fressnapf', 'Fressnapf'],
+['ebay', 'eBay'], ['check24', 'Check24'], ['telekom', 'Telekom'], ['vodafone', 'Vodafone'], ['1&1', '1&1'], ['bosch', 'Bosch'],
+
+['山姆', '山姆会员店'], ['盒马', '盒马'], ['永辉', '永辉超市'], ['沃尔玛', '沃尔玛'], ['大润发', '大润发'], ['华润万家', '华润万家'],
+['京东', '京东'], ['天猫', '天猫'], ['淘宝', '淘宝'], ['拼多多', '拼多多'], ['苏宁易购', '苏宁易购'],
+['美团', '美团'], ['饿了么', '饿了么'], ['肯德基', '肯德基'], ['麦当劳', '麦当劳'], ['星巴克', '星巴克'], ['瑞幸', '瑞幸咖啡'],
+['中国移动', '中国移动'], ['中国联通', '中国联通'], ['中国电信', '中国电信'], ['国家电网', '国家电网'],
+];
+const PDF_DOC_TYPES = [
+['order confirmation', 'Order confirmation'], ['bestellbest', 'Order confirmation'], ['insurance policy', 'Insurance policy'],
+['tax assessment', 'Tax assessment'], ['salary statement', 'Salary statement'], ['payslip', 'Salary statement'], ['payroll', 'Salary statement'],
+['warranty certificate', 'Warranty certificate'], ['warranty card', 'Warranty certificate'], ['receipt', 'Receipt'], ['cash receipt', 'Receipt'],
+['doctor letter', 'Doctor letter'], ['findings report', 'Findings'], ['medical report', 'Findings'], ['official notice', 'Notice'], ['bank statement', 'Bank statement'],
+['report card', 'Report card'], ['delivery note', 'Delivery note'], ['credit note', 'Credit note'], ['reminder', 'Reminder'], ['receipt slip', 'Receipt'],
+['invoice', 'Invoice'], ['offer', 'Offer'], ['policy', 'Policy'], ['contract', 'Contract'],
+
+['增值税发票', '发票'], ['电子发票', '发票'], ['普通发票', '发票'], ['专用发票', '发票'], ['发票', '发票'],
+['购物小票', '收据'], ['小票', '收据'], ['收据', '收据'], ['订单确认', '订单确认'], ['订单详情', '订单确认'],
+['电子账单', '账单'], ['银行流水', '账单'], ['对账单', '账单'], ['账单', '账单'], ['保单', '保单'], ['保险合同', '保险合同'],
+['保修卡', '保修卡'], ['质保卡', '保修卡'], ['体检报告', '体检报告'], ['检验报告', '报告'], ['诊断证明', '证明'], ['处方', '处方'],
+['劳动合同', '合同'], ['租房合同', '租赁合同'], ['租赁合同', '租赁合同'], ['合同', '合同'], ['成绩单', '成绩单'],
+['工资条', '工资单'], ['薪资单', '工资单'], ['报价单', '报价单'], ['送货单', '送货单'], ['催款通知', '催款通知'],
+];
+
+const PDF_CATEGORY_HINTS = [
+['health', /\b(doctor|physician|practice|patient|diagnosis|findings|clinic|hospital|therapy|laboratory|vaccination|dentist|orthodontic|physiotherapy|pharmacy|health insurance|sick leave)/g, 2],
+['purchases', /\b(invoice|receipt|purchase|item|order|delivery note|warranty|guarantee|vat|sales tax|shipping cost|shopping cart|serial number)/g, 1],
+['insurance', /\b(insurance|policy|policyholder|premium invoice|claim report|claim number)/g, 2],
+['taxes', /\b(tax office|tax assessment|income tax|tax-?id|tax number|citizens bureau|district office|authority|notice of assessment)/g, 2],
+['housing', /\b(rent|rental agreement|landlord|utility costs|operating costs|utility provider|heating costs|advance payment|meter reading|electricity|natural gas|property tax|apartment)/g, 1.5],
+['work', /\b(salary statement|payslip|payroll|employer|employment contract|gross salary|net salary|income tax)/g, 2],
+['bank', /\b(bank statement|deposit statement|credit agreement|loan|account balance|credit card statement)/g, 1.5],
+['school', /\b(report card|school|school year|form teacher|kindergarten|daycare|parent letter|semester|promotion)/g, 2],
+['vehicles', /\b(vehicle|licence plate|number plate|roadworthiness test|inspection|workshop|chassis|vin)/g, 1.5],
+['pets', /\b(vet|veterinary|animal clinic|dog|cat|pet|pet passport|chip number)/g, 2],
+['ids', /\b(id card|passport|birth certificate|marriage certificate|certificate|driving licence|residence permit)/g, 2],
+['manuals', /\b(user manual|operating instructions|assembly instructions|safety instructions)/g, 2.5],
+
+['health', /医院|门诊|急诊|诊所|药店|药房|体检|诊断|处方|挂号|口腔|牙科|病历|疫苗/g, 2],
+['purchases', /发票|收据|小票|购物|商品名称|订单编号|送货单|保修|质保|价税合计/g, 1],
+['insurance', /保险费|保费|保单|投保人|理赔|交强险|商业险/g, 2],
+['taxes', /税务局|纳税|个人所得税|完税证明|印花税|缴税|社保费/g, 2],
+['housing', /房租|租金|物业|物业费|水费|电费|燃气|供暖|暖气|房东|水电费/g, 1.5],
+['work', /工资|薪资|薪酬|工资条|年终奖|劳动合同|社保公积金/g, 2],
+['bank', /银行|信用卡|贷款|流水|对账单|借记卡|还款/g, 1.5],
+['school', /学校|学费|幼儿园|成绩单|班主任|开学|培训费/g, 2],
+['vehicles', /车牌|车辆年检|年检|4S店|汽车保养|维修费|加油站|行驶证|驾驶证/g, 1.5],
+['pets', /宠物医院|宠物|兽医|猫砂|猫粮|狗粮|犬粮/g, 2],
+['ids', /身份证|护照|结婚证|出生医学证明|户口本|居住证/g, 2],
+['manuals', /使用说明书|产品说明书|安装指南|操作手册|安全须知/g, 2.5],
+];
+function pdfFindIssuer(lines) {
+const head = lines.slice(0, 40).map(l => l.text);
+const all = lines.map(l => l.text).join('\n').toLowerCase();
+
+let best = null;
+PDF_KNOWN_SHOPS.forEach(([pat, name]) => {
+const re = new RegExp('(^|[^a-z0-9])' + pat + '($|[^a-z])', 'g');
+const n = (all.match(re) || []).length;
+if (n && (!best || n > best.n)) best = { n, name };
+});
+if (best) return best.name;
+
+const company = head.find(t => /\b(GmbH|AG|KG|UG|SE|OHG|Inc\.?|Ltd\.?|LLC|B\.V\.|S\.A\.)($|\s|,)/.test(t) && !/(register court|commercial register|vat-?id|managing director|registered office)/i.test(t));
+if (company) return pdfCleanName(company);
+const companyCn = head.find(x => /[\u4e00-\u9fff]{2,26}(?:有限责任公司|股份有限公司|有限公司)/.test(x) && x.length <= 40 && !/(发票|收据|账单|日期|合计|纳税人识别号)/.test(x));
+if (companyCn) return pdfCleanName(companyCn.replace(/^(?:名称|销售方|单位名称|开票方)\s*[:：]\s*/, ''));
+const inst = head.find(t => /^(practice|dr\.|pharmacy|clinic|hospital|utility|tax office|city |municipality|vet|veterinary|dentist)/i.test(t)) || head.find(t => /[\u4e00-\u9fff]{2,22}(?:医院|卫生院|诊所|大药房|药房|药店|供电公司|水务集团|燃气公司|税务局|物业|幼儿园|学校)/.test(t) && t.length <= 30);
+if (inst) return pdfCleanName(inst);
+return '';
+}
+function pdfFindDate(lines) {
+const texts = lines.map(l => l.text);
+const today = finTodayIso();
+const ok = iso => iso && iso <= vtAddDays(today, 1) && iso >= '1990-01-01';
+const labels = [/(开票日期|开票时间|交易日期|消费日期|发票日期|出票日期)\s*[:：]?/, /(invoice date|billing date|receipt date)/i, /(purchase date|delivery date|service date|order date|issue date|issued on|date of issue)/i, /\bdate\b/i, /(?:开票|交易|消费)?日期\s*[:：]/];
+for (const re of labels) {
+for (let i = 0; i < texts.length; i++) {
+if (!re.test(texts[i]) || /(birth|due date|payable by|valid until|到期|有效期至|截止|还款日期)/i.test(texts[i])) continue;
+const d = [...pdfDatesIn(texts[i]), ...(texts[i + 1] ? pdfDatesIn(texts[i + 1]) : [])].find(ok);
+if (d) return d;
+}
+}
+for (const t of texts.slice(0, 50)) {
+if (/(birth|due date|payable by|valid until|since|到期|有效期至|截止|还款日期)/i.test(t)) continue;
+const d = pdfDatesIn(t).find(ok);
+if (d) return d;
+}
+return '';
+}
+function pdfFindTotal(lines) {
+const texts = lines.map(l => l.text);
+const strong = /(grand total|invoice total|final total|amount payable|total payable|payment amount|total amount|gross amount|total gross|total price|invoice sum|end total|total)|价税合计|应付金额|实付金额|合计金额|应收金额|合计|总计|实付|应付/i;
+const weak = /\b(sum|total|amount|cash|card payment)\b|消费金额|收款金额|总金额|总额|金额/i;
+const bad = /(subtotal|net amount|vat|sales tax|tax|discount|shipping|down payment|already paid|tendered|change|deposit)|不含税|未税|税额|增值税额|小计|优惠|折扣|立减|押金|定金|找零/i;
+const pick = (re, avoidBad) => {
+let found = [];
+texts.forEach((t, i) => {
+if (!re.test(t) || (avoidBad && bad.test(t))) return;
+let a = pdfAmountsIn(t);
+if (!a.length && texts[i + 1]) a = pdfAmountsIn(texts[i + 1]);
+found = found.concat(a.filter(v => v > 0));
+});
+return found.length ? Math.max(...found) : 0;
+};
+const v = pick(strong, false) || pick(weak, true);
+if (v) return Math.round(v * 100) / 100;
+const euro = texts.filter(t => /€|EUR|¥|￥|元|CNY/i.test(t)).flatMap(pdfAmountsIn).filter(x => x > 0);
+return euro.length ? Math.max(...euro) : 0;
+}
+function pdfFindProduct(lines) {
+const texts = lines.map(l => l.text);
+const hi = texts.findIndex(t => (/\b(item|description|product|position|service)\b/i.test(t) && /(qty|quantity|price|amount|each|unit|€|eur|sum|total)/i.test(t)) || (/(商品|项目名称|货物名称|品名)/.test(t) && /(数量|单价|金额|规格)/.test(t) && t.length < 60));
+if (hi < 0) return '';
+for (const raw of texts.slice(hi + 1, hi + 6)) {
+if (/(sum|total|shipping|vat|tax|subtotal|discount|page)/i.test(raw) || /(合计|小计|价税|税额|总计|优惠|页码)/.test(raw)) break;
+const t = raw
+.replace(/-?\d{1,3}(?:\.\d{3})*,\d{2}\s*(€|eur)?/gi, ' ')
+.replace(/\b\d+(?:[.,]\d+)?\s*(x|pcs?\.?|pieces?|st\.)(?=\s|$)/gi, ' ')
+.replace(/(^|\s)(pos\.?\s*)?\d{1,3}(?=\s)/gi, ' ')
+.replace(/\b[A-Z0-9-]*\d[A-Z0-9-]{4,}\b/g, ' ')
+.replace(/(?:[¥￥]\s*)?\d{1,3}(?:,\d{3})*\.\d{2}\s*(?:元)?/g, ' ')
+.replace(/[€¥￥|]/g, ' ').replace(/元(?=$|\s)/g, ' ')
+.replace(/\s+/g, ' ')
+.trim();
+if (t.length >= 2 && (/[a-z]{3}/i.test(t) || /[\u4e00-\u9fff]{2}/.test(t))) return t.slice(0, 70);
+}
+return '';
+}
+function pdfParseInvoice(lines) {
+const texts = lines.map(l => l.text);
+const all = texts.join('\n');
+const lower = all.toLowerCase();
+const r = { issuer: '', date: '', total: 0, invoiceNo: '', type: '', category: '', guaranteeYears: 0, guaranteeDate: '', validUntil: '', product: '' };
+
+let typeAt = Infinity;
+const head = texts.slice(0, 30).join('\n').toLowerCase();
+PDF_DOC_TYPES.forEach(([pat, name]) => {
+const m = new RegExp('(^|[^a-z])' + pat, 'i').exec(head);
+if (m && m.index < typeAt) { typeAt = m.index; r.type = name; }
+});
+
+let bestScore = 0;
+PDF_CATEGORY_HINTS.forEach(([cat, re, w]) => {
+const n = (lower.match(re) || []).length;
+const score = Math.min(n, 6) * w;
+if (score > bestScore) { bestScore = score; r.category = cat; }
+});
+if (bestScore < 2) r.category = '';
+r.issuer = pdfFindIssuer(lines);
+r.date = pdfFindDate(lines);
+r.total = pdfFindTotal(lines);
+const no = /(?:invoice\s*(?:no|number)|receipt\s*(?:no|number)|order\s*(?:no|number))\.?\s*:?\s*#?\s*([A-Z0-9][A-Z0-9\-\/.]{2,30})/i.exec(all);
+if (no && /\d/.test(no[1])) r.invoiceNo = no[1].replace(/[.\-/]+$/, '');
+if (!r.invoiceNo) { const cnNo = /(?:发票号码|发票编号|收据编号|单据编号)\s*[:：]?\s*([0-9A-Z]{6,30})/i.exec(all); if (cnNo && /\d/.test(cnNo[1])) r.invoiceNo = cnNo[1]; }
+const g = /(\d{1,2})\s*(?:years?|yrs?\.?)\s*(?:manufacturer-?)?warranty/i.exec(all) || /warranty(?: period| duration)?\s*:?\s*(\d{1,2})\s*year/i.exec(all);
+if (g) { const y = Number(g[1]); if (y >= 1 && y <= 10) r.guaranteeYears = y; }
+if (!r.guaranteeYears) { const gn = /(?:保修|质保)(?:期)?\s*[:：]?\s*(\d{1,2})\s*年|(\d{1,2})\s*年(?:免费)?(?:保修|质保)/.exec(all); if (gn) { const y = Number(gn[1] || gn[2]); if (y >= 1 && y <= 10) r.guaranteeYears = y; } }
+const gd = /garantie\s*bis\s*:?\s*([0-9.\-]+\s*\w*\s*\d{0,4})/i.exec(all);
+if (gd) r.guaranteeDate = pdfDatesIn(gd[1])[0] || '';
+const vu = /(valid\s*until|expiry date|expires on|validity until|next (?:roadworthiness|inspection) test)\s*:?\s*([^\n]{0,30})/i.exec(all) || /(有效期至|保修期至|保修至|质保至)\s*[:：]?\s*([^\n]{0,30})/.exec(all);
+if (vu) r.validUntil = pdfDatesIn(vu[2])[0] || '';
+r.product = pdfFindProduct(lines);
+return r;
+}
+ 
+async function docAutofillFromPdf(file) {
+const info = document.getElementById('docPdfInfo');
+const show = (text, warn) => { info.textContent = text; info.classList.toggle('warn', !!warn); info.classList.remove('hidden'); };
+show(tk('pdf.reading'));
+let lines = [];
+try { lines = await pinnPdfLines(file, 4); }
+catch (err) { if (docDraft) show(pinnPdfErrorText(err), true); return; }
+if (!docDraft) return;
+if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { show(tk('pdf.noText'), true); return; }
+const r = pdfParseInvoice(lines);
+const filled = [];
+const set = (id, val) => { const el = document.getElementById(id); if (el && !el.value.trim() && val) { el.value = val; return true; } return false; };
+
+
+const fzHit = (!isCurrentUserGuest() && finance) ? paCall('vehicles.matchInText', lines.map(l => l.text).join('\n')) : null; 
+if (fzHit && !docDraft.vehTouched && !docDraft.vehicles.includes(fzHit.id)) {
+docDraft.vehicles = [fzHit.id];
+if (docDraft.isNew && !docDraft.catTouched && !r.category) r.category = 'vehicles';
+filled.push(tk('pdf.field.vehicle', { name: docVehName(fzHit) }));
+}
+if (docDraft.isNew && !docDraft.catTouched && r.category && docCategories().some(c => c.id === r.category) && docDraft.catId !== r.category) {
+docDraft.catId = r.category;
+renderDocCategoryPicker();
+filled.push(tk('pdf.field.category'));
+}
+docSuggestVehicle();
+renderDocVehiclePicker();
+const cat = docCategory(docDraft.catId);
+const buy = cat.fields === 'purchase' || docDraft.buyFields;
+if (buy) document.getElementById('docBuyBlock').open = true;
+if (cat.fields === 'expiry' && !docDraft.buyFields) document.getElementById('docExpiryBlock').open = true;
+
+const titleEl = document.getElementById('docTitleInput');
+if (docDraft.vehicleDocType) {
+
+const add = (['invoice', 'receipt'].includes(docDraft.vehicleDocType) && r.product) ? r.product : r.issuer;
+if (add && docDraft.fzTitle && titleEl.value === docDraft.fzTitle) { titleEl.value = (docDraft.fzTitle + ' · ' + add).slice(0, 200); filled.push(tk('pdf.field.title')); }
+} else {
+let title = '';
+if (cat.fields === 'purchase' && r.product) title = r.product;
+else if (r.type && r.issuer) title = `${r.type} ${r.issuer}`;
+else title = r.type || r.issuer || '';
+if (title && (!titleEl.value.trim() || titleEl.value === docDraft.autoTitle)) { titleEl.value = title.slice(0, 200); docDraft.autoTitle = ''; filled.push(tk('pdf.field.title')); }
+}
+if (r.date && !docDraft.dateTouched) {
+document.getElementById('docDateInput').value = r.date;
+filled.push(tk('pdf.field.date'));
+}
+if (set('docIssuerInput', r.issuer)) filled.push(DOC_ISSUER_HINTS[cat.id] ? DOC_ISSUER_HINTS[cat.id][0] : tk('pdf.field.issuer'));
+if (buy) {
+const buyEl = document.getElementById('docBuyDateInput');
+if (r.date && (!buyEl.value || (docDraft.autoBuy && buyEl.value === docDraft.autoBuy)) && buyEl.value !== r.date) {
+buyEl.value = r.date;
+docDraft.autoBuy = '';
+onDocBuyDateChanged();
+filled.push(tk('pdf.field.purchaseDate'), tk('pdf.field.warranty'));
+}
+if (r.total > 0 && set('docPriceInput', euroInputValue(r.total))) filled.push(tk('pdf.field.price', { amount: fmtEur(r.total) }));
+const gSel = document.getElementById('docGuaranteeSelect');
+if (!gSel.value) {
+if (r.guaranteeDate) { gSel.value = 'x'; document.getElementById('docGuaranteeDateInput').value = r.guaranteeDate; filled.push(tk('pdf.field.guarantee')); }
+else if (r.guaranteeYears && [1, 2, 3, 5, 10].includes(r.guaranteeYears)) { gSel.value = String(r.guaranteeYears); filled.push(tk('pdf.field.guarantee')); }
+}
+}
+const expEl = document.getElementById('docExpiryInput');
+if (r.validUntil && (!expEl.value || (docDraft.autoExpiry && expEl.value === docDraft.autoExpiry)) && expEl.value !== r.validUntil) {
+expEl.value = r.validUntil;
+docDraft.autoExpiry = '';
+document.getElementById('docExpiryBlock').open = true;
+filled.push(tk('pdf.field.validUntil'));
+}
+if (r.invoiceNo) {
+const noLine = /(bestell|auftrag|订单)/i.test(r.type) ? tk('pdf.orderNo', { no: r.invoiceNo }) : tk('pdf.invoiceNo', { no: r.invoiceNo });
+const noteEl = document.getElementById('docNoteInput');
+if (!noteEl.value.trim()) { noteEl.value = noLine; filled.push(tk('pdf.field.invoiceNo')); }
+else if (docDraft.vehicleDocType && !noteEl.value.includes(r.invoiceNo)) { noteEl.value = (noLine + '\n' + noteEl.value).slice(0, 4000); filled.push(tk('pdf.field.invoiceNo')); }
+}
+updateDocEditUi();
+if (filled.length) show(tk('pdf.takenFromPdf', { fields: filled.join(', ') }));
+else show(tk('pdf.nothingInPdf'), true);
+}
+ 
+async function expenseAutofillFromPdf(file) {
+const amountEl = document.getElementById('expenseAmountInput');
+if (!amountEl || amountEl.value.trim()) return; 
+finShowToast(tk('pdf.readingReceipt'));
+let lines = [];
+try { lines = await pinnPdfLines(file, 3); }
+catch (err) { finShowToast(pinnPdfErrorText(err), true); return; }
+const modal = document.getElementById('expenseModal');
+if (!modal || modal.classList.contains('hidden') || amountEl.value.trim()) return;
+if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { finShowToast(tk('pdf.noTextReceipt'), true); return; }
+const r = pdfParseInvoice(lines);
+const filled = [];
+if (r.total > 0) {
+amountEl.value = euroInputValue(r.total);
+amountEl.dispatchEvent(new Event('input', { bubbles: true }));
+filled.push(fmtEur(r.total));
+}
+const titleEl = document.getElementById('expenseTitleInput');
+const title = r.product || (r.issuer ? (r.type && !['Invoice', 'Receipt', '发票', '收据'].includes(r.type) ? r.type + ' ' : '') + r.issuer : '');
+if (title && !titleEl.value.trim()) { titleEl.value = title.slice(0, 200); filled.push(tk('pdf.field.description')); }
+if (r.date) { document.getElementById('expenseDateInput').value = r.date; filled.push(tk('pdf.field.date')); }
+const storeEl = document.getElementById('expenseStoreInput');
+if (r.issuer && storeEl && !storeEl.value.trim()) { storeEl.value = r.issuer; filled.push(tk('pdf.field.store')); }
+const noteEl = document.getElementById('expenseNoteInput');
+if (r.invoiceNo && noteEl && !noteEl.value.trim()) noteEl.value = tk('pdf.invoiceNo', { no: r.invoiceNo });
+finShowToast(filled.length ? tk('pdf.takenFromReceipt', { fields: filled.join(', ') }) : tk('pdf.nothingInReceipt'), !filled.length);
+}
+ 
+const RECIPE_PDF_TIME = /(\d+(?:[.,]\d+)?)\s*(?:(?:min(?:\.|utes?)?|hours?|hrs?\.?|h)\b|分钟|小时|分)/i;
+function recipePdfMinutes(text) {
+const s = String(text || '');
+const m = RECIPE_PDF_TIME.exec(s);
+if (!m) return 0;
+const v = parseFloat(m[1].replace(',', '.')) || 0;
+return Math.round(/^(h|hr|小时)/i.test(m[2]) ? v * 60 : v);
+}
+function recipeFromPdfLines(rawLines) {
+const noise = /(https?:\/\/|www\.|©|copyright|all rights|^page\s+\d+|^\d+\s*(\/|of)\s*\d+$|^\d+$|print recipe|^print$|^share$|rate now|comments?\b|^\s*$)/i;
+const lines = rawLines.filter(l => !noise.test(l.text) && !/^\d{1,2}\.\d{1,2}\.\d{2,4}(,?\s*\d{1,2}:\d{2})?$/.test(l.text));
+if (!lines.length) return null;
+const ingHead = t => (/^ingredients\b/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t)) || (/^(食材|配料|原料|用料|食材清单|所需食材)\s*[:：]?\s*$/.test(t) || /^(食材|配料|原料|用料)\s*[:：]/.test(t));
+const stepHead = t => (/^(preparation|instructions|method|steps|directions)\b\s*:?/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t)) || (/^(做法|步骤|烹饪步骤|制作过程|制作方法|制作步骤|操作步骤)\s*[:：]?\s*$/.test(t));
+const metaLine = t => /^(份量|分量|几人份|准备时间|预备时间|烹饪时间|制作时间|总时间|难度|热量|卡路里)\s*[:：]?/.test(t) || /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
+|| (/((prep time|cooking time|baking time|total time|rest time|cook time)|准备时间|烹饪时间|制作时间|总时间)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
+
+const top = lines.filter(l => l.page === 1).slice(0, 12).filter(l => (/[a-z]{3}/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text)) && !ingHead(l.text) && !stepHead(l.text) && !metaLine(l.text));
+let titleLine = top[0] || lines[0];
+top.forEach(l => { if (l.size > titleLine.size + 0.5) titleLine = l; });
+const title = titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch).*$/i, '').slice(0, 120);
+const all = lines.map(l => l.text);
+const allText = all.join('\n');
+
+let servings = 0;
+const sv = /(?:serves|makes|enough for|ingredients for)\s*(\d{1,2})\s*(?:people|persons|servings|pieces)/i.exec(allText)
+|| /(\d{1,2})\s*(?:servings|serving|people|persons)\b/i.exec(allText)
+|| /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText)
+|| /(\d{1,2})(?:\s*[-~至]\s*\d{1,2})?\s*人份/.exec(allText)
+|| /(?:份量|分量)\s*[:：]?\s*(\d{1,2})/.exec(allText);
+if (sv) servings = Math.max(1, Math.min(40, Number(sv[1]) || 0));
+let prep = 0, cook = 0;
+all.forEach(t => {
+const parts = t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time|准备时间|预备时间|烹饪时间|制作时间)/i);
+parts.forEach(p => {
+if (!prep && /^(prep time|preparation time|work time|active time|准备时间|预备时间)/i.test(p)) prep = recipePdfMinutes(p);
+else if (!cook && /^(cooking time|cook time|baking time|烹饪时间|制作时间)/i.test(p)) cook = recipePdfMinutes(p);
+});
+});
+const clean = t => t.replace(/^[-*•·▪►✓☐□]\s*/, '').replace(/^(?:step\s*)?\d+\s*[.):]\s*/i, '').replace(/^(?:step\s*)?\d+[、)]\s*/i, '').replace(/^第[一二三四五六七八九十百\d]+步\s*[:：.]?\s*/, '').trim();
+const iIdx = all.findIndex(ingHead);
+const sIdx = all.findIndex(stepHead);
+let ingLines = [];
+let stepLines = [];
+if (iIdx >= 0 && sIdx >= 0) {
+if (iIdx < sIdx) { ingLines = all.slice(iIdx + 1, sIdx); stepLines = all.slice(sIdx + 1); }
+else { stepLines = all.slice(sIdx + 1, iIdx); ingLines = all.slice(iIdx + 1); }
+} else if (iIdx >= 0) {
+const rest = all.slice(iIdx + 1);
+const cut = rest.findIndex(t => t.length > 60 && /[.!]$/.test(t));
+ingLines = cut >= 0 ? rest.slice(0, cut) : rest;
+stepLines = cut >= 0 ? rest.slice(cut) : [];
+} else if (sIdx >= 0) {
+ingLines = all.slice(0, sIdx).filter(t => t !== titleLine.text);
+stepLines = all.slice(sIdx + 1);
+} else {
+const parsed = parseRecipeText([titleLine.text, ...all.filter(t => t !== titleLine.text && !metaLine(t))].join('\n'));
+return { title, ingredients: parsed.ingredients, steps: parsed.steps, servings, prep, cook };
+}
+const ingredients = ingLines
+.filter(t => !metaLine(t) && t !== titleLine.text)
+.map(clean)
+.filter(t => t && !/:$/.test(t) && t.length <= 90);
+
+const steps = [];
+stepLines.filter(t => !metaLine(t)).forEach(raw => {
+const isNew = /^([-*•·▪►]|(step\s*)?\d+(?:\s*[.):](?!\d)|[、]))/i.test(raw) || /^第[一二三四五六七八九十百\d]+步/.test(raw);
+const t = clean(raw);
+if (!t) return;
+const prev = steps[steps.length - 1];
+if (!prev || isNew || (/[.!?:]$/.test(prev) && /^[A-Z]/.test(t))) steps.push(t);
+else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
+else steps[steps.length - 1] = prev + ' ' + t;
+});
+return { title, ingredients, steps, servings, prep, cook };
+}
+
+function recipeImportScore(r) {
+if (!r) return 0;
+return (r.title ? 1 : 0) + Math.min(r.ingredients.length, 40) + Math.min(r.steps.length, 30) * 1.5
+- r.ingredients.filter(t => t.length > 80).length * 2;
+}
+
+async function recipeOcrPdfPages(file, maxPages, show) {
+const lib = await finLoadPdfJs();
+const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+const count = Math.min(doc.numPages, maxPages);
+clearTimeout(recipeOcrIdleTimer);
+let current = 1;
+recipeOcrProgress = (m) => {
+if (m && m.status === 'recognizing text') show(tk('recipe.import.readingScanned', { page: count > 1 ? ' ' + tk('recipe.import.page', { current, n: count }) : '', pct: Math.round((m.progress || 0) * 100) }));
+else if (m && /loading language|loading tesseract|initializ/i.test(m.status || '')) show(tk('recipe.import.loadingTextRecognition'));
+};
+const pages = [];
+try {
+const worker = await recipeOcrGetWorker();
+try { await worker.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' }); } catch (e) {   }
+for (let p = 1; p <= count; p++) {
+current = p;
+const page = await doc.getPage(p);
+const base = page.getViewport({ scale: 1 });
+const scale = Math.min(3, 2200 / Math.max(base.width, base.height));
+const vp = page.getViewport({ scale });
+const canvas = document.createElement('canvas');
+canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+await page.render({ canvasContext: ctx, viewport: vp }).promise;
+let res;
+try { res = await worker.recognize(canvas, {}, { text: true, blocks: true }); }
+catch (e) { res = await worker.recognize(canvas); }
+pages.push(recipeOcrLines((res && res.data) || {}, p));
+}
+} finally {
+recipeOcrProgress = null;
+recipeOcrScheduleIdle();
+try { doc.destroy(); } catch (e) {   }
+}
+return pages;
+}
+
+
+const LS_RECIPE_AI = 'pinn.recipeAi';
+const RECIPE_AI_MAX_PDF = 12 * 1024 * 1024;
+let recipeAiStatus = null; 
+let recipeAiStatusPromise = null;
+let recipeAiBusy = false;
+function recipeAiLoadStatus() {
+recipeAiUpdateToggle();
+if (recipeAiStatus || recipeAiStatusPromise || !navigator.onLine) return recipeAiStatusPromise || Promise.resolve(recipeAiStatus);
+recipeAiStatusPromise = (async () => {
+try {
+const res = await apiFetch('/api/pinn/ai/status', { cache: 'no-store' });
+if (res.ok) recipeAiStatus = await res.json();
+} catch (e) {   }
+recipeAiStatusPromise = null;
+recipeAiUpdateToggle();
+return recipeAiStatus;
+})();
+return recipeAiStatusPromise;
+}
+function recipeAiWanted() {
+try { return localStorage.getItem(LS_RECIPE_AI) !== '0'; } catch (e) { return true; }
+}
+function recipeAiEnabled() {
+return !!(recipeAiStatus && recipeAiStatus.active && navigator.onLine && recipeAiWanted());
+}
+function recipeAiUpdateToggle() {
+const wrap = document.getElementById('recipeAiToggleWrap');
+const hint = document.getElementById('recipeAiHint');
+const box = document.getElementById('recipeAiToggle');
+const active = !!(recipeAiStatus && recipeAiStatus.active);
+if (wrap) wrap.style.display = active ? 'flex' : 'none';
+if (box) box.checked = recipeAiWanted();
+if (hint) hint.style.display = active && recipeAiWanted() ? '' : 'none';
+const ta = document.getElementById('importText');
+if (ta && !ta.dataset.basePlaceholder) ta.dataset.basePlaceholder = ta.placeholder;
+if (ta) ta.placeholder = active && recipeAiWanted()
+? tk('recipe.import.pastePlaceholder') + '\nhttps://www.example.com/recipe/…\n\n' + ta.dataset.basePlaceholder
+: ta.dataset.basePlaceholder;
+}
+(function initRecipeAiToggle() {
+const box = document.getElementById('recipeAiToggle');
+if (box) box.addEventListener('change', () => {
+try { localStorage.setItem(LS_RECIPE_AI, box.checked ? '1' : '0'); } catch (e) {   }
+recipeAiUpdateToggle();
+});
+})();
+function recipeAiShowInfo(text, isErr) {
+const info = document.getElementById('recipePdfInfo');
+if (!info) return;
+info.textContent = text;
+info.classList.toggle('text-red-500', !!isErr);
+info.classList.toggle('text-ink/50', !isErr);
+info.classList.remove('hidden');
+}
+function recipeAiReadBase64(blob) {
+return new Promise((resolve, reject) => {
+const fr = new FileReader();
+fr.onload = () => resolve(String(fr.result || '').replace(/^data:[^,]*,/, ''));
+fr.onerror = () => reject(fr.error || new Error(tk('recipe.import.fileNotReadable')));
+fr.readAsDataURL(blob);
+});
+}
+async function recipeAiFilePart(file, mime) {
+return { mime: mime || file.type || 'application/octet-stream', data: await recipeAiReadBase64(file), name: file.name || '' };
+}
+
+
+
+async function recipeAiImagePart(file) {
+const url = URL.createObjectURL(file);
+try {
+const img = await new Promise((resolve, reject) => {
+const i = new Image();
+i.onload = () => resolve(i);
+i.onerror = () => reject(new Error(tk('recipe.import.imageNotReadable')));
+i.src = url;
+});
+const scale = Math.min(1, 2000 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+const canvas = document.createElement('canvas');
+canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#fff';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
+if (!blob) throw new Error(tk('recipe.import.imageCannotConverted'));
+return { mime: 'image/jpeg', data: await recipeAiReadBase64(blob), name: file.name || '' };
+} catch (e) {
+const t = String(file.type || '').toLowerCase();
+if (/^image\/(jpeg|png|webp|heic|heif)$/.test(t) && file.size <= 4 * 1024 * 1024) return recipeAiFilePart(file, t);
+throw e;
+} finally {
+URL.revokeObjectURL(url);
+}
+}
+
+function recipeAiApply(r) {
+document.getElementById('importText').value = '';
+document.getElementById('rTitle').value = r.title || document.getElementById('rTitle').value || tk('recipe.edit.newTitle');
+document.getElementById('rIngredients').value = (r.ingredients || []).join('\n');
+document.getElementById('rSteps').value = (r.steps || []).join('\n');
+if (r.servings) setFormServings(r.servings);
+if (r.prepTime) document.getElementById('rPrep').value = r.prepTime;
+if (r.cookTime) document.getElementById('rCook').value = r.cookTime;
+const cats = (r.categories || []).map(n => recipeCategories.find(c => c.toLowerCase() === String(n).toLowerCase())).filter(Boolean);
+if (cats.length) { pendingRecipeCategories = [...new Set(cats)]; renderRecipeCategoriesPicker(); }
+const tools = (r.tools || []).map(n => kitchenTools.find(t => String(t.label || '').toLowerCase() === String(n).toLowerCase())).filter(Boolean).map(t => t.id);
+if (tools.length) { pendingRecipeTools = [...new Set([...pendingRecipeTools, ...tools])]; renderRecipeToolsPicker(); }
+if (r.image && typeof r.image === 'string' && r.image.startsWith('data:image/') && !pendingRecipeImage) {
+pendingRecipeImage = r.image;
+renderRecipeImagePreview();
+}
+const info = document.getElementById('recipePdfInfo');
+if (info) info.classList.add('hidden');
+setRecipeInputMode('structured');
+checkIngredientsQuantityWarning();
+}
+
+function recipeAiLocale() {
+const out = { language: 'en', measures: 'metric', temperature: 'C' };
+try { if (window.PINN_I18N && PINN_I18N.language && PINN_I18N.language.code) out.language = PINN_I18N.language.code; } catch (e) {   }
+try {
+if (window.PINN_REGION) {
+if (PINN_REGION.massUnit) out.measures = PINN_REGION.massUnit;
+if (PINN_REGION.tempUnit) out.temperature = PINN_REGION.tempUnit;
+}
+} catch (e) {   }
+return out;
+}
+
+async function recipeAiImport(payload, label) {
+if (recipeAiBusy) return false;
+recipeAiBusy = true;
+const analyzeBtn = document.getElementById('analyzeBtn');
+const saveBtn = document.getElementById('saveRecipeBtn');
+const btnLabel = analyzeBtn ? analyzeBtn.textContent : '';
+if (analyzeBtn) { analyzeBtn.disabled = true; analyzeBtn.textContent = tk('recipe.import.aiReading'); }
+if (saveBtn) saveBtn.disabled = true;
+const steps = [tk('recipe.import.aiReadingRecipe'), tk('recipe.import.sortingIngredients'), tk('recipe.import.preparingMethod'), tk('recipe.import.almostDone')];
+let n = 0;
+recipeAiShowInfo(label === tk('recipe.ai.page') ? tk('recipe.import.loadingRecipePage') : steps[0]);
+const ticker = setInterval(() => { n = Math.min(n + 1, steps.length - 1); recipeAiShowInfo(steps[n]); }, 5000);
+try {
+const body = {
+text: payload.text || '',
+files: payload.files || [],
+categories: recipeCategories.filter(c => categoryActive[c] !== false),
+tools: kitchenTools.filter(t => t.active !== false).map(t => t.label).filter(Boolean),
+
+
+...recipeAiLocale(),
+};
+const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+const timer = ctrl ? setTimeout(() => ctrl.abort(), 150000) : null;
+let res;
+try {
+res = await apiFetch('/api/pinn/ai/recipe', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(body),
+signal: ctrl ? ctrl.signal : undefined,
+});
+} finally { if (timer) clearTimeout(timer); }
+let data = {};
+try { data = await res.json(); } catch (e) { data = {}; }
+if (!res.ok || !data.recipe) throw new Error(data.error || tk('home.serverError', { status: res.status }));
+const r = data.recipe;
+recipeAiApply(r);
+finShowToast(tk('recipe.import.aiDone', { info: recipeImportSummary(r, true) }));
+return true;
+} catch (err) {
+const msg = err && err.name === 'AbortError' ? tk('school.aiTookTooLong') : (err && err.message ? err.message : tk('home.unknownError'));
+console.warn('AI import:', err);
+recipeAiShowInfo(label === tk('recipe.ai.page')
+? tk('recipe.import.linkFailed', { msg })
+: tk('recipe.import.aiUnavailable', { msg }), true);
+if (label !== tk('recipe.ai.page')) finShowToast(tk('recipe.import.aiUnavailableShort'), true);
+return false;
+} finally {
+clearInterval(ticker);
+recipeAiBusy = false;
+if (analyzeBtn) { analyzeBtn.disabled = false; analyzeBtn.textContent = btnLabel || tk('recipe.edit.analyse'); }
+if (saveBtn) saveBtn.disabled = false;
+}
+}
+async function importRecipeFromPdf(file) {
+const info = document.getElementById('recipePdfInfo');
+const show = (text, isErr) => { info.textContent = text; info.classList.toggle('text-red-500', !!isErr); info.classList.toggle('text-ink/50', !isErr); info.classList.remove('hidden'); };
+if (!pinnIsPdfFile(file)) { show(tk('recipe.import.pleaseChoosePdfFile'), true); return; }
+if (recipeAiEnabled() && file.size <= RECIPE_AI_MAX_PDF) {
+let part = null;
+try { part = await recipeAiFilePart(file, 'application/pdf'); } catch (e) { part = null; }
+if (part && await recipeAiImport({ files: [part] }, 'PDF')) return;
+}
+show(tk('pdf.reading'));
+let lines = [];
+try { lines = await pinnPdfLines(file, 6); }
+catch (err) { show(pinnPdfErrorText(err), true); return; }
+let r = null;
+let allText = '';
+let scanned = false;
+if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) {
+
+scanned = true;
+let pages;
+try { pages = await recipeOcrPdfPages(file, 6, show); }
+catch (err) { show(err && (err.code === 'noocr' || err.code === 'noocrdata') ? tk('recipe.import.pdfScanned') + ' ' + recipeOcrErrorText(err) : pinnPdfErrorText(err), true); return; }
+const res = recipeFromOcrPages(pages, { keepOrder: true });
+r = res.recipe;
+allText = res.lines.map(l => l.text).join('\n');
+if (res.lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { show(tk('recipe.import.noReadableTextWas'), true); return; }
+} else {
+
+
+const noise = /(©|copyright|alle rechte|^seite\s+\d+|^\d+\s*(\/|von)\s*\d+$|^\d+$|^\d{1,2}\.\d{1,2}\.\d{2,4}(,?\s*\d{1,2}:\d{2})?$)/i;
+const byPage = new Map();
+lines.forEach(l => {
+if (noise.test(l.text)) return;
+if (!byPage.has(l.page)) byPage.set(l.page, []);
+byPage.get(l.page).push({ text: l.text, size: l.size, page: l.page, x0: typeof l.x0 === 'number' ? l.x0 : null, y0: null, y1: null, conf: null });
+});
+const pages = [...byPage.keys()].sort((a, b) => a - b).map(k => byPage.get(k));
+let rNew = null, rOld = null;
+try { rNew = recipeFromOcrPages(pages, { keepOrder: true }).recipe; } catch (e) { console.warn('PDF reading (new):', e); }
+try { rOld = recipeFromPdfLines(lines); } catch (e) { console.warn('PDF reading (old):', e); }
+r = recipeImportScore(rNew) >= recipeImportScore(rOld) ? rNew : rOld;
+allText = lines.map(l => l.text).join('\n');
+}
+if (!r || (!r.ingredients.length && !r.steps.length)) {
+
+document.getElementById('importText').value = allText;
+show(tk('recipe.import.ingredientsMethodWereNot'), true);
+return;
+}
+document.getElementById('importText').value = '';
+document.getElementById('rTitle').value = r.title || tk('recipe.imported');
+document.getElementById('rIngredients').value = r.ingredients.join('\n');
+document.getElementById('rSteps').value = r.steps.join('\n');
+if (r.servings) setFormServings(r.servings);
+if (r.prep) document.getElementById('rPrep').value = r.prep;
+if (r.cook) document.getElementById('rCook').value = r.cook;
+info.classList.add('hidden');
+setRecipeInputMode('structured');
+checkIngredientsQuantityWarning();
+finShowToast(tk(scanned ? 'recipe.import.scannedPdfDone' : 'recipe.import.pdfDone', { info: recipeImportSummary(r) }));
+}
+(function initPdfAutofill() {
+const inp = document.getElementById('recipePdfInput');
+if (inp) inp.addEventListener('change', (e) => {
+const f = e.target.files && e.target.files[0];
+e.target.value = '';
+if (f) importRecipeFromPdf(f);
+});
+})();
+
+
+const RECIPE_OCR_BASE = 'vendor/tesseract/';
+let recipeOcrLibPromise = null;
+let recipeOcrWorkerPromise = null;
+let recipeOcrProgress = null; 
+let recipeOcrIdleTimer = null;
+function recipeOcrLoadScript(src) {
+return new Promise((resolve, reject) => {
+const el = document.createElement('script');
+el.src = src;
+el.onload = () => resolve();
+el.onerror = () => { el.remove(); reject(new Error('Loading failed: ' + src)); };
+document.head.appendChild(el);
+});
+}
+function recipeOcrLoadLib() {
+if (window.Tesseract && window.Tesseract.createWorker) return Promise.resolve(window.Tesseract);
+if (recipeOcrLibPromise) return recipeOcrLibPromise;
+recipeOcrLibPromise = (async () => {
+for (const src of [RECIPE_OCR_BASE + 'tesseract.min.js', 'vendor/tesseract.min.js']) {
+try { await recipeOcrLoadScript(src); if (window.Tesseract && window.Tesseract.createWorker) return window.Tesseract; }
+catch (e) {   }
+}
+const err = new Error(tk('recipe.import.tesseractMissing'));
+err.code = 'noocr';
+throw err;
+})();
+recipeOcrLibPromise.catch(() => { recipeOcrLibPromise = null; });
+return recipeOcrLibPromise;
+}
+function recipeOcrGetWorker() {
+if (recipeOcrWorkerPromise) return recipeOcrWorkerPromise;
+recipeOcrWorkerPromise = (async () => {
+const T = await recipeOcrLoadLib();
+const abs = (rel) => new URL(rel, location.href).href;
+const opts = {
+workerPath: abs(RECIPE_OCR_BASE + 'worker.min.js'),
+corePath: abs(RECIPE_OCR_BASE + 'core'),
+langPath: abs(RECIPE_OCR_BASE + 'lang'),
+workerBlobURL: false,
+gzip: true,
+logger: (m) => { if (recipeOcrProgress) recipeOcrProgress(m); },
+};
+
+
+let lastErr = null;
+for (const langs of ['chi_sim+deu', 'chi_sim', 'deu']) {
+try { return await T.createWorker(langs, 1, opts); }
+catch (e) { lastErr = e; }
+}
+const err = new Error('Tesseract-Worker: ' + (lastErr && lastErr.message ? lastErr.message : lastErr));
+err.code = 'noocrdata';
+throw err;
+})();
+recipeOcrWorkerPromise.catch(() => { recipeOcrWorkerPromise = null; });
+return recipeOcrWorkerPromise;
+}
+
+function recipeOcrScheduleIdle() {
+clearTimeout(recipeOcrIdleTimer);
+recipeOcrIdleTimer = setTimeout(async () => {
+const pr = recipeOcrWorkerPromise;
+recipeOcrWorkerPromise = null;
+if (pr) { try { (await pr).terminate(); } catch (e) {   } }
+}, 120000);
+}
+function recipeOcrErrorText(err) {
+if (err && err.code === 'noocr') return tk('recipe.import.photoRecognitionNotPossible');
+if (err && err.code === 'noocrdata') return tk('recipe.import.photoRecognitionNotPossible2');
+if (err && err.code === 'noimage') return tk('recipe.import.photoCouldNotOpened');
+return tk('recipe.import.photoFailed', { msg: err && err.message ? err.message : err });
+}
+
+async function recipeOcrPrepareImage(file) {
+const url = URL.createObjectURL(file);
+try {
+const img = await new Promise((resolve, reject) => {
+const i = new Image();
+i.onload = () => resolve(i);
+i.onerror = () => { const e = new Error(tk('recipe.edit.image')); e.code = 'noimage'; reject(e); };
+i.src = url;
+});
+const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+const long = Math.max(w0, h0) || 1;
+let scale = 1;
+if (long > 2400) scale = 2400 / long;
+else if (long < 1400) scale = Math.min(2, 1400 / long);
+const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
+const canvas = document.createElement('canvas');
+canvas.width = w; canvas.height = h;
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+ctx.fillStyle = '#fff';
+ctx.fillRect(0, 0, w, h);
+ctx.drawImage(img, 0, 0, w, h);
+try {
+const data = ctx.getImageData(0, 0, w, h);
+const px = data.data;
+for (let i = 0; i < px.length; i += 4) {
+let g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+g = (g - 128) * 1.35 + 128;
+g = g < 0 ? 0 : g > 255 ? 255 : g;
+px[i] = px[i + 1] = px[i + 2] = g;
+}
+ctx.putImageData(data, 0, 0);
+} catch (e) {   }
+return canvas;
+} finally {
+URL.revokeObjectURL(url);
+}
+}
+
+
+
+function recipeOcrLines(data, page) {
+let raw = Array.isArray(data.lines) ? data.lines.slice() : [];
+if (!raw.length && Array.isArray(data.blocks)) {
+data.blocks.forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => raw.push(l))));
+}
+let out = raw.map(l => ({
+text: String(l.text || '').replace(/[|¦]/g, ' ').replace(/\s+/g, ' ').trim(),
+x0: l.bbox ? l.bbox.x0 : null,
+y0: l.bbox ? l.bbox.y0 : null,
+y1: l.bbox ? l.bbox.y1 : null,
+size: l.bbox ? Math.max(0, l.bbox.y1 - l.bbox.y0) : 0,
+conf: typeof l.confidence === 'number' ? l.confidence : null,
+page,
+}));
+if (!out.length && data.text) {
+out = String(data.text).split('\n').map(t => ({ text: t.replace(/\s+/g, ' ').trim(), x0: null, y0: null, y1: null, size: 0, conf: null, page }));
+}
+return out.filter(l => l.text);
+}
+
+function recipeOcrFixText(t) {
+return String(t)
+.replace(/\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.(?:de|com|at|ch|net|org|eu|info)(?:\/\S*)?\b/gi, ' ')
+.replace(/^[«»"'`„“]+\s*/, '')
+.replace(/(\d)\s+9\b(?=\s+[A-Z])/g, '$1 g') 
+.replace(/(\d)g\b/g, '$1 g')
+.replace(/(\d)\s*ml\b/gi, '$1 ml')
+.replace(/\s*[—–_=~-]{3,}\s*$/, '') 
+.replace(/\s{2,}/g, ' ')
+.trim();
+}
+const RECIPE_OCR_ING_HEAD = /^(ingredients|ingredient list|shopping list|you need|what you need)\b[\s:]*(for\b.*)?$|^(食材|配料|原料|用料|食材清单|所需食材|材料)\s*[:：]?\s*$/i;
+const RECIPE_OCR_STEP_HEAD = /^(preparation|instructions|directions|method|steps|preparation steps)\b[\s:]*$|^(做法|步骤|烹饪步骤|制作过程|制作方法|制作步骤|操作步骤|烹饪方法)\s*[:：]?\s*$/i;
+const RECIPE_OCR_FOOTER = /^(like this|save it|favorites|favorites list|save\b|.*\bstars\b.*:\)|keywords?\b|tags|comment|print recipe|print$|share$|rate now|you might also like|related recipes|newsletter|advertising|ad\b)/i;
+const RECIPE_OCR_NOISE = /^(smaller|normal|larger)(\s+(smaller|normal|larger))*$/i;
+
+function recipeOcrKey(t) {
+return String(t).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '');
+}
+function recipeOcrSimilar(a, b) {
+const x = recipeOcrKey(a), y = recipeOcrKey(b);
+if (x.length < 6 || y.length < 6) return x === y && x.length > 0;
+if (x === y) return true;
+const short = x.length < y.length ? x : y, long = short === x ? y : x;
+if (short.length >= 14 && long.includes(short)) return true;
+const grams = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+const gx = grams(x), gy = grams(y);
+let hit = 0;
+gx.forEach((n, g) => { hit += Math.min(n, gy.get(g) || 0); });
+return (2 * hit) / (x.length + y.length - 2) >= 0.8;
+}
+
+
+function recipeOcrCleanPage(lines) {
+let ls = lines.slice();
+const bar = ls.slice(0, 6).find(l => /^\d{1,2}[:.]\d{2}\b/.test(l.text) && l.y1 !== null);
+if (bar) {
+const limit = bar.y1 + 4;
+ls = ls.filter(l => l === bar ? false : (l.y0 === null || l.y0 > limit));
+}
+
+const firstStep = ls.findIndex(l => /^(step\s*)?\d{1,2}\s*[.):]\s+[A-Z]/.test(l.text) || /^\d{1,2}[、.)]\s*[\u4e00-\u9fff]/.test(l.text) || RECIPE_OCR_STEP_HEAD.test(recipeOcrFixText(l.text)));
+const footIdx = ls.findIndex((l, i) => (i > ls.length * 0.4 || (firstStep >= 0 && i > firstStep)) && RECIPE_OCR_FOOTER.test(recipeOcrFixText(l.text)));
+if (footIdx >= 0) ls = ls.slice(0, footIdx);
+return ls
+.map(l => ({ ...l, text: recipeOcrFixText(l.text) }))
+.filter(l => l.text && (/[a-z]{2}|\d/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text))
+&& !RECIPE_OCR_NOISE.test(l.text)
+&& !(l.conf !== null && l.conf < 45)
+&& !(l.conf !== null && l.conf < 70 && l.text.length < 12));
+}
+
+
+
+function recipeOcrMergePages(pages, opts = {}) {
+const clean = pages.map(recipeOcrCleanPage).filter(p => p.length);
+if (!clean.length) return [];
+if (opts.keepOrder) {
+
+const onPages = new Map();
+clean.forEach((p, pi) => new Set(p.map(l => recipeOcrKey(l.text))).forEach(k => { if (!onPages.has(k)) onPages.set(k, new Set()); onPages.get(k).add(pi); }));
+const seen = new Set();
+const out = [];
+clean.forEach(p => p.forEach(l => {
+const k = recipeOcrKey(l.text);
+if (clean.length > 1 && k.length >= 4 && onPages.get(k).size > 1) { if (seen.has(k)) return; seen.add(k); }
+out.push(l);
+}));
+return out;
+}
+const score = p => {
+const i = p.findIndex(l => RECIPE_OCR_ING_HEAD.test(l.text));
+return i >= 0 ? 2 : (p.some(l => RECIPE_OCR_STEP_HEAD.test(l.text)) ? 1 : 0);
+};
+let rest = clean.map((p, i) => ({ p, i, s: score(p) }));
+rest.sort((a, b) => b.s - a.s || a.i - b.i);
+let merged = rest.shift().p.slice();
+while (rest.length) {
+
+let best = null;
+rest.forEach((cand, ci) => {
+const tail = merged.slice(-40);
+let firstB = -1, lastB = -1, firstA = -1, misses = 0, hits = 0;
+for (let b = 0; b < cand.p.length; b++) {
+const a = tail.findIndex(l => recipeOcrSimilar(l.text, cand.p[b].text));
+if (a >= 0) {
+if (firstB < 0) { firstB = b; firstA = merged.length - tail.length + a; }
+lastB = b; hits++; misses = 0;
+} else if (firstB >= 0 && ++misses >= 3) break;
+else if (firstB < 0 && b >= 6) break;
+}
+const ok = hits >= 2;
+if (!best || (ok && (!best.ok || hits > best.hits))) best = { ci, ok, hits, firstA, firstB };
+});
+const cand = rest.splice(best.ci, 1)[0];
+if (best.ok) merged = merged.slice(0, best.firstA).concat(cand.p.slice(best.firstB)); 
+else merged = merged.concat(cand.p);
+}
+return merged;
+}
+function recipeFromOcrPages(pages, opts = {}) {
+const lines = recipeOcrMergePages(pages, opts);
+if (!lines.length) return { lines, recipe: null };
+const texts = lines.map(l => l.text);
+const allText = texts.join('\n');
+const isIngHead = t => RECIPE_OCR_ING_HEAD.test(t);
+const isStepHead = t => RECIPE_OCR_STEP_HEAD.test(t);
+const metaLine = t => /^(份量|分量|几人份|准备时间|预备时间|烹饪时间|制作时间|总时间|难度|热量|卡路里)\s*[:：]?/.test(t) || /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
+|| (/((prep time|cooking time|baking time|total time|rest time|cook time)|准备时间|烹饪时间|制作时间|总时间)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
+const iIdx = texts.findIndex(isIngHead);
+let sIdx = texts.findIndex((t, i) => isStepHead(t) && i > iIdx);
+if (sIdx < 0) sIdx = texts.findIndex(isStepHead);
+
+const headEnd = iIdx > 0 ? iIdx : Math.min(lines.length, 8);
+const titleCands = lines.slice(0, headEnd).filter(l => (/[a-z]{3}/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text)) && !metaLine(l.text) && !isIngHead(l.text) && !isStepHead(l.text) && !/^\d+\s*[.)、]/.test(l.text));
+let titleLine = titleCands[0] || null;
+titleCands.forEach(l => { if (l.size > titleLine.size * 1.15) titleLine = l; });
+const title = titleLine ? titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch).*$/i, '').slice(0, 120) : '';
+
+let servings = 0;
+const sv = /(?:serves|makes|enough for|ingredients for)\s*(\d{1,2})\s*(?:people|persons|servings|pieces)/i.exec(allText)
+|| /(\d{1,2})\s*(?:servings|serving|people|persons)\b/i.exec(allText)
+|| /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText)
+|| /(\d{1,2})(?:\s*[-~至]\s*\d{1,2})?\s*人份/.exec(allText)
+|| /(?:份量|分量)\s*[:：]?\s*(\d{1,2})/.exec(allText);
+if (sv) servings = Math.max(1, Math.min(40, Number(sv[1]) || 0));
+let prep = 0, cook = 0;
+texts.forEach(t => {
+t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time|准备时间|预备时间|烹饪时间|制作时间)/i).forEach(p => {
+if (!prep && /^(prep time|preparation time|work time|active time|准备时间|预备时间)/i.test(p)) prep = recipePdfMinutes(p);
+else if (!cook && /^(cooking time|cook time|baking time|烹饪时间|制作时间)/i.test(p)) cook = recipePdfMinutes(p);
+});
+});
+
+let ingPart = [], stepPart = [];
+const after = (i) => lines.slice(i + 1);
+if (iIdx >= 0 && sIdx >= 0) {
+if (iIdx < sIdx) { ingPart = lines.slice(iIdx + 1, sIdx); stepPart = after(sIdx); }
+else { stepPart = lines.slice(sIdx + 1, iIdx); ingPart = after(iIdx); }
+} else if (iIdx >= 0) {
+
+const r = after(iIdx);
+const cut = r.findIndex(l => /^\d{1,2}\s*[.)]\s+[A-Z]/.test(l.text) || /^\d{1,2}[、.)]\s*[\u4e00-\u9fff]/.test(l.text) || (l.text.length > 60 && /[.!。！]$/.test(l.text)));
+ingPart = cut >= 0 ? r.slice(0, cut) : r;
+stepPart = cut >= 0 ? r.slice(cut) : [];
+} else if (sIdx >= 0) {
+ingPart = lines.slice(0, sIdx).filter(l => l !== titleLine);
+stepPart = after(sIdx);
+} else {
+const parsed = parseRecipeText(texts.filter(t => !metaLine(t)).join('\n'));
+return { lines, recipe: { title: title || parsed.title, ingredients: parsed.ingredients, steps: parsed.steps, servings, prep, cook } };
+}
+
+
+const bullet = /^([-*•·▪►✓☐□°¢©®]|[eoc](?=\s+[\dA-Z½¼¾]))\s*/;
+const ingredients = [];
+const bulletX = ingPart.filter(l => bullet.test(l.text) && l.x0 !== null).map(l => l.x0);
+const ingX = bulletX.length ? Math.min(...bulletX) : null;
+ingPart.forEach(l => {
+const raw = l.text;
+if (metaLine(raw)) return;
+const hasBullet = bullet.test(raw);
+const t = raw.replace(bullet, '').trim();
+if (!t) return;
+const isSub = !hasBullet && (/:$/.test(t) || /^for\s+(the|a|an|\d)?/i.test(t) || (ingX !== null && l.x0 !== null && l.x0 < ingX - 12 && !/\d/.test(t)));
+if (isSub) return;
+
+const prev = ingredients[ingredients.length - 1];
+if (prev && !hasBullet && ingX !== null && l.x0 !== null && l.x0 > ingX + 12 && /^[a-z(]/.test(t)) { ingredients[ingredients.length - 1] = prev + ' ' + t; return; }
+if (t.length <= 110) ingredients.push(t);
+});
+
+
+const numRe = /^(step\s*)?(\d{1,2})\s*(?:[.):](?:\s+|(?!\d))|、\s*)(?=\S)/i;
+const numbered = stepPart.filter(l => numRe.test(l.text));
+const numX = numbered.filter(l => l.x0 !== null).map(l => l.x0);
+const minNumX = numX.length ? Math.min(...numX) : null;
+const steps = [];
+stepPart.forEach((l, idx) => {
+const raw = l.text.replace(/^[-*•·▪►]\s*/, '');
+if (!raw || metaLine(raw)) return;
+const isNum = numRe.test(raw);
+const t = raw.replace(numRe, '').trim();
+if (!t) return;
+const prev = steps[steps.length - 1];
+if (numbered.length >= 2) {
+if (!isNum) {
+const next = stepPart[idx + 1];
+const leftOfNumbers = minNumX !== null && l.x0 !== null && l.x0 < minNumX - 8;
+const headingLike = !/[.!?,;]$/.test(t) && t.length < 70 && (!next || numRe.test(next.text));
+if (leftOfNumbers || (!prev && headingLike) || (headingLike && /[.!?]$/.test(prev || '') && l.x0 === null)) return; 
+}
+if (isNum || !prev) steps.push(t);
+else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
+else steps[steps.length - 1] = prev + ' ' + t;
+return;
+}
+const isNew = isNum || /^[-*•·▪►]/.test(l.text);
+if (!prev || isNew || (/[.!?:]$/.test(prev) && /^[A-Z]/.test(t))) steps.push(t);
+else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
+else steps[steps.length - 1] = prev + ' ' + t;
+});
+return { lines, recipe: { title, ingredients, steps, servings, prep, cook } };
+}
+async function importRecipeFromPhotos(files) {
+const info = document.getElementById('recipePdfInfo');
+const show = (text, isErr) => { info.textContent = text; info.classList.toggle('text-red-500', !!isErr); info.classList.toggle('text-ink/50', !isErr); info.classList.remove('hidden'); };
+const images = [...files].filter(f => f && (/^image\//i.test(f.type) || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name || ''))).slice(0, 6);
+if (!images.length) { show(tk('recipe.import.choosePhoto'), true); return; }
+if (recipeAiEnabled()) {
+show(tk('recipe.import.preparingPhotos', { n: images.length }));
+const parts = [];
+for (const img of images) {
+try { const part = await recipeAiImagePart(img); if (part) parts.push(part); } catch (e) {   }
+}
+if (parts.length === images.length && await recipeAiImport({ files: parts }, images.length > 1 ? 'Fotos' : 'Foto')) return;
+}
+if (!navigator.onLine && !recipeOcrWorkerPromise && !(window.Tesseract && window.Tesseract.createWorker)) {
+show(tk('recipe.import.needNasForOcr'), true);
+return;
+}
+clearTimeout(recipeOcrIdleTimer);
+show(tk('recipe.import.preparingOcr'));
+let worker;
+let current = 1;
+recipeOcrProgress = (m) => {
+if (!m) return;
+const pageInfo = images.length > 1 ? ' ' + tk('recipe.import.photoOf', { current, n: images.length }) : '';
+if (m.status === 'recognizing text') show(tk('recipe.import.recognising', { page: pageInfo, pct: Math.round((m.progress || 0) * 100) }));
+else if (/loading language|loading tesseract|initializ/i.test(m.status || '')) show(tk('recipe.import.loadingTextRecognition'));
+};
+const pages = [];
+try {
+worker = await recipeOcrGetWorker();
+try { await worker.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' }); } catch (e) {   }
+for (let i = 0; i < images.length; i++) {
+current = i + 1;
+show(images.length > 1 ? tk('recipe.import.preparingPhotoN', { current, n: images.length }) : tk('recipe.import.preparingPhotos', { n: 1 }));
+const canvas = await recipeOcrPrepareImage(images[i]);
+let res;
+try { res = await worker.recognize(canvas, {}, { text: true, blocks: true }); }
+catch (e) { res = await worker.recognize(canvas); }
+pages.push(recipeOcrLines((res && res.data) || {}, i + 1));
+}
+} catch (err) {
+recipeOcrProgress = null;
+show(recipeOcrErrorText(err), true);
+return;
+}
+recipeOcrProgress = null;
+recipeOcrScheduleIdle();
+const { lines, recipe: r } = recipeFromOcrPages(pages);
+if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) {
+show(tk('recipe.import.hardlyAnyTextCould'), true);
+return;
+}
+if (!r || (!r.ingredients.length && !r.steps.length)) {
+document.getElementById('importText').value = lines.map(l => l.text).join('\n');
+show(tk('recipe.import.ingredientsMethodWereNot2'), true);
+return;
+}
+document.getElementById('importText').value = '';
+document.getElementById('rTitle').value = r.title || tk('recipe.import.recipeFromPhoto');
+document.getElementById('rIngredients').value = r.ingredients.join('\n');
+document.getElementById('rSteps').value = r.steps.join('\n');
+if (r.servings) setFormServings(r.servings);
+if (r.prep) document.getElementById('rPrep').value = r.prep;
+if (r.cook) document.getElementById('rCook').value = r.cook;
+info.classList.add('hidden');
+setRecipeInputMode('structured');
+checkIngredientsQuantityWarning();
+finShowToast(tk('recipe.import.photoDone', { info: recipeImportSummary(r) }));
+}
+
+function recipeImportSummary(r, withImage) {
+const parts = [tk('recipe.import.ingredientsN', { n: r.ingredients.length }), tk('recipe.import.stepsN', { n: r.steps.length })];
+if (r.servings) parts.push(tk('recipe.import.servingsN', { n: Number(r.servings) || 0, v: r.servings }));
+if (withImage && r.image) parts.push(tk('recipe.import.withImage'));
+return parts.join(', ');
+}
+(function initPhotoAutofill() {
+const inp = document.getElementById('recipePhotoInput');
+if (inp) inp.addEventListener('change', (e) => {
+const files = e.target.files ? [...e.target.files] : [];
+e.target.value = '';
+if (files.length) importRecipeFromPhotos(files);
+});
+})();
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('pdfreader');

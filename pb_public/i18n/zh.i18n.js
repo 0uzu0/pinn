@@ -2507,6 +2507,7 @@ window.PINN_I18N && window.PINN_I18N.keys("zh", {
   "kid.wash": "洗漱",
   "kid.washFace": "洗脸",
   "kid.washHands": "洗手",
+  "lazy.loadFailed": "加载失败，请检查网络后重试。",
   "lists.act.clearGiven": "🧹 移除已送出的礼物",
   "lists.act.copy": "📋 复制",
   "lists.act.reset": "↺ 重置勾选",

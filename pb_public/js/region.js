@@ -331,6 +331,9 @@
     };
   }
 
+  // NumberFormat instances are expensive to build; the display options only depend on the format
+  // settings fixed for this page load, so reuse one formatter per option set (lists, prices, badges).
+  var fmtNF = {};
   window.PINN_REGION = {
     COUNTRIES: COUNTRIES, CURRENCIES: CURRENCIES, FORMATS: FORMATS,
     // country code ("land" = former name, still read by add-ons not adapted to 2.0; country() looks up a country row)
@@ -388,12 +391,18 @@
     currencyName: function (c) { return nameOf('currency', c); },
     // Display
     money: function (v, dec) {
-      var o = { style: 'currency', currency: C.currency };
-      if (dec != null) { o.minimumFractionDigits = Math.min(dec, C.digits); o.maximumFractionDigits = Math.min(dec, C.digits); }
-      return makeNF(o).format(Number(v) || 0);
+      var k = 'm' + (dec == null ? '' : Math.min(dec, C.digits));
+      var nf = fmtNF[k];
+      if (!nf) {
+        var o = { style: 'currency', currency: C.currency };
+        if (dec != null) { o.minimumFractionDigits = Math.min(dec, C.digits); o.maximumFractionDigits = Math.min(dec, C.digits); }
+        nf = fmtNF[k] = makeNF(o);
+      }
+      return nf.format(Number(v) || 0);
     },
     num: function (v, minD, maxD) {
-      return makeNF({ minimumFractionDigits: minD || 0, maximumFractionDigits: maxD == null ? (minD || 0) : maxD }).format(Number(v) || 0);
+      var k = 'n' + (minD || 0) + '|' + (maxD == null ? (minD || 0) : maxD);
+      return (fmtNF[k] || (fmtNF[k] = makeNF({ minimumFractionDigits: minD || 0, maximumFractionDigits: maxD == null ? (minD || 0) : maxD }))).format(Number(v) || 0);
     },
     // Number for an input field (without thousands separators)
     input: inputNum,

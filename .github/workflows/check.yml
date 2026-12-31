@@ -94,6 +94,14 @@ jobs:
         if: success() || failure()
         run: node .github/scripts/check-web.js
 
+      - name: Performance budget (gzip weight of the app shell and startup chunks)
+        if: success() || failure()
+        run: node .github/scripts/check-perf-budget.js
+
+      - name: Lazy script groups (no unguarded cross-group references)
+        if: success() || failure()
+        run: node .github/scripts/check-lazy.js
+
       - name: GitHub workflows (YAML syntax guard)
         if: success() || failure()
         run: node .github/scripts/check-workflows.js

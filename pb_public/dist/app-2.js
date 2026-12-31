@@ -1,3 +1,325 @@
+/* js/setupstart.js */
+
+
+
+
+const PINN_SETUP_TEXTS = {
+en: {
+btn: '⚙︎ Setup',
+open: 'The setup of pinn. is not finished yet. Without it, HTTPS, push notifications and the home screen app are missing.',
+openHttps: 'The setup of pinn. is not finished yet. HTTPS is already working, the remaining steps are quickly done or skipped.',
+resume: 'Continue setup',
+restart: 'Saved settings only take effect after pinn. restarts.',
+restartBtn: 'Apply now (short restart)',
+restarting: 'pinn. is restarting …',
+loginHint: 'New here? The initial setup starts after logging in as main admin.',
+loginBtn: 'Log in as main admin',
+loginMain: 'The first time, the password is “Admin” – then you set your own and the setup starts.',
+loadError: 'The setup could not be loaded (pb_public/setupwizard.js missing?).',
+},
+fr: {
+btn: '⚙︎ Configuration',
+open: 'La configuration de pinn. n\'est pas encore terminée. Sans elle, HTTPS, les notifications push et l\'app sur l\'écran d\'accueil manquent.',
+openHttps: 'La configuration de pinn. n\'est pas encore terminée. HTTPS fonctionne déjà, les étapes restantes sont vite faites ou passées.',
+resume: 'Poursuivre la configuration',
+restart: 'Les réglages enregistrés ne prennent effet qu\'après un redémarrage de pinn.',
+restartBtn: 'Appliquer maintenant (court redémarrage)',
+restarting: 'pinn. redémarre …',
+loginHint: 'Nouveau ? La configuration initiale démarre après la connexion en tant qu\'administrateur principal.',
+loginBtn: 'Se connecter en administrateur principal',
+loginMain: 'La première fois, le mot de passe est « Admin » – vous en définissez ensuite un vôtre et la configuration démarre.',
+loadError: 'La configuration n\'a pas pu être chargée (pb_public/setupwizard.js manquant ?).',
+},
+es: {
+btn: '⚙︎ Configuración',
+open: 'La configuración de pinn. aún no ha terminado. Sin ella faltan HTTPS, las notificaciones push y la app en la pantalla de inicio.',
+openHttps: 'La configuración de pinn. aún no ha terminado. HTTPS ya funciona; los pasos restantes se hacen o se omiten rápido.',
+resume: 'Continuar la configuración',
+restart: 'Los ajustes guardados solo se aplican tras reiniciar pinn.',
+restartBtn: 'Aplicar ahora (reinicio breve)',
+restarting: 'pinn. se está reiniciando …',
+loginHint: '¿Eres nuevo? La configuración inicial empieza al iniciar sesión como administrador principal.',
+loginBtn: 'Iniciar sesión como administrador principal',
+loginMain: 'La primera vez la contraseña es «Admin» – después eliges una propia y empieza la configuración.',
+loadError: 'No se pudo cargar la configuración (¿falta pb_public/setupwizard.js?).',
+},
+it: {
+btn: '⚙︎ Configurazione',
+open: 'La configurazione di pinn. non è ancora terminata. Senza di essa mancano HTTPS, le notifiche push e l’app nella schermata Home.',
+openHttps: 'La configurazione di pinn. non è ancora terminata. HTTPS funziona già, i passi restanti si fanno o si saltano in fretta.',
+resume: 'Continua la configurazione',
+restart: 'Le impostazioni salvate diventano attive solo dopo il riavvio di pinn.',
+restartBtn: 'Applica ora (breve riavvio)',
+restarting: 'pinn. si sta riavviando …',
+loginHint: 'Sei nuovo? La configurazione iniziale parte dopo l’accesso come amministratore principale.',
+loginBtn: 'Accedi come amministratore principale',
+loginMain: 'La prima volta la password è «Admin»: poi ne imposti una tua e parte la configurazione.',
+loadError: 'Impossibile caricare la configurazione (manca pb_public/setupwizard.js?).',
+},
+pt: {
+btn: '⚙︎ Configuração',
+open: 'A configuração do pinn. ainda não foi concluída. Sem ela, faltam HTTPS, notificações push e o app na tela de início.',
+openHttps: 'A configuração do pinn. ainda não foi concluída. O HTTPS já funciona, e os passos restantes são rápidos de fazer ou pular.',
+resume: 'Continuar a configuração',
+restart: 'As configurações salvas só passam a valer depois que o pinn. reiniciar.',
+restartBtn: 'Aplicar agora (reinício rápido)',
+restarting: 'O pinn. está reiniciando …',
+loginHint: 'É novo por aqui? A configuração inicial começa ao entrar como administrador principal.',
+loginBtn: 'Entrar como administrador principal',
+loginMain: 'Na primeira vez a senha é “Admin” – depois você define a sua e a configuração começa.',
+loadError: 'Não foi possível carregar a configuração (falta pb_public/setupwizard.js?).',
+},
+zh: {
+btn: '⚙︎ 设置向导',
+open: 'pinn. 的设置尚未完成。没有它，就缺少 HTTPS、推送通知和主屏幕上的应用。',
+openHttps: 'pinn. 的设置尚未完成。HTTPS 已经可用，剩下的步骤很快就能完成或跳过。',
+resume: '继续设置',
+restart: '保存的设置要在 pinn. 重启后才会生效。',
+restartBtn: '立即应用（短暂重启）',
+restarting: 'pinn. 正在重启 …',
+loginHint: '第一次使用？以主管理员身份登录后，初始设置就会开始。',
+loginBtn: '以主管理员身份登录',
+loginMain: '首次登录时密码是“Admin”——之后你设置自己的密码，设置向导随即开始。',
+loadError: '无法加载设置向导（缺少 pb_public/setupwizard.js？）。',
+},
+ja: {
+btn: '⚙︎ 初期設定',
+open: 'pinn. の初期設定はまだ完了していません。完了しないと、HTTPS、プッシュ通知、ホーム画面のアプリが使えません。',
+openHttps: 'pinn. の初期設定はまだ完了していません。HTTPS はすでに使えます。残りのステップはすぐに終わるか、スキップできます。',
+resume: '初期設定を続ける',
+restart: '保存した設定は pinn. の再起動後に反映されます。',
+restartBtn: '今すぐ反映（短い再起動）',
+restarting: 'pinn. を再起動中 …',
+loginHint: 'はじめての方へ：メイン管理者としてログインすると初期設定が始まります。',
+loginBtn: 'メイン管理者としてログイン',
+loginMain: '初回のパスワードは「Admin」です。そのあと自分のパスワードを設定すると、初期設定が始まります。',
+loadError: '初期設定を読み込めませんでした（pb_public/setupwizard.js がありませんか？）。',
+},
+ko: {
+btn: '⚙︎ 초기 설정',
+open: 'pinn. 초기 설정이 아직 끝나지 않았어요. 설정하지 않으면 HTTPS, 푸시 알림, 홈 화면 앱을 쓸 수 없어요.',
+openHttps: 'pinn. 초기 설정이 아직 끝나지 않았어요. HTTPS는 이미 작동하고, 남은 단계는 금방 끝내거나 건너뛸 수 있어요.',
+resume: '초기 설정 계속하기',
+restart: '저장한 설정은 pinn.을 다시 시작한 뒤에 적용돼요.',
+restartBtn: '지금 적용(잠깐 다시 시작)',
+restarting: 'pinn.을 다시 시작하는 중 …',
+loginHint: '처음이신가요? 메인 관리자로 로그인하면 초기 설정이 시작돼요.',
+loginBtn: '메인 관리자로 로그인',
+loginMain: '처음에는 비밀번호가 “Admin”이에요 – 그다음 내 비밀번호를 정하면 초기 설정이 시작돼요.',
+loadError: '초기 설정을 불러올 수 없어요(pb_public/setupwizard.js가 없나요?).',
+},
+
+ru: {
+btn: '⚙︎ Настройка',
+open: 'Настройка pinn. ещё не завершена. Без неё не будут работать HTTPS, push-уведомления и приложение на главном экране.',
+openHttps: 'Настройка pinn. ещё не завершена. HTTPS уже работает, остальные шаги можно быстро выполнить или пропустить.',
+resume: 'Продолжить настройку',
+restart: 'Сохранённые настройки вступят в силу только после перезапуска pinn.',
+restartBtn: 'Применить сейчас (короткий перезапуск)',
+restarting: 'pinn. перезапускается …',
+loginHint: 'Впервые здесь? Первоначальная настройка начнётся после входа главного администратора.',
+loginBtn: 'Войти как главный администратор',
+loginMain: 'В первый раз пароль – «Admin», затем вы зададите свой, и начнётся настройка.',
+loadError: 'Не удалось загрузить настройку (нет pb_public/setupwizard.js?).',
+},
+
+nl: {
+btn: '⚙︎ Installatie',
+open: 'De installatie van pinn. is nog niet afgerond. Zonder installatie ontbreken HTTPS, pushmeldingen en de app op het beginscherm.',
+openHttps: 'De installatie van pinn. is nog niet afgerond. HTTPS werkt al, de overige stappen zijn snel gedaan of overgeslagen.',
+resume: 'Installatie voortzetten',
+restart: 'Opgeslagen instellingen gaan pas in nadat pinn. opnieuw is opgestart.',
+restartBtn: 'Nu toepassen (korte herstart)',
+restarting: 'pinn. start opnieuw op …',
+loginHint: 'Nieuw hier? De eerste installatie start nadat je als hoofdbeheerder bent ingelogd.',
+loginBtn: 'Inloggen als hoofdbeheerder',
+loginMain: 'De eerste keer is het wachtwoord “Admin” – daarna stel je je eigen wachtwoord in en begint de installatie.',
+loadError: 'De installatie kon niet worden geladen (ontbreekt pb_public/setupwizard.js?).',
+},
+
+
+pl: {
+btn: '⚙︎ Konfiguracja',
+open: 'Konfiguracja pinn. nie jest jeszcze zakończona. Bez niej nie działają HTTPS, powiadomienia push ani aplikacja na ekranie głównym.',
+openHttps: 'Konfiguracja pinn. nie jest jeszcze zakończona. HTTPS już działa, pozostałe kroki można szybko wykonać lub pominąć.',
+resume: 'Kontynuuj konfigurację',
+restart: 'Zapisane ustawienia zaczną obowiązywać dopiero po ponownym uruchomieniu pinn.',
+restartBtn: 'Zastosuj teraz (krótki restart)',
+restarting: 'pinn. uruchamia się ponownie …',
+loginHint: 'Jesteś tu nowy? Pierwsza konfiguracja rozpocznie się po zalogowaniu jako główny administrator.',
+loginBtn: 'Zaloguj się jako główny administrator',
+loginMain: 'Za pierwszym razem hasło to „Admin” – potem ustawisz własne i rozpocznie się konfiguracja.',
+loadError: 'Nie udało się wczytać konfiguracji (brakuje pb_public/setupwizard.js?).',
+},
+cs: {
+btn: '⚙︎ Nastavení',
+open: 'Nastavení pinn. ještě nebylo dokončeno. Bez něj nefungují HTTPS, push oznámení a aplikace na ploše.',
+openHttps: 'Nastavení pinn. ještě nebylo dokončeno. HTTPS už funguje, zbývající kroky rychle dokončíš nebo přeskočíš.',
+resume: 'Pokračovat v nastavení',
+restart: 'Uložená nastavení se projeví až po restartu pinn.',
+restartBtn: 'Použít nyní (krátký restart)',
+restarting: 'pinn. se restartuje …',
+loginHint: 'Jsi tu poprvé? První nastavení začne po přihlášení jako hlavní správce.',
+loginBtn: 'Přihlásit se jako hlavní správce',
+loginMain: 'Poprvé je heslo „Admin“ – pak si nastavíš vlastní a nastavení začne.',
+loadError: 'Nastavení se nepodařilo načíst (chybí pb_public/setupwizard.js?).',
+},
+
+da: {
+btn: '⚙︎ Opsætning',
+open: 'Opsætningen af pinn. er ikke færdig endnu. Uden den virker HTTPS, push-beskeder og appen på hjemmeskærmen ikke.',
+openHttps: 'Opsætningen af pinn. er ikke færdig endnu. HTTPS virker allerede, og de resterende trin er hurtigt klaret eller sprunget over.',
+resume: 'Fortsæt opsætningen',
+restart: 'De gemte indstillinger træder først i kraft efter en genstart af pinn.',
+restartBtn: 'Anvend nu (kort genstart)',
+restarting: 'pinn. genstarter …',
+loginHint: 'Ny her? Den første opsætning starter, når du logger ind som hovedadministrator.',
+loginBtn: 'Log ind som hovedadministrator',
+loginMain: 'Første gang er adgangskoden »Admin« – derefter vælger du din egen, og opsætningen starter.',
+loadError: 'Opsætningen kunne ikke indlæses (mangler pb_public/setupwizard.js?).',
+},
+
+nb: {
+btn: '⚙︎ Oppsett',
+open: 'Oppsettet av pinn. er ikke ferdig ennå. Uten det fungerer ikke HTTPS, push-varsler og appen på hjemmeskjermen.',
+openHttps: 'Oppsettet av pinn. er ikke ferdig ennå. HTTPS virker allerede, og trinnene som gjenstår er raskt gjort eller hoppet over.',
+resume: 'Fortsett oppsettet',
+restart: 'De lagrede innstillingene trer først i kraft etter en omstart av pinn.',
+restartBtn: 'Ta i bruk nå (kort omstart)',
+restarting: 'pinn. starter på nytt …',
+loginHint: 'Ny her? Det første oppsettet starter når du logger inn som hovedadministrator.',
+loginBtn: 'Logg inn som hovedadministrator',
+loginMain: 'Første gang er passordet «Admin» – deretter velger du ditt eget, og oppsettet starter.',
+loadError: 'Oppsettet kunne ikke lastes (mangler pb_public/setupwizard.js?).',
+},
+
+
+uk: {
+btn: '⚙︎ Конфігурація',
+open: 'Конфігурацію pinn. ще не завершено. Без неї не працюють HTTPS, push-сповіщення та застосунок на головному екрані.',
+openHttps: 'Конфігурацію pinn. ще не завершено. HTTPS уже працює, решту кроків можна швидко виконати або пропустити.',
+resume: 'Продовжити конфігурацію',
+restart: 'Збережені налаштування набудуть чинності лише після перезапуску pinn.',
+restartBtn: 'Застосувати зараз (короткий перезапуск)',
+restarting: 'pinn. перезапускається …',
+loginHint: 'Ти тут уперше? Початкова конфігурація розпочнеться після входу як головний адміністратор.',
+loginBtn: 'Увійти як головний адміністратор',
+loginMain: 'Вперше пароль – «Admin», потім ти встановиш власний, і розпочнеться конфігурація.',
+loadError: 'Не вдалося завантажити конфігурацію (бракує pb_public/setupwizard.js?).',
+},
+};
+function pinnSetupText(key) {
+const l = (window.PINN_I18N && window.PINN_I18N.current) || 'en';
+const d = PINN_SETUP_TEXTS[l] || PINN_SETUP_TEXTS.en;
+return d[key] || PINN_SETUP_TEXTS.en[key] || key;
+}
+let pinnSetupLoading = null;
+function loadPinnSetupScript() {
+if (window.PinnSetup) return Promise.resolve(window.PinnSetup);
+if (pinnSetupLoading) return pinnSetupLoading;
+pinnSetupLoading = new Promise((resolve, reject) => {
+const s = document.createElement('script');
+s.src = 'setupwizard.js?v=' + APP_VERSION;
+s.onload = () => (window.PinnSetup ? resolve(window.PinnSetup) : reject(new Error('PinnSetup missing')));
+s.onerror = () => { pinnSetupLoading = null; s.remove(); reject(new Error('setupwizard.js missing')); };
+document.head.appendChild(s);
+});
+return pinnSetupLoading;
+}
+async function openPinnSetup() {
+try {
+const ps = await loadPinnSetupScript();
+ps.open({ apiFetch, onClose: () => { refreshMainAdminSetupBanner(false); loadMainAdminFamilies(); } });
+} catch (e) {
+alert(pinnSetupText('loadError'));
+}
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('setupstart');
+
+;
+/* js/export.js */
+
+
+
+
+const PINN_EXPORT_TEXTS = {
+de: { btn: '\ud83d\udce6 {F} exportieren', short: '\ud83d\udce6 Export', text: 'Alle Daten {Fd} als ZIP-Datei \u2013 mit Dokumenten, Belegen und Bildern. Zum Beispiel f\u00fcr den Umzug auf ein anderes NAS oder als eigene Sicherung.', loadError: 'Der Export konnte nicht geladen werden (pb_public/dataexport.js fehlt?).', F: 'Familie', FW: 'WG', Fd: 'der Familie', FWd: 'der WG' },
+en: { btn: '📦 Export {F}', short: '📦 Export', text: 'All data {Fd} as a ZIP file – including documents, receipts and pictures. For example to move to another NAS or as your own backup.', loadError: 'The export could not be loaded (pb_public/dataexport.js missing?).', F: 'family', FW: 'flatshare', Fd: 'of your family', FWd: 'of your flatshare' },
+fr: { btn: '📦 Exporter la {F}', short: '📦 Export', text: 'Toutes les données {Fd} dans un fichier ZIP – avec documents, justificatifs et images. Par exemple pour déménager sur un autre NAS ou comme sauvegarde personnelle.', loadError: 'L\'export n\'a pas pu être chargé (pb_public/dataexport.js manquant ?).', F: 'famille', FW: 'colocation', Fd: 'de la famille', FWd: 'de la colocation' },
+es: { btn: '📦 Exportar {F}', short: '📦 Exportar', text: 'Todos los datos {Fd} en un archivo ZIP – con documentos, recibos e imágenes. Por ejemplo para mudarse a otro NAS o como copia de seguridad propia.', loadError: 'No se pudo cargar la exportación (¿falta pb_public/dataexport.js?).', F: 'familia', FW: 'piso compartido', Fd: 'de la familia', FWd: 'del piso compartido' },
+it: { btn: '📦 Esporta {F}', short: '📦 Esporta', text: 'Tutti i dati {Fd} in un file ZIP, con documenti, ricevute e immagini. Ad esempio per passare a un altro NAS o come backup personale.', loadError: 'Impossibile caricare l’esportazione (manca pb_public/dataexport.js?).', F: 'famiglia', FW: 'casa condivisa', Fd: 'della famiglia', FWd: 'della casa condivisa' },
+pt: { btn: '📦 Exportar {F}', short: '📦 Exportar', text: 'Todos os dados {Fd} em um arquivo ZIP – com documentos, comprovantes e imagens. Por exemplo, para mudar para outro NAS ou como backup próprio.', loadError: 'Não foi possível carregar a exportação (falta pb_public/dataexport.js?).', F: 'família', FW: 'casa compartilhada', Fd: 'da família', FWd: 'da casa compartilhada' },
+zh: { btn: '📦 导出{F}', short: '📦 导出', text: '将{Fd}的全部数据导出为一个 ZIP 文件——包含文档、凭证和图片。例如用于迁移到另一台 NAS，或作为你自己的备份。', loadError: '无法加载导出功能（缺少 pb_public/dataexport.js？）。', F: '家庭', FW: '合租', Fd: '你的家庭', FWd: '你的合租' },
+ja: { btn: '📦 {F}をエクスポート', short: '📦 エクスポート', text: '{Fd}のすべてのデータを1つの ZIP ファイルに。書類、領収書、画像も含みます。別の NAS への引っ越しや、自分用のバックアップなどに。', loadError: 'エクスポートを読み込めませんでした（pb_public/dataexport.js がありませんか？）。', F: '家族', FW: 'ルームシェア', Fd: '家族', FWd: 'ルームシェア' },
+ko: { btn: '📦 {F} 내보내기', short: '📦 내보내기', text: '{Fd}의 모든 데이터를 ZIP 파일 하나로 – 문서, 영수증, 사진까지 포함해요. 다른 NAS로 옮기거나 개인 백업용으로 쓸 수 있어요.', loadError: '내보내기를 불러올 수 없어요(pb_public/dataexport.js가 없나요?).', F: '가족', FW: '셰어하우스', Fd: '가족', FWd: '셰어하우스' },
+
+ru: { btn: '📦 Экспортировать {F}', short: '📦 Экспорт', text: 'Все данные {Fd} одним ZIP-файлом – вместе с документами, чеками и изображениями. Например, для переезда на другой NAS или как собственная резервная копия.', loadError: 'Не удалось загрузить экспорт (нет pb_public/dataexport.js?).', F: 'семью', FW: 'квартиру', Fd: 'вашей семьи', FWd: 'вашей квартиры' },
+
+nl: { btn: '📦 {F} exporteren', short: '📦 Export', text: 'Alle gegevens {Fd} als ZIP-bestand – inclusief documenten, bonnetjes en afbeeldingen. Bijvoorbeeld voor de verhuizing naar een andere NAS of als eigen back-up.', loadError: 'De export kon niet worden geladen (ontbreekt pb_public/dataexport.js?).', F: 'gezin', FW: 'woongroep', Fd: 'van je gezin', FWd: 'van je woongroep' },
+
+tr: { btn: '\ud83d\udce6 D\u0131\u015fa aktar: {F}', short: '\ud83d\udce6 D\u0131\u015fa aktar', text: 'ZIP dosyas\u0131 olarak {Fd} t\u00fcm verileri \u2013 belgeler, fi\u015fler ve resimler dahil. \u00d6rne\u011fin ba\u015fka bir NAS\'a ta\u015f\u0131nmak veya kendi yede\u011fin i\u00e7in.', loadError: 'D\u0131\u015fa aktar\u0131m y\u00fcklenemedi (pb_public/dataexport.js eksik mi?).', F: 'aile', FW: 'ortak ev', Fd: 'ailenin', FWd: 'ortak evin' },
+
+pl: { btn: '📦 Eksport: {F}', short: '📦 Eksport', text: 'Wszystkie dane {Fd} jako plik ZIP – razem z dokumentami, paragonami i obrazami. Na przykład do przeniesienia na inny NAS albo jako własna kopia zapasowa.', loadError: 'Nie udało się wczytać eksportu (brakuje pb_public/dataexport.js?).', F: 'rodzina', FW: 'wspólne mieszkanie', Fd: 'rodziny', FWd: 'wspólnego mieszkania' },
+
+uk: { btn: '📦 Експорт: {F}', short: '📦 Експорт', text: 'Усі дані {Fd} як файл ZIP – разом із документами, чеками та зображеннями. Наприклад, щоб перенести на інший NAS або як власну резервну копію.', loadError: 'Не вдалося завантажити експорт (бракує pb_public/dataexport.js?).', F: 'сім’я', FW: 'спільна квартира', Fd: 'сім’ї', FWd: 'спільної квартири' },
+cs: { btn: '📦 Export: {F}', short: '📦 Export', text: 'Všechna data {Fd} jako soubor ZIP – včetně dokumentů, účtenek a obrázků. Například pro přechod na jiný NAS nebo jako vlastní záloha.', loadError: 'Export se nepodařilo načíst (chybí pb_public/dataexport.js?).', F: 'rodina', FW: 'společná domácnost', Fd: 'rodiny', FWd: 'společné domácnosti' },
+
+sv: { btn: '\ud83d\udce6 Export: {F}', short: '\ud83d\udce6 Export', text: 'Alla data f\u00f6r {Fd} som en ZIP-fil \u2013 inklusive dokument, kvitton och bilder. Till exempel f\u00f6r att flytta till en annan NAS eller som egen s\u00e4kerhetskopia.', loadError: 'Exporten kunde inte laddas (pb_public/dataexport.js saknas?).', F: 'familj', FW: 'hush\u00e5ll', Fd: 'familjen', FWd: 'hush\u00e5llet' },
+
+da: { btn: '📦 Eksport: {F}', short: '📦 Eksport', text: 'Alle data for {Fd} som en ZIP-fil – inklusive dokumenter, kvitteringer og billeder. For eksempel til flytning til en anden NAS eller som egen sikkerhedskopi.', loadError: 'Eksporten kunne ikke indlæses (mangler pb_public/dataexport.js?).', F: 'familie', FW: 'husstand', Fd: 'familien', FWd: 'husstanden' },
+
+nb: { btn: '📦 Eksporter: {F}', short: '📦 Eksporter', text: 'Alle data for {Fd} som en ZIP-fil – inkludert dokumenter, kvitteringer og bilder. For eksempel for flytting til en annen NAS eller som egen sikkerhetskopi.', loadError: 'Eksporten kunne ikke lastes (mangler pb_public/dataexport.js?).', F: 'familie', FW: 'husstand', Fd: 'familien', FWd: 'husstanden' },
+
+fi: { btn: '\ud83d\udce6 Vie: {F}', short: '\ud83d\udce6 Vie', text: 'Kaikki {Fd} tiedot ZIP-tiedostona \u2013 my\u00f6s asiakirjat, kuitit ja kuvat. Esimerkiksi siirtoa varten toiselle NAS-laitteelle tai omana varmuuskopiona.', loadError: 'Vienti\u00e4 ei voitu ladata (puuttuuko pb_public/dataexport.js?).', F: 'perhe', FW: 'kotitalous', Fd: 'perheesi', FWd: 'kotitaloutesi' },
+
+hu: { btn: '\ud83d\udce6 {F} export\u00e1l\u00e1sa', short: '\ud83d\udce6 Export\u00e1l\u00e1s', text: 'A(z) {Fd} \u00f6sszes adata ZIP-f\u00e1jlk\u00e9nt \u2013 a dokumentumokat, blokkokat \u00e9s k\u00e9peket is bele\u00e9rtve. P\u00e9ld\u00e1ul m\u00e1sik NAS-ra k\u00f6lt\u00f6z\u00e9shez vagy saj\u00e1t biztons\u00e1gi ment\u00e9sk\u00e9nt.', loadError: 'Az exportot nem siker\u00fclt bet\u00f6lteni (hi\u00e1nyzik a pb_public/dataexport.js?).', F: 'csal\u00e1d', FW: 'h\u00e1ztart\u00e1s', Fd: 'csal\u00e1dod', FWd: 'h\u00e1ztart\u00e1sod' },
+};
+function pinnExportText(key) {
+const l = (window.PINN_I18N && window.PINN_I18N.current) || 'en';
+const d = PINN_EXPORT_TEXTS[l] || PINN_EXPORT_TEXTS.en;
+const wg = typeof householdType !== 'undefined' && householdType === 'shared_flat';
+return String(d[key] || PINN_EXPORT_TEXTS.en[key] || key)
+.replace(/\{Fd\}/g, wg ? d.FWd : d.Fd).replace(/\{F\}/g, wg ? d.FW : d.F);
+}
+let pinnExportLoading = null;
+function loadPinnExportScript() {
+if (window.PinnExport) return Promise.resolve(window.PinnExport);
+if (pinnExportLoading) return pinnExportLoading;
+pinnExportLoading = new Promise((resolve, reject) => {
+const s = document.createElement('script');
+s.src = 'dataexport.js?v=' + APP_VERSION;
+s.onload = () => (window.PinnExport ? resolve(window.PinnExport) : reject(new Error('PinnExport missing')));
+s.onerror = () => { pinnExportLoading = null; s.remove(); reject(new Error('dataexport.js missing')); };
+document.head.appendChild(s);
+});
+return pinnExportLoading;
+}
+async function openPinnExport(familyId) {
+try {
+const px = await loadPinnExportScript();
+px.open({ apiFetch, family: familyId || '', wg: typeof householdType !== 'undefined' && householdType === 'shared_flat' });
+} catch (e) {
+alert(pinnExportText('loadError'));
+}
+}
+
+function exportRefreshSub() {
+const sub = document.getElementById('dataExportSub');
+if (!sub) return;
+const show = (isCurrentUserAdmin() || isCurrentUserMainAdmin()) && !isCurrentUserGuest()
+&& !(typeof childLockActive === 'function' && childLockActive());
+sub.classList.toggle('hidden', !show);
+if (!show) return;
+document.getElementById('dataExportText').textContent = pinnExportText('text');
+const b = document.getElementById('dataExportBtn');
+b.textContent = pinnExportText('btn');
+b.onclick = () => openPinnExport('');
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('export');
+
+;
 /* js/mainadmin.js */
 
 
@@ -6044,852 +6366,3 @@ else kidGateTimer = setTimeout(() => { try { if (typeof paFetch === 'function') 
 }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('kidsdata');
-
-;
-/* js/calendarview.js */
-
-
-
-
-
-
-function isCompactOverviewCalendarList() {
-return currentView === 'overview' && isMobile() && calendarMode === 'day' && dayViewDisplayMode === 'list';
-}
-function applyOverviewCalendarHeight() {
-const sec = document.getElementById('calendarSection');
-const body = document.getElementById('calendarBody');
-if (!sec || !body) return;
-const stacked = currentView === 'overview' && (isMobile() || isPortraitOrientation());
-const compact = isCompactOverviewCalendarList();
-if (stacked) sec.style.height = compact ? 'auto' : '65vh';
-body.style.flex = compact ? '0 0 auto' : '';
-body.style.overflowY = compact ? 'visible' : '';
-}
-
-function calIsEventsPage() { return currentView === 'calendar' || (typeof paIsCalendarView === 'function' && paIsCalendarView(currentView)); }
-
-function calHasLongViews() { return calIsEventsPage() || currentView === 'overview'; }
-function calIsHostPage() { return typeof paIsCalendarView === 'function' && paIsCalendarView(currentView); }
-
-function calShowMeals() { return !calIsHostPage(); }
-
-
-
-function calLayerList() {
-if (calIsHostPage() || typeof paCallAll !== 'function') return [];
-let out = [];
-try { paCallAll('calendar.layers').forEach(l => { if (Array.isArray(l)) out = out.concat(l); }); } catch (e) { out = []; }
-return out.filter(l => l && /^[a-z][a-z0-9_-]{1,30}$/.test(String(l.id || '')) && typeof l.on === 'function' && typeof l.toggle === 'function');
-}
-function calRenderLayerBtns() {
-const slot = document.getElementById('calLayerSlot');
-if (!slot) return;
-const layers = calLayerList();
-const label = l => { try { return String(l.label() || l.id); } catch (e) { return l.id; } };
-const sig = layers.map(l => l.id + ':' + (l.on() ? 1 : 0) + ':' + l.icon + ':' + label(l)).join('|');
-if (slot.dataset.sig === sig) return;
-slot.dataset.sig = sig;
-slot.innerHTML = layers.map(l => {
-const on = !!l.on();
-const t = tk(on ? 'cal.layer.hide' : 'cal.layer.show', { name: label(l) });
-return `<button type="button" class="cal-layerbtn w-9 h-9 rounded-full border border-ink/15 transition grid place-items-center text-sm${on ? ' is-on' : ''}" data-cal-layer="${escapeHtml(l.id)}" aria-pressed="${on}" title="${escapeHtml(t)}" aria-label="${escapeHtml(t)}">${escapeHtml(String(l.icon || '🧩').slice(0, 8))}</button>`;
-}).join('');
-}
-document.addEventListener('click', (e) => {
-const btn = e.target.closest && e.target.closest('#calLayerSlot [data-cal-layer]');
-if (!btn) return;
-const l = calLayerList().find(x => x.id === btn.dataset.calLayer);
-if (!l) return;
-try { l.toggle(); } catch (err) {   }
-rebuildEvents();
-renderCalendar();
-});
-function renderCalendar() {
-try {
-
-if (typeof clnSyncModeBtn === 'function') clnSyncModeBtn();
-calRenderLayerBtns();
-if (typeof clnSaveScroll === 'function') clnSaveScroll(document.getElementById('calendarBody'));
-applyOverviewCalendarHeight();
-calSyncPeriodBtn();
-if (calHasLongViews()) {
-if (calendarMode === 'day') { renderDayView(); return; }
-if (calendarMode === 'month') { renderMonthGrid(); return; }
-if (calendarMode === 'year') { renderYearGrid(); return; }
-}
-renderWeekGrid();
-} finally {
-
-if (typeof paCallAll === 'function') paCallAll('calendar.rendered');
-}
-}
- 
-const CAL_PERIODS = [['day', 'cal.day'], ['week', 'cal.week'], ['month', 'cal.month'], ['year', 'cal.year']];
-
-function calPeriodIcon(mode) {
-const n = { day: '1', week: '7', month: '31' }[mode];
-const inner = n
-? `<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.2h18M8 2.6v3.6M16 2.6v3.6"/><text x="12" y="18.4" text-anchor="middle">${n}</text>`
-: [0, 1, 2].map(y => [0, 1, 2, 3].map(x => `<rect x="${2.6 + x * 5.1}" y="${4.4 + y * 5.6}" width="3.6" height="4" rx="1"/>`).join('')).join('');
-return `<svg class="cal-period-ico" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
-}
-function calSyncPeriodBtn() {
-const sec = document.getElementById('calendarSection');
-const btn = document.getElementById('calPeriodBtn');
-if (!sec || !btn) return;
-const inOverview = currentView === 'overview';
-sec.classList.toggle('cal-ov', inOverview);
-btn.classList.toggle('hidden', !inOverview);
-if (btn.dataset.mode !== calendarMode) { btn.dataset.mode = calendarMode; btn.innerHTML = calPeriodIcon(calendarMode); }
-const label = tk('cal.view.switch', { name: tk((CAL_PERIODS.find(x => x[0] === calendarMode) || CAL_PERIODS[0])[1]) });
-btn.title = label;
-btn.setAttribute('aria-label', label);
-}
-
-function calSetMode(mode) {
-calendarMode = mode;
-calViewRemember('mode', calendarMode);
-weekOffset = 0; monthOffset = 0; dayOffset = 0; yearOffset = 0;
-document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-renderCalendar();
-if (currentView === 'overview') renderRecipesForCurrentView();
-}
-
-function calOverviewDayLabel(d) {
-const o = { weekday: 'long', day: 'numeric', month: 'long' };
-if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
-return d.toLocaleDateString(sysLocale(), o);
-}
-function calOverviewWeekLabel(monday, sunday) {
-const o = { day: 'numeric', month: 'long' };
-if (monday.getFullYear() !== new Date().getFullYear() || sunday.getFullYear() !== monday.getFullYear()) o.year = 'numeric';
-try { return new Intl.DateTimeFormat(sysLocale(), o).formatRange(monday, sunday); } catch (e) { return fmtWeekLabel(monday, sunday); }
-}
-function calShortWeekLabel(monday, sunday) {
-const o = { day: 'numeric', month: 'short' }, f = d => d.toLocaleDateString(sysLocale(), o).replace(/ /g, '\u00a0');
-if (monday.getMonth() !== sunday.getMonth()) return f(monday) + ' – ' + f(sunday);
-try { return new Intl.DateTimeFormat(sysLocale(), o).formatRange(monday, sunday); } catch (e) { return f(monday) + ' – ' + f(sunday); }
-}
-
-function calWeekendCls(d) { const n = d.getDay(); return n === 6 ? ' cal-sat' : (n === 0 ? ' cal-sun' : ''); }
-function currentWeekRange() {
-const base = new Date();
-base.setDate(base.getDate() + weekOffset * 7);
-const monday = startOfWeek(base);
-const sunday = new Date(monday);
-sunday.setDate(monday.getDate() + 6);
-return { monday, sunday };
-}
- 
-function attachMealDragSource(el, mealId) {
-el.draggable = true;
-el.addEventListener('dragstart', (e) => {
-e.dataTransfer.setData('text/plain', mealId);
-e.dataTransfer.effectAllowed = 'move';
-});
-}
-function attachDayDropTarget(el, dayISO, mealTypeOverride) {
-el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('ring-2', 'ring-mustard'); });
-el.addEventListener('dragleave', () => el.classList.remove('ring-2', 'ring-mustard'));
-el.addEventListener('drop', (e) => {
-e.preventDefault();
-el.classList.remove('ring-2', 'ring-mustard');
-const mealId = e.dataTransfer.getData('text/plain');
-const entry = mealPlan.find(p => p.id === mealId);
-if (!entry) return;
-if (entry.date !== dayISO) { delete entry.cooked; delete entry.cookedAt; }
-entry.date = dayISO;
-if (mealTypeOverride) entry.mealType = mealTypeOverride;
-saveMealPlan();
-renderCalendar();
-if (currentView === 'overview') renderRecipesForCurrentView();
-});
-}
-
-
-
-
-function computeTimeRange(eventsList) {
-const timed = eventsList.filter(e => e.time);
-if (timed.length === 0) return { start: 8 * 60, end: 20 * 60 }; 
-let minStart = Infinity, maxEnd = -Infinity;
-timed.forEach(e => {
-const s = toMinutes(e.time);
-const en = e.endTime ? toMinutes(e.endTime) : Math.min(s + 60, 1439);
-if (s < minStart) minStart = s;
-if (en > maxEnd) maxEnd = en;
-});
-const PAD = 30; 
-let start = Math.max(0, minStart - PAD);
-let end = Math.min(1440, maxEnd + PAD);
-const MIN_SPAN = 120; 
-if (end - start < MIN_SPAN) {
-const mid = (start + end) / 2;
-start = Math.max(0, mid - MIN_SPAN / 2);
-end = Math.min(1440, start + MIN_SPAN);
-start = Math.max(0, end - MIN_SPAN);
-}
-return { start, end };
-}
-
-
-
-function calMealTitle(p) {
-const recipe = p.recipeId ? recipes.find(r => r.id === p.recipeId) : null;
-return recipe ? recipe.title : (p.title || tk('common.untitled'));
-}
-function calMealsOfDay(dISO) {
-return mealPlan.filter(p => p.date === dISO).sort((a, b) => mealTypeRank(a.mealType) - mealTypeRank(b.mealType));
-}
-
-function calMealBarHtml(p, small) {
-return `<div class="cal-meal${small ? ' is-small' : ''} fade-in" data-meal-id="${escapeHtml(p.id)}" data-meal-type="${escapeHtml(mealTypeInfo(p.mealType).id)}" title="${escapeHtml(mealTypeLabel(p.mealType, true))}">
-    <span class="cal-meal-ico">${mealTypeIcon(p.mealType)}</span>
-    <span class="cal-meal-txt">${small ? '' : `<small>${escapeHtml(mealTypeLabel(p.mealType, true))}</small>`}<b>${escapeHtml(calMealTitle(p))}</b></span>
-    <button type="button" class="del-meal cal-meal-del" data-id="${escapeHtml(p.id)}" aria-label="${escapeHtml(tk('cal.deleteMeal'))}">×</button>
-  </div>`;
-}
-
-function calMealSlotNow() {
-const n = new Date();
-const m = n.getHours() * 60 + n.getMinutes();
-return m < 630 ? 0 : (m < 870 ? 1 : 2);
-}
-
-
-function calMealsScroll(list) {
-if (!list) return;
-const bars = Array.from(list.querySelectorAll('.cal-meal'));
-list.dataset.slot = String(calMealSlotNow());
-if (!bars.length || list.dataset.today !== '1') return;
-const slot = calMealSlotNow();
-const i = Math.max(0, bars.findIndex(b => mealTypeRank(b.dataset.mealType) >= slot));
-const target = bars.find(b => mealTypeRank(b.dataset.mealType) >= slot) || bars[bars.length - 1];
-const row = list.classList.contains('is-row');
-const peek = i > 0 ? (row ? 28 : Math.round(target.offsetHeight * 0.35)) : 0;
-if (row) list.scrollLeft = Math.max(0, target.offsetLeft - bars[0].offsetLeft - peek);
-else list.scrollTop = Math.max(0, target.offsetTop - bars[0].offsetTop - peek);
-}
-let calMealsTimer = 0;
-function calMealsWatch() {
-if (calMealsTimer) return;
-calMealsTimer = setInterval(() => {
-if (document.hidden) return;
-const slot = String(calMealSlotNow());
-document.querySelectorAll('#calendarBody .cal-meals-list[data-today="1"]').forEach(l => { if (l.dataset.slot !== slot) calMealsScroll(l); });
-}, 60000);
-}
-
-function calMealsBlockHtml(dISO) {
-const meals = calMealsOfDay(dISO);
-const today = dISO === isoDate(new Date());
-return `<div class="cal-meals" data-day="${dISO}">
-    <div class="cal-meals-head"><h3>${tk('cal.meals')}</h3><button type="button" id="dayAddMealBtn" class="cal-meals-add">${tk('cal.addMeal')}</button></div>
-    <div id="dayMealsWrap" class="cal-meals-list is-row" data-today="${today ? 1 : 0}">${meals.length ? meals.map(p => calMealBarHtml(p, false)).join('') : `<p class="cal-meals-empty">${tk('cal.noMealsPlanned')}</p>`}</div>
-  </div>`;
-}
-
-function calMealsCellHtml(dISO, todayISO) {
-const meals = calMealsOfDay(dISO);
-return `<div class="cal-meals-list is-cell${meals.length > 2 ? ' is-long' : ''}" data-today="${dISO === todayISO ? 1 : 0}">${meals.map(p => calMealBarHtml(p, true)).join('')}</div>
-    <button type="button" class="add-meal-btn cal-meals-add is-cell" data-day="${dISO}">${tk('cal.addMeal')}</button>`;
-}
-
-function calWireMeals(root) {
-root.querySelectorAll('.add-meal-btn').forEach(btn => btn.addEventListener('click', () => openMealModal(btn.dataset.day, null)));
-root.querySelectorAll('.cal-meal').forEach(el => attachMealDragSource(el, el.dataset.mealId));
-root.querySelectorAll('.del-meal').forEach(btn => btn.addEventListener('click', (e) => {
-e.stopPropagation();
-mealPlan = mealPlan.filter(p => p.id !== btn.dataset.id);
-saveMealPlan();
-renderCalendar();
-if (currentView === 'overview') renderRecipesForCurrentView();
-}));
-root.querySelectorAll('.cal-meals-list').forEach(calMealsScroll);
-calMealsWatch();
-}
-function renderWeekGrid() {
-const { monday, sunday } = currentWeekRange();
-const days = [...Array(7)].map((_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
-const label = document.getElementById('periodLabel');
-const short = isMobile() && currentView !== 'overview'; 
-label.classList.toggle('truncate', !short);
-label.textContent = currentView === 'overview' ? calOverviewWeekLabel(monday, sunday) : (short ? calShortWeekLabel(monday, sunday) : fmtWeekLabel(monday, sunday));
-const todayISO = isoDate(new Date());
-const dayISOs = days.map(isoDate);
-
-if (dayViewDisplayMode === 'rows' || dayViewDisplayMode === 'split') { clnRenderWeek(days, todayISO); return; }
-
-if (isMobile()) { renderWeekAgenda(days, todayISO); return; }
-if (dayViewDisplayMode === 'list') { renderWeekListGrid(days, todayISO); return; }
-
-
-const weekEvents = events.filter(e => dayISOs.includes(e.date) && isEventVisibleAsCalendarEntry(e));
-const { start: rangeStart, end: rangeEnd } = computeTimeRange(weekEvents);
-const rangeSpan = rangeEnd - rangeStart;
-const hourStepPercent = (60 / rangeSpan) * 100;
-const body = document.getElementById('calendarBody');
-body.innerHTML = `
-    <div class="flex flex-col flex-1 min-h-0">
-      <div class="flex shrink-0 bg-paper/95 backdrop-blur z-20">
-        <div class="w-10 shrink-0"></div>
-        <div id="weekHeaderRow" class="grid grid-cols-7 flex-1 min-w-0"></div>
-      </div>
-      <div class="flex shrink-0 border-b border-ink/10">
-        <div class="w-10 shrink-0 pt-1.5 pl-0.5"><div class="cal-allday-label text-ink/40">${tk('cal.allDay')}</div></div>
-        <div id="weekAllDayRow" class="grid grid-cols-7 flex-1 min-w-0"></div>
-      </div>
-      <div class="flex-1 min-h-0 flex">
-        <div id="weekHourGutter" class="relative w-10 shrink-0">${buildHourGutterHtml(rangeStart, rangeEnd)}</div>
-        <div id="weekTimelineRow" class="grid grid-cols-7 h-full flex-1 min-w-0"></div>
-      </div>
-      <div class="flex shrink-0 border-t border-ink/10">
-        <div class="w-10 shrink-0"></div>
-        <div id="weekMealsRow" class="grid grid-cols-7 flex-1 min-w-0"></div>
-      </div>
-    </div>
-  `;
-const headerRow = document.getElementById('weekHeaderRow');
-const allDayRow = document.getElementById('weekAllDayRow');
-const timelineRow = document.getElementById('weekTimelineRow');
-const mealsRow = document.getElementById('weekMealsRow');
-days.forEach(d => {
-const dISO = isoDate(d);
-const isToday = dISO === todayISO;
-const allDayEvents = events.filter(e => e.date === dISO && !e.time && isEventVisibleAsCalendarEntry(e))
-.sort((a, b) => memberFilterSortWeight(a) - memberFilterSortWeight(b))
-.sort(minorSortWeight);
-const timedEvents = computeEventLayout(events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e)));
-
-const header = document.createElement('div');
-header.className = 'day-col px-2 pt-3 pb-2 text-center cursor-pointer hover:bg-pine/5 transition' + calWeekendCls(d);
-header.title = tk('cal.openDayView');
-header.innerHTML = `
-      <div class="text-[11px] uppercase tracking-wide text-ink/40">${fmtDay(d)}</div>
-      <div class="mt-1 inline-flex items-center justify-center w-8 h-8 rounded-full text-sm ${isToday ? 'bg-pine text-white' : 'text-ink/80'}">${d.getDate()}</div>
-    `;
-header.addEventListener('click', () => jumpToDayView(dISO));
-headerRow.appendChild(header);
-
-const allDayCell = document.createElement('div');
-allDayCell.className = 'day-col px-2 py-1 flex flex-col gap-1 min-h-[8px]' + calWeekendCls(d);
-allDayCell.dataset.day = dISO; 
-allDayEvents.forEach(ev => {
-const chip = document.createElement('div');
-const minor = isMinorCalEvent(ev);
-chip.className = 'rounded-md px-1.5 py-1 text-[10px] text-ink truncate' + (minor ? ' cal-minor' : '') + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
-const calColor1 = colorForCalendarEvent(ev);
-chip.style.backgroundColor = hexToRgba(calColor1, minor ? 0.16 : 0.26);
-chip.style.border = `1px solid ${hexToRgba(calColor1, minor ? 0.4 : 0.55)}`;
-chip.textContent = (minor ? '' : '📅 ') + ev.title;
-attachLongPress(chip, () => ev);
-allDayCell.appendChild(chip);
-});
-allDayRow.appendChild(allDayCell);
-
-const timelineCell = document.createElement('div');
-timelineCell.className = 'day-col relative' + calWeekendCls(d);
-timelineCell.dataset.day = dISO;
-ctMark(timelineCell, dISO, rangeStart, rangeEnd, 'y'); 
-timelineCell.style.backgroundImage = `repeating-linear-gradient(to bottom, rgba(37,35,31,0.06) 0, rgba(37,35,31,0.06) 1px, transparent 1px, transparent ${hourStepPercent}%)`;
-attachDayDropTarget(timelineCell, dISO);
-timedEvents.forEach(ev => {
-
-
-
-
-const top = ev.fullDayFiller ? 0 : Math.min(Math.max((ev.startMin - rangeStart) / rangeSpan * 100, 0), 100);
-const bottom = ev.fullDayFiller ? 100 : Math.min(Math.max((ev.endMin - rangeStart) / rangeSpan * 100, 0), 100);
-const block = document.createElement('div');
-block.className = 'absolute rounded-md px-1.5 py-1 text-[10px] leading-tight text-ink overflow-hidden fade-in' + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
-block.style.top = top + '%';
-block.style.height = Math.max(bottom - top, 3) + '%';
-const calColor = colorForCalendarEvent(ev);
-block.style.backgroundColor = hexToRgba(calColor, ev._lvl % 2 === 1 ? 0.16 : 0.26);
-block.style.border = `1px solid ${hexToRgba(calColor, 0.55)}`;
-
-calStackApply(block, ev, 2, hexToRgba(calColor, ev._lvl % 2 === 1 ? 0.16 : 0.26), hexToRgba(calColor, 0.55));
-const assignedBar = assignedMembersBarHtml(ev);
-if (assignedBar) block.style.paddingLeft = '0.5rem';
-block.innerHTML = assignedBar + `<div class="cal-ev-txt font-medium truncate">${escapeHtml(ev.title)}</div>`;
-block.dataset.ctEv = '1';
-attachLongPress(block, () => ev);
-timelineCell.appendChild(block);
-});
-timelineRow.appendChild(timelineCell);
-
-const mealsCell = document.createElement('div');
-mealsCell.className = 'day-col cal-meals-cell' + calWeekendCls(d);
-attachDayDropTarget(mealsCell, dISO);
-mealsCell.innerHTML = calMealsCellHtml(dISO, todayISO);
-mealsRow.appendChild(mealsCell);
-});
-calWireMeals(body);
-calStackTexts(timelineRow);
-}
-
-
-
-
-
-function renderWeekAgenda(days, todayISO) {
-const body = document.getElementById('calendarBody');
-body.innerHTML = `<div class="cal-agenda">${days.map(d => {
-    const dISO = isoDate(d);
-    const isToday = dISO === todayISO;
-    const items = events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e))
-      .sort(calListCompare);
-    const meals = (calShowMeals() ? mealPlan : []).filter(p => p.date === dISO)
-      .sort((a, b) => mealTypeRank(a.mealType) - mealTypeRank(b.mealType));
-    const evHtml = items.map(ev => {
-      const c = colorForCalendarEvent(ev);
-      const t = (ev.fullDayFiller || !ev.time) ? tk('cal.allDay') : `${ev.time}${ev.endTime ? '–' + ev.endTime : ''}`;
-      return `<div class="cal-agenda-ev${isMinorCalEvent(ev) ? ' cal-minor-ag' : ''}${matchesActiveMemberFilter(ev) ? '' : ' is-dim'}" data-ev="${escapeHtml(ev.id)}" style="border-left-color:${c};background:${hexToRgba(c, isMinorCalEvent(ev) ? 0.08 : 0.13)}">
-        <span class="cal-agenda-time">${t}</span><span class="cal-agenda-title">${escapeHtml(ev.title)}</span></div>`;
-    }).join('');
-    const mealHtml = meals.map(p => {
-      const recipe = p.recipeId ? recipes.find(r => r.id === p.recipeId) : null;
-      const title = recipe ? recipe.title : (p.title || tk('common.untitled'));
-      return `<div class="cal-agenda-meal" title="${mealTypeLabel(p.mealType, true)}">${mealTypeIcon(p.mealType)} ${escapeHtml(title)}</div>`;
-    }).join('');
-    return `<div class="cal-agenda-day${isToday ? ' is-today' : ''}${calWeekendCls(d)}" data-day="${dISO}">
-      <button type="button" class="cal-agenda-head" data-open-day="${dISO}">
-        <span class="cal-agenda-num">${d.getDate()}</span>
-        <span class="cal-agenda-wd">${d.toLocaleDateString(sysLocale(), { weekday: 'long' })}<small>${d.toLocaleDateString(sysLocale(), { month: 'long', year: 'numeric' })}</small></span>
-        ${isToday ? '<span class="cal-agenda-badge">' + tk('common.today') + '</span>' : ''}
-      </button>
-      <div class="cal-agenda-items">${evHtml || (mealHtml ? '' : '<p class="cal-agenda-empty">' + tk('cal.noEventsLabel') + '</p>')}${mealHtml}</div>
-    </div>`;
-  }).join('')}</div>`;
-body.querySelectorAll('[data-open-day]').forEach(btn => btn.addEventListener('click', () => jumpToDayView(btn.dataset.openDay)));
-body.querySelectorAll('[data-ev]').forEach(el => {
-const ev = events.find(x => x.id === el.dataset.ev);
-if (ev) attachLongPress(el, () => ev);
-});
-body.querySelectorAll('.cal-agenda-day').forEach(el => attachDayDropTarget(el, el.dataset.day));
-}
-function renderWeekListGrid(days, todayISO) {
-const body = document.getElementById('calendarBody');
-body.innerHTML = `
-    <div class="flex flex-col flex-1 min-h-0">
-      <div id="weekListHeaderRow" class="grid grid-cols-7 shrink-0 bg-paper/95 backdrop-blur z-20"></div>
-      <div id="weekListBodyRow" class="grid grid-cols-7 flex-1 min-h-0"></div>
-      <div id="weekListMealsRow" class="grid grid-cols-7 min-w-0 shrink-0 border-t border-ink/10"></div>
-    </div>
-  `;
-const headerRow = document.getElementById('weekListHeaderRow');
-const listBodyRow = document.getElementById('weekListBodyRow');
-const mealsRow = document.getElementById('weekListMealsRow');
-days.forEach(d => {
-const dISO = isoDate(d);
-const isToday = dISO === todayISO;
-const allDayEvents = events.filter(e => e.date === dISO && !e.time && isEventVisibleAsCalendarEntry(e))
-.sort((a, b) => memberFilterSortWeight(a) - memberFilterSortWeight(b));
-const dayEventsRaw = events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e));
-
-const header = document.createElement('div');
-header.className = 'day-col px-2 pt-3 pb-2 text-center cursor-pointer hover:bg-pine/5 transition' + calWeekendCls(d);
-header.title = tk('cal.openDayView');
-header.innerHTML = `
-      <div class="text-[11px] uppercase tracking-wide text-ink/40">${fmtDay(d)}</div>
-      <div class="mt-1 inline-flex items-center justify-center w-8 h-8 rounded-full text-sm ${isToday ? 'bg-pine text-white' : 'text-ink/80'}">${d.getDate()}</div>
-    `;
-header.addEventListener('click', () => jumpToDayView(dISO));
-headerRow.appendChild(header);
-
-const listCell = document.createElement('div');
-listCell.className = 'day-col px-1.5 py-2 flex flex-col gap-1.5 overflow-y-auto min-h-0' + calWeekendCls(d);
-listCell.dataset.day = dISO;
-attachDayDropTarget(listCell, dISO);
-
-const allItems = [...new Set([...allDayEvents, ...dayEventsRaw])].sort(calListCompare);
-if (allItems.length === 0) {
-listCell.innerHTML = '<p class="text-[11px] text-ink/30 italic px-0.5">' + tk('cal.noEvents') + '</p>';
-}
-allItems.forEach(ev => {
-const calColor = colorForCalendarEvent(ev);
-const timeLabel = (ev.fullDayFiller || !ev.time) ? tk('cal.allDay') : `${ev.time}${ev.endTime ? '–' + ev.endTime : ''}`;
-const card = document.createElement('div');
-card.className = 'rounded-lg border overflow-hidden fade-in px-1.5 py-1' + (isMinorCalEvent(ev) ? ' cal-minor-wl' : '') + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
-card.style.backgroundColor = hexToRgba(calColor, 0.16);
-card.style.borderColor = hexToRgba(calColor, 0.55);
-card.innerHTML = `
-        <div class="text-[9px] text-ink/50 font-medium">${timeLabel}</div>
-        <div class="text-[11px] font-head truncate text-ink leading-tight">${escapeHtml(ev.title)}</div>
-      `;
-attachLongPress(card, () => ev);
-listCell.appendChild(card);
-});
-listBodyRow.appendChild(listCell);
-
-const mealsCell = document.createElement('div');
-mealsCell.className = 'day-col cal-meals-cell' + calWeekendCls(d);
-attachDayDropTarget(mealsCell, dISO);
-mealsCell.innerHTML = calMealsCellHtml(dISO, todayISO);
-mealsRow.appendChild(mealsCell);
-});
-calWireMeals(body);
-}
-function jumpToDayView(dISO) {
-const d = new Date(dISO);
-dayOffset = Math.round((d - new Date(new Date().toDateString())) / 86400000);
-calendarMode = 'day';
-
-if (calIsHostPage()) { renderCalendar(); } else { currentView = 'calendar'; setView('calendar'); }
-document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'day'));
-}
-
-
-
-function calWeekdayLabels(width) {
-const out = [];
-for (let i = 0; i < 7; i++) {
-const d = new Date(2024, 0, 1 + i); 
-let s;
-try { s = d.toLocaleDateString(sysLocale(), { weekday: width }); } catch (e) { s = ''; }
-out.push(s.replace(/\.$/, ''));
-}
-return out;
-}
-function buildHourGutterHtml(rangeStart, rangeEnd) {
-const rangeSpan = rangeEnd - rangeStart;
-if (rangeSpan <= 0) return '';
-const firstHour = Math.ceil(rangeStart / 60);
-const lastHour = Math.floor(rangeEnd / 60);
-let html = '';
-for (let h = firstHour; h <= lastHour; h++) {
-const pct = (h * 60 - rangeStart) / rangeSpan * 100;
-const label = String(h % 24).padStart(2, '0') + ':00';
-html += `<div class="absolute right-1 -translate-y-1/2 text-[10px] text-ink/40 whitespace-nowrap" style="top:${pct}%">${label}</div>`;
-}
-return html;
-}
-function renderDayView() {
-const d = new Date();
-d.setDate(d.getDate() + dayOffset);
-const dISO = isoDate(d);
-
-
-
-const showInlineMeals = !(isMobile() && currentView === 'overview') && calShowMeals();
-
-const periodLabelEl = document.getElementById('periodLabel');
-if (currentView === 'overview') {
-periodLabelEl.textContent = calOverviewDayLabel(d);
-} else if (isMobile()) {
-
-const weekdayShort = d.toLocaleDateString(sysLocale(), { weekday: 'short' });
-const monthShort = d.toLocaleDateString(sysLocale(), { month: 'short' });
-periodLabelEl.classList.remove('truncate');
-periodLabelEl.innerHTML = `<span class="block leading-tight">${weekdayShort} ${d.getDate()}.</span><span class="block leading-tight">${monthShort}</span>`;
-} else {
-periodLabelEl.classList.add('truncate');
-periodLabelEl.textContent = d.toLocaleDateString(sysLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-}
-const allDayEvents = events.filter(e => e.date === dISO && !e.time && isEventVisibleAsCalendarEntry(e))
-.sort((a, b) => memberFilterSortWeight(a) - memberFilterSortWeight(b))
-.sort(minorSortWeight);
-const dayEventsRaw = events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e));
-const timedEvents = computeEventLayout(dayEventsRaw);
-const { start: rangeStart, end: rangeEnd } = computeTimeRange(dayEventsRaw);
-const rangeSpan = rangeEnd - rangeStart;
-const hourStepPercent = (60 / rangeSpan) * 100;
-const body = document.getElementById('calendarBody');
-const mealsBlockHtml = showInlineMeals ? calMealsBlockHtml(dISO) : '';
-if (dayViewDisplayMode === 'rows' || dayViewDisplayMode === 'split') {
-
-body.innerHTML = `<div class="flex flex-col flex-1 min-h-0 w-full"><div id="dayLanesWrap" class="flex-1 min-h-0 flex flex-col"></div>${mealsBlockHtml}</div>`;
-clnRenderDay(document.getElementById('dayLanesWrap'), dISO, dayEventsRaw);
-} else if (dayViewDisplayMode === 'list') {
-const compactList = isCompactOverviewCalendarList();
-body.innerHTML = `
-      <div class="flex flex-col w-full${compactList ? '' : ' flex-1 min-h-0'}">
-        <div id="dayListWrap" class="${compactList ? '' : 'flex-1 min-h-0 overflow-y-auto '}px-4 py-3 flex flex-col gap-2"></div>
-        ${mealsBlockHtml}
-      </div>
-    `;
-const listWrap = document.getElementById('dayListWrap');
-
-const allItems = [...new Set([...allDayEvents, ...dayEventsRaw])].sort(calListCompare);
-if (allItems.length === 0) {
-listWrap.innerHTML = '<p class="text-sm text-ink/30 italic px-1">' + tk('cal.noEvents') + '</p>';
-}
-allItems.forEach(ev => {
-const calColor = colorForCalendarEvent(ev);
-const timeLabel = (ev.fullDayFiller || !ev.time) ? tk('cal.allDay') : `${ev.time}${ev.endTime ? '–' + ev.endTime : ''}`;
-const assignedBar = assignedMembersBarHtml(ev);
-const card = document.createElement('div');
-card.className = 'rounded-xl border overflow-hidden fade-in flex relative' + (isMinorCalEvent(ev) ? ' cal-minor-card' : '') + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
-card.style.backgroundColor = hexToRgba(calColor, 0.16);
-card.style.borderColor = hexToRgba(calColor, 0.55);
-card.innerHTML = `
-        ${assignedBar}
-        <div class="flex-1 min-w-0 px-3 py-2.5" style="${assignedBar ? 'padding-left:0.75rem' : ''}">
-          <div class="text-[11px] text-ink/50 font-medium">${timeLabel}</div>
-          <div class="font-head text-base truncate text-ink">${escapeHtml(ev.title)}</div>
-          ${ev.location ? `<div class="text-xs text-ink/60 mt-0.5">📍 ${escapeHtml(ev.location)}</div>` : ''}
-        </div>
-      `;
-attachLongPress(card, () => ev);
-listWrap.appendChild(card);
-});
-} else {
-body.innerHTML = `
-    <div class="flex flex-col flex-1 min-h-0 w-full">
-      <div class="flex px-4 pt-3">
-        <div class="w-10 shrink-0 pt-0.5"><div class="cal-allday-label text-ink/40">${tk('cal.allDay')}</div></div>
-        <div id="dayAllDayWrap" class="flex-1 min-w-0 flex flex-col gap-1.5"></div>
-      </div>
-      <div class="flex-1 min-h-0 px-4 py-2 flex">
-        <div id="dayHourGutter" class="relative w-10 shrink-0">${buildHourGutterHtml(rangeStart, rangeEnd)}</div>
-        <div id="dayTimeline" class="relative flex-1 min-w-0" style="background-image: repeating-linear-gradient(to bottom, rgba(37,35,31,0.08) 0, rgba(37,35,31,0.08) 1px, transparent 1px, transparent ${hourStepPercent}%);"></div>
-      </div>
-      ${mealsBlockHtml}
-    </div>
-  `;
-const allDayWrap = document.getElementById('dayAllDayWrap');
-allDayEvents.forEach(ev => {
-const row = document.createElement('div');
-const minor = isMinorCalEvent(ev);
-row.className = 'rounded-lg px-3 py-2 text-sm text-ink fade-in' + (minor ? ' cal-minor-row' : '') + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
-const calColor2 = colorForCalendarEvent(ev);
-row.style.backgroundColor = hexToRgba(calColor2, minor ? 0.16 : 0.26);
-row.style.border = `1px solid ${hexToRgba(calColor2, minor ? 0.4 : 0.55)}`;
-row.textContent = (minor ? '' : '📅 ') + ev.title;
-attachLongPress(row, () => ev);
-allDayWrap.appendChild(row);
-});
-const timeline = document.getElementById('dayTimeline');
-ctMark(timeline, dISO, rangeStart, rangeEnd, 'y'); 
-attachDayDropTarget(timeline, dISO);
-if (timedEvents.length === 0 && allDayEvents.length === 0) {
-const hint = document.createElement('p');
-hint.className = 'absolute top-2 left-2 text-sm text-ink/30 italic';
-hint.textContent = tk('cal.noEvents');
-timeline.appendChild(hint);
-}
-timedEvents.forEach(ev => {
-const top = ev.fullDayFiller ? 0 : Math.min(Math.max((ev.startMin - rangeStart) / rangeSpan * 100, 0), 100);
-const bottom = ev.fullDayFiller ? 100 : Math.min(Math.max((ev.endMin - rangeStart) / rangeSpan * 100, 0), 100);
-const block = document.createElement('div');
-block.className = 'absolute rounded-lg px-2 py-1.5 text-xs text-ink overflow-hidden fade-in' + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
-block.style.top = top + '%';
-block.style.height = Math.max(bottom - top, 3) + '%';
-const calColor = colorForCalendarEvent(ev);
-block.style.backgroundColor = hexToRgba(calColor, ev._lvl % 2 === 1 ? 0.16 : 0.26);
-block.style.border = `1px solid ${hexToRgba(calColor, 0.55)}`;
-
-calStackApply(block, ev, 4, hexToRgba(calColor, ev._lvl % 2 === 1 ? 0.16 : 0.26), hexToRgba(calColor, 0.55));
-const assignedBar = assignedMembersBarHtml(ev);
-if (assignedBar) block.style.paddingLeft = '0.75rem';
-block.innerHTML = assignedBar + `<div class="cal-ev-txt font-medium truncate">${escapeHtml(ev.title)}</div>`;
-block.dataset.ctEv = '1';
-attachLongPress(block, () => ev);
-timeline.appendChild(block);
-});
-calStackTexts(timeline);
-}
-if (showInlineMeals) {
-attachDayDropTarget(document.getElementById('dayMealsWrap'), dISO);
-document.getElementById('dayAddMealBtn').addEventListener('click', () => openMealModal(dISO, null));
-}
-calWireMeals(body);
-}
-function renderMonthGrid() {
-const base = new Date();
-base.setMonth(base.getMonth() + monthOffset);
-const year = base.getFullYear(), monthIndex = base.getMonth();
-document.getElementById('periodLabel').classList.add('truncate');
-document.getElementById('periodLabel').textContent = base.toLocaleDateString(sysLocale(), { month: 'long', year: 'numeric' });
-const todayISO = isoDate(new Date());
-
-if (dayViewDisplayMode === 'rows' || dayViewDisplayMode === 'split') {
-const n = new Date(year, monthIndex + 1, 0).getDate();
-clnRenderWeek([...Array(n)].map((_, i) => new Date(year, monthIndex, i + 1)), todayISO, { month: true });
-return;
-}
-const cells = monthGridDays(year, monthIndex);
-const weekdayLabels = calWeekdayLabels('short');
-const mobileMonth = isMobile();
-const body = document.getElementById('calendarBody');
-body.innerHTML = `
-    <div class="grid grid-cols-7 text-center text-[11px] uppercase tracking-wide text-ink/40 px-2 pt-2">
-      ${weekdayLabels.map(l => `<div class="py-1">${l}</div>`).join('')}
-    </div>
-    <div class="grid grid-cols-7 flex-1 gap-px bg-ink/10 px-2 pb-2 mt-1 rounded-lg overflow-hidden">
-      ${cells.map(d => {
-        const dISO = isoDate(d);
-        const inMonth = d.getMonth() === monthIndex;
-        const isToday = dISO === todayISO;
-        const dayEvents = events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e))
-          .sort(calListCompare);
-        const shown = dayEvents.slice(0, mobileMonth ? 4 : 2);
-        const more = dayEvents.length - shown.length;
-        const hasMeals = calShowMeals() && mealPlan.some(p => p.date === dISO);
-        return `<button class="month-cell text-left p-1.5 bg-paper hover:bg-pine/5 transition flex flex-col gap-1 min-h-[76px]${mobileMonth ? ' cal-month-cell-m' : ''}${calWeekendCls(d)} ${inMonth ? '' : 'opacity-35'}" data-day="${dISO}">
-          <span class="text-xs flex items-center justify-between">
-            <span class="${isToday ? 'inline-flex w-5 h-5 rounded-full bg-pine text-white items-center justify-center' : ''}">${d.getDate()}</span>
-            ${hasMeals ? '<span title="' + tk('cal.mealPlanned') + '" class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-mustard-50 shadow-sm shrink-0 leading-none">🍽</span>' : ''}
-          </span>
-          ${mobileMonth
-            ? `<span class="cal-month-dots">${shown.map(ev => `<i${isMinorCalEvent(ev) ? ' class="minor"' : ''} style="background:${colorForCalendarEvent(ev)}${matchesActiveMemberFilter(ev) ? '' : ';opacity:.3'}"></i>`).join('')}${more > 0 ? `<em>+${more}</em>` : ''}</span>`
-            : `${shown.map(ev => `<span class="block truncate text-[10px] rounded px-1 py-0.5 text-ink${isMinorCalEvent(ev) ? ' cal-minor' : ''}${matchesActiveMemberFilter(ev) ? '' : ' opacity-30'}" style="background:${hexToRgba(colorForCalendarEvent(ev), isMinorCalEvent(ev) ? 0.16 : 0.26)};border:1px solid ${hexToRgba(colorForCalendarEvent(ev), 0.55)}">${escapeHtml(ev.title)}</span>`).join('')}${more > 0 ? `<span class="text-[10px] text-ink/40">${tk('cal.lanes.more', { n: more })}</span>` : ''}`}
-        </button>`;
-      }).join('')}
-    </div>
-  `;
-body.querySelectorAll('.month-cell').forEach(btn => {
-btn.addEventListener('click', () => jumpToDayView(btn.dataset.day));
-attachDayDropTarget(btn, btn.dataset.day);
-});
-}
-
-
-function calYearMarks(year) {
-const out = {};
-const ok = (c) => /^#[0-9a-fA-F]{6}$/.test(String(c || ''));
-let all = [];
-try { all = typeof paCallAll === 'function' ? paCallAll('calendar.yearMarks', year) : []; } catch (e) { all = []; }
-(all || []).forEach(m => {
-if (!m || typeof m !== 'object') return;
-Object.keys(m).forEach(iso => {
-if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !m[iso] || typeof m[iso] !== 'object') return;
-const o = out[iso] || (out[iso] = { fill: [], dots: [] });
-if (Array.isArray(m[iso].fill)) m[iso].fill.filter(ok).forEach(c => { if (o.fill.length < 6) o.fill.push(c); });
-if (Array.isArray(m[iso].dots)) m[iso].dots.filter(ok).forEach(c => { if (o.dots.length < 3) o.dots.push(c); });
-});
-});
-return out;
-}
-
-function calPie(cols) {
-if (cols.length === 1) return cols[0];
-const step = 100 / cols.length;
-return 'conic-gradient(' + cols.map((c, i) => c + ' ' + (i * step).toFixed(2) + '% ' + ((i + 1) * step).toFixed(2) + '%').join(', ') + ')';
-}
-function renderYearGrid() {
-const base = new Date();
-base.setFullYear(base.getFullYear() + yearOffset);
-const year = base.getFullYear();
-document.getElementById('periodLabel').classList.add('truncate');
-document.getElementById('periodLabel').textContent = String(year);
-const todayISO = isoDate(new Date());
-const weekdayLabels = calWeekdayLabels('narrow');
-const body = document.getElementById('calendarBody');
-const marks = calYearMarks(year);
-const meals = calShowMeals();
-body.innerHTML = `<div class="${isMobile() ? 'grid grid-cols-2 gap-2 p-2' : currentView === 'overview' ? 'cal-year-ov' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4'}">${
-    [...Array(12)].map((_, monthIndex) => {
-      const cells = monthGridDays(year, monthIndex);
-      const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString(sysLocale(), { month: 'long' });
-      return `
-        <div class="rounded-xl border border-ink/10 bg-white p-3">
-          <button class="year-month-label font-head text-sm mb-2 hover:text-pine transition" data-month="${monthIndex}">${monthLabel}</button>
-          <div class="grid grid-cols-7 gap-[2px] text-center text-[9px] text-ink/30 mb-1">
-            ${weekdayLabels.map(l => `<div>${l}</div>`).join('')}
-          </div>
-          <div class="grid grid-cols-7 gap-[2px]">
-            ${cells.map(d => {
-              const dISO = isoDate(d);
-              const inMonth = d.getMonth() === monthIndex;
-              const isToday = dISO === todayISO;
-              const hasItems = events.some(e => e.date === dISO) || (meals && mealPlan.some(p => p.date === dISO));
-              const mk = inMonth ? marks[dISO] : null;
-              if (mk && (mk.fill.length || mk.dots.length)) {
-                // marks of an add-on (since 1.189.0): round background in the colours, dots under the number
-                const fill = mk.fill.length ? `background:${calPie(mk.fill)};color:#fff;` : '';
-                return `<button class="year-day cal-ymark text-[10px] w-full aspect-square grid place-items-center relative${mk.fill.length ? ' is-filled' : ''}${isToday ? ' is-today' : ''}" style="${fill}" data-day="${dISO}">
-                  <span class="cal-ymark-n">${d.getDate()}</span>
-                  ${mk.dots.length ? `<span class="cal-ydots">${mk.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span>` : ''}
-                </button>`;
-              }
-              return `<button class="year-day text-[10px] w-full aspect-square rounded grid place-items-center relative ${inMonth ? 'text-ink/70 hover:bg-pine/10' : 'text-ink/20'} ${isToday ? 'bg-pine text-white' : (inMonth ? calWeekendCls(d) : '')}" data-day="${dISO}">
-                ${d.getDate()}
-                ${hasItems && !isToday ? '<span class="absolute bottom-0.5 w-1 h-1 rounded-full bg-mustard"></span>' : ''}
-              </button>`;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }).join('')
-  }</div>`;
-body.querySelectorAll('.year-day').forEach(btn => btn.addEventListener('click', () => {
-if (currentView === 'overview') { jumpToDayView(btn.dataset.day); return; } 
-const d = new Date(btn.dataset.day);
-dayOffset = Math.round((d - new Date(new Date().toDateString())) / 86400000);
-calendarMode = 'day';
-document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'day'));
-renderCalendar();
-}));
-body.querySelectorAll('.year-month-label').forEach(btn => btn.addEventListener('click', () => {
-const base2 = new Date(year, parseInt(btn.dataset.month, 10), 1);
-monthOffset = (base2.getFullYear() - new Date().getFullYear()) * 12 + (base2.getMonth() - new Date().getMonth());
-calendarMode = 'month';
-if (currentView === 'overview') calViewRemember('mode', 'month'); 
-document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'month'));
-renderCalendar();
-}));
-}
- 
-
-
-
-const LS_CAL_VIEW = 'pinn.calendarView';
-function calViewPlace() { return currentView === 'overview' ? 'overview' : 'calendar'; }
-function calViewReadAll() {
-try { const all = JSON.parse(localStorage.getItem(LS_CAL_VIEW) || '{}'); return all && typeof all === 'object' && !Array.isArray(all) ? all : {}; } catch (e) { return {}; }
-}
-function calViewProfile() { const u = currentUser(); return u && u.id ? String(u.id) : ''; }
-function calViewRemember(what, value) {
-const id = calViewProfile();
-if (!id || (what === 'mode' && calIsHostPage())) return; 
-const all = calViewReadAll(), place = calViewPlace();
-const mine = all[id] && typeof all[id] === 'object' ? all[id] : (all[id] = {});
-mine[place] = Object.assign({}, mine[place], { [what]: value });
-try { localStorage.setItem(LS_CAL_VIEW, JSON.stringify(all)); } catch (e) {   }
-}
-function calViewMemory(place) {
-const mine = calViewReadAll()[calViewProfile()], m = (mine && mine[place]) || {};
-const phone = isMobile();
-const modes = CAL_PERIODS.map(x => x[0]);
-const dayFirst = phone || (place === 'overview' && isPortraitOrientation());
-
-const scope = phone ? defaultViewScopeMobile : defaultViewScopeDesktop;
-const former = scope === 'both' || scope === place ? (phone ? defaultViewModeMobile : defaultViewModeDesktop) : 'timeline';
-return {
-mode: modes.includes(m.mode) ? m.mode : (dayFirst ? 'day' : 'week'),
-display: ['timeline', 'list', 'rows', 'split'].includes(m.display) ? m.display : former,
-};
-}
- 
-document.querySelectorAll('.mode-btn').forEach(btn => {
-btn.addEventListener('click', () => calSetMode(btn.dataset.mode));
-});
-document.getElementById('calPeriodBtn').addEventListener('click', () => {
-const i = CAL_PERIODS.findIndex(x => x[0] === calendarMode);
-calSetMode(CAL_PERIODS[(i + 1) % CAL_PERIODS.length][0]);
-});
-document.getElementById('prevPeriod').addEventListener('click', () => {
-if (calendarMode === 'day') dayOffset--;
-else if (calHasLongViews() && calendarMode === 'month') monthOffset--;
-else if (calHasLongViews() && calendarMode === 'year') yearOffset--;
-else weekOffset--;
-renderCalendar();
-if (currentView === 'overview') renderRecipesForCurrentView();
-});
-document.getElementById('nextPeriod').addEventListener('click', () => {
-if (calendarMode === 'day') dayOffset++;
-else if (calHasLongViews() && calendarMode === 'month') monthOffset++;
-else if (calHasLongViews() && calendarMode === 'year') yearOffset++;
-else weekOffset++;
-renderCalendar();
-if (currentView === 'overview') renderRecipesForCurrentView();
-});
-document.getElementById('todayBtn').addEventListener('click', () => {
-weekOffset = 0; monthOffset = 0; dayOffset = 0; yearOffset = 0;
-renderCalendar();
-if (currentView === 'overview') renderRecipesForCurrentView();
-});
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('calendarview');

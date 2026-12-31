@@ -94,12 +94,16 @@ function setView(view) {
   if (settingsTop) view = 'settings';
   if (!isViewAllowed(view)) view = firstAllowedView(); // Guests: locked menus
   if (view === 'account') view = 'settings';
+  // Lazy script groups (js/lazyload.js): if this page still needs its scripts, they are fetched first and the
+  // navigation is resumed by setView(view) afterwards; a failed load keeps the current page and shows a notice.
+  if (typeof lazyRequestView === 'function' && lazyRequestView(view)) return;
   try { if (typeof mlsCheck === 'function') mlsCheck(view); } catch (e) { /* menu lock (js/menulock.js): never block navigation by an error */ }
   const isNavigatingToNewView = view !== currentView;
   if (isNavigatingToNewView && (view === 'overview' || view === 'recipes')) {
     weekSliderNeedsAutoScroll = true;
   }
   currentView = view;
+  try { if (typeof viewPollSync === 'function') viewPollSync(); } catch (e) { /* page timers (js/basics.js) */ }
   try { if (typeof paCallAll === 'function') paCallAll('view.changed', view); } catch (e) { /* add-ons: e.g. the shopping notice hides on the lists page */ }
   if (typeof paEmit === 'function') paEmit('view.changed', view);   // event for pinnAddon.api(id).on (since 1.192.0)
   try { if (typeof nbOnView === 'function') nbOnView(); } catch (e) { /* menu bar at the bottom (js/menubar.js, since 1.181.0) */ }

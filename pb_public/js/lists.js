@@ -536,14 +536,25 @@ function renderListsTabs() {
   }).join('');
   document.querySelectorAll('.lists-tabbar').forEach(bar => {
     if (bar.dataset.html === html) return;
-    const scroll = bar.scrollLeft;
+    // A bar that is filled for the first time starts at 0 - reading scrollLeft here would force a
+    // layout of the whole view while it is still being set up.
+    const scroll = bar.dataset.html === undefined ? 0 : bar.scrollLeft;
     bar.innerHTML = html;
     bar.dataset.html = html;
-    bar.scrollLeft = scroll;
+    // Writing scrollLeft forces a synchronous layout even when the value stays 0 (the default after
+    // innerHTML anyway). Only restore it when the user had actually scrolled the tabs.
+    if (scroll) bar.scrollLeft = scroll;
     const active = bar.querySelector('.ls-tab.active');
-    if (active && bar.offsetParent) {
-      const r = active.getBoundingClientRect(), br = bar.getBoundingClientRect();
-      if (r.left < br.left || r.right > br.right) bar.scrollLeft += (r.left - br.left) - (br.width - r.width) / 2;
+    // Centring the active tab is only cosmetic: do it after the current view update has been laid out
+    // once, instead of forcing an extra synchronous layout inside the render.
+    if (active) {
+      const token = bar._lsTabRaf = (bar._lsTabRaf || 0) + 1;
+      const centre = () => {
+        if (token !== bar._lsTabRaf || !active.isConnected || !bar.offsetParent) return;
+        const r = active.getBoundingClientRect(), br = bar.getBoundingClientRect();
+        if (r.left < br.left || r.right > br.right) bar.scrollLeft += (r.left - br.left) - (br.width - r.width) / 2;
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(centre); else centre();
     }
   });
 }

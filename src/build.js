@@ -36,7 +36,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { bundle } = require('./bundle');
+const { bundle, parseLazy } = require('./bundle');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = __dirname;
@@ -126,6 +126,10 @@ if (!/^\d+\.\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?$/.test(version)) fail('src/version
   // … and only the deferred ones for the bundle (the synchronous five must stay synchronous)
   const scripts = fileNames(html, scriptRe);
   const styles = fileNames(html, styleRe);
+  // Lazy groups (@lazy markers in the frame): their files are bundled separately and are not startup parts,
+  // so the start check (PINN_APP_PARTS) must not wait for them.
+  let lazyNames;
+  try { lazyNames = new Set(parseLazy(html).files); } catch (e) { fail(e.message); }
   const quote = list => list.map(n => "'" + n + "'").join(', ');
   if (html.split('{{PINN_APP_PARTS}}').length !== 2) fail('{{PINN_APP_PARTS}} must appear exactly once');
   if (html.split('{{PINN_APP_STYLES}}').length !== 2) fail('{{PINN_APP_STYLES}} must appear exactly once');
@@ -157,7 +161,7 @@ if (!/^\d+\.\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?$/.test(version)) fail('src/version
     }
   }
 
-  html = html.replace('{{PINN_APP_PARTS}}', () => quote(allScripts));
+  html = html.replace('{{PINN_APP_PARTS}}', () => quote(allScripts.filter(n => !lazyNames.has(n))));
 
   // Bundle: styles and the five synchronous head scripts inline into the page, the rest into dist/app-1…n.js.
   // This also fills {{PINN_APP_STYLES}} and replaces every ?v= by a content hash.
@@ -183,6 +187,7 @@ if (!/^\d+\.\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?$/.test(version)) fail('src/version
     html, version, parts: used.size,
     files: out.files, manifest: out.manifest,
     scripts: out.scripts, chunks: out.chunkCount, styles: out.styles,
+    lazy: out.lazy,
   };
 }
 
@@ -226,4 +231,5 @@ if (result.minifySkipped && result.minifySkipped.length)
   console.warn('build: ' + result.minifySkipped.length + ' script(s) left unminified (scanner bailed out): ' + result.minifySkipped.join(', '));
 console.log('built ' + rel(OUT) + ' – version ' + result.version + ', ' + result.parts + ' parts, ' +
   result.scripts + ' js/ files in ' + result.chunks + ' chunk(s), ' + result.styles.join(' + ') + ', ' +
+  result.lazy.length + ' lazy group(s) (' + result.lazy.map(g => g.group + ': ' + g.files.length + ' file(s), ' + g.bytes + ' bytes').join('; ') + '), ' +
   (result.html.match(/\n/g) || []).length + ' lines');

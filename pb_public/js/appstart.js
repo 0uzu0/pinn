@@ -182,7 +182,7 @@ async function bootAppReady() {
   setInterval(() => syncAppleCalendarFile(false), 60 * 1000); // check for changes every 60 s
   setInterval(() => { if (document.visibilityState === 'visible') loadTaskRecords(); }, 60 * 1000); // tasks from other devices
   setInterval(pullRemoteChanges, 60 * 1000); // fetch changes from other devices
-  setInterval(() => { if (document.visibilityState === 'visible' && currentView === 'finance') loadExpenses(); }, 60 * 1000); // expenses from other devices
+  viewPoll('finance', loadExpenses, 60 * 1000); // expenses from other devices, only while Finances is open
   var refreshBtn = document.getElementById('refreshCalendarBtn');
   if (refreshBtn) refreshBtn.addEventListener('click', () => triggerFullCalendarResync());
 

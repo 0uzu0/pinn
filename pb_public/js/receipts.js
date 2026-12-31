@@ -841,6 +841,8 @@ if (typeof document !== 'undefined') {
     if (b) kbPick(b.dataset.kbpick === '1' ? (currentShoppingListId || '') : '');
   });
 }
+// Loaded lazily (js/lazyload.js): the lists page may already be on screen – fill its receipt box right away
+kbRenderPending();
 
 // Marks this file as loaded – the start check in index.html reports missing app files
 (window.PINN_PARTS = window.PINN_PARTS || []).push('receipts');

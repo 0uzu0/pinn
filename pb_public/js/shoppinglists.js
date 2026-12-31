@@ -161,17 +161,20 @@ function renderShoppingOverview() {
   }).join('');
   grid.innerHTML = cards + ('\n    <button type="button" id="shoppingNewListCard" class="rounded-2xl border-2 border-dashed border-ink/15 text-ink/40 hover:text-pine hover:border-pine transition p-4 min-h-[11rem] flex flex-col items-center justify-center gap-2 select-none">\n      <span class="text-3xl leading-none">+</span>\n      <span class="text-sm">' + tk('lists.modal.newTitle') + '</span>\n    </button>\n  ');
   if (typeof kbRenderPending === 'function') kbRenderPending(); // e-receipts of the last 48 h (js/receipts.js)
-  grid.querySelectorAll('.shopping-list-card').forEach(card => {
-    card.addEventListener('click', () => {
-      if (shoppingDragSuppressClick) return;
-      openShoppingList(card.dataset.listId);
-    });
-  });
-  document.getElementById('shoppingNewListCard').addEventListener('click', () => {
-    if (shoppingDragSuppressClick) return;
-    openShoppingListModal();
-  });
 }
+// One delegated click listener on the grid instead of fresh listeners on every card after each redraw.
+(function attachShoppingOverviewClicks() {
+  const grid = document.getElementById('shoppingListGrid');
+  if (!grid) return;
+  grid.addEventListener('click', e => {
+    if (shoppingDragSuppressClick) return;
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    const card = t.closest('.shopping-list-card');
+    if (card && grid.contains(card)) { openShoppingList(card.dataset.listId); return; }
+    if (t.closest('#shoppingNewListCard')) openShoppingListModal();
+  });
+})();
 
 /* ---------- Reorder shopping lists by drag & drop (like app icons on the iPhone) ----------
    Touch: press and hold a card until it lifts, then drag - the other cards

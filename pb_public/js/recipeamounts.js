@@ -105,13 +105,49 @@ function recipeUnitIndex() {
   recipeUnitIdx = rows;
   return rows;
 }
+// Bucket the unit spellings by their first and last character. recipeUnitAt/End used to walk the whole
+// index (hundreds of spellings, each with toLowerCase/startsWith) for every ingredient line. Inside a
+// bucket the original longest-first order is kept, so the first match is exactly the same as before.
+let recipeUnitPosIdx = null;
+function recipeUnitPosIndex() {
+  if (recipeUnitPosIdx) return recipeUnitPosIdx;
+  const first = new Map(), last = new Map();
+  const add = (map, key, r) => { let arr = map.get(key); if (!arr) { arr = []; map.set(key, arr); } arr.push(r); };
+  recipeUnitIndex().forEach((r, i) => {
+    r.idx = i;
+    const k1 = r.cs ? r.w.charAt(0) : r.low.charAt(0);
+    const k2 = r.cs ? r.w.charAt(r.w.length - 1) : r.low.charAt(r.low.length - 1);
+    add(first, k1, r);
+    add(last, k2, r);
+  });
+  recipeUnitPosIdx = { first, last };
+  return recipeUnitPosIdx;
+}
+// Case-sensitive spellings (e.g. "EL") live under their exact character, case-insensitive ones under the
+// lower-case character. If both buckets apply, merge them by their original index.
+function recipeUnitCandidates(idx, side, low, s) {
+  const map = idx[side];
+  const k1 = side === 'first' ? low.charAt(0) : low.charAt(low.length - 1);
+  const k2 = side === 'first' ? s.charAt(0) : s.charAt(s.length - 1);
+  const a = map.get(k1) || [];
+  if (k2 === k1) return a;
+  const b = map.get(k2) || [];
+  if (!a.length) return b;
+  if (!b.length) return a;
+  const out = [];
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) out.push(a[i].idx < b[j].idx ? a[i++] : b[j++]);
+  while (i < a.length) out.push(a[i++]);
+  while (j < b.length) out.push(b[j++]);
+  return out;
+}
 // Unit at the start of a text ("EL Zucker", "cups flour", "大さじ"): { text, unit, to, pinch, len } – len also covers
 // a dot and the spaces after it. A Latin/Cyrillic unit must end there ("2 garlic" is no "g").
 function recipeUnitAt(rest) {
   const s = String(rest || '');
   if (!s) return null;
   const low = s.toLowerCase();
-  for (const r of recipeUnitIndex()) {
+  for (const r of recipeUnitCandidates(recipeUnitPosIndex(), 'first', low, s)) {
     if (r.cs ? !s.startsWith(r.w) : !low.startsWith(r.low)) continue;
     const next = s.charAt(r.w.length);
     if (next && !RECIPE_CJK.test(r.w) && !/[\s.,;:()/]/.test(next)) continue;
@@ -126,7 +162,7 @@ function recipeUnitAt(rest) {
 function recipeUnitAtEnd(text) {
   const s = String(text || '');
   const low = s.toLowerCase();
-  for (const r of recipeUnitIndex()) {
+  for (const r of recipeUnitCandidates(recipeUnitPosIndex(), 'last', low, s)) {
     if (r.cs ? !s.endsWith(r.w) : !low.endsWith(r.low)) continue;
     const i = s.length - r.w.length;
     const prev = s.charAt(i - 1);

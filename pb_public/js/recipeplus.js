@@ -231,12 +231,26 @@ function rpTextHas(low, alg, extraWords) {
   return (re !== null && re.test(rest)) || (hasExtra && extraWords.some(w => rpHasWord(rest, w)));
 }
 const rpAlgCache = new Map();
+const RP_ALG_KEYS = Object.keys(RP_ALG);
 function rpDetected(r) {
   const key = r.id + '|' + (r.ingredients || []).join('\n');
   if (rpAlgCache.has(key)) return rpAlgCache.get(key);
   const lines = (r.ingredients || []).filter(l => l && !isLikelyGroupHeader(l)).map(rpLow);
   const found = new Set();
-  Object.keys(RP_ALG).forEach(a => { if (lines.some(l => rpTextHas(l, a))) found.add(a); });
+  // Same rules as rpTextHas(low, allergen), but the compiled matcher and the exception list are looked
+  // up once per allergen instead of once per ingredient line (the first recipes render tests ~16,000 lines).
+  for (const a of RP_ALG_KEYS) {
+    const re = rpAlgRe(a);
+    if (re === null) continue;
+    const not = RP_ALG_NOT_LOW[a] || [];
+    for (let i = 0; i < lines.length; i++) {
+      const low = lines[i];
+      if (!re.test(low)) continue;
+      let rest = low;
+      for (let j = 0; j < not.length; j++) { const n = not[j]; if (rest.indexOf(n) !== -1) rest = rest.split(n).join(' '); }
+      if (re.test(rest)) { found.add(a); break; }
+    }
+  }
   if (rpAlgCache.size > 400) rpAlgCache.clear();
   rpAlgCache.set(key, found);
   return found;
@@ -480,8 +494,10 @@ function rpCost(r, servings) {
     const name = mealIngredientName(line);
     if (!name || RP_BASICS.test(name) || (typeof isToTasteIngredient === 'function' && isToTasteIngredient(line))) return;
     count++;
-    const q = parseLeadingQuantity(line);
+    // Look up the price first: without a known price the quantity is never used for the cost, so the
+    // (comparatively expensive) quantity/unit parsing can be skipped for that line.
     const price = (shoppingPrices || []).length ? rpFindPrice(name) : null;
+    const q = price ? parseLeadingQuantity(line) : null;
     let cost = null;
     if (q && price) {
       const amount = (q.min + q.max) / 2 * factor;

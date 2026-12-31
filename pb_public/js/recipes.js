@@ -120,7 +120,8 @@ function sortedRecipes(source = recipes) {
   if (typeof rpFilterRecipes === 'function') arr = rpFilterRecipes(arr); // collection / diet (js/recipeplus.js)
   const sortEl = document.getElementById('recipeSort');
   const how = sortEl ? sortEl.value : '';
-  if (how === 'rated' || how === 'longAgo' || how === 'cheapest') return rpSortRecipes(arr, how);
+  // The sort options rated / longAgo / cheapest come from js/recipeplus.js (lazy group "cooking"): only use it when it is there
+  if (typeof rpSortRecipes === 'function' && (how === 'rated' || how === 'longAgo' || how === 'cheapest')) return rpSortRecipes(arr, how);
   const coll = new Intl.Collator(sysLocale());
   switch (how) {
     case 'title': arr.sort((a, b) => coll.compare(a.title, b.title)); break;
@@ -825,6 +826,7 @@ function openRecipeDetailPage(recipeId, publicEntry = null) {
       openRecipeDetailPage(own.id);
     };
     if (typeof rpDetailExtras === 'function') rpDetailExtras(r, publicEntry); // cooking mode, share/print (js/recipeplus.js)
+    ensureRecipeDetailExtras(r, publicEntry);
     scrollRecipeDetailToTop();
     return;
   }
@@ -845,7 +847,23 @@ function openRecipeDetailPage(recipeId, publicEntry = null) {
   };
 
   if (typeof rpDetailExtras === 'function') rpDetailExtras(r, null); // ratings, notes, price, diet … (js/recipeplus.js)
+  ensureRecipeDetailExtras(r, null);
   scrollRecipeDetailToTop();
+}
+
+// recipeplus.js and cookmode.js are the lazy group "cooking" (js/lazyload.js) and are only fetched before the
+// recipes page renders. A recipe opened straight from the overview (or from a meal) fetches them here and gets
+// its cooking extras attached as soon as they have arrived – unless the detail page was closed or replaced.
+function ensureRecipeDetailExtras(r, publicEntry) {
+  if (typeof rpDetailExtras === 'function' || typeof lazyEnsureGroup !== 'function') return;
+  lazyEnsureGroup('cooking').then(() => {
+    if (typeof rpDetailExtras !== 'function') return;
+    const cur = recipeDetailCurrent;
+    const same = publicEntry ? (cur && cur.pub === publicEntry.id) : (cur && cur.id === r.id);
+    const view = document.getElementById('recipeDetailView');
+    if (!same || !view || view.classList.contains('hidden')) return;
+    rpDetailExtras(r, publicEntry || null);
+  }).catch(() => { if (typeof lazyLoadFailed === 'function') lazyLoadFailed(); });
 }
 
 // Always open a recipe at the top: on the Mac the page stayed at the scroll position of the list

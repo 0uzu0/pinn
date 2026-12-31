@@ -57,6 +57,37 @@ function tickClock() {
 tickClock();
 setInterval(tickClock, 30000);
 
+/* Timers for one page only (js/basics.js): the callback runs while that page is the current view and pinn. is visible.
+   viewPoll(views, fn, ms) registers a job; viewPollSync() (called by setView in js/views.js and on visibilitychange)
+   starts and stops the real interval. Becoming active runs the callback once right away, after the view was drawn. */
+const viewPollJobs = [];
+let viewPollBound = false;
+function viewPollSync() {
+  const show = document.visibilityState !== 'hidden';
+  viewPollJobs.forEach(job => {
+    const on = show && job.views.indexOf(currentView) !== -1;
+    if (on && !job.timer) {
+      job.timer = setInterval(job.tick, job.ms);
+      const gen = ++job.gen;
+      setTimeout(() => { if (job.gen === gen) job.tick(); }, 0);
+    } else if (!on && job.timer) {
+      clearInterval(job.timer);
+      job.timer = null;
+      job.gen++;
+    }
+  });
+}
+function viewPoll(views, tick, ms) {
+  const job = { views: Array.isArray(views) ? views : [views], tick: tick, ms: ms, timer: null, gen: 0 };
+  viewPollJobs.push(job);
+  if (!viewPollBound) {
+    viewPollBound = true;
+    document.addEventListener('visibilitychange', viewPollSync);
+  }
+  viewPollSync();
+  return job;
+}
+
 /* ==========================================================
    Weather (but only via the own server: pb_hooks/residence.pb.js)
    ----------------------------------------------------------

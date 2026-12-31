@@ -501,8 +501,7 @@ function clnTick() {
 }
 function clnStartTimer() {
   if (clnTimer) return;
-  clnTimer = setInterval(clnTick, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) clnTick(); });
+  clnTimer = viewPoll('calendar', clnTick, 30000);
 }
 
 // Marks this file as loaded – the start check in index.html reports missing app files

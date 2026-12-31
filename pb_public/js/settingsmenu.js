@@ -577,8 +577,10 @@ function setmOnView(view) {
   } catch (e) { console.warn('[settings]', e); }
 }
 // renderSettings (js/settings.js) and the cards of the add-ons: draw anew, but not while a field of an own row is in use
+let setmRefreshHold = 0; // > 0 while renderSettings fills the page; the menu is then drawn once at its end
 function setmRefresh() {
   setmDrawnOnce = true;
+  if (setmRefreshHold > 0) return;
   setmGroupsCache = null;
   try {
     const a = document.activeElement;

@@ -67,7 +67,16 @@ document.querySelectorAll('.household-type-btn').forEach(btn => {
   });
 });
 
+// One draw for the whole page: the add-on cards and the menu ask for a refresh while the page is
+// still being filled. Those requests are held back and the menu is drawn once, at the end (was 2–3 full menu builds).
 function renderSettings() {
+  if (typeof setmRefreshHold === 'number') setmRefreshHold++;
+  try { renderSettingsInner(); } finally {
+    if (typeof setmRefreshHold === 'number') setmRefreshHold--;
+    if (!setmRefreshHold && typeof setmRefresh === 'function') setmRefresh();
+  }
+}
+function renderSettingsInner() {
   renderAccountSettings();
   document.getElementById('settingsLastName').value = lastName;
   renderHouseholdTypeSetting();
@@ -94,7 +103,6 @@ function renderSettings() {
   if (typeof nbRenderSettings === 'function') nbRenderSettings(); // Menu bar at the bottom: not for guests (js/menubar.js, since 1.181.0)
   if (typeof srRenderSettings === 'function') srRenderSettings(); // Streaks & medals (js/streaks.js, since 1.186.0)
   if (typeof paRenderCard === 'function') paRenderCard(); // Add-ons: card for admins + own cards of the add-ons (js/extensioncard.js)
-  if (typeof setmRefresh === 'function') setmRefresh(); // the menu of the settings page (js/settingsmenu.js, since 1.184.0)
 }
 
 // Opens a settings card – also one inside another card (e.g. Admin → System) – together with every card around it and

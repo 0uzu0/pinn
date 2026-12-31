@@ -1683,6 +1683,35 @@ tickClock();
 setInterval(tickClock, 30000);
 
 
+const viewPollJobs = [];
+let viewPollBound = false;
+function viewPollSync() {
+const show = document.visibilityState !== 'hidden';
+viewPollJobs.forEach(job => {
+const on = show && job.views.indexOf(currentView) !== -1;
+if (on && !job.timer) {
+job.timer = setInterval(job.tick, job.ms);
+const gen = ++job.gen;
+setTimeout(() => { if (job.gen === gen) job.tick(); }, 0);
+} else if (!on && job.timer) {
+clearInterval(job.timer);
+job.timer = null;
+job.gen++;
+}
+});
+}
+function viewPoll(views, tick, ms) {
+const job = { views: Array.isArray(views) ? views : [views], tick: tick, ms: ms, timer: null, gen: 0 };
+viewPollJobs.push(job);
+if (!viewPollBound) {
+viewPollBound = true;
+document.addEventListener('visibilitychange', viewPollSync);
+}
+viewPollSync();
+return job;
+}
+
+
 
 function weatherIconForCode(code, night) { return wxIcon(wxIconName(code, !!night)); }
 
@@ -1699,6 +1728,129 @@ if (t && t.tagName === 'IMG' && t.hasAttribute('data-pinn-rm-narrow') && t.natur
 }, true);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('basics');
+
+;
+/* js/lazyload.js */
+
+
+(function () {
+'use strict';
+var groups = window.PINN_LAZY || {};
+var state = {}; 
+var viewSeq = 0; 
+function lazyIsLoaded(name) {
+return !!(state[name] && state[name].status === 'done');
+}
+function lazyGroupsForView(view) {
+return Object.keys(groups).filter(function (name) {
+return (groups[name].views || []).indexOf(view) !== -1;
+});
+}
+
+
+function fetchGroup(name) {
+var def = groups[name];
+return new Promise(function (resolve, reject) {
+var el = document.createElement('script');
+el.src = def.src;
+el.async = true;
+el.setAttribute('data-lazy-group', name);
+el.onload = function () {
+var parts = window.PINN_PARTS || [];
+var missing = (def.files || []).filter(function (f) { return parts.indexOf(f) === -1; });
+if (missing.length) {
+if (el.parentNode) el.parentNode.removeChild(el);
+reject(new Error('lazy group ' + name + ' did not register: ' + missing.join(', ')));
+return;
+}
+resolve(name);
+};
+el.onerror = function () {
+if (el.parentNode) el.parentNode.removeChild(el);
+reject(new Error('lazy group ' + name + ' failed to load: ' + def.src));
+};
+(document.head || document.documentElement).appendChild(el);
+});
+}
+function lazyEnsureGroup(name) {
+if (!groups[name]) return Promise.reject(new Error('unknown lazy group: ' + name));
+var st = state[name];
+if (st && st.status === 'done') return Promise.resolve(name);
+if (st && st.promise) return st.promise;
+st = state[name] = { status: 'loading', promise: null };
+var deps = (groups[name].deps || []).map(lazyEnsureGroup);
+st.promise = Promise.all(deps).then(function () {
+return fetchGroup(name);
+}).then(function () {
+st.status = 'done';
+st.promise = null;
+return name;
+}, function (err) {
+if (state[name] === st) delete state[name]; 
+throw err;
+});
+return st.promise;
+}
+function lazyEnsureView(view) {
+return Promise.all(lazyGroupsForView(view).map(lazyEnsureGroup));
+}
+function lazyLoadFailed() {
+var text = typeof tk === 'function' ? tk('lazy.loadFailed') : '加载失败，请检查网络后重试。';
+var box = document.getElementById('lazyLoadNotice');
+if (!box) {
+box = document.createElement('div');
+box.id = 'lazyLoadNotice';
+box.setAttribute('role', 'alert');
+box.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:90vw;padding:10px 16px;border-radius:10px;background:#2f2a24;color:#fff;font-size:14px;line-height:1.4;z-index:100000;box-shadow:0 6px 20px rgba(0,0,0,.25);text-align:center;';
+document.body.appendChild(box);
+}
+box.textContent = text;
+clearTimeout(lazyLoadFailed.timer);
+lazyLoadFailed.timer = setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 5000);
+}
+
+
+function lazyRequestView(view) {
+var seq = ++viewSeq;
+var names = lazyGroupsForView(view);
+var pending = names.filter(function (n) { return !lazyIsLoaded(n); });
+if (!pending.length) return false;
+Promise.all(names.map(lazyEnsureGroup)).then(function () {
+if (seq !== viewSeq) return; 
+if (typeof setView === 'function') setView(view);
+}, function (err) {
+if (seq !== viewSeq) return;
+try { console.warn('[pinn.] lazy view failed: ' + view, err); } catch (e) {   }
+lazyLoadFailed();
+});
+return true;
+}
+function lazyPrefetchAll() {
+var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+if (conn && conn.saveData) return;
+var names = Object.keys(groups);
+var i = 0;
+(function next() {
+if (i >= names.length) return;
+var name = names[i++];
+lazyEnsureGroup(name).then(next, next);
+})();
+}
+function schedulePrefetch() {
+if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(function () { lazyPrefetchAll(); }, { timeout: 6000 });
+else setTimeout(lazyPrefetchAll, 2500);
+}
+if (document.readyState === 'complete') schedulePrefetch();
+else window.addEventListener('load', schedulePrefetch, { once: true });
+window.lazyIsLoaded = lazyIsLoaded;
+window.lazyGroupsForView = lazyGroupsForView;
+window.lazyEnsureGroup = lazyEnsureGroup;
+window.lazyEnsureView = lazyEnsureView;
+window.lazyRequestView = lazyRequestView;
+window.lazyPrefetchAll = lazyPrefetchAll;
+window.lazyLoadFailed = lazyLoadFailed;
+(window.PINN_PARTS = window.PINN_PARTS || []).push('lazyload');
+})();
 
 ;
 /* js/popups.js */
@@ -6741,325 +6893,3 @@ run('/api/pinn/families/delete', { id: el.dataset.id }, tk('mainAdmin.fam.family
 }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('familyadmin');
-
-;
-/* js/setupstart.js */
-
-
-
-
-const PINN_SETUP_TEXTS = {
-en: {
-btn: '⚙︎ Setup',
-open: 'The setup of pinn. is not finished yet. Without it, HTTPS, push notifications and the home screen app are missing.',
-openHttps: 'The setup of pinn. is not finished yet. HTTPS is already working, the remaining steps are quickly done or skipped.',
-resume: 'Continue setup',
-restart: 'Saved settings only take effect after pinn. restarts.',
-restartBtn: 'Apply now (short restart)',
-restarting: 'pinn. is restarting …',
-loginHint: 'New here? The initial setup starts after logging in as main admin.',
-loginBtn: 'Log in as main admin',
-loginMain: 'The first time, the password is “Admin” – then you set your own and the setup starts.',
-loadError: 'The setup could not be loaded (pb_public/setupwizard.js missing?).',
-},
-fr: {
-btn: '⚙︎ Configuration',
-open: 'La configuration de pinn. n\'est pas encore terminée. Sans elle, HTTPS, les notifications push et l\'app sur l\'écran d\'accueil manquent.',
-openHttps: 'La configuration de pinn. n\'est pas encore terminée. HTTPS fonctionne déjà, les étapes restantes sont vite faites ou passées.',
-resume: 'Poursuivre la configuration',
-restart: 'Les réglages enregistrés ne prennent effet qu\'après un redémarrage de pinn.',
-restartBtn: 'Appliquer maintenant (court redémarrage)',
-restarting: 'pinn. redémarre …',
-loginHint: 'Nouveau ? La configuration initiale démarre après la connexion en tant qu\'administrateur principal.',
-loginBtn: 'Se connecter en administrateur principal',
-loginMain: 'La première fois, le mot de passe est « Admin » – vous en définissez ensuite un vôtre et la configuration démarre.',
-loadError: 'La configuration n\'a pas pu être chargée (pb_public/setupwizard.js manquant ?).',
-},
-es: {
-btn: '⚙︎ Configuración',
-open: 'La configuración de pinn. aún no ha terminado. Sin ella faltan HTTPS, las notificaciones push y la app en la pantalla de inicio.',
-openHttps: 'La configuración de pinn. aún no ha terminado. HTTPS ya funciona; los pasos restantes se hacen o se omiten rápido.',
-resume: 'Continuar la configuración',
-restart: 'Los ajustes guardados solo se aplican tras reiniciar pinn.',
-restartBtn: 'Aplicar ahora (reinicio breve)',
-restarting: 'pinn. se está reiniciando …',
-loginHint: '¿Eres nuevo? La configuración inicial empieza al iniciar sesión como administrador principal.',
-loginBtn: 'Iniciar sesión como administrador principal',
-loginMain: 'La primera vez la contraseña es «Admin» – después eliges una propia y empieza la configuración.',
-loadError: 'No se pudo cargar la configuración (¿falta pb_public/setupwizard.js?).',
-},
-it: {
-btn: '⚙︎ Configurazione',
-open: 'La configurazione di pinn. non è ancora terminata. Senza di essa mancano HTTPS, le notifiche push e l’app nella schermata Home.',
-openHttps: 'La configurazione di pinn. non è ancora terminata. HTTPS funziona già, i passi restanti si fanno o si saltano in fretta.',
-resume: 'Continua la configurazione',
-restart: 'Le impostazioni salvate diventano attive solo dopo il riavvio di pinn.',
-restartBtn: 'Applica ora (breve riavvio)',
-restarting: 'pinn. si sta riavviando …',
-loginHint: 'Sei nuovo? La configurazione iniziale parte dopo l’accesso come amministratore principale.',
-loginBtn: 'Accedi come amministratore principale',
-loginMain: 'La prima volta la password è «Admin»: poi ne imposti una tua e parte la configurazione.',
-loadError: 'Impossibile caricare la configurazione (manca pb_public/setupwizard.js?).',
-},
-pt: {
-btn: '⚙︎ Configuração',
-open: 'A configuração do pinn. ainda não foi concluída. Sem ela, faltam HTTPS, notificações push e o app na tela de início.',
-openHttps: 'A configuração do pinn. ainda não foi concluída. O HTTPS já funciona, e os passos restantes são rápidos de fazer ou pular.',
-resume: 'Continuar a configuração',
-restart: 'As configurações salvas só passam a valer depois que o pinn. reiniciar.',
-restartBtn: 'Aplicar agora (reinício rápido)',
-restarting: 'O pinn. está reiniciando …',
-loginHint: 'É novo por aqui? A configuração inicial começa ao entrar como administrador principal.',
-loginBtn: 'Entrar como administrador principal',
-loginMain: 'Na primeira vez a senha é “Admin” – depois você define a sua e a configuração começa.',
-loadError: 'Não foi possível carregar a configuração (falta pb_public/setupwizard.js?).',
-},
-zh: {
-btn: '⚙︎ 设置向导',
-open: 'pinn. 的设置尚未完成。没有它，就缺少 HTTPS、推送通知和主屏幕上的应用。',
-openHttps: 'pinn. 的设置尚未完成。HTTPS 已经可用，剩下的步骤很快就能完成或跳过。',
-resume: '继续设置',
-restart: '保存的设置要在 pinn. 重启后才会生效。',
-restartBtn: '立即应用（短暂重启）',
-restarting: 'pinn. 正在重启 …',
-loginHint: '第一次使用？以主管理员身份登录后，初始设置就会开始。',
-loginBtn: '以主管理员身份登录',
-loginMain: '首次登录时密码是“Admin”——之后你设置自己的密码，设置向导随即开始。',
-loadError: '无法加载设置向导（缺少 pb_public/setupwizard.js？）。',
-},
-ja: {
-btn: '⚙︎ 初期設定',
-open: 'pinn. の初期設定はまだ完了していません。完了しないと、HTTPS、プッシュ通知、ホーム画面のアプリが使えません。',
-openHttps: 'pinn. の初期設定はまだ完了していません。HTTPS はすでに使えます。残りのステップはすぐに終わるか、スキップできます。',
-resume: '初期設定を続ける',
-restart: '保存した設定は pinn. の再起動後に反映されます。',
-restartBtn: '今すぐ反映（短い再起動）',
-restarting: 'pinn. を再起動中 …',
-loginHint: 'はじめての方へ：メイン管理者としてログインすると初期設定が始まります。',
-loginBtn: 'メイン管理者としてログイン',
-loginMain: '初回のパスワードは「Admin」です。そのあと自分のパスワードを設定すると、初期設定が始まります。',
-loadError: '初期設定を読み込めませんでした（pb_public/setupwizard.js がありませんか？）。',
-},
-ko: {
-btn: '⚙︎ 초기 설정',
-open: 'pinn. 초기 설정이 아직 끝나지 않았어요. 설정하지 않으면 HTTPS, 푸시 알림, 홈 화면 앱을 쓸 수 없어요.',
-openHttps: 'pinn. 초기 설정이 아직 끝나지 않았어요. HTTPS는 이미 작동하고, 남은 단계는 금방 끝내거나 건너뛸 수 있어요.',
-resume: '초기 설정 계속하기',
-restart: '저장한 설정은 pinn.을 다시 시작한 뒤에 적용돼요.',
-restartBtn: '지금 적용(잠깐 다시 시작)',
-restarting: 'pinn.을 다시 시작하는 중 …',
-loginHint: '처음이신가요? 메인 관리자로 로그인하면 초기 설정이 시작돼요.',
-loginBtn: '메인 관리자로 로그인',
-loginMain: '처음에는 비밀번호가 “Admin”이에요 – 그다음 내 비밀번호를 정하면 초기 설정이 시작돼요.',
-loadError: '초기 설정을 불러올 수 없어요(pb_public/setupwizard.js가 없나요?).',
-},
-
-ru: {
-btn: '⚙︎ Настройка',
-open: 'Настройка pinn. ещё не завершена. Без неё не будут работать HTTPS, push-уведомления и приложение на главном экране.',
-openHttps: 'Настройка pinn. ещё не завершена. HTTPS уже работает, остальные шаги можно быстро выполнить или пропустить.',
-resume: 'Продолжить настройку',
-restart: 'Сохранённые настройки вступят в силу только после перезапуска pinn.',
-restartBtn: 'Применить сейчас (короткий перезапуск)',
-restarting: 'pinn. перезапускается …',
-loginHint: 'Впервые здесь? Первоначальная настройка начнётся после входа главного администратора.',
-loginBtn: 'Войти как главный администратор',
-loginMain: 'В первый раз пароль – «Admin», затем вы зададите свой, и начнётся настройка.',
-loadError: 'Не удалось загрузить настройку (нет pb_public/setupwizard.js?).',
-},
-
-nl: {
-btn: '⚙︎ Installatie',
-open: 'De installatie van pinn. is nog niet afgerond. Zonder installatie ontbreken HTTPS, pushmeldingen en de app op het beginscherm.',
-openHttps: 'De installatie van pinn. is nog niet afgerond. HTTPS werkt al, de overige stappen zijn snel gedaan of overgeslagen.',
-resume: 'Installatie voortzetten',
-restart: 'Opgeslagen instellingen gaan pas in nadat pinn. opnieuw is opgestart.',
-restartBtn: 'Nu toepassen (korte herstart)',
-restarting: 'pinn. start opnieuw op …',
-loginHint: 'Nieuw hier? De eerste installatie start nadat je als hoofdbeheerder bent ingelogd.',
-loginBtn: 'Inloggen als hoofdbeheerder',
-loginMain: 'De eerste keer is het wachtwoord “Admin” – daarna stel je je eigen wachtwoord in en begint de installatie.',
-loadError: 'De installatie kon niet worden geladen (ontbreekt pb_public/setupwizard.js?).',
-},
-
-
-pl: {
-btn: '⚙︎ Konfiguracja',
-open: 'Konfiguracja pinn. nie jest jeszcze zakończona. Bez niej nie działają HTTPS, powiadomienia push ani aplikacja na ekranie głównym.',
-openHttps: 'Konfiguracja pinn. nie jest jeszcze zakończona. HTTPS już działa, pozostałe kroki można szybko wykonać lub pominąć.',
-resume: 'Kontynuuj konfigurację',
-restart: 'Zapisane ustawienia zaczną obowiązywać dopiero po ponownym uruchomieniu pinn.',
-restartBtn: 'Zastosuj teraz (krótki restart)',
-restarting: 'pinn. uruchamia się ponownie …',
-loginHint: 'Jesteś tu nowy? Pierwsza konfiguracja rozpocznie się po zalogowaniu jako główny administrator.',
-loginBtn: 'Zaloguj się jako główny administrator',
-loginMain: 'Za pierwszym razem hasło to „Admin” – potem ustawisz własne i rozpocznie się konfiguracja.',
-loadError: 'Nie udało się wczytać konfiguracji (brakuje pb_public/setupwizard.js?).',
-},
-cs: {
-btn: '⚙︎ Nastavení',
-open: 'Nastavení pinn. ještě nebylo dokončeno. Bez něj nefungují HTTPS, push oznámení a aplikace na ploše.',
-openHttps: 'Nastavení pinn. ještě nebylo dokončeno. HTTPS už funguje, zbývající kroky rychle dokončíš nebo přeskočíš.',
-resume: 'Pokračovat v nastavení',
-restart: 'Uložená nastavení se projeví až po restartu pinn.',
-restartBtn: 'Použít nyní (krátký restart)',
-restarting: 'pinn. se restartuje …',
-loginHint: 'Jsi tu poprvé? První nastavení začne po přihlášení jako hlavní správce.',
-loginBtn: 'Přihlásit se jako hlavní správce',
-loginMain: 'Poprvé je heslo „Admin“ – pak si nastavíš vlastní a nastavení začne.',
-loadError: 'Nastavení se nepodařilo načíst (chybí pb_public/setupwizard.js?).',
-},
-
-da: {
-btn: '⚙︎ Opsætning',
-open: 'Opsætningen af pinn. er ikke færdig endnu. Uden den virker HTTPS, push-beskeder og appen på hjemmeskærmen ikke.',
-openHttps: 'Opsætningen af pinn. er ikke færdig endnu. HTTPS virker allerede, og de resterende trin er hurtigt klaret eller sprunget over.',
-resume: 'Fortsæt opsætningen',
-restart: 'De gemte indstillinger træder først i kraft efter en genstart af pinn.',
-restartBtn: 'Anvend nu (kort genstart)',
-restarting: 'pinn. genstarter …',
-loginHint: 'Ny her? Den første opsætning starter, når du logger ind som hovedadministrator.',
-loginBtn: 'Log ind som hovedadministrator',
-loginMain: 'Første gang er adgangskoden »Admin« – derefter vælger du din egen, og opsætningen starter.',
-loadError: 'Opsætningen kunne ikke indlæses (mangler pb_public/setupwizard.js?).',
-},
-
-nb: {
-btn: '⚙︎ Oppsett',
-open: 'Oppsettet av pinn. er ikke ferdig ennå. Uten det fungerer ikke HTTPS, push-varsler og appen på hjemmeskjermen.',
-openHttps: 'Oppsettet av pinn. er ikke ferdig ennå. HTTPS virker allerede, og trinnene som gjenstår er raskt gjort eller hoppet over.',
-resume: 'Fortsett oppsettet',
-restart: 'De lagrede innstillingene trer først i kraft etter en omstart av pinn.',
-restartBtn: 'Ta i bruk nå (kort omstart)',
-restarting: 'pinn. starter på nytt …',
-loginHint: 'Ny her? Det første oppsettet starter når du logger inn som hovedadministrator.',
-loginBtn: 'Logg inn som hovedadministrator',
-loginMain: 'Første gang er passordet «Admin» – deretter velger du ditt eget, og oppsettet starter.',
-loadError: 'Oppsettet kunne ikke lastes (mangler pb_public/setupwizard.js?).',
-},
-
-
-uk: {
-btn: '⚙︎ Конфігурація',
-open: 'Конфігурацію pinn. ще не завершено. Без неї не працюють HTTPS, push-сповіщення та застосунок на головному екрані.',
-openHttps: 'Конфігурацію pinn. ще не завершено. HTTPS уже працює, решту кроків можна швидко виконати або пропустити.',
-resume: 'Продовжити конфігурацію',
-restart: 'Збережені налаштування набудуть чинності лише після перезапуску pinn.',
-restartBtn: 'Застосувати зараз (короткий перезапуск)',
-restarting: 'pinn. перезапускається …',
-loginHint: 'Ти тут уперше? Початкова конфігурація розпочнеться після входу як головний адміністратор.',
-loginBtn: 'Увійти як головний адміністратор',
-loginMain: 'Вперше пароль – «Admin», потім ти встановиш власний, і розпочнеться конфігурація.',
-loadError: 'Не вдалося завантажити конфігурацію (бракує pb_public/setupwizard.js?).',
-},
-};
-function pinnSetupText(key) {
-const l = (window.PINN_I18N && window.PINN_I18N.current) || 'en';
-const d = PINN_SETUP_TEXTS[l] || PINN_SETUP_TEXTS.en;
-return d[key] || PINN_SETUP_TEXTS.en[key] || key;
-}
-let pinnSetupLoading = null;
-function loadPinnSetupScript() {
-if (window.PinnSetup) return Promise.resolve(window.PinnSetup);
-if (pinnSetupLoading) return pinnSetupLoading;
-pinnSetupLoading = new Promise((resolve, reject) => {
-const s = document.createElement('script');
-s.src = 'setupwizard.js?v=' + APP_VERSION;
-s.onload = () => (window.PinnSetup ? resolve(window.PinnSetup) : reject(new Error('PinnSetup missing')));
-s.onerror = () => { pinnSetupLoading = null; s.remove(); reject(new Error('setupwizard.js missing')); };
-document.head.appendChild(s);
-});
-return pinnSetupLoading;
-}
-async function openPinnSetup() {
-try {
-const ps = await loadPinnSetupScript();
-ps.open({ apiFetch, onClose: () => { refreshMainAdminSetupBanner(false); loadMainAdminFamilies(); } });
-} catch (e) {
-alert(pinnSetupText('loadError'));
-}
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('setupstart');
-
-;
-/* js/export.js */
-
-
-
-
-const PINN_EXPORT_TEXTS = {
-de: { btn: '\ud83d\udce6 {F} exportieren', short: '\ud83d\udce6 Export', text: 'Alle Daten {Fd} als ZIP-Datei \u2013 mit Dokumenten, Belegen und Bildern. Zum Beispiel f\u00fcr den Umzug auf ein anderes NAS oder als eigene Sicherung.', loadError: 'Der Export konnte nicht geladen werden (pb_public/dataexport.js fehlt?).', F: 'Familie', FW: 'WG', Fd: 'der Familie', FWd: 'der WG' },
-en: { btn: '📦 Export {F}', short: '📦 Export', text: 'All data {Fd} as a ZIP file – including documents, receipts and pictures. For example to move to another NAS or as your own backup.', loadError: 'The export could not be loaded (pb_public/dataexport.js missing?).', F: 'family', FW: 'flatshare', Fd: 'of your family', FWd: 'of your flatshare' },
-fr: { btn: '📦 Exporter la {F}', short: '📦 Export', text: 'Toutes les données {Fd} dans un fichier ZIP – avec documents, justificatifs et images. Par exemple pour déménager sur un autre NAS ou comme sauvegarde personnelle.', loadError: 'L\'export n\'a pas pu être chargé (pb_public/dataexport.js manquant ?).', F: 'famille', FW: 'colocation', Fd: 'de la famille', FWd: 'de la colocation' },
-es: { btn: '📦 Exportar {F}', short: '📦 Exportar', text: 'Todos los datos {Fd} en un archivo ZIP – con documentos, recibos e imágenes. Por ejemplo para mudarse a otro NAS o como copia de seguridad propia.', loadError: 'No se pudo cargar la exportación (¿falta pb_public/dataexport.js?).', F: 'familia', FW: 'piso compartido', Fd: 'de la familia', FWd: 'del piso compartido' },
-it: { btn: '📦 Esporta {F}', short: '📦 Esporta', text: 'Tutti i dati {Fd} in un file ZIP, con documenti, ricevute e immagini. Ad esempio per passare a un altro NAS o come backup personale.', loadError: 'Impossibile caricare l’esportazione (manca pb_public/dataexport.js?).', F: 'famiglia', FW: 'casa condivisa', Fd: 'della famiglia', FWd: 'della casa condivisa' },
-pt: { btn: '📦 Exportar {F}', short: '📦 Exportar', text: 'Todos os dados {Fd} em um arquivo ZIP – com documentos, comprovantes e imagens. Por exemplo, para mudar para outro NAS ou como backup próprio.', loadError: 'Não foi possível carregar a exportação (falta pb_public/dataexport.js?).', F: 'família', FW: 'casa compartilhada', Fd: 'da família', FWd: 'da casa compartilhada' },
-zh: { btn: '📦 导出{F}', short: '📦 导出', text: '将{Fd}的全部数据导出为一个 ZIP 文件——包含文档、凭证和图片。例如用于迁移到另一台 NAS，或作为你自己的备份。', loadError: '无法加载导出功能（缺少 pb_public/dataexport.js？）。', F: '家庭', FW: '合租', Fd: '你的家庭', FWd: '你的合租' },
-ja: { btn: '📦 {F}をエクスポート', short: '📦 エクスポート', text: '{Fd}のすべてのデータを1つの ZIP ファイルに。書類、領収書、画像も含みます。別の NAS への引っ越しや、自分用のバックアップなどに。', loadError: 'エクスポートを読み込めませんでした（pb_public/dataexport.js がありませんか？）。', F: '家族', FW: 'ルームシェア', Fd: '家族', FWd: 'ルームシェア' },
-ko: { btn: '📦 {F} 내보내기', short: '📦 내보내기', text: '{Fd}의 모든 데이터를 ZIP 파일 하나로 – 문서, 영수증, 사진까지 포함해요. 다른 NAS로 옮기거나 개인 백업용으로 쓸 수 있어요.', loadError: '내보내기를 불러올 수 없어요(pb_public/dataexport.js가 없나요?).', F: '가족', FW: '셰어하우스', Fd: '가족', FWd: '셰어하우스' },
-
-ru: { btn: '📦 Экспортировать {F}', short: '📦 Экспорт', text: 'Все данные {Fd} одним ZIP-файлом – вместе с документами, чеками и изображениями. Например, для переезда на другой NAS или как собственная резервная копия.', loadError: 'Не удалось загрузить экспорт (нет pb_public/dataexport.js?).', F: 'семью', FW: 'квартиру', Fd: 'вашей семьи', FWd: 'вашей квартиры' },
-
-nl: { btn: '📦 {F} exporteren', short: '📦 Export', text: 'Alle gegevens {Fd} als ZIP-bestand – inclusief documenten, bonnetjes en afbeeldingen. Bijvoorbeeld voor de verhuizing naar een andere NAS of als eigen back-up.', loadError: 'De export kon niet worden geladen (ontbreekt pb_public/dataexport.js?).', F: 'gezin', FW: 'woongroep', Fd: 'van je gezin', FWd: 'van je woongroep' },
-
-tr: { btn: '\ud83d\udce6 D\u0131\u015fa aktar: {F}', short: '\ud83d\udce6 D\u0131\u015fa aktar', text: 'ZIP dosyas\u0131 olarak {Fd} t\u00fcm verileri \u2013 belgeler, fi\u015fler ve resimler dahil. \u00d6rne\u011fin ba\u015fka bir NAS\'a ta\u015f\u0131nmak veya kendi yede\u011fin i\u00e7in.', loadError: 'D\u0131\u015fa aktar\u0131m y\u00fcklenemedi (pb_public/dataexport.js eksik mi?).', F: 'aile', FW: 'ortak ev', Fd: 'ailenin', FWd: 'ortak evin' },
-
-pl: { btn: '📦 Eksport: {F}', short: '📦 Eksport', text: 'Wszystkie dane {Fd} jako plik ZIP – razem z dokumentami, paragonami i obrazami. Na przykład do przeniesienia na inny NAS albo jako własna kopia zapasowa.', loadError: 'Nie udało się wczytać eksportu (brakuje pb_public/dataexport.js?).', F: 'rodzina', FW: 'wspólne mieszkanie', Fd: 'rodziny', FWd: 'wspólnego mieszkania' },
-
-uk: { btn: '📦 Експорт: {F}', short: '📦 Експорт', text: 'Усі дані {Fd} як файл ZIP – разом із документами, чеками та зображеннями. Наприклад, щоб перенести на інший NAS або як власну резервну копію.', loadError: 'Не вдалося завантажити експорт (бракує pb_public/dataexport.js?).', F: 'сім’я', FW: 'спільна квартира', Fd: 'сім’ї', FWd: 'спільної квартири' },
-cs: { btn: '📦 Export: {F}', short: '📦 Export', text: 'Všechna data {Fd} jako soubor ZIP – včetně dokumentů, účtenek a obrázků. Například pro přechod na jiný NAS nebo jako vlastní záloha.', loadError: 'Export se nepodařilo načíst (chybí pb_public/dataexport.js?).', F: 'rodina', FW: 'společná domácnost', Fd: 'rodiny', FWd: 'společné domácnosti' },
-
-sv: { btn: '\ud83d\udce6 Export: {F}', short: '\ud83d\udce6 Export', text: 'Alla data f\u00f6r {Fd} som en ZIP-fil \u2013 inklusive dokument, kvitton och bilder. Till exempel f\u00f6r att flytta till en annan NAS eller som egen s\u00e4kerhetskopia.', loadError: 'Exporten kunde inte laddas (pb_public/dataexport.js saknas?).', F: 'familj', FW: 'hush\u00e5ll', Fd: 'familjen', FWd: 'hush\u00e5llet' },
-
-da: { btn: '📦 Eksport: {F}', short: '📦 Eksport', text: 'Alle data for {Fd} som en ZIP-fil – inklusive dokumenter, kvitteringer og billeder. For eksempel til flytning til en anden NAS eller som egen sikkerhedskopi.', loadError: 'Eksporten kunne ikke indlæses (mangler pb_public/dataexport.js?).', F: 'familie', FW: 'husstand', Fd: 'familien', FWd: 'husstanden' },
-
-nb: { btn: '📦 Eksporter: {F}', short: '📦 Eksporter', text: 'Alle data for {Fd} som en ZIP-fil – inkludert dokumenter, kvitteringer og bilder. For eksempel for flytting til en annen NAS eller som egen sikkerhetskopi.', loadError: 'Eksporten kunne ikke lastes (mangler pb_public/dataexport.js?).', F: 'familie', FW: 'husstand', Fd: 'familien', FWd: 'husstanden' },
-
-fi: { btn: '\ud83d\udce6 Vie: {F}', short: '\ud83d\udce6 Vie', text: 'Kaikki {Fd} tiedot ZIP-tiedostona \u2013 my\u00f6s asiakirjat, kuitit ja kuvat. Esimerkiksi siirtoa varten toiselle NAS-laitteelle tai omana varmuuskopiona.', loadError: 'Vienti\u00e4 ei voitu ladata (puuttuuko pb_public/dataexport.js?).', F: 'perhe', FW: 'kotitalous', Fd: 'perheesi', FWd: 'kotitaloutesi' },
-
-hu: { btn: '\ud83d\udce6 {F} export\u00e1l\u00e1sa', short: '\ud83d\udce6 Export\u00e1l\u00e1s', text: 'A(z) {Fd} \u00f6sszes adata ZIP-f\u00e1jlk\u00e9nt \u2013 a dokumentumokat, blokkokat \u00e9s k\u00e9peket is bele\u00e9rtve. P\u00e9ld\u00e1ul m\u00e1sik NAS-ra k\u00f6lt\u00f6z\u00e9shez vagy saj\u00e1t biztons\u00e1gi ment\u00e9sk\u00e9nt.', loadError: 'Az exportot nem siker\u00fclt bet\u00f6lteni (hi\u00e1nyzik a pb_public/dataexport.js?).', F: 'csal\u00e1d', FW: 'h\u00e1ztart\u00e1s', Fd: 'csal\u00e1dod', FWd: 'h\u00e1ztart\u00e1sod' },
-};
-function pinnExportText(key) {
-const l = (window.PINN_I18N && window.PINN_I18N.current) || 'en';
-const d = PINN_EXPORT_TEXTS[l] || PINN_EXPORT_TEXTS.en;
-const wg = typeof householdType !== 'undefined' && householdType === 'shared_flat';
-return String(d[key] || PINN_EXPORT_TEXTS.en[key] || key)
-.replace(/\{Fd\}/g, wg ? d.FWd : d.Fd).replace(/\{F\}/g, wg ? d.FW : d.F);
-}
-let pinnExportLoading = null;
-function loadPinnExportScript() {
-if (window.PinnExport) return Promise.resolve(window.PinnExport);
-if (pinnExportLoading) return pinnExportLoading;
-pinnExportLoading = new Promise((resolve, reject) => {
-const s = document.createElement('script');
-s.src = 'dataexport.js?v=' + APP_VERSION;
-s.onload = () => (window.PinnExport ? resolve(window.PinnExport) : reject(new Error('PinnExport missing')));
-s.onerror = () => { pinnExportLoading = null; s.remove(); reject(new Error('dataexport.js missing')); };
-document.head.appendChild(s);
-});
-return pinnExportLoading;
-}
-async function openPinnExport(familyId) {
-try {
-const px = await loadPinnExportScript();
-px.open({ apiFetch, family: familyId || '', wg: typeof householdType !== 'undefined' && householdType === 'shared_flat' });
-} catch (e) {
-alert(pinnExportText('loadError'));
-}
-}
-
-function exportRefreshSub() {
-const sub = document.getElementById('dataExportSub');
-if (!sub) return;
-const show = (isCurrentUserAdmin() || isCurrentUserMainAdmin()) && !isCurrentUserGuest()
-&& !(typeof childLockActive === 'function' && childLockActive());
-sub.classList.toggle('hidden', !show);
-if (!show) return;
-document.getElementById('dataExportText').textContent = pinnExportText('text');
-const b = document.getElementById('dataExportBtn');
-b.textContent = pinnExportText('btn');
-b.onclick = () => openPinnExport('');
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('export');

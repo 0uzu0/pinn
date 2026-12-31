@@ -64,6 +64,9 @@
   // <style data-pinn-app="…"> in the head of index.html and one at the end of the page (terminal, glocke).
   // Inline because a render-blocking <link> costs a round trip before the first paint.
   var PINN_APP_STYLES = [{{PINN_APP_STYLES}}];
+  // Lazy script groups (since 2.9.10.0): { group: { src, files, views, deps } }, filled in by src/bundle.js from
+  // the @lazy markers at the script list and loaded on demand by js/lazyload.js.
+  var PINN_LAZY = {};
   // Boot splash: covers the static HTML shell until scripts, lock check and auth decide what to show.
   // Invariants kept in sync on DOM changes and page lifecycle events:
   // - When a full-screen surface (sign-in, family picker, invite, forced password, main admin, app lock,
@@ -509,6 +512,13 @@ const APP_VERSION = '{{VERSION}}';
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
      in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->
+<!-- Lazy groups (since 2.9.10.0): the scripts stay in the normal list below, but src/bundle.js leaves them out of
+     the startup chunks and builds them into dist/lazy-<group>.js instead. views= are the pages that need the group
+     before they render; deps= are groups that must be loaded first. js/lazyload.js loads a group on demand and
+     prefetches the rest when the page is idle. Every lazy file must still be listed in pinn-setup.sh. -->
+<!-- @lazy receipts: receipts.js views=lists -->
+<!-- @lazy cooking: recipeplus.js cookmode.js views=recipes deps=receipts -->
+<!-- @lazy bankimport: bankimport.js views=finance -->
 <script defer src="js/weathericons.js?v={{VERSION}}"></script>
 <script defer src="js/symbols.js?v={{VERSION}}"></script>
 <script defer src="js/symbols2.js?v={{VERSION}}"></script>
@@ -518,6 +528,7 @@ const APP_VERSION = '{{VERSION}}';
 <script defer src="js/bannerpicker.js?v={{VERSION}}"></script>
 <script defer src="js/symbolpicker.js?v={{VERSION}}"></script>
 <script defer src="js/basics.js?v={{VERSION}}"></script>
+<script defer src="js/lazyload.js?v={{VERSION}}"></script>
 <script defer src="js/popups.js?v={{VERSION}}"></script>
 <script defer src="js/timewheel.js?v={{VERSION}}"></script>
 <script defer src="js/connection.js?v={{VERSION}}"></script>

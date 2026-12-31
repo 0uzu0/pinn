@@ -13,7 +13,7 @@ const META_CACHE = 'pinn-push-meta';
 const META_URL = '/__pinn-push-endpoint';
 
 // ---------- Offline start ----------
-const SHELL_CACHE = 'pinn-app-v8'; // v8: forced ?_r= reloads never serve a cached shell while the server answers, flushing stale HTML
+const SHELL_CACHE = 'pinn-app-v9'; // v9: lazy script groups (dist/lazy-*.js) belong to the shell cache; v8: forced ?_r= reloads never serve a cached shell while the server answers
 const IMG_CACHE = 'pinn-images-v1'; // until 2.0.0 'pinn-bilder-v1' (dropped on activation, the pictures load again)
 // 'pinn-data': calendar file for offline use (js/offline.js); 'pinn-daten' = its name until 2.0.0, kept until the app has taken it over
 const OWN_CACHES = [SHELL_CACHE, IMG_CACHE, META_CACHE, 'pinn-data', 'pinn-daten'];
@@ -38,21 +38,33 @@ function isAppAsset(u) {
   return p.indexOf('/js/') === 0 || p.indexOf('/css/') === 0 || p.indexOf('/dist/') === 0;
 }
 
-// Only real <script src="…"> and <link href="…"> tags count. A plain split on 'src="js/' also matched
-// the text "<script src="js/…">" inside HTML comments and requested /js/%E2%80%A6 (HTTP 404).
+// Only real <script src="…"> and <link href="…"> tags count, plus the lazy chunks announced in window.PINN_LAZY
+// (since 2.9.10.0, fetched on demand by js/lazyload.js). A plain split on 'src="js/' also matched the text
+// "<script src="js/…">" inside HTML comments and requested /js/%E2%80%A6 (HTTP 404).
 function pageAssetUrls(html) {
-  const clean = String(html).replace(/<!--[\s\S]*?-->/g, ''); // comments may contain example tags like src="js/…"
+  const source = String(html);
+  const clean = source.replace(/<!--[\s\S]*?-->/g, ''); // comments may contain example tags like src="js/…"
   const out = [];
-  const re = /<(?:script|link)\b[^>]*?(?:\bsrc|\bhref)=["']([^"']+)["'][^>]*>/gi;
-  let m;
-  while ((m = re.exec(clean))) {
-    const raw = m[1].split('#')[0];
+  const add = (raw) => {
     // Whitelist real file paths under js/, css/, dist/ only (never placeholders, spaces or parent traversal)
-    if (!/^(?:\/)?(?:js|css|dist)\/[A-Za-z0-9._-]+(?:\?v=[A-Za-z0-9._-]+)?$/.test(raw)) continue;
+    if (!/^(?:\/)?(?:js|css|dist)\/[A-Za-z0-9._-]+(?:\?v=[A-Za-z0-9._-]+)?$/.test(raw)) return;
     try {
       const u = new URL(raw, self.location.origin + '/');
       if (u.origin === self.location.origin && isAppAsset(u.href) && out.indexOf(u.href) === -1) out.push(u.href);
     } catch (e) { /* ignore malformed url */ }
+  };
+  const re = /<(?:script|link)\b[^>]*?(?:\bsrc|\bhref)=["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = re.exec(clean))) {
+    add(m[1].split('#')[0]);
+  }
+  // Lazy chunks: { group: { src: "dist/lazy-<group>.js?v=<hash>", … } } – written by src/bundle.js, never in comments.
+  const lazy = source.match(/var PINN_LAZY = (\{[^\n]*\});/);
+  if (lazy) {
+    try {
+      const cfg = JSON.parse(lazy[1]);
+      Object.keys(cfg).forEach(k => { if (cfg[k] && typeof cfg[k].src === 'string') add(cfg[k].src); });
+    } catch (e) { /* no lazy chunks in an old or broken page */ }
   }
   return out;
 }

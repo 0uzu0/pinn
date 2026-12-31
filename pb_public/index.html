@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-I9YmjmaI/bmLyD4KvMmhq+NwJ88cworxJKsqhTDEWF0=' 'sha256-1CQbAYdn8j2gMc046yatUi9ThDNIwV0Sq+zLUrPtv1s=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-TOdn2PnBb5V2/lYPHUxVy82YIPVW+BsbfHcnmUg2QVw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-WpOc/+n2Ygvg1MEuZFtqEKXYiHNjtuq3bkxdpBVcyQA=' 'sha256-h5Iw+oaovCMUpq+9JJI8fcR2b4gBHFq1Y15G4E+czg4=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-NQTbPqkksGwx1Aq+x07ugOjryoBAAohx97C45x69IGc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4943,7 +4943,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '2.9.9.9';
+var FILE_VERSION = '2.9.10.0';
 
 
 
@@ -5373,6 +5373,9 @@ moneySymbol: x.symbol, moneyBefore: x.before, moneyDecimal: x.decimal, moneyGrou
 emergencyPolice: x.emergency.police, emergencyRescue: x.emergency.rescue, emergencyFire: x.emergency.fire,
 };
 }
+
+
+var fmtNF = {};
 window.PINN_REGION = {
 COUNTRIES: COUNTRIES, CURRENCIES: CURRENCIES, FORMATS: FORMATS,
 
@@ -5430,12 +5433,18 @@ countryName: function (c) { return nameOf('region', c); },
 currencyName: function (c) { return nameOf('currency', c); },
 
 money: function (v, dec) {
+var k = 'm' + (dec == null ? '' : Math.min(dec, C.digits));
+var nf = fmtNF[k];
+if (!nf) {
 var o = { style: 'currency', currency: C.currency };
 if (dec != null) { o.minimumFractionDigits = Math.min(dec, C.digits); o.maximumFractionDigits = Math.min(dec, C.digits); }
-return makeNF(o).format(Number(v) || 0);
+nf = fmtNF[k] = makeNF(o);
+}
+return nf.format(Number(v) || 0);
 },
 num: function (v, minD, maxD) {
-return makeNF({ minimumFractionDigits: minD || 0, maximumFractionDigits: maxD == null ? (minD || 0) : maxD }).format(Number(v) || 0);
+var k = 'n' + (minD || 0) + '|' + (maxD == null ? (minD || 0) : maxD);
+return (fmtNF[k] || (fmtNF[k] = makeNF({ minimumFractionDigits: minD || 0, maximumFractionDigits: maxD == null ? (minD || 0) : maxD }))).format(Number(v) || 0);
 },
 
 input: inputNum,
@@ -5542,16 +5551,19 @@ return v === null ? '' : v;
 <!-- Texts of the language: deferred (not a document.write in js/languages.js), so the parser is never
      blocked and the download starts together with the head. First deferred script tag on the page, i.e. it
      runs before every app part. Name = reference language of this build (pinn-setup.sh installs i18n/zh.i18n.js). -->
-<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=f9b2a8aa4a"></script>
+<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=a26dd5e781"></script>
 <script>
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
   // Parts of the app under pb_public/js/ – every file registers itself in window.PINN_PARTS at its end
-  var PINN_APP_PARTS = ['storagemove', 'idlemode', 'textcore', 'languages', 'region', 'weathericons', 'symbols', 'symbols2', 'symbols3', 'scenes', 'banner', 'bannerpicker', 'symbolpicker', 'basics', 'popups', 'timewheel', 'connection', 'user', 'alerts', 'apikeys', 'vocab', 'servermessages', 'serveraccess', 'keyboard', 'tabarrows', 'loginscreen', 'dashboard', 'dashboardbackground', 'profilepicker', 'pinentry', 'dashboardsession', 'dashboardaccount', 'familyadmin', 'setupstart', 'export', 'mainadmin', 'login', 'account', 'profiles', 'state', 'uistate', 'recipeimages', 'merge', 'persist', 'design', 'langsettings', 'standardnames', 'overview', 'familytile', 'birthdayparty', 'weathertile', 'birthdays', 'overviewsettings', 'familysync', 'areas', 'undo', 'calendarsources', 'icsparser', 'timelayout', 'eventdetails', 'calendarfile', 'weather', 'residence', 'holidays', 'members', 'profilepicture', 'member', 'kidsdata', 'calendarview', 'calendarlanes', 'calendartouch', 'mealplan', 'recipeparser', 'recipedialog', 'recipeframe', 'recipeamounts', 'shopping', 'shoppinglists', 'receipts', 'recipeplus', 'cookmode', 'shoppinginput', 'recipes', 'recipeactions', 'trash', 'offline', 'taskextras', 'appbadge', 'trips', 'taskdata', 'household', 'rotation', 'tasksteps', 'tasks', 'smarthome', 'events', 'clashes', 'quickentry', 'views', 'versioncheck', 'backups', 'devices', 'unlock', 'menulock', 'errorlog', 'versionlog', 'settings', 'qrcode', 'invites', 'autodark', 'winterlook', 'calsync', 'calendaraccount', 'calendarservice', 'financeexpense', 'finrec', 'finance', 'bankimport', 'funds', 'pantry', 'barcodescan', 'pantry2', 'savings', 'savingsetf', 'allowance', 'financeimport', 'contractdocs', 'contractdialogs', 'contractform', 'contracts', 'formwindow', 'docoutbox', 'documents', 'pdfreader', 'resume', 'appstart', 'listpopups', 'lists', 'globalsearch', 'familymap', 'familysos', 'emergencycard', 'family', 'timezone', 'shortcuts', 'quickwindows', 'menubar', 'streaks', 'returnkey', 'settingsmenu', 'notices', 'help', 'extensions', 'extensionapi', 'extensioncard', 'oldnames', 'outlook', 'pullrefresh'];
+  var PINN_APP_PARTS = ['storagemove', 'idlemode', 'textcore', 'languages', 'region', 'weathericons', 'symbols', 'symbols2', 'symbols3', 'scenes', 'banner', 'bannerpicker', 'symbolpicker', 'basics', 'lazyload', 'popups', 'timewheel', 'connection', 'user', 'alerts', 'apikeys', 'vocab', 'servermessages', 'serveraccess', 'keyboard', 'tabarrows', 'loginscreen', 'dashboard', 'dashboardbackground', 'profilepicker', 'pinentry', 'dashboardsession', 'dashboardaccount', 'familyadmin', 'setupstart', 'export', 'mainadmin', 'login', 'account', 'profiles', 'state', 'uistate', 'recipeimages', 'merge', 'persist', 'design', 'langsettings', 'standardnames', 'overview', 'familytile', 'birthdayparty', 'weathertile', 'birthdays', 'overviewsettings', 'familysync', 'areas', 'undo', 'calendarsources', 'icsparser', 'timelayout', 'eventdetails', 'calendarfile', 'weather', 'residence', 'holidays', 'members', 'profilepicture', 'member', 'kidsdata', 'calendarview', 'calendarlanes', 'calendartouch', 'mealplan', 'recipeparser', 'recipedialog', 'recipeframe', 'recipeamounts', 'shopping', 'shoppinglists', 'shoppinginput', 'recipes', 'recipeactions', 'trash', 'offline', 'taskextras', 'appbadge', 'trips', 'taskdata', 'household', 'rotation', 'tasksteps', 'tasks', 'smarthome', 'events', 'clashes', 'quickentry', 'views', 'versioncheck', 'backups', 'devices', 'unlock', 'menulock', 'errorlog', 'versionlog', 'settings', 'qrcode', 'invites', 'autodark', 'winterlook', 'calsync', 'calendaraccount', 'calendarservice', 'financeexpense', 'finrec', 'finance', 'funds', 'pantry', 'barcodescan', 'pantry2', 'savings', 'savingsetf', 'allowance', 'financeimport', 'contractdocs', 'contractdialogs', 'contractform', 'contracts', 'formwindow', 'docoutbox', 'documents', 'pdfreader', 'resume', 'appstart', 'listpopups', 'lists', 'globalsearch', 'familymap', 'familysos', 'emergencycard', 'family', 'timezone', 'shortcuts', 'quickwindows', 'menubar', 'streaks', 'returnkey', 'settingsmenu', 'notices', 'help', 'extensions', 'extensionapi', 'extensioncard', 'oldnames', 'outlook', 'pullrefresh'];
   // Styles of the app under pb_public/css/ (since 1.96) – since the bundles they are inline: one
   // <style data-pinn-app="…"> in the head of index.html and one at the end of the page (terminal, glocke).
   // Inline because a render-blocking <link> costs a round trip before the first paint.
   var PINN_APP_STYLES = ["app","app-tail"];
+  // Lazy script groups (since 2.9.10.0): { group: { src, files, views, deps } }, filled in by src/bundle.js from
+  // the @lazy markers at the script list and loaded on demand by js/lazyload.js.
+  var PINN_LAZY = {"receipts":{"src":"dist/lazy-receipts.js?v=0c803fac00","files":["receipts"],"views":["lists"],"deps":[]},"cooking":{"src":"dist/lazy-cooking.js?v=2df8938e72","files":["recipeplus","cookmode"],"views":["recipes"],"deps":["receipts"]},"bankimport":{"src":"dist/lazy-bankimport.js?v=0b2d740d94","files":["bankimport"],"views":["finance"],"deps":[]}};
   // Boot splash: covers the static HTML shell until scripts, lock check and auth decide what to show.
   // Invariants kept in sync on DOM changes and page lifecycle events:
   // - When a full-screen surface (sign-in, family picker, invite, forced password, main admin, app lock,
@@ -10873,21 +10885,28 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '2.9.9.9';
+const APP_VERSION = '2.9.10.0';
 
 </script>
-<!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js -->
-<script defer src="dist/app-1.js?v=f70d0f4d6f"></script>
-<script defer src="dist/app-2.js?v=e5190f6151"></script>
-<script defer src="dist/app-3.js?v=1d4a22e1c8"></script>
-<script defer src="dist/app-4.js?v=e9dfbc63f4"></script>
-<script defer src="dist/app-5.js?v=660d0303e9"></script>
-<script defer src="dist/app-6.js?v=41a7fa7e8c"></script>
-<script defer src="dist/app-7.js?v=64b71a4933"></script>
-<script defer src="dist/app-8.js?v=5090bee8ec"></script>
+<!-- 150 app scripts in 8 ordered chunks, bundled by src/build.js; 3 lazy group(s) in dist/lazy-*.js -->
+<script defer src="dist/app-1.js?v=a321ed6e93"></script>
+<script defer src="dist/app-2.js?v=416ae47c5b"></script>
+<script defer src="dist/app-3.js?v=bc3c822070"></script>
+<script defer src="dist/app-4.js?v=1f6445951b"></script>
+<script defer src="dist/app-5.js?v=7502e40e2a"></script>
+<script defer src="dist/app-6.js?v=643d9475f8"></script>
+<script defer src="dist/app-7.js?v=bda35f45ab"></script>
+<script defer src="dist/app-8.js?v=25eb82fc0e"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
      in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->
+<!-- Lazy groups (since 2.9.10.0): the scripts stay in the normal list below, but src/bundle.js leaves them out of
+     the startup chunks and builds them into dist/lazy-<group>.js instead. views= are the pages that need the group
+     before they render; deps= are groups that must be loaded first. js/lazyload.js loads a group on demand and
+     prefetches the rest when the page is idle. Every lazy file must still be listed in pinn-setup.sh. -->
+<!-- @lazy receipts: receipts.js views=lists -->
+<!-- @lazy cooking: recipeplus.js cookmode.js views=recipes deps=receipts -->
+<!-- @lazy bankimport: bankimport.js views=finance -->
 
 <!-- ==========================================================
      Changelog as a terminal (Settings → System → Versions-Log)

@@ -284,6 +284,14 @@ function openMealActions(mealId, cardEl) {
     if (a) a.run();
   }));
   document.getElementById('mealActionsModal').classList.remove('hidden');
+  // Cooking actions come from the lazy group "cooking" (js/lazyload.js). Opened from the overview before the
+  // recipes page was visited, the menu fetches the group and refreshes itself once the actions are available.
+  if (typeof kmOpen !== 'function' && typeof lazyEnsureGroup === 'function') {
+    lazyEnsureGroup('cooking').then(() => {
+      const modal = document.getElementById('mealActionsModal');
+      if (typeof kmOpen === 'function' && modal && !modal.classList.contains('hidden')) openMealActions(mealId, cardEl);
+    }).catch(() => { /* the menu stays usable without the cooking entries */ });
+  }
 }
 
 // "Mark as cooked" from the actions: no second question – the card leaves the slider like with the tick

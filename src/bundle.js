@@ -35,6 +35,50 @@ const SCRIPT_TAG = /<script defer src="js\/([a-z0-9]+)\.js\?v=[^"]*"><\/script>\
 // on a 1.28 Mbit line, five round trips gone).
 const SYNC_TAG = /<script src="js\/([a-z0-9]+)\.js\?v=[^"]*"><\/script>\n?/g;
 const TAIL_PLACEHOLDER = '<!--OPT-TAIL-CSS-->';
+// Lazy script groups (since 2.9.10.0): <!-- @lazy <name>: <file.js> … views=<view,…> deps=<group,…> -->
+const LAZY_MARKER = /<!-- @lazy ([a-z][a-z0-9]*):\s*([^>]*?)-->/g;
+
+// Reads the @lazy markers of the frame. Returns { groups: [{ name, files, views, deps }], files: [names] }.
+// Throws on a malformed marker, a group or file declared twice, an unknown dependency or a dependency loop.
+function parseLazy(html) {
+  const groups = [];
+  const seen = new Set();
+  let m;
+  LAZY_MARKER.lastIndex = 0;
+  while ((m = LAZY_MARKER.exec(html))) {
+    const name = m[1];
+    if (seen.has(name)) throw new Error('lazy group "' + name + '" is declared twice');
+    seen.add(name);
+    const def = { name, files: [], views: [], deps: [] };
+    for (const token of m[2].trim().split(/\s+/).filter(Boolean)) {
+      const opt = token.match(/^(views|deps)=([a-z][a-z0-9]*(?:,[a-z][a-z0-9]*)*)$/);
+      if (opt) { def[opt[1]] = opt[2].split(','); continue; }
+      if (/^[a-z][a-z0-9]*\.js$/.test(token)) { def.files.push(token.replace(/\.js$/, '')); continue; }
+      throw new Error('lazy group "' + name + '": cannot read "' + token + '" (expected file.js, views=… or deps=…)');
+    }
+    if (!def.files.length) throw new Error('lazy group "' + name + '" names no files');
+    groups.push(def);
+  }
+  const all = new Set();
+  for (const g of groups) for (const f of g.files) {
+    if (all.has(f)) throw new Error('js/' + f + '.js is listed in more than one lazy group');
+    all.add(f);
+  }
+  for (const g of groups) for (const d of g.deps) {
+    if (d === g.name) throw new Error('lazy group "' + g.name + '" depends on itself');
+    if (!seen.has(d)) throw new Error('lazy group "' + g.name + '" depends on unknown group "' + d + '"');
+  }
+  const mark = {};
+  const visit = (n, trail) => {
+    if (mark[n] === 2) return;
+    if (mark[n] === 1) throw new Error('lazy group dependency loop: ' + trail.concat(n).join(' -> '));
+    mark[n] = 1;
+    for (const d of groups.find(g => g.name === n).deps) visit(d, trail.concat(n));
+    mark[n] = 2;
+  };
+  groups.forEach(g => visit(g.name, []));
+  return { groups, files: Array.from(all) };
+}
 
 function hash(buf) { return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10); }
 function readText(file) { return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'); }
@@ -105,6 +149,14 @@ function bundle(html, opts) {
   const css = matches(CSS_TAG, html);
   const scripts = matches(SCRIPT_TAG, html);
   if (!css.length || !scripts.length) throw new Error('no css/js tags found in the expanded frame');
+  // Lazy groups: their files stay in the script list (order), but are built into dist/lazy-<group>.js instead
+  // of the startup chunks.
+  const lazy = parseLazy(html);
+  const deferredNames = scripts.map(s => s.name);
+  for (const g of lazy.groups) for (const f of g.files) {
+    if (!deferredNames.includes(f)) throw new Error('lazy group "' + g.name + '": js/' + f + '.js is not a deferred <script> in the frame');
+  }
+  const lazyFileSet = new Set(lazy.files);
 
   const headEnd = html.indexOf('</head>');
   const headCss = css.filter(c => c.index < headEnd);
@@ -147,11 +199,12 @@ function bundle(html, opts) {
   }
 
   // ---------- scripts ----------
-  const total = scripts.reduce((n, s) => n + fs.statSync(path.join(pub, 'js', s.name + '.js')).size, 0);
+  const startup = scripts.filter(s => !lazyFileSet.has(s.name));
+  const total = startup.reduce((n, s) => n + fs.statSync(path.join(pub, 'js', s.name + '.js')).size, 0);
   const target = total / count;
   const groups = [];
   let current = [], size = 0;
-  for (const s of scripts) {
+  for (const s of startup) {
     current.push(s);
     size += fs.statSync(path.join(pub, 'js', s.name + '.js')).size;
     if (size >= target && groups.length < count - 1) { groups.push(current); current = []; size = 0; }
@@ -166,13 +219,25 @@ function bundle(html, opts) {
     return { name, version: hash(body), bytes: Buffer.byteLength(body), files: group.map(s => s.name) };
   });
 
+  // lazy groups: one file per group, files in the order of their <script> tags
+  const lazyInfo = lazy.groups.map(g => {
+    const ordered = scripts.filter(s => g.files.includes(s.name)).map(s => s.name);
+    const body = joinJs(ordered.map(n => path.join(pub, 'js', n + '.js')));
+    const name = 'lazy-' + g.name + '.js';
+    const version = hash(body);
+    files.push({ path: 'pb_public/dist/' + name, content: Buffer.from(body) });
+    manifest['dist/' + name] = version;
+    return { group: g.name, name, version, bytes: Buffer.byteLength(body), files: ordered, views: g.views, deps: g.deps };
+  });
+
   // ---------- rewrite the page ----------
   if (tailCss.length) html = html.replace(tailCss[0].tag, TAIL_PLACEHOLDER);
   html = html.replace(CSS_TAG, '').replace(SCRIPT_TAG, '');
 
   const cssTags = '<!-- ' + headCss.length + ' stylesheets inline, put together by src/build.js -->\n' +
     '<style data-pinn-app="' + head.name + '">' + head.body + '</style>\n';
-  const scriptTags = '<!-- ' + scripts.length + ' app scripts in ' + chunkInfo.length + ' ordered chunks, bundled by src/build.js -->\n' +
+  const scriptTags = '<!-- ' + startup.length + ' app scripts in ' + chunkInfo.length + ' ordered chunks, bundled by src/build.js' +
+    (lazyInfo.length ? '; ' + lazyInfo.length + ' lazy group(s) in dist/lazy-*.js' : '') + ' -->\n' +
     chunkInfo.map(c => '<script defer src="dist/' + c.name + '?v=' + c.version + '"></script>').join('\n') + '\n';
 
   html = html.replace('<link rel="stylesheet" href="vendor/pinn.css">',
@@ -183,6 +248,12 @@ function bundle(html, opts) {
   const marker = html.indexOf('<!-- App parts under pb_public/js/');
   if (marker < 0) throw new Error('comment block of the app parts not found');
   html = html.slice(0, marker) + scriptTags + html.slice(marker);
+
+  // The lazy groups are announced to js/lazyload.js (src, files, views, deps). Their ?v= is already final.
+  if (!/var PINN_LAZY = \{\};/.test(html)) throw new Error('var PINN_LAZY = {}; not found in the page – cannot fill in the lazy groups');
+  const lazyConfig = {};
+  for (const c of lazyInfo) lazyConfig[c.group] = { src: 'dist/' + c.name + '?v=' + c.version, files: c.files, views: c.views, deps: c.deps };
+  html = html.replace(/var PINN_LAZY = \{\};/, 'var PINN_LAZY = ' + JSON.stringify(lazyConfig) + ';');
 
   // ---------- content hashes for everything else (icons, vendor, i18n) ----------
   html = html.replace(/((?:src|href)=")([^"]+)"/g, (all, pre, url) => {
@@ -215,7 +286,8 @@ function bundle(html, opts) {
   // 'unsafe-inline' because the app sets style attributes in many places (check-csp.js guards the rest).
   html = applyCsp(html);
 
-  return { html, styles: styleNames, headScripts: sync.length, scripts: scripts.length, chunkCount: chunkInfo.length, chunks: chunkInfo, files, manifest, minifySkipped: skipped.slice() };
+  return { html, styles: styleNames, headScripts: sync.length, scripts: startup.length, chunkCount: chunkInfo.length, chunks: chunkInfo,
+    lazy: lazyInfo.map(c => ({ group: c.group, name: c.name, bytes: c.bytes, files: c.files, views: c.views, deps: c.deps })), files, manifest, minifySkipped: skipped.slice() };
 }
 
-module.exports = { bundle };
+module.exports = { bundle, parseLazy };

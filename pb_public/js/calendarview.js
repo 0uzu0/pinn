@@ -240,8 +240,7 @@ function calMealsScroll(list) {
 let calMealsTimer = 0;
 function calMealsWatch() {
   if (calMealsTimer) return;
-  calMealsTimer = setInterval(() => {
-    if (document.hidden) return;
+  calMealsTimer = viewPoll('calendar', () => {
     const slot = String(calMealSlotNow());
     document.querySelectorAll('#calendarBody .cal-meals-list[data-today="1"]').forEach(l => { if (l.dataset.slot !== slot) calMealsScroll(l); });
   }, 60000);

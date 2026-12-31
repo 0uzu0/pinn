@@ -1,3 +1,851 @@
+/* js/calendarview.js */
+
+
+
+
+
+
+function isCompactOverviewCalendarList() {
+return currentView === 'overview' && isMobile() && calendarMode === 'day' && dayViewDisplayMode === 'list';
+}
+function applyOverviewCalendarHeight() {
+const sec = document.getElementById('calendarSection');
+const body = document.getElementById('calendarBody');
+if (!sec || !body) return;
+const stacked = currentView === 'overview' && (isMobile() || isPortraitOrientation());
+const compact = isCompactOverviewCalendarList();
+if (stacked) sec.style.height = compact ? 'auto' : '65vh';
+body.style.flex = compact ? '0 0 auto' : '';
+body.style.overflowY = compact ? 'visible' : '';
+}
+
+function calIsEventsPage() { return currentView === 'calendar' || (typeof paIsCalendarView === 'function' && paIsCalendarView(currentView)); }
+
+function calHasLongViews() { return calIsEventsPage() || currentView === 'overview'; }
+function calIsHostPage() { return typeof paIsCalendarView === 'function' && paIsCalendarView(currentView); }
+
+function calShowMeals() { return !calIsHostPage(); }
+
+
+
+function calLayerList() {
+if (calIsHostPage() || typeof paCallAll !== 'function') return [];
+let out = [];
+try { paCallAll('calendar.layers').forEach(l => { if (Array.isArray(l)) out = out.concat(l); }); } catch (e) { out = []; }
+return out.filter(l => l && /^[a-z][a-z0-9_-]{1,30}$/.test(String(l.id || '')) && typeof l.on === 'function' && typeof l.toggle === 'function');
+}
+function calRenderLayerBtns() {
+const slot = document.getElementById('calLayerSlot');
+if (!slot) return;
+const layers = calLayerList();
+const label = l => { try { return String(l.label() || l.id); } catch (e) { return l.id; } };
+const sig = layers.map(l => l.id + ':' + (l.on() ? 1 : 0) + ':' + l.icon + ':' + label(l)).join('|');
+if (slot.dataset.sig === sig) return;
+slot.dataset.sig = sig;
+slot.innerHTML = layers.map(l => {
+const on = !!l.on();
+const t = tk(on ? 'cal.layer.hide' : 'cal.layer.show', { name: label(l) });
+return `<button type="button" class="cal-layerbtn w-9 h-9 rounded-full border border-ink/15 transition grid place-items-center text-sm${on ? ' is-on' : ''}" data-cal-layer="${escapeHtml(l.id)}" aria-pressed="${on}" title="${escapeHtml(t)}" aria-label="${escapeHtml(t)}">${escapeHtml(String(l.icon || '🧩').slice(0, 8))}</button>`;
+}).join('');
+}
+document.addEventListener('click', (e) => {
+const btn = e.target.closest && e.target.closest('#calLayerSlot [data-cal-layer]');
+if (!btn) return;
+const l = calLayerList().find(x => x.id === btn.dataset.calLayer);
+if (!l) return;
+try { l.toggle(); } catch (err) {   }
+rebuildEvents();
+renderCalendar();
+});
+function renderCalendar() {
+try {
+
+if (typeof clnSyncModeBtn === 'function') clnSyncModeBtn();
+calRenderLayerBtns();
+if (typeof clnSaveScroll === 'function') clnSaveScroll(document.getElementById('calendarBody'));
+applyOverviewCalendarHeight();
+calSyncPeriodBtn();
+if (calHasLongViews()) {
+if (calendarMode === 'day') { renderDayView(); return; }
+if (calendarMode === 'month') { renderMonthGrid(); return; }
+if (calendarMode === 'year') { renderYearGrid(); return; }
+}
+renderWeekGrid();
+} finally {
+
+if (typeof paCallAll === 'function') paCallAll('calendar.rendered');
+}
+}
+ 
+const CAL_PERIODS = [['day', 'cal.day'], ['week', 'cal.week'], ['month', 'cal.month'], ['year', 'cal.year']];
+
+function calPeriodIcon(mode) {
+const n = { day: '1', week: '7', month: '31' }[mode];
+const inner = n
+? `<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.2h18M8 2.6v3.6M16 2.6v3.6"/><text x="12" y="18.4" text-anchor="middle">${n}</text>`
+: [0, 1, 2].map(y => [0, 1, 2, 3].map(x => `<rect x="${2.6 + x * 5.1}" y="${4.4 + y * 5.6}" width="3.6" height="4" rx="1"/>`).join('')).join('');
+return `<svg class="cal-period-ico" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
+}
+function calSyncPeriodBtn() {
+const sec = document.getElementById('calendarSection');
+const btn = document.getElementById('calPeriodBtn');
+if (!sec || !btn) return;
+const inOverview = currentView === 'overview';
+sec.classList.toggle('cal-ov', inOverview);
+btn.classList.toggle('hidden', !inOverview);
+if (btn.dataset.mode !== calendarMode) { btn.dataset.mode = calendarMode; btn.innerHTML = calPeriodIcon(calendarMode); }
+const label = tk('cal.view.switch', { name: tk((CAL_PERIODS.find(x => x[0] === calendarMode) || CAL_PERIODS[0])[1]) });
+btn.title = label;
+btn.setAttribute('aria-label', label);
+}
+
+function calSetMode(mode) {
+calendarMode = mode;
+calViewRemember('mode', calendarMode);
+weekOffset = 0; monthOffset = 0; dayOffset = 0; yearOffset = 0;
+document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+renderCalendar();
+if (currentView === 'overview') renderRecipesForCurrentView();
+}
+
+function calOverviewDayLabel(d) {
+const o = { weekday: 'long', day: 'numeric', month: 'long' };
+if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+return d.toLocaleDateString(sysLocale(), o);
+}
+function calOverviewWeekLabel(monday, sunday) {
+const o = { day: 'numeric', month: 'long' };
+if (monday.getFullYear() !== new Date().getFullYear() || sunday.getFullYear() !== monday.getFullYear()) o.year = 'numeric';
+try { return new Intl.DateTimeFormat(sysLocale(), o).formatRange(monday, sunday); } catch (e) { return fmtWeekLabel(monday, sunday); }
+}
+function calShortWeekLabel(monday, sunday) {
+const o = { day: 'numeric', month: 'short' }, f = d => d.toLocaleDateString(sysLocale(), o).replace(/ /g, '\u00a0');
+if (monday.getMonth() !== sunday.getMonth()) return f(monday) + ' – ' + f(sunday);
+try { return new Intl.DateTimeFormat(sysLocale(), o).formatRange(monday, sunday); } catch (e) { return f(monday) + ' – ' + f(sunday); }
+}
+
+function calWeekendCls(d) { const n = d.getDay(); return n === 6 ? ' cal-sat' : (n === 0 ? ' cal-sun' : ''); }
+function currentWeekRange() {
+const base = new Date();
+base.setDate(base.getDate() + weekOffset * 7);
+const monday = startOfWeek(base);
+const sunday = new Date(monday);
+sunday.setDate(monday.getDate() + 6);
+return { monday, sunday };
+}
+ 
+function attachMealDragSource(el, mealId) {
+el.draggable = true;
+el.addEventListener('dragstart', (e) => {
+e.dataTransfer.setData('text/plain', mealId);
+e.dataTransfer.effectAllowed = 'move';
+});
+}
+function attachDayDropTarget(el, dayISO, mealTypeOverride) {
+el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('ring-2', 'ring-mustard'); });
+el.addEventListener('dragleave', () => el.classList.remove('ring-2', 'ring-mustard'));
+el.addEventListener('drop', (e) => {
+e.preventDefault();
+el.classList.remove('ring-2', 'ring-mustard');
+const mealId = e.dataTransfer.getData('text/plain');
+const entry = mealPlan.find(p => p.id === mealId);
+if (!entry) return;
+if (entry.date !== dayISO) { delete entry.cooked; delete entry.cookedAt; }
+entry.date = dayISO;
+if (mealTypeOverride) entry.mealType = mealTypeOverride;
+saveMealPlan();
+renderCalendar();
+if (currentView === 'overview') renderRecipesForCurrentView();
+});
+}
+
+
+
+
+function computeTimeRange(eventsList) {
+const timed = eventsList.filter(e => e.time);
+if (timed.length === 0) return { start: 8 * 60, end: 20 * 60 }; 
+let minStart = Infinity, maxEnd = -Infinity;
+timed.forEach(e => {
+const s = toMinutes(e.time);
+const en = e.endTime ? toMinutes(e.endTime) : Math.min(s + 60, 1439);
+if (s < minStart) minStart = s;
+if (en > maxEnd) maxEnd = en;
+});
+const PAD = 30; 
+let start = Math.max(0, minStart - PAD);
+let end = Math.min(1440, maxEnd + PAD);
+const MIN_SPAN = 120; 
+if (end - start < MIN_SPAN) {
+const mid = (start + end) / 2;
+start = Math.max(0, mid - MIN_SPAN / 2);
+end = Math.min(1440, start + MIN_SPAN);
+start = Math.max(0, end - MIN_SPAN);
+}
+return { start, end };
+}
+
+
+
+function calMealTitle(p) {
+const recipe = p.recipeId ? recipes.find(r => r.id === p.recipeId) : null;
+return recipe ? recipe.title : (p.title || tk('common.untitled'));
+}
+function calMealsOfDay(dISO) {
+return mealPlan.filter(p => p.date === dISO).sort((a, b) => mealTypeRank(a.mealType) - mealTypeRank(b.mealType));
+}
+
+function calMealBarHtml(p, small) {
+return `<div class="cal-meal${small ? ' is-small' : ''} fade-in" data-meal-id="${escapeHtml(p.id)}" data-meal-type="${escapeHtml(mealTypeInfo(p.mealType).id)}" title="${escapeHtml(mealTypeLabel(p.mealType, true))}">
+    <span class="cal-meal-ico">${mealTypeIcon(p.mealType)}</span>
+    <span class="cal-meal-txt">${small ? '' : `<small>${escapeHtml(mealTypeLabel(p.mealType, true))}</small>`}<b>${escapeHtml(calMealTitle(p))}</b></span>
+    <button type="button" class="del-meal cal-meal-del" data-id="${escapeHtml(p.id)}" aria-label="${escapeHtml(tk('cal.deleteMeal'))}">×</button>
+  </div>`;
+}
+
+function calMealSlotNow() {
+const n = new Date();
+const m = n.getHours() * 60 + n.getMinutes();
+return m < 630 ? 0 : (m < 870 ? 1 : 2);
+}
+
+
+function calMealsScroll(list) {
+if (!list) return;
+const bars = Array.from(list.querySelectorAll('.cal-meal'));
+list.dataset.slot = String(calMealSlotNow());
+if (!bars.length || list.dataset.today !== '1') return;
+const slot = calMealSlotNow();
+const i = Math.max(0, bars.findIndex(b => mealTypeRank(b.dataset.mealType) >= slot));
+const target = bars.find(b => mealTypeRank(b.dataset.mealType) >= slot) || bars[bars.length - 1];
+const row = list.classList.contains('is-row');
+const peek = i > 0 ? (row ? 28 : Math.round(target.offsetHeight * 0.35)) : 0;
+if (row) list.scrollLeft = Math.max(0, target.offsetLeft - bars[0].offsetLeft - peek);
+else list.scrollTop = Math.max(0, target.offsetTop - bars[0].offsetTop - peek);
+}
+let calMealsTimer = 0;
+function calMealsWatch() {
+if (calMealsTimer) return;
+calMealsTimer = viewPoll('calendar', () => {
+const slot = String(calMealSlotNow());
+document.querySelectorAll('#calendarBody .cal-meals-list[data-today="1"]').forEach(l => { if (l.dataset.slot !== slot) calMealsScroll(l); });
+}, 60000);
+}
+
+function calMealsBlockHtml(dISO) {
+const meals = calMealsOfDay(dISO);
+const today = dISO === isoDate(new Date());
+return `<div class="cal-meals" data-day="${dISO}">
+    <div class="cal-meals-head"><h3>${tk('cal.meals')}</h3><button type="button" id="dayAddMealBtn" class="cal-meals-add">${tk('cal.addMeal')}</button></div>
+    <div id="dayMealsWrap" class="cal-meals-list is-row" data-today="${today ? 1 : 0}">${meals.length ? meals.map(p => calMealBarHtml(p, false)).join('') : `<p class="cal-meals-empty">${tk('cal.noMealsPlanned')}</p>`}</div>
+  </div>`;
+}
+
+function calMealsCellHtml(dISO, todayISO) {
+const meals = calMealsOfDay(dISO);
+return `<div class="cal-meals-list is-cell${meals.length > 2 ? ' is-long' : ''}" data-today="${dISO === todayISO ? 1 : 0}">${meals.map(p => calMealBarHtml(p, true)).join('')}</div>
+    <button type="button" class="add-meal-btn cal-meals-add is-cell" data-day="${dISO}">${tk('cal.addMeal')}</button>`;
+}
+
+function calWireMeals(root) {
+root.querySelectorAll('.add-meal-btn').forEach(btn => btn.addEventListener('click', () => openMealModal(btn.dataset.day, null)));
+root.querySelectorAll('.cal-meal').forEach(el => attachMealDragSource(el, el.dataset.mealId));
+root.querySelectorAll('.del-meal').forEach(btn => btn.addEventListener('click', (e) => {
+e.stopPropagation();
+mealPlan = mealPlan.filter(p => p.id !== btn.dataset.id);
+saveMealPlan();
+renderCalendar();
+if (currentView === 'overview') renderRecipesForCurrentView();
+}));
+root.querySelectorAll('.cal-meals-list').forEach(calMealsScroll);
+calMealsWatch();
+}
+function renderWeekGrid() {
+const { monday, sunday } = currentWeekRange();
+const days = [...Array(7)].map((_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
+const label = document.getElementById('periodLabel');
+const short = isMobile() && currentView !== 'overview'; 
+label.classList.toggle('truncate', !short);
+label.textContent = currentView === 'overview' ? calOverviewWeekLabel(monday, sunday) : (short ? calShortWeekLabel(monday, sunday) : fmtWeekLabel(monday, sunday));
+const todayISO = isoDate(new Date());
+const dayISOs = days.map(isoDate);
+
+if (dayViewDisplayMode === 'rows' || dayViewDisplayMode === 'split') { clnRenderWeek(days, todayISO); return; }
+
+if (isMobile()) { renderWeekAgenda(days, todayISO); return; }
+if (dayViewDisplayMode === 'list') { renderWeekListGrid(days, todayISO); return; }
+
+
+const weekEvents = events.filter(e => dayISOs.includes(e.date) && isEventVisibleAsCalendarEntry(e));
+const { start: rangeStart, end: rangeEnd } = computeTimeRange(weekEvents);
+const rangeSpan = rangeEnd - rangeStart;
+const hourStepPercent = (60 / rangeSpan) * 100;
+const body = document.getElementById('calendarBody');
+body.innerHTML = `
+    <div class="flex flex-col flex-1 min-h-0">
+      <div class="flex shrink-0 bg-paper/95 backdrop-blur z-20">
+        <div class="w-10 shrink-0"></div>
+        <div id="weekHeaderRow" class="grid grid-cols-7 flex-1 min-w-0"></div>
+      </div>
+      <div class="flex shrink-0 border-b border-ink/10">
+        <div class="w-10 shrink-0 pt-1.5 pl-0.5"><div class="cal-allday-label text-ink/40">${tk('cal.allDay')}</div></div>
+        <div id="weekAllDayRow" class="grid grid-cols-7 flex-1 min-w-0"></div>
+      </div>
+      <div class="flex-1 min-h-0 flex">
+        <div id="weekHourGutter" class="relative w-10 shrink-0">${buildHourGutterHtml(rangeStart, rangeEnd)}</div>
+        <div id="weekTimelineRow" class="grid grid-cols-7 h-full flex-1 min-w-0"></div>
+      </div>
+      <div class="flex shrink-0 border-t border-ink/10">
+        <div class="w-10 shrink-0"></div>
+        <div id="weekMealsRow" class="grid grid-cols-7 flex-1 min-w-0"></div>
+      </div>
+    </div>
+  `;
+const headerRow = document.getElementById('weekHeaderRow');
+const allDayRow = document.getElementById('weekAllDayRow');
+const timelineRow = document.getElementById('weekTimelineRow');
+const mealsRow = document.getElementById('weekMealsRow');
+days.forEach(d => {
+const dISO = isoDate(d);
+const isToday = dISO === todayISO;
+const allDayEvents = events.filter(e => e.date === dISO && !e.time && isEventVisibleAsCalendarEntry(e))
+.sort((a, b) => memberFilterSortWeight(a) - memberFilterSortWeight(b))
+.sort(minorSortWeight);
+const timedEvents = computeEventLayout(events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e)));
+
+const header = document.createElement('div');
+header.className = 'day-col px-2 pt-3 pb-2 text-center cursor-pointer hover:bg-pine/5 transition' + calWeekendCls(d);
+header.title = tk('cal.openDayView');
+header.innerHTML = `
+      <div class="text-[11px] uppercase tracking-wide text-ink/40">${fmtDay(d)}</div>
+      <div class="mt-1 inline-flex items-center justify-center w-8 h-8 rounded-full text-sm ${isToday ? 'bg-pine text-white' : 'text-ink/80'}">${d.getDate()}</div>
+    `;
+header.addEventListener('click', () => jumpToDayView(dISO));
+headerRow.appendChild(header);
+
+const allDayCell = document.createElement('div');
+allDayCell.className = 'day-col px-2 py-1 flex flex-col gap-1 min-h-[8px]' + calWeekendCls(d);
+allDayCell.dataset.day = dISO; 
+allDayEvents.forEach(ev => {
+const chip = document.createElement('div');
+const minor = isMinorCalEvent(ev);
+chip.className = 'rounded-md px-1.5 py-1 text-[10px] text-ink truncate' + (minor ? ' cal-minor' : '') + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
+const calColor1 = colorForCalendarEvent(ev);
+chip.style.backgroundColor = hexToRgba(calColor1, minor ? 0.16 : 0.26);
+chip.style.border = `1px solid ${hexToRgba(calColor1, minor ? 0.4 : 0.55)}`;
+chip.textContent = (minor ? '' : '📅 ') + ev.title;
+attachLongPress(chip, () => ev);
+allDayCell.appendChild(chip);
+});
+allDayRow.appendChild(allDayCell);
+
+const timelineCell = document.createElement('div');
+timelineCell.className = 'day-col relative' + calWeekendCls(d);
+timelineCell.dataset.day = dISO;
+ctMark(timelineCell, dISO, rangeStart, rangeEnd, 'y'); 
+timelineCell.style.backgroundImage = `repeating-linear-gradient(to bottom, rgba(37,35,31,0.06) 0, rgba(37,35,31,0.06) 1px, transparent 1px, transparent ${hourStepPercent}%)`;
+attachDayDropTarget(timelineCell, dISO);
+timedEvents.forEach(ev => {
+
+
+
+
+const top = ev.fullDayFiller ? 0 : Math.min(Math.max((ev.startMin - rangeStart) / rangeSpan * 100, 0), 100);
+const bottom = ev.fullDayFiller ? 100 : Math.min(Math.max((ev.endMin - rangeStart) / rangeSpan * 100, 0), 100);
+const block = document.createElement('div');
+block.className = 'absolute rounded-md px-1.5 py-1 text-[10px] leading-tight text-ink overflow-hidden fade-in' + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
+block.style.top = top + '%';
+block.style.height = Math.max(bottom - top, 3) + '%';
+const calColor = colorForCalendarEvent(ev);
+block.style.backgroundColor = hexToRgba(calColor, ev._lvl % 2 === 1 ? 0.16 : 0.26);
+block.style.border = `1px solid ${hexToRgba(calColor, 0.55)}`;
+
+calStackApply(block, ev, 2, hexToRgba(calColor, ev._lvl % 2 === 1 ? 0.16 : 0.26), hexToRgba(calColor, 0.55));
+const assignedBar = assignedMembersBarHtml(ev);
+if (assignedBar) block.style.paddingLeft = '0.5rem';
+block.innerHTML = assignedBar + `<div class="cal-ev-txt font-medium truncate">${escapeHtml(ev.title)}</div>`;
+block.dataset.ctEv = '1';
+attachLongPress(block, () => ev);
+timelineCell.appendChild(block);
+});
+timelineRow.appendChild(timelineCell);
+
+const mealsCell = document.createElement('div');
+mealsCell.className = 'day-col cal-meals-cell' + calWeekendCls(d);
+attachDayDropTarget(mealsCell, dISO);
+mealsCell.innerHTML = calMealsCellHtml(dISO, todayISO);
+mealsRow.appendChild(mealsCell);
+});
+calWireMeals(body);
+calStackTexts(timelineRow);
+}
+
+
+
+
+
+function renderWeekAgenda(days, todayISO) {
+const body = document.getElementById('calendarBody');
+body.innerHTML = `<div class="cal-agenda">${days.map(d => {
+    const dISO = isoDate(d);
+    const isToday = dISO === todayISO;
+    const items = events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e))
+      .sort(calListCompare);
+    const meals = (calShowMeals() ? mealPlan : []).filter(p => p.date === dISO)
+      .sort((a, b) => mealTypeRank(a.mealType) - mealTypeRank(b.mealType));
+    const evHtml = items.map(ev => {
+      const c = colorForCalendarEvent(ev);
+      const t = (ev.fullDayFiller || !ev.time) ? tk('cal.allDay') : `${ev.time}${ev.endTime ? '–' + ev.endTime : ''}`;
+      return `<div class="cal-agenda-ev${isMinorCalEvent(ev) ? ' cal-minor-ag' : ''}${matchesActiveMemberFilter(ev) ? '' : ' is-dim'}" data-ev="${escapeHtml(ev.id)}" style="border-left-color:${c};background:${hexToRgba(c, isMinorCalEvent(ev) ? 0.08 : 0.13)}">
+        <span class="cal-agenda-time">${t}</span><span class="cal-agenda-title">${escapeHtml(ev.title)}</span></div>`;
+    }).join('');
+    const mealHtml = meals.map(p => {
+      const recipe = p.recipeId ? recipes.find(r => r.id === p.recipeId) : null;
+      const title = recipe ? recipe.title : (p.title || tk('common.untitled'));
+      return `<div class="cal-agenda-meal" title="${mealTypeLabel(p.mealType, true)}">${mealTypeIcon(p.mealType)} ${escapeHtml(title)}</div>`;
+    }).join('');
+    return `<div class="cal-agenda-day${isToday ? ' is-today' : ''}${calWeekendCls(d)}" data-day="${dISO}">
+      <button type="button" class="cal-agenda-head" data-open-day="${dISO}">
+        <span class="cal-agenda-num">${d.getDate()}</span>
+        <span class="cal-agenda-wd">${d.toLocaleDateString(sysLocale(), { weekday: 'long' })}<small>${d.toLocaleDateString(sysLocale(), { month: 'long', year: 'numeric' })}</small></span>
+        ${isToday ? '<span class="cal-agenda-badge">' + tk('common.today') + '</span>' : ''}
+      </button>
+      <div class="cal-agenda-items">${evHtml || (mealHtml ? '' : '<p class="cal-agenda-empty">' + tk('cal.noEventsLabel') + '</p>')}${mealHtml}</div>
+    </div>`;
+  }).join('')}</div>`;
+body.querySelectorAll('[data-open-day]').forEach(btn => btn.addEventListener('click', () => jumpToDayView(btn.dataset.openDay)));
+body.querySelectorAll('[data-ev]').forEach(el => {
+const ev = events.find(x => x.id === el.dataset.ev);
+if (ev) attachLongPress(el, () => ev);
+});
+body.querySelectorAll('.cal-agenda-day').forEach(el => attachDayDropTarget(el, el.dataset.day));
+}
+function renderWeekListGrid(days, todayISO) {
+const body = document.getElementById('calendarBody');
+body.innerHTML = `
+    <div class="flex flex-col flex-1 min-h-0">
+      <div id="weekListHeaderRow" class="grid grid-cols-7 shrink-0 bg-paper/95 backdrop-blur z-20"></div>
+      <div id="weekListBodyRow" class="grid grid-cols-7 flex-1 min-h-0"></div>
+      <div id="weekListMealsRow" class="grid grid-cols-7 min-w-0 shrink-0 border-t border-ink/10"></div>
+    </div>
+  `;
+const headerRow = document.getElementById('weekListHeaderRow');
+const listBodyRow = document.getElementById('weekListBodyRow');
+const mealsRow = document.getElementById('weekListMealsRow');
+days.forEach(d => {
+const dISO = isoDate(d);
+const isToday = dISO === todayISO;
+const allDayEvents = events.filter(e => e.date === dISO && !e.time && isEventVisibleAsCalendarEntry(e))
+.sort((a, b) => memberFilterSortWeight(a) - memberFilterSortWeight(b));
+const dayEventsRaw = events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e));
+
+const header = document.createElement('div');
+header.className = 'day-col px-2 pt-3 pb-2 text-center cursor-pointer hover:bg-pine/5 transition' + calWeekendCls(d);
+header.title = tk('cal.openDayView');
+header.innerHTML = `
+      <div class="text-[11px] uppercase tracking-wide text-ink/40">${fmtDay(d)}</div>
+      <div class="mt-1 inline-flex items-center justify-center w-8 h-8 rounded-full text-sm ${isToday ? 'bg-pine text-white' : 'text-ink/80'}">${d.getDate()}</div>
+    `;
+header.addEventListener('click', () => jumpToDayView(dISO));
+headerRow.appendChild(header);
+
+const listCell = document.createElement('div');
+listCell.className = 'day-col px-1.5 py-2 flex flex-col gap-1.5 overflow-y-auto min-h-0' + calWeekendCls(d);
+listCell.dataset.day = dISO;
+attachDayDropTarget(listCell, dISO);
+
+const allItems = [...new Set([...allDayEvents, ...dayEventsRaw])].sort(calListCompare);
+if (allItems.length === 0) {
+listCell.innerHTML = '<p class="text-[11px] text-ink/30 italic px-0.5">' + tk('cal.noEvents') + '</p>';
+}
+allItems.forEach(ev => {
+const calColor = colorForCalendarEvent(ev);
+const timeLabel = (ev.fullDayFiller || !ev.time) ? tk('cal.allDay') : `${ev.time}${ev.endTime ? '–' + ev.endTime : ''}`;
+const card = document.createElement('div');
+card.className = 'rounded-lg border overflow-hidden fade-in px-1.5 py-1' + (isMinorCalEvent(ev) ? ' cal-minor-wl' : '') + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
+card.style.backgroundColor = hexToRgba(calColor, 0.16);
+card.style.borderColor = hexToRgba(calColor, 0.55);
+card.innerHTML = `
+        <div class="text-[9px] text-ink/50 font-medium">${timeLabel}</div>
+        <div class="text-[11px] font-head truncate text-ink leading-tight">${escapeHtml(ev.title)}</div>
+      `;
+attachLongPress(card, () => ev);
+listCell.appendChild(card);
+});
+listBodyRow.appendChild(listCell);
+
+const mealsCell = document.createElement('div');
+mealsCell.className = 'day-col cal-meals-cell' + calWeekendCls(d);
+attachDayDropTarget(mealsCell, dISO);
+mealsCell.innerHTML = calMealsCellHtml(dISO, todayISO);
+mealsRow.appendChild(mealsCell);
+});
+calWireMeals(body);
+}
+function jumpToDayView(dISO) {
+const d = new Date(dISO);
+dayOffset = Math.round((d - new Date(new Date().toDateString())) / 86400000);
+calendarMode = 'day';
+
+if (calIsHostPage()) { renderCalendar(); } else { currentView = 'calendar'; setView('calendar'); }
+document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'day'));
+}
+
+
+
+function calWeekdayLabels(width) {
+const out = [];
+for (let i = 0; i < 7; i++) {
+const d = new Date(2024, 0, 1 + i); 
+let s;
+try { s = d.toLocaleDateString(sysLocale(), { weekday: width }); } catch (e) { s = ''; }
+out.push(s.replace(/\.$/, ''));
+}
+return out;
+}
+function buildHourGutterHtml(rangeStart, rangeEnd) {
+const rangeSpan = rangeEnd - rangeStart;
+if (rangeSpan <= 0) return '';
+const firstHour = Math.ceil(rangeStart / 60);
+const lastHour = Math.floor(rangeEnd / 60);
+let html = '';
+for (let h = firstHour; h <= lastHour; h++) {
+const pct = (h * 60 - rangeStart) / rangeSpan * 100;
+const label = String(h % 24).padStart(2, '0') + ':00';
+html += `<div class="absolute right-1 -translate-y-1/2 text-[10px] text-ink/40 whitespace-nowrap" style="top:${pct}%">${label}</div>`;
+}
+return html;
+}
+function renderDayView() {
+const d = new Date();
+d.setDate(d.getDate() + dayOffset);
+const dISO = isoDate(d);
+
+
+
+const showInlineMeals = !(isMobile() && currentView === 'overview') && calShowMeals();
+
+const periodLabelEl = document.getElementById('periodLabel');
+if (currentView === 'overview') {
+periodLabelEl.textContent = calOverviewDayLabel(d);
+} else if (isMobile()) {
+
+const weekdayShort = d.toLocaleDateString(sysLocale(), { weekday: 'short' });
+const monthShort = d.toLocaleDateString(sysLocale(), { month: 'short' });
+periodLabelEl.classList.remove('truncate');
+periodLabelEl.innerHTML = `<span class="block leading-tight">${weekdayShort} ${d.getDate()}.</span><span class="block leading-tight">${monthShort}</span>`;
+} else {
+periodLabelEl.classList.add('truncate');
+periodLabelEl.textContent = d.toLocaleDateString(sysLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+const allDayEvents = events.filter(e => e.date === dISO && !e.time && isEventVisibleAsCalendarEntry(e))
+.sort((a, b) => memberFilterSortWeight(a) - memberFilterSortWeight(b))
+.sort(minorSortWeight);
+const dayEventsRaw = events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e));
+const timedEvents = computeEventLayout(dayEventsRaw);
+const { start: rangeStart, end: rangeEnd } = computeTimeRange(dayEventsRaw);
+const rangeSpan = rangeEnd - rangeStart;
+const hourStepPercent = (60 / rangeSpan) * 100;
+const body = document.getElementById('calendarBody');
+const mealsBlockHtml = showInlineMeals ? calMealsBlockHtml(dISO) : '';
+if (dayViewDisplayMode === 'rows' || dayViewDisplayMode === 'split') {
+
+body.innerHTML = `<div class="flex flex-col flex-1 min-h-0 w-full"><div id="dayLanesWrap" class="flex-1 min-h-0 flex flex-col"></div>${mealsBlockHtml}</div>`;
+clnRenderDay(document.getElementById('dayLanesWrap'), dISO, dayEventsRaw);
+} else if (dayViewDisplayMode === 'list') {
+const compactList = isCompactOverviewCalendarList();
+body.innerHTML = `
+      <div class="flex flex-col w-full${compactList ? '' : ' flex-1 min-h-0'}">
+        <div id="dayListWrap" class="${compactList ? '' : 'flex-1 min-h-0 overflow-y-auto '}px-4 py-3 flex flex-col gap-2"></div>
+        ${mealsBlockHtml}
+      </div>
+    `;
+const listWrap = document.getElementById('dayListWrap');
+
+const allItems = [...new Set([...allDayEvents, ...dayEventsRaw])].sort(calListCompare);
+if (allItems.length === 0) {
+listWrap.innerHTML = '<p class="text-sm text-ink/30 italic px-1">' + tk('cal.noEvents') + '</p>';
+}
+allItems.forEach(ev => {
+const calColor = colorForCalendarEvent(ev);
+const timeLabel = (ev.fullDayFiller || !ev.time) ? tk('cal.allDay') : `${ev.time}${ev.endTime ? '–' + ev.endTime : ''}`;
+const assignedBar = assignedMembersBarHtml(ev);
+const card = document.createElement('div');
+card.className = 'rounded-xl border overflow-hidden fade-in flex relative' + (isMinorCalEvent(ev) ? ' cal-minor-card' : '') + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
+card.style.backgroundColor = hexToRgba(calColor, 0.16);
+card.style.borderColor = hexToRgba(calColor, 0.55);
+card.innerHTML = `
+        ${assignedBar}
+        <div class="flex-1 min-w-0 px-3 py-2.5" style="${assignedBar ? 'padding-left:0.75rem' : ''}">
+          <div class="text-[11px] text-ink/50 font-medium">${timeLabel}</div>
+          <div class="font-head text-base truncate text-ink">${escapeHtml(ev.title)}</div>
+          ${ev.location ? `<div class="text-xs text-ink/60 mt-0.5">📍 ${escapeHtml(ev.location)}</div>` : ''}
+        </div>
+      `;
+attachLongPress(card, () => ev);
+listWrap.appendChild(card);
+});
+} else {
+body.innerHTML = `
+    <div class="flex flex-col flex-1 min-h-0 w-full">
+      <div class="flex px-4 pt-3">
+        <div class="w-10 shrink-0 pt-0.5"><div class="cal-allday-label text-ink/40">${tk('cal.allDay')}</div></div>
+        <div id="dayAllDayWrap" class="flex-1 min-w-0 flex flex-col gap-1.5"></div>
+      </div>
+      <div class="flex-1 min-h-0 px-4 py-2 flex">
+        <div id="dayHourGutter" class="relative w-10 shrink-0">${buildHourGutterHtml(rangeStart, rangeEnd)}</div>
+        <div id="dayTimeline" class="relative flex-1 min-w-0" style="background-image: repeating-linear-gradient(to bottom, rgba(37,35,31,0.08) 0, rgba(37,35,31,0.08) 1px, transparent 1px, transparent ${hourStepPercent}%);"></div>
+      </div>
+      ${mealsBlockHtml}
+    </div>
+  `;
+const allDayWrap = document.getElementById('dayAllDayWrap');
+allDayEvents.forEach(ev => {
+const row = document.createElement('div');
+const minor = isMinorCalEvent(ev);
+row.className = 'rounded-lg px-3 py-2 text-sm text-ink fade-in' + (minor ? ' cal-minor-row' : '') + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
+const calColor2 = colorForCalendarEvent(ev);
+row.style.backgroundColor = hexToRgba(calColor2, minor ? 0.16 : 0.26);
+row.style.border = `1px solid ${hexToRgba(calColor2, minor ? 0.4 : 0.55)}`;
+row.textContent = (minor ? '' : '📅 ') + ev.title;
+attachLongPress(row, () => ev);
+allDayWrap.appendChild(row);
+});
+const timeline = document.getElementById('dayTimeline');
+ctMark(timeline, dISO, rangeStart, rangeEnd, 'y'); 
+attachDayDropTarget(timeline, dISO);
+if (timedEvents.length === 0 && allDayEvents.length === 0) {
+const hint = document.createElement('p');
+hint.className = 'absolute top-2 left-2 text-sm text-ink/30 italic';
+hint.textContent = tk('cal.noEvents');
+timeline.appendChild(hint);
+}
+timedEvents.forEach(ev => {
+const top = ev.fullDayFiller ? 0 : Math.min(Math.max((ev.startMin - rangeStart) / rangeSpan * 100, 0), 100);
+const bottom = ev.fullDayFiller ? 100 : Math.min(Math.max((ev.endMin - rangeStart) / rangeSpan * 100, 0), 100);
+const block = document.createElement('div');
+block.className = 'absolute rounded-lg px-2 py-1.5 text-xs text-ink overflow-hidden fade-in' + (matchesActiveMemberFilter(ev) ? '' : ' opacity-30');
+block.style.top = top + '%';
+block.style.height = Math.max(bottom - top, 3) + '%';
+const calColor = colorForCalendarEvent(ev);
+block.style.backgroundColor = hexToRgba(calColor, ev._lvl % 2 === 1 ? 0.16 : 0.26);
+block.style.border = `1px solid ${hexToRgba(calColor, 0.55)}`;
+
+calStackApply(block, ev, 4, hexToRgba(calColor, ev._lvl % 2 === 1 ? 0.16 : 0.26), hexToRgba(calColor, 0.55));
+const assignedBar = assignedMembersBarHtml(ev);
+if (assignedBar) block.style.paddingLeft = '0.75rem';
+block.innerHTML = assignedBar + `<div class="cal-ev-txt font-medium truncate">${escapeHtml(ev.title)}</div>`;
+block.dataset.ctEv = '1';
+attachLongPress(block, () => ev);
+timeline.appendChild(block);
+});
+calStackTexts(timeline);
+}
+if (showInlineMeals) {
+attachDayDropTarget(document.getElementById('dayMealsWrap'), dISO);
+document.getElementById('dayAddMealBtn').addEventListener('click', () => openMealModal(dISO, null));
+}
+calWireMeals(body);
+}
+function renderMonthGrid() {
+const base = new Date();
+base.setMonth(base.getMonth() + monthOffset);
+const year = base.getFullYear(), monthIndex = base.getMonth();
+document.getElementById('periodLabel').classList.add('truncate');
+document.getElementById('periodLabel').textContent = base.toLocaleDateString(sysLocale(), { month: 'long', year: 'numeric' });
+const todayISO = isoDate(new Date());
+
+if (dayViewDisplayMode === 'rows' || dayViewDisplayMode === 'split') {
+const n = new Date(year, monthIndex + 1, 0).getDate();
+clnRenderWeek([...Array(n)].map((_, i) => new Date(year, monthIndex, i + 1)), todayISO, { month: true });
+return;
+}
+const cells = monthGridDays(year, monthIndex);
+const weekdayLabels = calWeekdayLabels('short');
+const mobileMonth = isMobile();
+const body = document.getElementById('calendarBody');
+body.innerHTML = `
+    <div class="grid grid-cols-7 text-center text-[11px] uppercase tracking-wide text-ink/40 px-2 pt-2">
+      ${weekdayLabels.map(l => `<div class="py-1">${l}</div>`).join('')}
+    </div>
+    <div class="grid grid-cols-7 flex-1 gap-px bg-ink/10 px-2 pb-2 mt-1 rounded-lg overflow-hidden">
+      ${cells.map(d => {
+        const dISO = isoDate(d);
+        const inMonth = d.getMonth() === monthIndex;
+        const isToday = dISO === todayISO;
+        const dayEvents = events.filter(e => e.date === dISO && isEventVisibleAsCalendarEntry(e))
+          .sort(calListCompare);
+        const shown = dayEvents.slice(0, mobileMonth ? 4 : 2);
+        const more = dayEvents.length - shown.length;
+        const hasMeals = calShowMeals() && mealPlan.some(p => p.date === dISO);
+        return `<button class="month-cell text-left p-1.5 bg-paper hover:bg-pine/5 transition flex flex-col gap-1 min-h-[76px]${mobileMonth ? ' cal-month-cell-m' : ''}${calWeekendCls(d)} ${inMonth ? '' : 'opacity-35'}" data-day="${dISO}">
+          <span class="text-xs flex items-center justify-between">
+            <span class="${isToday ? 'inline-flex w-5 h-5 rounded-full bg-pine text-white items-center justify-center' : ''}">${d.getDate()}</span>
+            ${hasMeals ? '<span title="' + tk('cal.mealPlanned') + '" class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-mustard-50 shadow-sm shrink-0 leading-none">🍽</span>' : ''}
+          </span>
+          ${mobileMonth
+            ? `<span class="cal-month-dots">${shown.map(ev => `<i${isMinorCalEvent(ev) ? ' class="minor"' : ''} style="background:${colorForCalendarEvent(ev)}${matchesActiveMemberFilter(ev) ? '' : ';opacity:.3'}"></i>`).join('')}${more > 0 ? `<em>+${more}</em>` : ''}</span>`
+            : `${shown.map(ev => `<span class="block truncate text-[10px] rounded px-1 py-0.5 text-ink${isMinorCalEvent(ev) ? ' cal-minor' : ''}${matchesActiveMemberFilter(ev) ? '' : ' opacity-30'}" style="background:${hexToRgba(colorForCalendarEvent(ev), isMinorCalEvent(ev) ? 0.16 : 0.26)};border:1px solid ${hexToRgba(colorForCalendarEvent(ev), 0.55)}">${escapeHtml(ev.title)}</span>`).join('')}${more > 0 ? `<span class="text-[10px] text-ink/40">${tk('cal.lanes.more', { n: more })}</span>` : ''}`}
+        </button>`;
+      }).join('')}
+    </div>
+  `;
+body.querySelectorAll('.month-cell').forEach(btn => {
+btn.addEventListener('click', () => jumpToDayView(btn.dataset.day));
+attachDayDropTarget(btn, btn.dataset.day);
+});
+}
+
+
+function calYearMarks(year) {
+const out = {};
+const ok = (c) => /^#[0-9a-fA-F]{6}$/.test(String(c || ''));
+let all = [];
+try { all = typeof paCallAll === 'function' ? paCallAll('calendar.yearMarks', year) : []; } catch (e) { all = []; }
+(all || []).forEach(m => {
+if (!m || typeof m !== 'object') return;
+Object.keys(m).forEach(iso => {
+if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !m[iso] || typeof m[iso] !== 'object') return;
+const o = out[iso] || (out[iso] = { fill: [], dots: [] });
+if (Array.isArray(m[iso].fill)) m[iso].fill.filter(ok).forEach(c => { if (o.fill.length < 6) o.fill.push(c); });
+if (Array.isArray(m[iso].dots)) m[iso].dots.filter(ok).forEach(c => { if (o.dots.length < 3) o.dots.push(c); });
+});
+});
+return out;
+}
+
+function calPie(cols) {
+if (cols.length === 1) return cols[0];
+const step = 100 / cols.length;
+return 'conic-gradient(' + cols.map((c, i) => c + ' ' + (i * step).toFixed(2) + '% ' + ((i + 1) * step).toFixed(2) + '%').join(', ') + ')';
+}
+function renderYearGrid() {
+const base = new Date();
+base.setFullYear(base.getFullYear() + yearOffset);
+const year = base.getFullYear();
+document.getElementById('periodLabel').classList.add('truncate');
+document.getElementById('periodLabel').textContent = String(year);
+const todayISO = isoDate(new Date());
+const weekdayLabels = calWeekdayLabels('narrow');
+const body = document.getElementById('calendarBody');
+const marks = calYearMarks(year);
+const meals = calShowMeals();
+body.innerHTML = `<div class="${isMobile() ? 'grid grid-cols-2 gap-2 p-2' : currentView === 'overview' ? 'cal-year-ov' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4'}">${
+    [...Array(12)].map((_, monthIndex) => {
+      const cells = monthGridDays(year, monthIndex);
+      const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString(sysLocale(), { month: 'long' });
+      return `
+        <div class="rounded-xl border border-ink/10 bg-white p-3">
+          <button class="year-month-label font-head text-sm mb-2 hover:text-pine transition" data-month="${monthIndex}">${monthLabel}</button>
+          <div class="grid grid-cols-7 gap-[2px] text-center text-[9px] text-ink/30 mb-1">
+            ${weekdayLabels.map(l => `<div>${l}</div>`).join('')}
+          </div>
+          <div class="grid grid-cols-7 gap-[2px]">
+            ${cells.map(d => {
+              const dISO = isoDate(d);
+              const inMonth = d.getMonth() === monthIndex;
+              const isToday = dISO === todayISO;
+              const hasItems = events.some(e => e.date === dISO) || (meals && mealPlan.some(p => p.date === dISO));
+              const mk = inMonth ? marks[dISO] : null;
+              if (mk && (mk.fill.length || mk.dots.length)) {
+                // marks of an add-on (since 1.189.0): round background in the colours, dots under the number
+                const fill = mk.fill.length ? `background:${calPie(mk.fill)};color:#fff;` : '';
+                return `<button class="year-day cal-ymark text-[10px] w-full aspect-square grid place-items-center relative${mk.fill.length ? ' is-filled' : ''}${isToday ? ' is-today' : ''}" style="${fill}" data-day="${dISO}">
+                  <span class="cal-ymark-n">${d.getDate()}</span>
+                  ${mk.dots.length ? `<span class="cal-ydots">${mk.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span>` : ''}
+                </button>`;
+              }
+              return `<button class="year-day text-[10px] w-full aspect-square rounded grid place-items-center relative ${inMonth ? 'text-ink/70 hover:bg-pine/10' : 'text-ink/20'} ${isToday ? 'bg-pine text-white' : (inMonth ? calWeekendCls(d) : '')}" data-day="${dISO}">
+                ${d.getDate()}
+                ${hasItems && !isToday ? '<span class="absolute bottom-0.5 w-1 h-1 rounded-full bg-mustard"></span>' : ''}
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('')
+  }</div>`;
+body.querySelectorAll('.year-day').forEach(btn => btn.addEventListener('click', () => {
+if (currentView === 'overview') { jumpToDayView(btn.dataset.day); return; } 
+const d = new Date(btn.dataset.day);
+dayOffset = Math.round((d - new Date(new Date().toDateString())) / 86400000);
+calendarMode = 'day';
+document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'day'));
+renderCalendar();
+}));
+body.querySelectorAll('.year-month-label').forEach(btn => btn.addEventListener('click', () => {
+const base2 = new Date(year, parseInt(btn.dataset.month, 10), 1);
+monthOffset = (base2.getFullYear() - new Date().getFullYear()) * 12 + (base2.getMonth() - new Date().getMonth());
+calendarMode = 'month';
+if (currentView === 'overview') calViewRemember('mode', 'month'); 
+document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'month'));
+renderCalendar();
+}));
+}
+ 
+
+
+
+const LS_CAL_VIEW = 'pinn.calendarView';
+function calViewPlace() { return currentView === 'overview' ? 'overview' : 'calendar'; }
+function calViewReadAll() {
+try { const all = JSON.parse(localStorage.getItem(LS_CAL_VIEW) || '{}'); return all && typeof all === 'object' && !Array.isArray(all) ? all : {}; } catch (e) { return {}; }
+}
+function calViewProfile() { const u = currentUser(); return u && u.id ? String(u.id) : ''; }
+function calViewRemember(what, value) {
+const id = calViewProfile();
+if (!id || (what === 'mode' && calIsHostPage())) return; 
+const all = calViewReadAll(), place = calViewPlace();
+const mine = all[id] && typeof all[id] === 'object' ? all[id] : (all[id] = {});
+mine[place] = Object.assign({}, mine[place], { [what]: value });
+try { localStorage.setItem(LS_CAL_VIEW, JSON.stringify(all)); } catch (e) {   }
+}
+function calViewMemory(place) {
+const mine = calViewReadAll()[calViewProfile()], m = (mine && mine[place]) || {};
+const phone = isMobile();
+const modes = CAL_PERIODS.map(x => x[0]);
+const dayFirst = phone || (place === 'overview' && isPortraitOrientation());
+
+const scope = phone ? defaultViewScopeMobile : defaultViewScopeDesktop;
+const former = scope === 'both' || scope === place ? (phone ? defaultViewModeMobile : defaultViewModeDesktop) : 'timeline';
+return {
+mode: modes.includes(m.mode) ? m.mode : (dayFirst ? 'day' : 'week'),
+display: ['timeline', 'list', 'rows', 'split'].includes(m.display) ? m.display : former,
+};
+}
+ 
+document.querySelectorAll('.mode-btn').forEach(btn => {
+btn.addEventListener('click', () => calSetMode(btn.dataset.mode));
+});
+document.getElementById('calPeriodBtn').addEventListener('click', () => {
+const i = CAL_PERIODS.findIndex(x => x[0] === calendarMode);
+calSetMode(CAL_PERIODS[(i + 1) % CAL_PERIODS.length][0]);
+});
+document.getElementById('prevPeriod').addEventListener('click', () => {
+if (calendarMode === 'day') dayOffset--;
+else if (calHasLongViews() && calendarMode === 'month') monthOffset--;
+else if (calHasLongViews() && calendarMode === 'year') yearOffset--;
+else weekOffset--;
+renderCalendar();
+if (currentView === 'overview') renderRecipesForCurrentView();
+});
+document.getElementById('nextPeriod').addEventListener('click', () => {
+if (calendarMode === 'day') dayOffset++;
+else if (calHasLongViews() && calendarMode === 'month') monthOffset++;
+else if (calHasLongViews() && calendarMode === 'year') yearOffset++;
+else weekOffset++;
+renderCalendar();
+if (currentView === 'overview') renderRecipesForCurrentView();
+});
+document.getElementById('todayBtn').addEventListener('click', () => {
+weekOffset = 0; monthOffset = 0; dayOffset = 0; yearOffset = 0;
+renderCalendar();
+if (currentView === 'overview') renderRecipesForCurrentView();
+});
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('calendarview');
+
+;
 /* js/calendarlanes.js */
 
 
@@ -464,8 +1312,7 @@ clnWireNext(box);
 }
 function clnStartTimer() {
 if (clnTimer) return;
-clnTimer = setInterval(clnTick, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) clnTick(); });
+clnTimer = viewPoll('calendar', clnTick, 30000);
 }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('calendarlanes');
@@ -742,8 +1589,14 @@ document.getElementById('addMealOverviewBtn').addEventListener('click', () => op
 
 
 const MEAL_PP_BASICS = /^(salz|pfeffer|wasser|\u00f6l|oliven\u00f6l|zucker|mehl|salt|pepper|water|oil|olive oil|sugar|flour)\b/i;
+
+
+const mealIngredientNameCache = new Map();
 function mealIngredientName(line) {
-let rest = String(line || '').trim();
+const key = String(line || '');
+const cached = mealIngredientNameCache.get(key);
+if (cached !== undefined) return cached;
+let rest = key.trim();
 const q = typeof parseLeadingQuantity === 'function' ? parseLeadingQuantity(rest) : null;
 if (q && typeof q.rest === 'string') rest = q.rest;
 else rest = rest.replace(/^[\d.,/\s-]+/, '');
@@ -752,7 +1605,10 @@ if (unit) {
 rest = rest.slice(unit.length).replace(/^[\s.]+/, '');
 if (typeof RECIPE_UNIT_OF !== 'undefined') rest = rest.replace(RECIPE_UNIT_OF, '');
 }
-return rest.replace(/\(.*?\)/g, '').replace(/（.*?）/g, '').split(/[,，、]/)[0].trim().toLowerCase();
+const name = rest.replace(/\(.*?\)/g, '').replace(/（.*?）/g, '').split(/[,，、]/)[0].trim().toLowerCase();
+if (mealIngredientNameCache.size >= 3000) mealIngredientNameCache.clear();
+mealIngredientNameCache.set(key, name);
+return name;
 }
 function mealPantryScore(r, today) {
 const lines = (r.ingredients || []).filter(l => l && !(typeof isLikelyGroupHeader === 'function' && isLikelyGroupHeader(l)));
@@ -1392,11 +2248,47 @@ return rows;
 }
 
 
+
+let recipeUnitPosIdx = null;
+function recipeUnitPosIndex() {
+if (recipeUnitPosIdx) return recipeUnitPosIdx;
+const first = new Map(), last = new Map();
+const add = (map, key, r) => { let arr = map.get(key); if (!arr) { arr = []; map.set(key, arr); } arr.push(r); };
+recipeUnitIndex().forEach((r, i) => {
+r.idx = i;
+const k1 = r.cs ? r.w.charAt(0) : r.low.charAt(0);
+const k2 = r.cs ? r.w.charAt(r.w.length - 1) : r.low.charAt(r.low.length - 1);
+add(first, k1, r);
+add(last, k2, r);
+});
+recipeUnitPosIdx = { first, last };
+return recipeUnitPosIdx;
+}
+
+
+function recipeUnitCandidates(idx, side, low, s) {
+const map = idx[side];
+const k1 = side === 'first' ? low.charAt(0) : low.charAt(low.length - 1);
+const k2 = side === 'first' ? s.charAt(0) : s.charAt(s.length - 1);
+const a = map.get(k1) || [];
+if (k2 === k1) return a;
+const b = map.get(k2) || [];
+if (!a.length) return b;
+if (!b.length) return a;
+const out = [];
+let i = 0, j = 0;
+while (i < a.length && j < b.length) out.push(a[i].idx < b[j].idx ? a[i++] : b[j++]);
+while (i < a.length) out.push(a[i++]);
+while (j < b.length) out.push(b[j++]);
+return out;
+}
+
+
 function recipeUnitAt(rest) {
 const s = String(rest || '');
 if (!s) return null;
 const low = s.toLowerCase();
-for (const r of recipeUnitIndex()) {
+for (const r of recipeUnitCandidates(recipeUnitPosIndex(), 'first', low, s)) {
 if (r.cs ? !s.startsWith(r.w) : !low.startsWith(r.low)) continue;
 const next = s.charAt(r.w.length);
 if (next && !RECIPE_CJK.test(r.w) && !/[\s.,;:()/]/.test(next)) continue;
@@ -1411,7 +2303,7 @@ return null;
 function recipeUnitAtEnd(text) {
 const s = String(text || '');
 const low = s.toLowerCase();
-for (const r of recipeUnitIndex()) {
+for (const r of recipeUnitCandidates(recipeUnitPosIndex(), 'last', low, s)) {
 if (r.cs ? !s.endsWith(r.w) : !low.endsWith(r.low)) continue;
 const i = s.length - r.w.length;
 const prev = s.charAt(i - 1);
@@ -2478,17 +3370,20 @@ return `
 }).join('');
 grid.innerHTML = cards + ('\n    <button type="button" id="shoppingNewListCard" class="rounded-2xl border-2 border-dashed border-ink/15 text-ink/40 hover:text-pine hover:border-pine transition p-4 min-h-[11rem] flex flex-col items-center justify-center gap-2 select-none">\n      <span class="text-3xl leading-none">+</span>\n      <span class="text-sm">' + tk('lists.modal.newTitle') + '</span>\n    </button>\n  ');
 if (typeof kbRenderPending === 'function') kbRenderPending(); 
-grid.querySelectorAll('.shopping-list-card').forEach(card => {
-card.addEventListener('click', () => {
-if (shoppingDragSuppressClick) return;
-openShoppingList(card.dataset.listId);
-});
-});
-document.getElementById('shoppingNewListCard').addEventListener('click', () => {
-if (shoppingDragSuppressClick) return;
-openShoppingListModal();
-});
 }
+
+(function attachShoppingOverviewClicks() {
+const grid = document.getElementById('shoppingListGrid');
+if (!grid) return;
+grid.addEventListener('click', e => {
+if (shoppingDragSuppressClick) return;
+const t = e.target;
+if (!(t instanceof Element)) return;
+const card = t.closest('.shopping-list-card');
+if (card && grid.contains(card)) { openShoppingList(card.dataset.listId); return; }
+if (t.closest('#shoppingNewListCard')) openShoppingListModal();
+});
+})();
 
 
 const SHOPPING_DRAG_LONGPRESS_MS = 380;
@@ -3686,2107 +4581,6 @@ e.target.value = '';
 (window.PINN_PARTS = window.PINN_PARTS || []).push('shoppinglists');
 
 ;
-/* js/receipts.js */
-
-
- 
-const KB_HOURS = 48;
-const KB_RULES_MAX = 800;
-const KB_PANTRY_KEY = 'pinn.receipt.pantry';
-
-
-function kbLow(s) {
-return String(s || '').toLowerCase().replace(/\u00df/g, 'ss').replace(/\u0142/g, 'l').replace(/\u00f8/g, 'o').replace(/\u00e6/g, 'ae')
-.replace(/ı/g, 'i').replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC');
-}
-function kbEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-const KB_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
-
-
-function kbWordsRe(words, mode) {
-const lat = [], cjk = [];
-words.forEach(w => { const l = kbEsc(kbLow(w)); if (KB_CJK.test(w)) cjk.push(l); else lat.push(l); });
-const lead = mode === 'start' ? '^[^\\p{L}\\p{N}]*' : (mode === 'word' ? '(?:^|[^\\p{L}\\p{N}])' : '');
-const alts = [];
-if (lat.length) alts.push(lead + '(?:' + lat.join('|') + ')(?![\\p{L}\\p{N}])');
-if (cjk.length) alts.push((mode === 'start' ? '^[^\\p{L}\\p{N}]*' : '') + '(?:' + cjk.join('|') + ')');
-return new RegExp(alts.join('|'), 'u');
-}
-const KB_W = {
-sub: ['zwischensumme', 'subtotal', 'sub-total', 'sub total', 'sous-total', 'sous total', 'subtotale', 'subtotaal', 'podsuma',
-'промежуточный итог', 'подытог', 'ara toplam', 'проміжний підсумок', 'mezisou\u010det', 'delsumma', 'mellemsum', 'delsum', 'v\u00e4lisumma',
-'r\u00e9sz\u00f6sszeg', '小计', '小計', '소계'],
-total: ['summe', 'gesamt', 'gesamtsumme', 'gesamtbetrag', 'endsumme', 'total', 'totale', 'totale complessivo', 'totaal', 'importe total',
-'montant', 'suma', 'razem', 'итог', 'итого', 'всего', 'сумма', 'toplam', 'genel toplam', 'разом', 'всього', 'сума', 'celkem',
-'celkov\u00e1 \u010d\u00e1stka', 'summa', 'totalt', 'i alt', 'yhteens\u00e4', '\u00f6sszesen', 'v\u00e9g\u00f6sszeg', '合计', '合計', '总计', '總計', 'お買上', '합계', '총액', '총합계'],
-due: ['zu zahlen', 'zu zahlender betrag', 'à payer', 'net à payer', 'total à payer', 'a pagar', 'total a pagar', 'da pagare', 'te betalen',
-'do zap\u0142aty', 'к оплате', '\u00f6denecek', 'до сплати', 'k \u00fahrad\u011b', 'k zaplacen\u00ed', 'att betala', 'at betale', '\u00e5 betale', 'maksettava',
-'fizetendő', '应付', '應付', '实付', '實付', 'お支払', 'ご請求', '받을금액', '결제금액', '청구금액', 'amount due', 'balance due', 'to pay', 'total due'],
-tender: ['geg', 'gegeben', 'r\u00fcckgeld', 'bar', 'visa', 'mastercard', 'maestro', 'girocard', 'ec-karte', 'ec karte', 'kartenzahlung',
-'betrag eur', 'amex', 'paypal', 'kreditkarte', 'carte', 'carte bancaire', 'cb', 'espèces', 'rendu', 'monnaie rendue', 'efectivo',
-'tarjeta', 'cambio', 'contanti', 'contante', 'pagamento', 'bancomat', 'carta di credito', 'resto', 'multibanco', 'mb way', 'numerário',
-'troco', 'pinnen', 'pin', 'contant', 'wisselgeld', 'gotówka', 'karta', 'reszta', 'наличными', 'наличные', 'безналичными', 'карта',
-'сдача', 'nakit', 'kredi kart\u0131', 'para \u00fcst\u00fc', 'готівка', 'картка', 'решта', 'hotov\u011b', 'platba', 'vr\u00e1ceno', 'kontant', 'kontanter',
-'kort', 'kortbetalning', 'v\u00e4xel', 'dankort', 'byttepenge', 'bankaxept', 'bankkort', 'vipps', 'vekselpenger', 'k\u00e4teinen', 'pankkikortti',
-'korttimaksu', 'vaihtoraha', 'készpénz', 'bankkártya', 'kártya', 'visszajáró', '现金', '現金', '微信', '支付宝', '找零', '找赎', 'お預',
-'お釣', '釣銭', 'クレジット', '현금', '카드', '거스름', 'cash', 'card', 'change', 'apple pay', 'google pay', 'contactless', 'debit'],
-tax: ['mwst', 'ust', 'netto', 'steuer', 'mehrwertsteuer', 'umsatzsteuer', 'brutto', 'tva', 'iva', 'btw', 'vat', 'ptu',
-'sprzedaż opodatkowana', 'ндс', 'kdv', 'topkdv', 'пдв', 'dph', 'moms', 'mva', 'alv', 'áfa', 'tax', '税', '부가세', '과세', '면세'],
-bonus: ['bonus', 'bonus-guthaben', 'punkte', 'punktestand', 'guthaben', 'payback', 'deutschlandcard', 'lidl plus', 'points', 'point',
-'fidélité', 'clubcard', 'nectar', 'puntos', 'punti', 'punten', 'punkty', 'saldo', 'баллы', 'баллов', 'бонус', 'бонусы', 'бали', 'балів',
-'puan', 'po\u00e4ng', 'poeng', 'pisteet', 'plussa', 'plussa-pisteet', 'pont', 'pontok', '积分', '積分', 'ポイント', '포인트', '적립'],
-save: ['savings', 'you saved', 'économisé', 'économie', 'ahorro', 'ha ahorrado', 'risparmio', 'hai risparmiato', 'poupou', 'poupança',
-'voordeel', 'oszczędzasz', 'oszczędności', 'экономия', 'сэкономили', 'tasarruf', 'kazancınız', 'економія', 'ušetřil', 'ušetřili',
-'sparat', 'sparet', 'gespart', 'ersparnis', 's\u00e4\u00e4stit', 's\u00e4\u00e4st\u00f6', 'megtakar\u00edt\u00e1s', '节省', '節省', '已省', 'お得', '절약'],
-deposit: ['pfand', 'leergut', 'leerg', 'leihgebinde', 'consigne', 'deposit', 'envase', 'vuoto', 'cauzione', 'statiegeld', 'emballage',
-'kaucja', 'залог', 'тара', 'depozito', 'застава', 'záloha', 'pant', 'pantti', 'betétdíj', '押金', 'デポジット', '보증금', '공병'],
-discount: ['coupon', 'rabatt', 'nachlass', 'gutschein', 'preisvorteil', 'aktion', 'mitarbeiter', 'remise', 'réduction', 'promo',
-'descuento', 'desconto', 'dto', 'oferta', 'sconto', 'promozione', 'korting', 'actie', 'rabat', 'upust', 'promocja', 'скидка', 'акция',
-'indirim', 'kampanya', 'знижка', 'акція', 'sleva', 'alennus', 'tarjous', 'etu', 'kedvezmény', 'akció', '折扣', '优惠', '優惠', '値引',
-'割引', '할인', 'discount', 'voucher', 'offer'],
-noitem: ['tse', 'signatur', 'beleg-nr', 'bon-nr', 'trace-nr', 'terminal', 'kundenbeleg', 'kartennr', 'tel', 'telefon', 'fax', 'uid',
-'st-nr', 'steuer-nr', 'nip', 'инн', 'тел', 'vergi', 'ičo', 'dič', 'org.nr', 'cvr', 'y-tunnus', 'adószám', 'iban', 'bic', '사업자',
-'電話', '电话', '登録番号', '税号'],
-};
-const KB_RE = {
-sub: kbWordsRe(KB_W.sub, 'start'), total: kbWordsRe(KB_W.total, 'start'), due: kbWordsRe(KB_W.due, 'start'),
-tender: kbWordsRe(KB_W.tender, 'start'), tax: kbWordsRe(KB_W.tax, 'word'), bonus: kbWordsRe(KB_W.bonus, 'word'),
-save: kbWordsRe(KB_W.save, 'word'), deposit: kbWordsRe(KB_W.deposit, 'end'), discount: kbWordsRe(KB_W.discount, 'end'),
-noitem: kbWordsRe(KB_W.noitem, 'word'),
-};
-
-const KB_STORE_LIST = [
-[['山姆会员店', '山姆'], '山姆会员店'], [['盒马鲜生', '盒马'], '盒马鲜生'], [['永辉超市', '永辉'], '永辉超市'],
-[['大润发'], '大润发'], [['沃尔玛', 'walmart'], '沃尔玛'], [['开市客', 'costco'], '开市客'], [['苏果超市', '华润苏果', '苏果'], '苏果超市'],
-[['叮咚买菜'], '叮咚买菜'], [['京东超市'], '京东超市'], [['天猫超市'], '天猫超市'], [['美团买菜', '小象超市', '美团闪购'], '美团闪购'],
-[['屈臣氏'], '屈臣氏'], [['名创优品'], '名创优品'], [['宜家家居', 'ikea'], '宜家'], [['罗森'], '罗森'],
-[['rewe'], 'REWE'], [['lidl'], 'Lidl'], [['aldi'], 'ALDI'], [['edeka'], 'EDEKA'], [['kaufland'], 'Kaufland'], [['penny'], 'Penny'],
-[['rossmann'], 'Rossmann'], [['m\u00fcller', 'mueller'], 'M\u00fcller', true], [['tegut'], 'tegut'], [['globus'], 'Globus'], [['norma'], 'Norma', true],
-[['netto'], 'Netto', true], [['budni'], 'Budni'], [['bio company'], 'Bio Company'], [['alnatura'], 'Alnatura'],
-[['tesco'], 'Tesco'], [["sainsbury's", 'sainsburys'], "Sainsbury's"], [['asda'], 'Asda'], [['morrisons'], 'Morrisons'],
-[['waitrose'], 'Waitrose'], [['boots'], 'Boots', true], [['superdrug'], 'Superdrug'],
-[['carrefoursa'], 'CarrefourSA'], [['carrefour'], 'Carrefour'], [['e.leclerc', 'leclerc'], 'E.Leclerc'], [['auchan'], 'Auchan'],
-[['intermarché'], 'Intermarché'], [['monoprix'], 'Monoprix'], [['franprix'], 'Franprix'],
-[['mercadona'], 'Mercadona'], [['eroski'], 'Eroski'], [['alcampo'], 'Alcampo'], [['consum'], 'Consum', true], [['dia'], 'Dia', true],
-[['esselunga'], 'Esselunga'], [['conad'], 'Conad'], [['eurospin'], 'Eurospin'], [['despar'], 'Despar'],
-[['continente'], 'Continente'], [['pingo doce'], 'Pingo Doce'], [['minipreço'], 'Minipreço'],
-[['albert heijn'], 'Albert Heijn'], [['jumbo'], 'Jumbo', true], [['kruidvat'], 'Kruidvat'], [['etos'], 'Etos', true],
-[['biedronka'], 'Biedronka'], [['żabka'], 'Żabka'], [['stokrotka'], 'Stokrotka'], [['dino'], 'Dino', true], [['hebe'], 'Hebe', true],
-[['пятёрочка'], 'Пятёрочка'], [['магнит'], 'Магнит'], [['перекрёсток'], 'Перекрёсток'], [['ашан'], 'Ашан'], [['вкусвилл'], 'ВкусВилл'],
-[['лента'], 'Лента', true], [['сільпо'], 'Сільпо'], [['атб'], 'АТБ', true], [['новус'], 'Novus'], [['фора'], 'Фора', true],
-[['migros'], 'Migros'], [['bim'], 'BİM', true], [['a101'], 'A101'], [['şok'], 'ŞOK', true], [['gratis'], 'Gratis', true], [['watsons'], 'Watsons'],
-[['billa'], 'Billa'], [['albert'], 'Albert', true], [['teta'], 'Teta', true],
-[['willys'], 'Willys'], [['hemk\u00f6p'], 'Hemk\u00f6p'], [['ica'], 'ICA', true], [['apotek'], 'Apotek', true],
-[['føtex'], 'Føtex'], [['bilka'], 'Bilka'], [['rema 1000'], 'REMA 1000'], [['meny'], 'Meny', true], [['matas'], 'Matas'],
-[['kiwi'], 'Kiwi', true], [['bunnpris'], 'Bunnpris'], [['joker'], 'Joker', true],
-[['k-citymarket', 'k-supermarket', 'k-market', 'k-ruoka'], 'K-Ruoka'], [['s-market'], 'S-market'], [['prisma'], 'Prisma', true],
-[['alepa'], 'Alepa'], [['tokmanni'], 'Tokmanni'], [['cba'], 'CBA', true], [['coop'], 'Coop', true], [['spar'], 'Spar', true],
-[['ローソン', 'lawson'], 'ローソン'], [['セブン-イレブン', 'セブンイレブン', '7-eleven'], '7-Eleven'], [['ファミリーマート', 'familymart'], 'ファミリーマート'],
-[['イオン', 'aeon'], 'イオン'], [['家乐福'], '家乐福'],
-[['이마트', 'emart'], '이마트'], [['홈플러스'], '홈플러스'], [['롯데마트'], '롯데마트'], [['gs25'], 'GS25'],
-];
-const KB_STORES = [[/dm-?drogerie|dm-rabatte|\bdm\.de\b|\bdmbio\b/i, 'dm', false]]
-.concat(KB_STORE_LIST.map(([w, name, head]) => [kbWordsRe(w, 'word'), name, !!head]));
-const KB_DRUGSTORES = ['dm', 'Rossmann', 'M\u00fcller', 'Budni', 'Boots', 'Superdrug', 'Kruidvat', 'Etos', 'Hebe', 'Watsons', 'Gratis', 'Matas', 'Apotek', '屈臣氏', '名创优品'];
-
-const KB_CPRE = '(?:[€$£¥￥₩₺₴₽]|' + ['EUR', 'USD', 'GBP', 'CHF', 'PLN', 'CZK', 'HUF', 'SEK', 'DKK', 'NOK', 'TRY', 'UAH', 'RUB', 'JPY', 'KRW', 'CNY', 'RMB']
-.map(c => c + '|' + c.toLowerCase()).join('|') + ')';
-const KB_CPOST = '(?:' + ['€', 'EUR', 'eur', 'zł', 'PLN', 'Kč', 'CZK', 'kr', 'SEK', 'DKK', 'NOK', 'Ft', 'HUF', 'TL', '₺', 'грн', '₴', 'руб', 'р', '₽',
-'円', '원', '元', '£', '\\$', 'CHF', 'USD', 'GBP', 'RUB', 'UAH', 'TRY', 'JPY', 'KRW', 'CNY'].join('|') + ')\\.?';
-const KB_UNITS = '(?:stk|st|szt|шт|ks|kpl|db|adet|pz|pcs|pc|uds|ud|un|stuks|kg|кг|個|个|개|点)';
-function kbRes(zero) {
-const amt = zero ? '(?:\\d{1,3}(?:[.,\\u00a0\\u202f ]\\d{3})+|\\d+)' : '(?:\\d{1,3}(?:[.,\\u00a0\\u202f ]\\d{3})+|\\d+)[.,]\\d{2}';
-const price = `([=*]?\\s*-?\\s*${KB_CPRE}?\\s*[=*]?\\s*-?\\s*${amt}-?)(?:\\s*${KB_CPOST})?`;
-const marks = '(?:\\s*§[0-9A-Z]{1,2}|\\s*[A-ZА-Я][0-9]{0,2}\\*?|\\s+[0-9]{1,2}|\\s*[*※軽#外内])*';
-const per = `(?:\\s*${KB_CPOST})?(?:\\s*\\/\\s*\\p{L}{1,3})?`;
-return {
-zero,
-amt: new RegExp('^' + amt + '$', 'u'),
-item: new RegExp(`^(.*?\\S)\\s+${price}${marks}\\s*$`, 'u'),
-end: new RegExp(`(?:^|\\s|:)${price}${marks}\\s*$`, 'u'),
-
-qty: new RegExp(`^(\\d+(?:[.,]\\d{1,3})?)\\s*(${KB_UNITS})?\\.?\\s*[x×*@хX]\\s*${KB_CPRE}?\\s*(${amt})${per}(?:\\s*=?\\s*${KB_CPRE}?\\s*(${amt}))?\\s*$`, 'iu'),
-
-qtyKg: new RegExp(`^(\\d+[.,]\\d{1,3})\\s*(?:kg|кг)\\s+${KB_CPRE}?\\s*(${amt})\\s*(?:${KB_CPOST})?\\s*\\/\\s*(?:kg|кг)\\s*$`, 'iu'),
-inX: new RegExp(`\\s+(\\d+(?:[.,]\\d{1,3})?)\\s*(${KB_UNITS})?\\.?\\s*[x×*@хX]\\s*${KB_CPRE}?\\s*(${amt})${per}$`, 'iu'),
-inKg: new RegExp(`\\s+(\\d+[.,]\\d{1,3})\\s*(?:kg|кг)\\s+${KB_CPRE}?\\s*(${amt})\\s*(?:${KB_CPOST})?\\s*\\/\\s*(?:kg|кг)$`, 'iu'),
-tabUQ: new RegExp(`\\s+${KB_CPRE}?(${amt})\\s+(\\d{1,3})$`, 'u'), 
-tabQU: new RegExp(`\\s+(\\d{1,3})\\s+${KB_CPRE}?(${amt})$`, 'u'), 
-tailU: new RegExp(`\\s+${KB_CPRE}?(${amt})$`, 'u'),
-pre: new RegExp(`^(\\d+)\\s*[x\u00d7]\\s+(${amt})\\s+(.+)$`, 'iu'), 
-};
-}
-function kbAmt(s, zero) {
-const str = String(s || '');
-const neg = /-/.test(str);
-const d = str.replace(/[^\d.,]/g, '');
-let n;
-if (zero) n = Number(d.replace(/[.,]/g, ''));
-else { const m = /^(.*)[.,](\d{2})$/.exec(d); n = m ? Number(m[1].replace(/[.,]/g, '') + '.' + m[2]) : Number(d.replace(',', '.')); }
-n = n || 0;
-return neg ? -n : n;
-}
-function kbMoney(s) { return kbAmt(s, false); }
-function kbNum(s) { return Number(String(s || '').replace(',', '.')) || 0; }
-function kbRound(n) { return Math.round(n * 100) / 100; }
-function kbRound3(n) { return Math.round(n * 1000) / 1000; } 
-function kbZeroDecimals(texts) {
-const n = texts.filter(t => /\d[.,]\d{2}(?!\d)/.test(t.replace(/\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\.?/g, ' ').replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' '))).length;
-return n < 2;
-}
-function kbPretty(raw) {
-const s = String(raw || '').replace(/\s+/g, ' ').trim();
-const letters = s.replace(/[^\p{L}]/gu, '');
-if (!letters || letters !== letters.toUpperCase() || letters === letters.toLowerCase()) return s; 
-return s.toLowerCase().replace(/(^|[\s.\-/(])(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
-}
-function kbStoreOf(texts) {
-const head = kbLow(texts.slice(0, 8).join('\n'));
-const all = kbLow(texts.join('\n'));
-
-for (const [re, name] of KB_STORES) if (re.test(head)) return name;
-for (const [re, name, headOnly] of KB_STORES) if (!headOnly && re.test(all)) return name;
-const first = texts.find(t => /\p{L}{2}/u.test(t) && !/\d{1,4}[./-]\d{1,2}[./-]\d{1,4}/.test(t));
-return first ? kbPretty(first).slice(0, 40) : '';
-}
-
-function kbBonusNote(texts, store) {
-const one = texts.join(' ').replace(/\s+/g, ' ');
-const parts = [];
-let m = /hast du\s+(\d+,\d{2})\s*EUR\s+(?:\S+\s+)?Bonus-Guthaben\s+gesammelt/i.exec(one);
-if (m) parts.push(tk('kb.bonusEarned', { prog: (store || 'REWE') + ' Bonus', amount: fmtEur(kbMoney(m[1])) }));
-m = /Aktuelles\s+Bonus-Guthaben:?\s*(\d+,\d{2})/i.exec(one);
-if (m) parts.push(tk('kb.bonusBalance', { amount: fmtEur(kbMoney(m[1])) }));
-m = /Punkte f(?:\u00fc|ue)r diesen Einkauf\s*([\d.]+)\s*\u00b0?\s*P/i.exec(one);
-if (m) {
-const eq = /Dies entspricht\s*(\d+,\d{2})\s*EUR/i.exec(one);
-parts.push(tk('kb.points', { prog: /payback/i.test(one) ? 'PAYBACK' : (/deutschlandcard/i.test(one) ? 'DeutschlandCard' : tk('kb.pointsProg')), n: m[1], amount: eq ? fmtEur(kbMoney(eq[1])) : '–' }));
-}
-m = /Punktestand vor Einkauf:?\s*([\d.]+)/i.exec(one);
-if (m) parts.push(tk('kb.pointsBefore', { n: m[1] }));
-if (parts.length) return parts.join(' · ');
-
-const lines = texts.filter(t => KB_RE.bonus.test(kbLow(t)) && !KB_RE.save.test(kbLow(t)) && !/-\s*\d/.test(t));
-const withNum = lines.filter(t => /\d/.test(t)).slice(0, 3).map(t => t.slice(0, 80));
-if (withNum.length) return withNum.join(' · ');
-return lines.length ? tk('kb.bonusSeen') : '';
-}
-
-function kbDate(texts) {
-const iso = (y, mo, d) => {
-y = Number(y); mo = Number(mo); d = Number(d);
-if (y < 100) y += 2000;
-if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2000 || y > 2099) return '';
-return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-};
-const us = typeof sysLocale === 'function' && /^en-US/i.test(sysLocale());
-for (let i = 0; i < texts.length; i++) {
-const t = texts[i];
-let m = /(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/.exec(t);
-if (m && iso(m[1], m[2], m[3])) return { date: iso(m[1], m[2], m[3]), line: i };
-m = /(?:^|[^\d])(20\d{2})([-./])(\d{1,2})\2(\d{1,2})(?!\d)/.exec(t);
-if (m && iso(m[1], m[3], m[4])) return { date: iso(m[1], m[3], m[4]), line: i };
-m = /(?:^|[^\d.,])(\d{1,2})([./-])(\d{1,2})\2(20\d{2}|\d{2})(?![\d,])/.exec(t);
-if (m) {
-const a = Number(m[1]), b = Number(m[3]);
-const monthFirst = a <= 12 && (b > 12 || (m[2] === '/' && us));
-const v = monthFirst ? iso(m[4], a, b) : iso(m[4], b, a);
-if (v) return { date: v, line: i };
-}
-}
-return { date: '', line: -1 };
-}
-function kbTime(texts, dateLine) {
-const kw = /(?:uhrzeit|zeit|heure|hora|ora|tijd|godz|godzina|время|saat|čas|cas|tid|klo|ido|time|時刻|시간)\D{0,3}(\d{1,2}):(\d{2})/i;
-const plain = /(?:^|[^\d:])(\d{1,2}):(\d{2})(?!\d)/;
-for (const t of texts) { const m = kw.exec(kbLow(t)); if (m) return m[1].padStart(2, '0') + ':' + m[2]; }
-const own = dateLine >= 0 ? plain.exec(texts[dateLine]) : null;
-if (own) return own[1].padStart(2, '0') + ':' + own[2];
-for (const t of texts) { const m = plain.exec(t); if (m && Number(m[1]) < 24) return m[1].padStart(2, '0') + ':' + m[2]; }
-return '';
-}
-function kbCleanName(s) {
-return String(s || '').replace(/\s*\+\s*\d+[.,]\d{2}\s*\u20ac?\s*pfand$/i, '') 
-.replace(/\s+%\s?\d{1,2}$/, '') 
-.replace(new RegExp(`\\s*${KB_CPOST}$`, 'u'), '').replace(/[\s*=:]+$/, '').trim();
-}
-
-function kbInlineQty(name, price, R, tol) {
-const fits = (q, u) => Math.abs(q * u - Math.abs(price)) <= tol + Math.abs(price) * 0.01;
-let m = R.inX.exec(name);
-if (m) {
-const n = kbNum(m[1]), kg = /[.,]/.test(m[1]) || /kg|кг/i.test(m[2] || '');
-return { name: name.slice(0, m.index), qty: kg ? 1 : (n || 1), kg: kg ? n : 0 };
-}
-m = R.inKg.exec(name);
-if (m) return { name: name.slice(0, m.index), qty: 1, kg: kbNum(m[1]) };
-m = R.tabUQ.exec(name);
-if (m && fits(Number(m[2]), kbAmt(m[1], R.zero))) return { name: name.slice(0, m.index), qty: Number(m[2]) || 1, kg: 0 };
-m = R.tabQU.exec(name);
-if (m && fits(Number(m[1]), kbAmt(m[2], R.zero))) return { name: name.slice(0, m.index), qty: Number(m[1]) || 1, kg: 0 };
-m = /^(\d{1,2})\s+(?=\p{L})/u.exec(name); 
-if (m) {
-const q = Number(m[1]) || 1;
-let rest = name.slice(m[0].length);
-const u = R.tailU.exec(rest);
-if (u && fits(q, kbAmt(u[1], R.zero))) rest = rest.slice(0, u.index);
-return { name: rest, qty: q, kg: 0 };
-}
-m = R.pre.exec(name);
-if (m) return { name: m[3], qty: Number(m[1]) || 1, kg: 0 };
-return null;
-}
-
-function kbTaxTotal(low) {
-const w = /^[^\p{L}]*(\p{L}+)/u.exec(low.replace(KB_RE.total, ''));
-return !!(w && KB_RE.tax.test(w[1]));
-}
-
-function kbParse(lines) {
-const texts = lines.map(l => String(l && l.text !== undefined ? l.text : l).replace(/\s+/g, ' ').trim()).filter(Boolean);
-const zero = kbZeroDecimals(texts);
-const R = kbRes(zero);
-const tol = zero ? 1.01 : 0.021;
-const store = kbStoreOf(texts);
-const items = [];
-let phase = 'head';
-let sum = 0, pay = 0, pendName = '', pendQty = null;
-const applyQty = (it, q) => { if (q.kg) { it.kg = q.kg; it.qty = 1; } else it.qty = q.qty || 1; if (q.unit) it.unitPrice = q.unit; };
-const addItem = (raw, price) => {
-let name = kbCleanName(raw);
-let qty = 1, kg = 0;
-const iq = kbInlineQty(name, price, R, tol);
-if (iq && /\p{L}/u.test(iq.name)) { name = kbCleanName(iq.name); qty = iq.qty; kg = iq.kg; }
-const kind = KB_RE.deposit.test(kbLow(name)) ? 'deposit' : 'item';
-const it = { raw: name, name: kbPretty(name), qty, price, kind };
-if (kg) it.kg = kg;
-items.push(it);
-phase = 'items';
-pendName = '';
-if (pendQty) {
-const target = Math.abs(Math.abs(price) - pendQty.tot) <= tol ? it : pendQty.prev;
-if (target && target.kind === 'item') applyQty(target, pendQty);
-pendQty = null;
-}
-};
-for (let i = 0; i < texts.length; i++) {
-const t = texts[i];
-const low = kbLow(t);
-const last = items[items.length - 1];
-if (KB_RE.save.test(low)) { pendName = ''; continue; } 
-const em = R.end.exec(t);
-const amt = em ? kbAmt(em[1], zero) : null;
-
-let q = R.qty.exec(t);
-const qk = q ? null : R.qtyKg.exec(t);
-if ((q || qk) && phase !== 'end' && phase !== 'after') {
-const n = kbNum(q ? q[1] : qk[1]);
-const unit = kbAmt(q ? q[3] : qk[2], zero);
-const isKg = !q || /[.,]/.test(q[1]) || /kg|кг/i.test(q[2] || '');
-const tot = q && q[4] ? Math.abs(kbAmt(q[4], zero)) : kbRound(n * unit);
-const info = { qty: isKg ? 1 : (n || 1), kg: isKg ? n : 0, unit, tot };
-if (pendName) { addItem(pendName, tot); applyQty(items[items.length - 1], info); continue; }
-if (last && last.kind === 'item' && phase === 'items' && Math.abs(Math.abs(last.price) - tot) <= tol + tot * 0.01) { applyQty(last, info); continue; }
-pendQty = { ...info, prev: last && phase === 'items' ? last : null };
-continue;
-}
-if (amt !== null && KB_RE.due.test(low)) { pay = Math.abs(amt); phase = 'end'; continue; }
-if (amt !== null && KB_RE.sub.test(low)) { if (phase !== 'end') phase = 'discounts'; pendName = ''; continue; }
-if (amt !== null && KB_RE.total.test(low) && !kbTaxTotal(low)) { if (!sum) sum = Math.abs(amt); if (phase !== 'end') phase = 'after'; pendName = ''; continue; }
-if ((sum || phase === 'after' || phase === 'discounts') && KB_RE.tender.test(low)) { phase = 'end'; continue; }
-if (phase === 'end') continue;
-const m = R.item.exec(t);
-if (!m) {
-
-pendName = (phase === 'head' || phase === 'items') && /\p{L}{2}/u.test(t) && !KB_RE.tax.test(low) && !KB_RE.noitem.test(low) && !KB_RE.bonus.test(low) ? t : '';
-continue;
-}
-const price = kbAmt(m[2], zero);
-const name = m[1];
-if (!/\p{L}/u.test(name)) { if (pendName && phase !== 'after' && phase !== 'discounts') addItem(pendName, price); continue; } 
-if (KB_RE.noitem.test(low)) { pendName = ''; continue; }
-const deposit = KB_RE.deposit.test(kbLow(kbCleanName(name)));
-if (price < 0 && !deposit) {
-
-if (phase === 'items' && last && last.kind === 'item') { last.price = kbRound(last.price + price); last.discount = kbRound((last.discount || 0) + price); pendName = ''; continue; }
-if (phase !== 'head' || KB_RE.discount.test(low)) items.push({ raw: kbCleanName(name), name: kbPretty(kbCleanName(name)), qty: 1, price, kind: 'discount' });
-pendName = '';
-continue;
-}
-if (KB_RE.tax.test(low) || (KB_RE.bonus.test(low) && !deposit)) { pendName = ''; continue; } 
-if (phase === 'after' || phase === 'discounts') continue; 
-addItem(name, price);
-}
-if (pendQty && pendQty.prev && pendQty.prev.kind === 'item') applyQty(pendQty.prev, pendQty);
-if (!items.length) return null;
-const calc = kbRound(items.reduce((a, x) => a + x.price, 0));
-const total = pay || sum || calc;
-const d = kbDate(texts);
-const allLow = kbLow(texts.join('\n'));
-const no = /(?:bon-?nr|beleg-?nr|ta-?nummer|bonnummer|ticket|receipt|transaction|trans|paragon|чек|fis|uctenka|kvitto|kvittering|kuitti|nyugta|单号|レシート|영수증)\.?\s*(?:nr\.?|no\.?|n°|#|№)?\s*:?\s*(\d{2,})/.exec(allLow);
-return {
-store, date: d.date, time: kbTime(texts, d.line), total: kbRound(total), sumOk: Math.abs(calc - total) <= (zero ? 1 : 0.02), calc,
-receiptNo: no ? no[1] : '', note: kbBonusNote(texts, store), items, zero,
-};
-}
- 
-
-const KB_STOP = new Set(['bio', 'eko', 'eco', 'organic', 'organique', 'biologico', 'biologisch', 'ekologiczne', 'ekologisk', 'okologisk',
-'luomu', 'organik', 'ja', 'rewe', 'beste', 'wahl', 'dm', 'dmbio', 'gut', 'gunstig', 'classic', 'mw', 'eg', 'mehrweg', 'einweg', 'vf',
-'und', 'mit', 'der', 'die', 'das', 'fur', 'fuer', 'von', 'stk', 'st', 'pck', 'gr', 'kg', 'ml', 'ltr', 'eur', 'xl', 'xxl', 'pcs', 'pc', 'pz',
-'szt', 'шт', 'ks', 'kpl', 'db', 'adet', 'uds', 'ud', 'un', 'pack', 'pk', 'and', 'with', 'the', 'of', 'de', 'la', 'le', 'les', 'du', 'des',
-'et', 'con', 'di', 'del', 'della', 'en', 'het', 'van', 'met', 'na', 'och', 'med', 'og', 'ile', 've', 'ah', 'tesco', 'finest', 'value',
-'sainsbury', 'carrefour', 'auchan', 'hacendado', 'coop', 'ica', 'pirkka', 'rainbow', 'spar', 'kirkland', 'migros', 'eldorado', 'rema',
-'та', 'для']);
-function kbNorm(s) {
-return kbLow(s)
-.replace(/\d+(?:[.,]\d+)?\s*(?:%|g|gr|kg|mg|ml|cl|dl|l|lt|ltr|st|stk|szt|шт|г|кг|мл|л|ks|kpl|db|pz|pcs|pc|oz|lb|pt|枚|个|個|개|입)(?![\p{L}])/gu, ' ')
-.replace(/[^\p{L}]+/gu, ' ').trim();
-}
-
-function kbFold(t) { return t.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u'); }
-
-function kbTokens(s) {
-const out = [];
-kbNorm(s).replace(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]+)/gu, ' $1 ').split(' ').forEach(t => {
-if (!t) return;
-if (KB_CJK.test(t)) {
-const ch = Array.from(t);
-if (ch.length === 1) out.push(t); else for (let i = 0; i < ch.length - 1; i++) out.push(ch[i] + ch[i + 1]);
-return;
-}
-const f = kbFold(t);
-if (t.length >= 2 && !KB_STOP.has(t) && !KB_STOP.has(f)) out.push(f);
-});
-return out;
-}
-function kbKey(s) { return kbTokens(s).join(' '); }
-
-function kbStem(t) {
-if (KB_CJK.test(t)) return t;
-for (let i = 0; i < 2 && t.length > 4; i++) {
-const s = t.replace(/(lar|ler|en|er|es|ok|ek|ak|n|e|s|a|o|i|y|t|ы|и|а|я|о|е|ь|й|у|ю|і|ї)$/u, '');
-if (s === t) break;
-t = s;
-}
-return t;
-}
-function kbSim(r, c) {
-if (r === c) return 1;
-if (KB_CJK.test(c)) return Array.from(c).length === 1 && r.includes(c) ? 0.8 : 0;
-if (kbStem(r) === kbStem(c)) return 1;
-if (c.length >= 4 && r.length >= 3 && c.startsWith(r)) return 0.85; 
-
-const cs = kbStem(c);
-if (c.length >= 4 && (r.endsWith(c) || (cs.length >= 4 && r.endsWith(cs)))) return 0.85;
-if (r.length >= 5 && c.includes(r)) return 0.7; 
-return 0;
-}
-
-const KB_SYN = {
-toipa: 'toilettenpapier', klopapier: 'toilettenpapier', kuchentucher: 'kuchenrolle', kuchenrolle: 'kuchentucher', pants: 'windeln',
-windel: 'windeln', cheddar: 'kase', gouda: 'kase', emmentaler: 'kase', edamer: 'kase', mozzarella: 'kase',
-hackfl: 'hackfleisch', gem: 'gemischt', schlagsahne: 'sahne', tk: 'tiefkuhl', mineralw: 'wasser', sprudel: 'wasser',
-frischk: 'frischkase', jogh: 'joghurt', kart: 'kartoffeln', zwieb: 'zwiebeln', knobl: 'knoblauch', clementine: 'mandarinen',
-};
-
-function kbScore(receiptName, name) {
-const rt0 = kbTokens(receiptName), ct = kbTokens(name);
-const rt = rt0.concat(rt0.map(t => KB_SYN[t]).filter(Boolean));
-if (!rt0.length || !ct.length) return 0;
-const best = ct.map(c => Math.max(...rt.map(r => kbSim(r, c))));
-const top = Math.max(...best);
-if (top < 0.7) return 0;
-return kbRound(0.7 * top + 0.3 * (best.reduce((a, b) => a + b, 0) / best.length));
-}
-const KB_SURE = 0.8;
-const KB_MAYBE = 0.6;
-function kbRule(raw) { const k = kbKey(raw); return k ? (shoppingReceiptRules || []).find(r => r.k === k) || null : null; }
- 
-let kbCur = null; 
-
-function kbOpenItems(listSel, r) {
-const own = new Set(((r || kbCur || {}).items || []).map(x => x.eff && x.eff.shopId).filter(Boolean));
-return shoppingItems.filter(it => (!it.done || own.has(it.id)) && (!listSel || itemListId(it) === listSel));
-}
-
-function kbAutoMatch(r) {
-const cands = kbOpenItems(r.listSel, r);
-const taken = new Set(r.items.filter(x => x.manual && x.shopId).map(x => x.shopId));
-const pairs = [];
-r.items.forEach((x, n) => {
-if (x.kind !== 'item' || x.manual) return;
-x.shopId = ''; x.pantryId = ''; x.sure = false;
-const rule = kbRule(x.raw);
-if (rule) {
-if (rule.p && pantryItems.some(p => p.id === rule.p) && !rule.xp) x.pantryId = rule.p;
-if (rule.s && !rule.x) {
-const it = cands.find(c => kbKey(c.name) === rule.s && !taken.has(c.id));
-if (it) { x.shopId = it.id; taken.add(it.id); }
-}
-x.sure = true; x.ruled = true;
-return;
-}
-cands.forEach(c => { const s = kbScore(x.raw, c.name); if (s >= KB_MAYBE) pairs.push({ n, id: c.id, s }); });
-let bestP = null, bestPs = 0;
-pantryItems.forEach(p => { const s = kbScore(x.raw, p.name); if (s > bestPs) { bestPs = s; bestP = p; } });
-if (bestP && bestPs >= KB_SURE) x.pantryId = bestP.id;
-x.pScore = bestPs;
-});
-
-pairs.sort((a, b) => b.s - a.s).forEach(p => {
-const x = r.items[p.n];
-if (x.shopId || taken.has(p.id)) return;
-x.shopId = p.id; x.score = p.s; taken.add(p.id);
-});
-r.items.forEach(x => {
-if (x.kind !== 'item' || x.manual || x.ruled) return;
-const s = x.shopId ? x.score : 0;
-
-x.sure = (x.shopId && s >= KB_SURE) || (!x.shopId && x.pantryId && x.pScore >= 0.9) || false;
-if (x.shopId && !x.pantryId) { 
-const it = shoppingItems.find(i => i.id === x.shopId);
-const p = it && pantryItemForShopping(it);
-if (p) x.pantryId = p.id;
-}
-});
-r.items.forEach(x => { if (x.kind === 'item') x.pantryAdd = x.manualAdd ? x.pantryAdd : kbPantryAmount(x, pantryItems.find(p => p.id === x.pantryId)); });
-}
-
-function kbPantryAmount(x, p) {
-const u = String((p && p.unit) || '').toLowerCase();
-if (x.kg && u === 'kg') return kbRound3(x.kg);
-if (x.kg && u === 'g') return Math.round(x.kg * 1000);
-return x.qty || 1;
-}
-function kbBestList(r) {
-let best = '', n = 0;
-allShoppingLists().forEach(l => {
-const c = kbOpenItems(l.id, r);
-const hits = r.items.filter(x => x.kind === 'item' && c.some(it => kbScore(x.raw, it.name) >= KB_SURE)).length;
-if (hits > n) { n = hits; best = l.id; }
-});
-return best;
-}
-function kbGuessCategory(store) {
-if (!finance) return 'groceries';
-const ok = id => finActiveCategories().some(c => c.id === id);
-const prev = expenses.find(a => a.store === store && a.category && ok(a.category));
-if (prev) return prev.category;
-const want = KB_DRUGSTORES.includes(store) ? 'drugstore' : 'groceries';
-return ok(want) ? want : finDefaultExpenseCategory();
-}
-function kbCanBook() {
-return !isCurrentUserGuest() && typeof finance !== 'undefined' && !!finance && typeof finQueueSave === 'function' && isViewAllowed('finance');
-}
-function kbPantryDefault() { try { return localStorage.getItem(KB_PANTRY_KEY) !== '0'; } catch (e) { return true; } }
- 
-function kbPick(listId) {
-const inp = document.createElement('input');
-inp.type = 'file';
-inp.accept = 'application/pdf,.pdf';
-inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) kbReadFile(f, listId || ''); });
-inp.click();
-}
-async function kbReadFile(file, listId) {
-if (!pinnIsPdfFile(file)) { finShowToast(tk('kb.onlyPdf'), true); return; }
-finShowToast(tk('pdf.readingReceipt'));
-let lines = [];
-try { lines = await pinnPdfLines(file, 4); } catch (err) { finShowToast(pinnPdfErrorText(err), true); return; }
-const r = kbParse(lines);
-if (!r || r.items.filter(x => x.kind === 'item').length < 1) { finShowToast(tk('kb.notReadable'), true); return; }
-kbStart(r, listId);
-}
-function kbStart(parsed, listId) {
-kbPrune();
-const key = [parsed.store, parsed.date, parsed.time, parsed.total.toFixed(2), parsed.receiptNo].join('|');
-const known = shoppingReceipts.find(x => x.key === key);
-if (known) { kbOpenReview(known.id); finShowToast(tk('kb.alreadyRead')); return; }
-const twin = expenses.find(a => a.date === parsed.date && Math.abs((a.amount || 0) - parsed.total) < 0.005 && kbNorm(a.store || '') === kbNorm(parsed.store));
-if (twin && !confirm(tk('kb.maybeBooked', { store: parsed.store, amount: fmtEur(parsed.total) }))) return;
-const r = {
-id: 'kb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, at: Date.now(),
-store: parsed.store, date: parsed.date || finTodayIso(), time: parsed.time, total: parsed.total, sumOk: parsed.sumOk, note: parsed.note,
-category: kbGuessCategory(parsed.store), paidBy: currentMember() ? currentMember().id : '', listSel: '', applied: false, booked: false, expenseId: '',
-optShop: true, optPantry: kbPantryDefault(), optFin: kbCanBook() && !twin,
-items: parsed.items.map(x => ({ raw: x.raw, name: x.name, qty: x.qty || 1, kg: x.kg || 0, price: x.price, kind: x.kind })),
-};
-r.listSel = listId && getShoppingList(listId) ? listId : kbBestList(r);
-kbAutoMatch(r);
-kbCur = r;
-kbRenderReview();
-}
- 
-function kbItemsOf(r) { return r.items.filter(x => x.kind === 'item'); }
-function kbRowHtml(x, n) {
-const it = x.shopId ? shoppingItems.find(i => i.id === x.shopId) : null;
-const p = x.pantryId === '__new' ? null : (x.pantryId ? pantryItems.find(q => q.id === x.pantryId) : null);
-const meta = [x.kg ? String(x.kg).replace('.', ',') + ' kg' : (x.qty > 1 ? x.qty + '×' : ''), fmtEur(x.price)].filter(Boolean).join(' · ');
-const chips = [];
-if (it) chips.push(`<span class="kb-chip">🛒 ${escapeHtml(it.name)}</span>`);
-if (kbCur.optPantry && (p || x.pantryId === '__new')) chips.push(`<span class="kb-chip kb-chip-p">🥫 +${escapeHtml(String(x.pantryAdd).replace('.', ','))} ${escapeHtml(p ? p.name : x.name)}</span>`);
-const unsure = !x.sure && !x.manual && (x.shopId || x.score);
-const none = !chips.length;
-return `<div class="kb-row${unsure ? ' kb-unsure' : ''}" data-kbrow="${n}">
-    <button type="button" class="kb-row-main" data-kbedit="${n}">
-      <span class="min-w-0 flex-1 text-left">
-        <span class="block text-sm truncate">${escapeHtml(x.name)}</span>
-        <span class="block text-[11px] text-ink/45">${escapeHtml(meta)}</span>
-      </span>
-      <span class="kb-chips">${chips.join('')}${unsure ? `<span class="kb-check">${escapeHtml(tk('kb.pleaseCheck'))}</span>` : ''}${none && !unsure ? `<span class="kb-none">${escapeHtml(tk('kb.notAssigned'))}</span>` : ''}</span>
-    </button>
-    <div class="kb-edit hidden" data-kbeditbox="${n}"></div>
-  </div>`;
-}
-function kbEditHtml(x, n) {
-const cands = kbOpenItems(kbCur.listSel);
-const extra = x.shopId && !cands.some(c => c.id === x.shopId) ? shoppingItems.filter(i => i.id === x.shopId) : [];
-const shopOpts = [['', tk('kb.noListEntry')]].concat(cands.concat(extra)
-.map(c => [c.id, c.name + (kbCur.listSel ? '' : ' · ' + ((getShoppingList(itemListId(c)) || {}).name || ''))]));
-const pantryOpts = [['', tk('kb.notInPantry')], ['__new', tk('kb.newInPantry', { name: x.name })]]
-.concat(pantryItems.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name + (p.unit ? ' (' + p.unit + ')' : '')]));
-const sel = (id, opts, val) => `<select data-kbf="${id}" data-n="${n}" class="w-full rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white">${opts.map(o => `<option value="${escapeHtml(o[0])}"${o[0] === val ? ' selected' : ''}>${escapeHtml(o[1])}</option>`).join('')}</select>`;
-return `
-    <label class="block text-[11px] text-ink/45 mb-0.5">${escapeHtml(tk('kb.listEntry'))}</label>${sel('shop', shopOpts, x.shopId || '')}
-    ${kbCur.optPantry ? `<div class="flex items-end gap-2 mt-2">
-      <div class="flex-1 min-w-0"><label class="block text-[11px] text-ink/45 mb-0.5">${escapeHtml(tk('kb.pantry'))}</label>${sel('pantry', pantryOpts, x.pantryId || '')}</div>
-      <div class="w-20 shrink-0"><label class="block text-[11px] text-ink/45 mb-0.5">${escapeHtml(tk('kb.amount'))}</label><input data-kbf="add" data-n="${n}" inputmode="decimal" value="${escapeHtml(String(x.pantryAdd || '').replace('.', ','))}" class="w-full rounded-lg border border-ink/15 px-2 py-1.5 text-sm" /></div>
-    </div>` : ''}
-    <button type="button" data-kbok="${n}" class="mt-2 px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium">${escapeHtml(tk('kb.rowOk'))}</button>`;
-}
-function kbRenderReview() {
-const r = kbCur;
-if (!r || typeof fzOpenModal2 !== 'function') return;
-const items = kbItemsOf(r);
-const deposits = r.items.filter(x => x.kind === 'deposit');
-const discounts = r.items.filter(x => x.kind === 'discount');
-const depSum = kbRound(deposits.reduce((a, x) => a + x.price, 0));
-const disSum = kbRound(discounts.reduce((a, x) => a + x.price, 0));
-const unsure = items.filter(x => !x.sure && !x.manual && (x.shopId || x.score)).length;
-const lists = [['', tk('kb.allLists')]].concat(allShoppingLists().map(l => [l.id, l.name || '']));
-const cats = finance ? finActiveCategories().filter(c => c.id !== FIN_INCOME_CATEGORY) : [];
-const canBook = kbCanBook() && !r.booked;
-const hoursLeft = Math.max(1, Math.ceil((r.at + KB_HOURS * 3600000 - Date.now()) / 3600000));
-const html = `
-    <h3 class="font-head text-lg mb-0.5 pr-6">🧾 ${escapeHtml(r.store || tk('kb.receipt'))}</h3>
-    <div class="text-xs text-ink/50 mb-2">${escapeHtml([r.date ? new Date(r.date + 'T12:00:00').toLocaleDateString(sysLocale()) : '', r.time].filter(Boolean).join(' · '))} · <b class="text-ink/80">${escapeHtml(fmtEur(r.total))}</b>${r.sumOk ? ' ✓' : ` <span class="text-amber-700">(${escapeHtml(tk('kb.sumDiffers', { calc: fmtEur(kbCalc(r)) }))})</span>`}</div>
-    ${r.note ? `<div class="kb-bonus mb-2">🎁 ${escapeHtml(r.note)}<span class="block text-[10px] opacity-70">${escapeHtml(tk('kb.bonusNotDeducted'))}</span></div>` : ''}
-    ${r.applied ? `<p class="text-[11px] text-ink/50 mb-2">${escapeHtml(tk('kb.appliedChange', { h: hoursLeft }))}</p>` : ''}
-    <div class="kb-opts mb-2">
-      <label class="kb-opt"><input type="checkbox" data-kbo="optShop" ${r.optShop ? 'checked' : ''}/> <span>${escapeHtml(tk('kb.optShop'))}</span></label>
-      ${r.optShop ? `<select data-kbo="listSel" class="ml-6 mb-1 rounded-lg border border-ink/15 px-2 py-1 text-xs bg-white">${lists.map(o => `<option value="${escapeHtml(o[0])}"${o[0] === r.listSel ? ' selected' : ''}>${escapeHtml(o[1])}</option>`).join('')}</select>` : ''}
-      <label class="kb-opt"><input type="checkbox" data-kbo="optPantry" ${r.optPantry ? 'checked' : ''}/> <span>${escapeHtml(tk('kb.optPantry'))}</span></label>
-      ${r.booked ? `<div class="kb-opt text-pine">✓ ${escapeHtml(tk('kb.booked'))}</div>` : (kbCanBook() ? `<label class="kb-opt"><input type="checkbox" data-kbo="optFin" ${r.optFin ? 'checked' : ''}/> <span>${escapeHtml(tk('kb.optFin', { amount: fmtEur(r.total) }))}</span></label>
-      ${r.optFin ? `<div class="ml-6 flex gap-2 mb-1">
-        <select data-kbo="category" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-2 py-1 text-xs bg-white">${cats.map(c => `<option value="${escapeHtml(c.id)}"${c.id === r.category ? ' selected' : ''}>${escapeHtml((c.icon || '') + ' ' + i18nT(c.label))}</option>`).join('')}</select>
-        <select data-kbo="paidBy" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-2 py-1 text-xs bg-white">${fzMemberOptions().map(o => `<option value="${escapeHtml(o[0])}"${o[0] === r.paidBy ? ' selected' : ''}>${escapeHtml(o[1])}</option>`).join('')}</select>
-      </div>` : ''}` : '')}
-    </div>
-    ${unsure ? `<p class="kb-unsure-hint mb-2">${escapeHtml(tk('kb.unsureN', { n: unsure }))}</p>` : ''}
-    <div class="kb-list">${kbListHtml(r)}</div>
-    ${deposits.length || discounts.length ? `<div class="text-[11px] text-ink/50 mt-2">${[deposits.length ? tk('kb.deposits', { amount: fmtEur(depSum) }) : '', discounts.length ? tk('kb.discounts', { amount: fmtEur(disSum) }) : ''].filter(Boolean).map(escapeHtml).join(' · ')}</div>` : ''}
-    <div class="flex items-center gap-2 mt-4 flex-wrap">
-      ${r.applied ? '' : `<button type="button" id="kbLater" class="text-xs text-ink/55 hover:text-ink hover:underline">${escapeHtml(tk(canBook && r.optFin ? 'kb.laterBook' : 'kb.later'))}</button>`}
-      <div class="flex-1"></div>
-      <button type="button" id="kbCancel" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${tk('common.cancel')}</button>
-      <button type="button" id="kbApply" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90">${escapeHtml(tk(r.applied ? 'kb.applyAgain' : 'kb.apply'))}</button>
-    </div>`;
-const body = document.getElementById('fzModal2Body');
-const scroll = body && !document.getElementById('fzModal2').classList.contains('hidden') ? body.parentElement.scrollTop : 0;
-fzOpenModal2(html, (b) => {
-if (scroll) b.parentElement.scrollTop = scroll;
-b.addEventListener('click', kbOnClick);
-b.addEventListener('change', kbOnChange);
-const rest = b.querySelector('.kb-rest');
-if (rest) rest.addEventListener('toggle', () => { if (kbCur) kbCur.restOpen = rest.open; });
-document.getElementById('kbCancel').addEventListener('click', () => { kbCur = null; fzCloseModal2(); });
-document.getElementById('kbApply').addEventListener('click', kbApply);
-const later = document.getElementById('kbLater');
-if (later) later.addEventListener('click', kbLater);
-});
-}
-
-function kbHasMatch(x) { return !!(x.shopId || (kbCur.optPantry && x.pantryId) || x.score || x.manual); }
-function kbListHtml(r) {
-const top = [], rest = [];
-r.items.forEach((x, n) => { if (x.kind === 'item') (kbHasMatch(x) ? top : rest).push(kbRowHtml(x, n)); });
-return top.join('') + (rest.length ? `<details class="kb-rest"${top.length && !r.restOpen ? '' : ' open'}><summary>${escapeHtml(tk('kb.otherItems', { n: rest.length }))}</summary><div class="kb-list-inner">${rest.join('')}</div></details>` : '');
-}
-function kbCalc(r) { return kbRound(r.items.reduce((a, x) => a + x.price, 0)); }
-function kbOnClick(e) {
-const ed = e.target.closest('[data-kbedit]');
-if (ed) {
-const n = Number(ed.dataset.kbedit);
-const box = document.querySelector(`[data-kbeditbox="${n}"]`);
-const open = box.classList.contains('hidden');
-document.querySelectorAll('.kb-edit').forEach(x => { x.classList.add('hidden'); x.innerHTML = ''; });
-if (open) { box.innerHTML = kbEditHtml(kbCur.items[n], n); box.classList.remove('hidden'); }
-return;
-}
-const ok = e.target.closest('[data-kbok]');
-if (ok) { const x = kbCur.items[Number(ok.dataset.kbok)]; x.manual = true; x.sure = true; kbRenderReview(); }
-}
-function kbOnChange(e) {
-const r = kbCur;
-const o = e.target.closest('[data-kbo]');
-if (o) {
-const k = o.dataset.kbo;
-r[k] = o.type === 'checkbox' ? o.checked : o.value;
-if (k === 'optPantry') { try { localStorage.setItem(KB_PANTRY_KEY, o.checked ? '1' : '0'); } catch (err) {   } }
-if (k === 'listSel') kbAutoMatch(r);
-kbRenderReview();
-return;
-}
-const f = e.target.closest('[data-kbf]');
-if (!f) return;
-const x = r.items[Number(f.dataset.n)];
-x.manual = true; x.sure = true;
-if (f.dataset.kbf === 'shop') {
-x.shopId = f.value;
-if (f.value && !x.pantryId) { const it = shoppingItems.find(i => i.id === f.value); const p = it && pantryItemForShopping(it); if (p) { x.pantryId = p.id; x.pantryAdd = kbPantryAmount(x, p); } }
-} else if (f.dataset.kbf === 'pantry') {
-x.pantryId = f.value;
-x.pantryAdd = kbPantryAmount(x, pantryItems.find(p => p.id === f.value));
-} else if (f.dataset.kbf === 'add') {
-const v = parseFloat(String(f.value).replace(',', '.'));
-x.pantryAdd = v > 0 ? v : 0; x.manualAdd = true;
-return; 
-}
-const n = Number(f.dataset.n);
-const row = document.querySelector(`[data-kbrow="${n}"] .kb-row-main`);
-if (row) { const tmp = document.createElement('div'); tmp.innerHTML = kbRowHtml(x, n); row.replaceWith(tmp.querySelector('.kb-row-main')); }
-const box = document.querySelector(`[data-kbeditbox="${n}"]`);
-if (box) box.innerHTML = kbEditHtml(x, n);
-}
- 
-function kbBook(r) {
-if (r.booked || !r.optFin || !kbCanBook()) return false;
-const lines = r.items.filter(x => x.kind !== 'deposit').map(x => (x.kg ? String(x.kg).replace('.', ',') + ' kg ' : (x.qty > 1 ? x.qty + '× ' : '')) + x.name + ' · ' + fmtEur(x.price));
-const dep = kbRound(r.items.filter(x => x.kind === 'deposit').reduce((a, x) => a + x.price, 0));
-if (dep) lines.push(tk('kb.depositLine', { amount: fmtEur(dep) }));
-const id = newRecordId();
-finQueueSave({
-id, amount: r.total, date: r.date, category: r.category || 'groceries', title: tk('kb.expenseTitle', { store: r.store || tk('kb.receipt') }),
-note: r.note || '', paidBy: r.paidBy || '', link: '', store: r.store || '', listId: r.listSel || '', items: lines,
-createdBy: (currentUser() && currentUser().id) || '', created: new Date().toISOString(),
-});
-r.booked = true; r.expenseId = id;
-return true;
-}
-
-function kbRevert(r) {
-const undoShop = new Set(), undoPantry = {};
-r.items.forEach(x => {
-const e = x.eff;
-if (!e) return;
-if (e.shopId) undoShop.add(e.shopId);
-if (e.pantryId && e.add) undoPantry[e.pantryId] = (undoPantry[e.pantryId] || 0) + e.add;
-delete x.eff;
-});
-if (undoShop.size) shoppingItems = shoppingItems.map(it => undoShop.has(it.id) && it.done ? { ...it, done: false } : it);
-if (Object.keys(undoPantry).length) pantryItems = pantryItems.map(p => undoPantry[p.id] ? { ...p, qty: kbRound3(Math.max(0, (pantryNum(p.qty) || 0) - undoPantry[p.id])), updatedAt: Date.now() } : p);
-}
-function kbLearn(r) {
-let rules = (shoppingReceiptRules || []).slice();
-r.items.forEach(x => {
-if (x.kind !== 'item' || !x.manual) return;
-const k = kbKey(x.raw);
-if (!k) return;
-const it = x.shopId ? shoppingItems.find(i => i.id === x.shopId) : null;
-const rule = { k, s: it ? kbKey(it.name) : '', p: x.pantryId && x.pantryId !== '__new' ? x.pantryId : '', x: it ? 0 : 1, xp: x.pantryId ? 0 : (r.optPantry ? 1 : 0), t: Date.now() };
-rules = rules.filter(q => q.k !== k);
-rules.push(rule);
-});
-rules.sort((a, b) => (b.t || 0) - (a.t || 0));
-shoppingReceiptRules = rules.slice(0, KB_RULES_MAX);
-}
-function kbApply() {
-const r = kbCur;
-if (!r) return;
-if (r.applied) kbRevert(r);
-let ticked = 0, stocked = 0;
-const newPantry = [];
-r.items.forEach(x => {
-if (x.kind !== 'item') return;
-const eff = {};
-if (r.optShop && x.shopId && shoppingItems.some(i => i.id === x.shopId && !i.done)) {
-shoppingItems = shoppingItems.map(i => i.id === x.shopId ? { ...i, done: true } : i);
-eff.shopId = x.shopId; ticked++;
-}
-if (r.optPantry && x.pantryId && x.pantryAdd > 0) {
-let pid = x.pantryId;
-if (pid === '__new') {
-pid = 'pv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-newPantry.push({ id: pid, name: x.name.slice(0, 80), qty: 0, unit: x.kg ? 'kg' : '', minQty: null, category: '', location: '', stores: [], note: '', bestBefore: '', barcodes: [], updatedAt: Date.now() });
-x.pantryId = pid;
-}
-eff.pantryId = pid; eff.add = x.pantryAdd; stocked++;
-}
-if (eff.shopId || eff.pantryId) x.eff = eff;
-});
-if (newPantry.length) pantryItems = [...pantryItems, ...newPantry];
-const adds = {};
-r.items.forEach(x => { if (x.eff && x.eff.pantryId) adds[x.eff.pantryId] = (adds[x.eff.pantryId] || 0) + x.eff.add; });
-if (Object.keys(adds).length) pantryItems = pantryItems.map(p => adds[p.id] ? { ...p, qty: kbRound3((pantryNum(p.qty) || 0) + adds[p.id]), updatedAt: Date.now() } : p);
-const booked = kbBook(r);
-kbLearn(r);
-r.applied = true;
-kbStore(r);
-fzCloseModal2();
-kbCur = null;
-if (stocked && typeof pantryCommit === 'function') pantryCommit(); else persistState();
-if (currentView === 'lists') renderShoppingList();
-finShowToast([tk('kb.doneTicked', { n: ticked }), r.optPantry ? tk('kb.doneStocked', { n: stocked }) : '', booked ? tk('kb.doneBooked', { amount: fmtEur(r.total) }) : ''].filter(Boolean).join(' · '));
-}
-
-function kbLater() {
-const r = kbCur;
-if (!r) return;
-const booked = kbBook(r);
-kbStore(r);
-fzCloseModal2();
-kbCur = null;
-persistState();
-if (currentView === 'lists') renderShoppingList();
-finShowToast(booked ? tk('kb.laterBooked', { amount: fmtEur(r.total) }) : tk('kb.laterSaved'));
-}
-function kbStore(r) {
-const keep = { ...r, items: r.items.map(x => { const c = { ...x }; delete c.score; delete c.pScore; delete c.ruled; return c; }), restOpen: false };
-shoppingReceipts = [...(shoppingReceipts || []).filter(x => x.id !== r.id), keep];
-if (typeof rpLearnPrices === 'function') rpLearnPrices(r.items, r.store, r.date); 
-}
-function kbPrune() {
-const min = Date.now() - KB_HOURS * 3600000;
-const before = (shoppingReceipts || []).length;
-shoppingReceipts = (shoppingReceipts || []).filter(x => Number(x.at) > min);
-return before !== shoppingReceipts.length;
-}
-function kbOpenReview(id) {
-const r = (shoppingReceipts || []).find(x => x.id === id);
-if (!r) return;
-kbCur = JSON.parse(JSON.stringify(r));
-if (!kbCur.applied) kbAutoMatch(kbCur); 
-kbRenderReview();
-}
-function kbForget(id) {
-shoppingReceipts = (shoppingReceipts || []).filter(x => x.id !== id);
-persistState();
-if (currentView === 'lists') renderShoppingList();
-}
- 
-function kbPendingHtml() {
-if (kbPrune()) persistState();
-const list = (shoppingReceipts || []).slice().sort((a, b) => b.at - a.at);
-if (!list.length) return '';
-return `<div class="kb-pending mb-3">${list.map(r => {
-    const h = Math.max(1, Math.ceil((r.at + KB_HOURS * 3600000 - Date.now()) / 3600000));
-    const d = r.date ? new Date(r.date + 'T12:00:00').toLocaleDateString(sysLocale(), { day: 'numeric', month: 'numeric' }) : '';
-    return `<div class="kb-pending-row${r.applied ? '' : ' is-open'}">
-      <button type="button" class="flex-1 min-w-0 text-left" data-kbopen="${escapeHtml(r.id)}">
-        <span class="block text-sm font-medium truncate">🧾 ${escapeHtml([r.store, d, fmtEur(r.total)].filter(Boolean).join(' · '))}</span>
-        <span class="block text-[11px] ${r.applied ? 'text-ink/45' : 'text-amber-700'}">${escapeHtml(tk(r.applied ? 'kb.pendingApplied' : 'kb.pendingOpen', { h }))}</span>
-      </button>
-      <button type="button" class="shrink-0 w-7 h-7 rounded-full text-ink/40 hover:text-ink hover:bg-ink/5" data-kbforget="${escapeHtml(r.id)}" aria-label="${escapeHtml(tk('overview.hide'))}" title="${escapeHtml(tk('overview.hide'))}">×</button>
-    </div>`;
-  }).join('')}</div>`;
-}
-function kbRenderPending() {
-const box = document.getElementById('kbPendingBox');
-if (box) box.innerHTML = kbPendingHtml();
-}
-if (typeof document !== 'undefined') {
-document.addEventListener('click', (e) => {
-const o = e.target.closest && e.target.closest('[data-kbopen]');
-if (o) { kbOpenReview(o.dataset.kbopen); return; }
-const f = e.target.closest && e.target.closest('[data-kbforget]');
-if (f) { kbForget(f.dataset.kbforget); return; }
-const b = e.target.closest && e.target.closest('[data-kbpick]');
-if (b) kbPick(b.dataset.kbpick === '1' ? (currentShoppingListId || '') : '');
-});
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('receipts');
-
-;
-/* js/recipeplus.js */
-
-
- 
-function rpSave() { if (typeof persistState === 'function') persistState(); }
-function rpMeta(id) { return (recipeMeta && recipeMeta[id]) || {}; }
-function rpSetMeta(id, patch) {
-const cur = rpMeta(id);
-recipeMeta = { ...(recipeMeta || {}), [id]: { ...cur, ...patch } };
-}
-function rpRecipe(id) { return recipes.find(r => r.id === id) || null; }
-function rpNewId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-function rpLow(s) { return typeof kbLow === 'function' ? kbLow(s) : String(s || '').toLowerCase(); }
-function rpIsKid(m) { return !!(m && (m.childLock || (typeof isKidPageEnabled === 'function' && isKidPageEnabled(m)))); }
-function rpAvatar(m, size) {
-const s = size || 26;
-return `<span class="rp-av" style="width:${s}px;height:${s}px">${memberAvatarInnerHTML(m)}</span>`;
-}
-function rpStarsHtml(n) {
-let h = '';
-for (let i = 1; i <= 5; i++) h += `<span class="${i <= n ? 'rp-star-on' : 'rp-star-off'}">★</span>`;
-return h;
-}
- 
-function rpRatings(id) { return (recipeRatings && recipeRatings[id]) || {}; }
-function rpAvg(id) {
-const r = rpRatings(id);
-const vals = Object.keys(r).filter(k => memberById(k)).map(k => Number(r[k]) || 0).filter(v => v > 0);
-if (!vals.length) return null;
-const kids = Object.keys(r).filter(k => rpIsKid(memberById(k)) && Number(r[k]) > 0);
-return {
-avg: Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10, n: vals.length,
-kidsLike: kids.length > 0 && kids.every(k => Number(r[k]) >= 4),
-};
-}
-
-function rpRatingBonus(id) { const a = rpAvg(id); return a ? (a.avg - 3) * 0.08 : 0; }
-function rpSetRating(id, memberId, stars) {
-const cur = { ...rpRatings(id) };
-if (stars > 0) cur[memberId] = stars; else delete cur[memberId];
-recipeRatings = { ...(recipeRatings || {}), [id]: cur };
-if (!Object.keys(cur).length) { const all = { ...recipeRatings }; delete all[id]; recipeRatings = all; }
-rpSave();
-}
-function rpOpenRate(id, memberId) {
-const m = memberById(memberId);
-if (!m) return;
-const cur = Number(rpRatings(id)[memberId]) || 0;
-fzOpenModal2(`
-    <h3 class="font-head text-lg mb-1 pr-6">${escapeHtml(tk('rp.rate.title', { name: memberLabel(m) }))}</h3>
-    <p class="text-xs text-ink/50 mb-3">${escapeHtml((rpRecipe(id) || {}).title || '')}</p>
-    <div class="flex justify-center gap-1 mb-4">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-rpstar="${n}" class="rp-star-btn ${n <= cur ? 'rp-star-on' : 'rp-star-off'}" aria-label="${n}">★</button>`).join('')}</div>
-    <div class="flex items-center gap-2">
-      ${cur ? `<button type="button" data-rpstar="0" class="text-xs text-ink/55 hover:underline">${escapeHtml(tk('rp.rate.remove'))}</button>` : ''}
-      <div class="flex-1"></div>
-      <button type="button" id="rpRateCancel" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${escapeHtml(tk('common.cancel'))}</button>
-    </div>`, (b) => {
-b.querySelectorAll('[data-rpstar]').forEach(btn => btn.addEventListener('click', () => {
-rpSetRating(id, memberId, Number(btn.dataset.rpstar));
-fzCloseModal2();
-rpRefreshDetail(id);
-}));
-document.getElementById('rpRateCancel').addEventListener('click', fzCloseModal2);
-});
-}
- 
-function rpNotes(id) { return Array.isArray(recipeNotes && recipeNotes[id]) ? recipeNotes[id] : []; }
-function rpAddNote(id, text) {
-const t = String(text || '').trim().slice(0, 500);
-if (!t) return;
-const me = currentMember();
-const list = [...rpNotes(id), { id: rpNewId('n'), t, by: me ? me.id : '', at: Date.now() }].slice(-30);
-recipeNotes = { ...(recipeNotes || {}), [id]: list };
-rpSave();
-}
-function rpDelNote(id, noteId) {
-const list = rpNotes(id).filter(n => n.id !== noteId);
-const all = { ...(recipeNotes || {}) };
-if (list.length) all[id] = list; else delete all[id];
-recipeNotes = all;
-rpSave();
-}
-function rpNotesListHtml(id, compact) {
-return rpNotes(id).map(n => {
-const m = memberById(n.by);
-const when = new Date(n.at).toLocaleDateString(sysLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
-return `<div class="rp-note">
-      <div class="flex-1 min-w-0"><div class="text-sm whitespace-pre-wrap">${escapeHtml(n.t)}</div>
-      <div class="text-[11px] text-ink/40 mt-0.5">${escapeHtml([m ? memberLabel(m) : '', when].filter(Boolean).join(' · '))}</div></div>
-      ${compact ? '' : `<button type="button" class="rp-x" data-rpdelnote="${escapeHtml(n.id)}" aria-label="${escapeHtml(tk('common.delete'))}">×</button>`}
-    </div>`;
-}).join('');
-}
-
-
-const RP_ALG = {
-gluten: ['mehl', 'weizen', 'dinkel', 'roggen', 'gerste', 'hafer', 'nudel', 'spaghetti', 'pasta', 'brot', 'br\u00f6tchen', 'semmel', 'paniermehl',
-'couscous', 'bulgur', 'grie\u00df', 'bl\u00e4tterteig', 'flour', 'wheat', 'bread', 'noodle', 'barley', 'farine', 'bl\u00e9', 'p\u00e2tes', 'harina', 'trigo',
-'farina', 'grano', 'pane', 'farinha', 'trigo', 'tarwe', 'brood', 'mąka', 'pszen', 'chleb', 'мука', 'хлеб', 'макарон', 'un', 'buğday',
-'ekmek', 'борошно', 'хліб', 'mouka', 'p\u0161eni', 'chl\u00e9b', 'mj\u00f6l', 'vete', 'br\u00f6d', 'hvede', 'br\u00f8d', 'jauho', 'vehn\u00e4', 'leip\u00e4', 'liszt',
-'búza', 'kenyér', '小麦', '面粉', '面条', '面包', '小麦粉', 'パン', 'うどん', '밀가루', '빵', '국수'],
-milk: ['milch', 'sahne', 'butter', 'k\u00e4se', 'quark', 'joghurt', 'jogurt', 'schmand', 'cr\u00e8me fra\u00eeche', 'mascarpone', 'mozzarella', 'parmesan',
-'ricotta', 'feta', 'gouda', 'milk', 'cream', 'cheese', 'yogurt', 'yoghurt', 'lait', 'crème', 'fromage', 'beurre', 'leche', 'nata', 'queso',
-'mantequilla', 'latte', 'panna', 'formaggio', 'burro', 'leite', 'queijo', 'manteiga', 'melk', 'kaas', 'boter', 'mleko', 'śmietan', 'masło',
-'молок', 'сливк', 'сыр', 's\u00fct', 'peynir', 'tereya\u011f', 'вершк', 'ml\u00e9ko', 'smetan', 's\u00fdr', 'm\u00e1slo', 'mj\u00f6lk', 'gr\u00e4dde', 'sm\u00f6r', 'm\u00e6lk',
-'fløde', 'smør', 'fløte', 'maito', 'kerma', 'juusto', 'tejszín', 'sajt', '牛奶', '奶油', '奶酪', '黄油', '牛乳', 'バター', 'チーズ', '生クリーム',
-'우유', '버터', '치즈', '크림'],
-egg: ['ei', 'eier', 'eigelb', 'eiwei\u00df', 'egg', 'eggs', '\u0153uf', '\u0153ufs', 'huevo', 'huevos', 'uovo', 'uova', 'ovo', 'ovos', 'eieren', 'jajko',
-'jajka', 'яйц', 'yumurta', 'vejce', 'vaj\u00ed\u010dk', '\u00e4gg', '\u00e6g', '\u00e6ggeblomme', 'muna', 'munaa', 'toj\u00e1s', '鸡蛋', '蛋', '卵', '玉子', '달걀', '계란'],
-nuts: ['nuss', 'n\u00fcsse', 'mandel', 'cashew', 'pistazie', 'pekan', 'macadamia', 'nut', 'nuts', 'almond', 'hazelnut', 'walnut', 'pistachio', 'noix',
-'noisette', 'amande', 'nuez', 'almendra', 'avellana', 'noce', 'mandorla', 'nocciola', 'amêndoa', 'noot', 'amandel', 'orzech', 'migdał', 'орех',
-'миндал', 'f\u0131nd\u0131k', 'ceviz', 'badem', 'горіх', 'мигдал', 'o\u0159ech', 'mandle', 'n\u00f6t', 'n\u00f8d', 'n\u00f8tt', 'p\u00e4hkin\u00e4', 'manteli', 'di\u00f3', 'mogyor\u00f3',
-'mandula', '坚果', '核桃', '杏仁', 'ナッツ', 'アーモンド', 'くるみ', '견과', '호두', '아몬드'],
-peanut: ['erdnuss', 'peanut', 'cacahuète', 'cacahuete', 'maní', 'arachidi', 'amendoim', 'pinda', 'orzeszki ziemne', 'арахис', 'yer fıstığı',
-'арахіс', 'ara\u0161\u00edd', 'jordn\u00f6t', 'jordn\u00f8d', 'pean\u00f8tt', 'maap\u00e4hkin\u00e4', 'f\u00f6ldimogyor\u00f3', '花生', 'ピーナッツ', '땅콩'],
-fish: ['fisch', 'lachs', 'thunfisch', 'forelle', 'kabeljau', 'sardelle', 'sardine', 'garnele', 'shrimp', 'fish', 'salmon', 'tuna', 'cod', 'anchov',
-'prawn', 'poisson', 'saumon', 'thon', 'pescado', 'salmón', 'atún', 'pesce', 'salmone', 'tonno', 'peixe', 'salmão', 'zalm', 'tonijn', 'ryba',
-'łosoś', 'tuńczyk', 'рыба', 'лосос', 'тунец', 'balık', 'somon', 'риба', 'losos', 'fisk', 'lax', 'laks', 'kala', 'lohi', 'lazac',
-'鱼', '三文鱼', '魚', 'サーモン', '생선', '연어', '참치'],
-soy: ['soja', 'tofu', 'soy', 'soia', 'соя', 'soya', 'сої', 'sója', 'soija', 'szója', '大豆', '豆腐', '酱油', '醤油', '간장', '두부'],
-meat: ['fleisch', 'huhn', 'h\u00e4hnchen', 'h\u00fchnchen', 'rind', 'schwein', 'speck', 'schinken', 'wurst', 'salami', 'lamm', 'pute', 'bacon', 'chicken',
-'beef', 'pork', 'ham', 'sausage', 'lamb', 'turkey', 'meat', 'viande', 'poulet', 'bœuf', 'porc', 'jambon', 'carne', 'pollo', 'cerdo', 'jamón',
-'manzo', 'maiale', 'prosciutto', 'frango', 'porco', 'vlees', 'kip', 'mięso', 'kurczak', 'wołow', 'wieprz', 'boczek', 'мясо', 'куриц',
-'говядин', 'свинин', 'фарш', 'tavuk', 's\u0131\u011f\u0131r', 'k\u0131yma', 'м\'ясо', 'курк', 'maso', 'ku\u0159e', 'hov\u011bz\u00ed', 'vep\u0159ov', 'k\u00f6tt', 'kyckling', 'fl\u00e4sk',
-'kød', 'kylling', 'svin', 'kjøtt', 'liha', 'kana', 'nauta', 'sianliha', 'hús', 'csirke', 'marha', 'sertés', '肉', '鸡', '牛肉', '猪肉', '鶏',
-'豚', '고기', '닭', '소고기', '돼지'],
-animal: ['honig', 'honey', 'miel', 'miele', 'gelatine', 'gelatin', 'gélatine', 'gelatina', 'мёд', 'mёд', 'bal', 'мед', 'med', 'hunaja', 'méz', '蜂蜜', 'はちみつ', '꿀'],
-};
-
-const RP_ALG_NOT = {
-milk: ['kokosmilch', 'hafermilch', 'sojamilch', 'mandelmilch', 'reismilch', 'laktosefrei', 'vegan', 'pflanz', 'erdnussbutter', 'kakaobutter',
-'coconut milk', 'oat milk', 'soy milk', 'almond milk', 'peanut butter', 'cocoa butter', 'lait de coco', 'leche de coco', 'latte di cocco',
-'kokosmelk', 'mleko kokos', 'кокосов'],
-nuts: ['muskatnuss', 'kokosnuss', 'kokos', 'nutmeg', 'coconut', 'noix de coco', 'muscade', 'nuez moscada', 'noce moscata', 'muskat', 'erdnuss', 'peanut'],
-gluten: ['glutenfrei', 'gluten-free', 'sans gluten', 'senza glutine', 'sin gluten', 'maismehl', 'reismehl', 'mandelmehl', 'kartoffelmehl',
-'buchweizen', 'kichererbsenmehl', 'corn flour', 'rice flour', 'almond flour'],
-meat: ['fleischtomate', 'vegan', 'vegetar', 'veggie', 'pflanz', 'rindenmulch'],
-fish: ['fischsauce vegan'],
-};
-
-const RP_ALG_NOTE = {
-milk: ['laktose', 'lactose', 'lattosio', 'lactosa', 'laktoz', 'лактоз', 'laktóz', 'laktoosi', '乳糖', '유당', 'kuhmilch'],
-gluten: ['gluten', 'z\u00f6liakie', 'celiac', 'coeliac', 'c\u0153liaque', 'celiaca', 'celiachia', 'глютен', 'gluteeni', 'glut\u00e9n', '麸质', 'グルテン', '글루텐'],
-};
-const RP_DIETS = [
-{ id: 'veg', icon: '🥕', no: ['meat', 'fish'] },
-{ id: 'vegan', icon: '🌱', no: ['meat', 'fish', 'milk', 'egg', 'animal'] },
-{ id: 'gf', icon: '🌾', no: ['gluten'] },
-{ id: 'lf', icon: '🥛', no: ['milk'] },
-{ id: 'nf', icon: '🥜', no: ['nuts', 'peanut'] },
-];
-const RP_ALG_SHOWN = ['gluten', 'milk', 'egg', 'nuts', 'peanut', 'fish', 'soy'];
-
-
-
-
-const RP_ALG_LOW = {};
-Object.keys(RP_ALG).forEach(a => { RP_ALG_LOW[a] = RP_ALG[a].map(rpLow); });
-const RP_ALG_NOT_LOW = {};
-Object.keys(RP_ALG_NOT).forEach(a => { RP_ALG_NOT_LOW[a] = RP_ALG_NOT[a].map(rpLow); });
-const rpWordCache = new Map();
-
-function rpWordInfo(k) {
-let info = rpWordCache.get(k);
-if (info) return info;
-const plain = KB_CJK.test(k) || Array.from(k).length > 3;
-info = { k, plain, re: plain ? null : new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u') };
-if (rpWordCache.size < 4000) rpWordCache.set(k, info);
-return info;
-}
-function rpWordHit(low, info) {
-return info.plain ? low.includes(info.k) : info.re.test(low);
-}
-const rpLowWordCache = new Map();
-function rpLowWord(w) {
-const s = String(w);
-let k = rpLowWordCache.get(s);
-if (k === undefined) {
-k = rpLow(s);
-if (rpLowWordCache.size < 4000) rpLowWordCache.set(s, k);
-}
-return k;
-}
-function rpHasWord(low, w) {
-return rpWordHit(low, rpWordInfo(rpLowWord(w)));
-}
-
-const rpAlgReCache = new Map();
-function rpAlgRe(alg) {
-let re = rpAlgReCache.get(alg);
-if (re !== undefined) return re;
-const plain = [], bounded = [];
-(RP_ALG_LOW[alg] || []).forEach(w => {
-const info = rpWordInfo(rpLowWord(w));
-(info.plain ? plain : bounded).push(kbEsc(info.k));
-});
-const parts = [];
-if (plain.length) parts.push('(?:' + plain.join('|') + ')');
-if (bounded.length) parts.push('(?:^|[^\\p{L}])(?:' + bounded.join('|') + ')(?![\\p{L}])');
-re = parts.length ? new RegExp(parts.join('|'), 'u') : null;
-rpAlgReCache.set(alg, re);
-return re;
-}
-function rpTextHas(low, alg, extraWords) {
-const base = RP_ALG_LOW[alg] || [];
-const hasExtra = !!(extraWords && extraWords.length);
-if (!base.length && !hasExtra) return false;
-const re = rpAlgRe(alg);
-if (!((re !== null && re.test(low)) || (hasExtra && extraWords.some(w => rpHasWord(low, w))))) return false;
-const not = RP_ALG_NOT_LOW[alg] || [];
-if (!not.length) return true;
-
-let rest = low;
-not.forEach(n => { if (rest.indexOf(n) !== -1) rest = rest.split(n).join(' '); });
-return (re !== null && re.test(rest)) || (hasExtra && extraWords.some(w => rpHasWord(rest, w)));
-}
-const rpAlgCache = new Map();
-function rpDetected(r) {
-const key = r.id + '|' + (r.ingredients || []).join('\n');
-if (rpAlgCache.has(key)) return rpAlgCache.get(key);
-const lines = (r.ingredients || []).filter(l => l && !isLikelyGroupHeader(l)).map(rpLow);
-const found = new Set();
-Object.keys(RP_ALG).forEach(a => { if (lines.some(l => rpTextHas(l, a))) found.add(a); });
-if (rpAlgCache.size > 400) rpAlgCache.clear();
-rpAlgCache.set(key, found);
-return found;
-}
-
-const rpDietCache = new Map();
-function rpDiet(r) {
-const m = rpMeta(r.id);
-if (Array.isArray(m.diet)) return { tags: m.diet, guessed: false };
-const found = rpDetected(r);
-const lines = (r.ingredients || []).filter(l => l && !isLikelyGroupHeader(l));
-if (!lines.length) return { tags: [], guessed: true };
-const dietKey = 'auto|' + r.id + '|' + lines.join('\n');
-if (rpDietCache.has(dietKey)) return rpDietCache.get(dietKey);
-const res = { tags: RP_DIETS.filter(d => !d.no.some(a => found.has(a))).map(d => d.id), guessed: true };
-if (rpDietCache.size > 500) rpDietCache.clear();
-rpDietCache.set(dietKey, res);
-return res;
-}
-
-function rpAllergens(r) {
-const found = new Set(rpDetected(r));
-const m = rpMeta(r.id);
-if (Array.isArray(m.diet)) RP_DIETS.filter(d => m.diet.includes(d.id)).forEach(d => d.no.forEach(a => found.delete(a)));
-return found;
-}
-
-const rpClashCache = new Map();
-function rpAllergyClashes(r) {
-if (typeof mlsHidden === 'function' && mlsHidden(['family', 'family:gesundheit'])) return [];
-const passes = (typeof emergencyPasses === 'object' && emergencyPasses) || {};
-let noteSig = '';
-members.forEach(m => { noteSig += m.id + ':' + (((passes[m.id] || {}).allergies) || '') + ';'; });
-const ckey = r.id + '|' + (r.ingredients || []).join('\n') + '|' + noteSig;
-if (rpClashCache.has(ckey)) return rpClashCache.get(ckey);
-const has = rpAllergens(r);
-const out = [];
-if (has.size) {
-members.forEach(m => {
-const note = rpLow((passes[m.id] || {}).allergies || '');
-if (!note) return;
-const hit = RP_ALG_SHOWN.filter(a => has.has(a) && rpTextHas(note, a, RP_ALG_NOTE[a]));
-if (hit.length) out.push({ m, hit });
-});
-}
-if (rpClashCache.size > 300) rpClashCache.clear();
-rpClashCache.set(ckey, out);
-return out;
-}
-function rpDietLabel(id) { return tk('rp.diet.' + id); }
-function rpAlgLabel(id) { return tk('rp.alg.' + id); }
-function rpOpenDiet(id) {
-const r = rpRecipe(id);
-if (!r) return;
-const cur = rpDiet(r).tags;
-fzOpenModal2(`
-    <h3 class="font-head text-lg mb-1 pr-6">${escapeHtml(tk('rp.diet.title'))}</h3>
-    <p class="text-xs text-ink/50 mb-3">${escapeHtml(tk('rp.diet.hint'))}</p>
-    <div class="flex flex-col gap-1 mb-4">${RP_DIETS.map(d => `<label class="rp-check"><input type="checkbox" data-rpdiet="${d.id}" ${cur.includes(d.id) ? 'checked' : ''}/> <span>${d.icon} ${escapeHtml(rpDietLabel(d.id))}</span></label>`).join('')}</div>
-    <div class="flex items-center gap-2">
-      ${Array.isArray(rpMeta(id).diet) ? `<button type="button" id="rpDietAuto" class="text-xs text-ink/55 hover:underline">${escapeHtml(tk('rp.diet.auto'))}</button>` : ''}
-      <div class="flex-1"></div>
-      <button type="button" id="rpDietCancel" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${escapeHtml(tk('common.cancel'))}</button>
-      <button type="button" id="rpDietSave" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium">${escapeHtml(tk('common.save'))}</button>
-    </div>`, (b) => {
-document.getElementById('rpDietCancel').addEventListener('click', fzCloseModal2);
-const auto = document.getElementById('rpDietAuto');
-if (auto) auto.addEventListener('click', () => { const m = { ...rpMeta(id) }; delete m.diet; recipeMeta = { ...recipeMeta, [id]: m }; rpSave(); fzCloseModal2(); rpRefreshDetail(id); });
-document.getElementById('rpDietSave').addEventListener('click', () => {
-rpSetMeta(id, { diet: Array.from(b.querySelectorAll('[data-rpdiet]:checked')).map(x => x.dataset.rpdiet) });
-rpSave(); fzCloseModal2(); rpRefreshDetail(id);
-});
-});
-}
- 
-function rpCookedDates(id) {
-const today = isoDate(new Date());
-const set = new Set((rpMeta(id).cooked || []).filter(Boolean));
-mealPlan.forEach(p => { if (p.recipeId === id && p.cooked && p.date <= today) set.add(p.date); });
-return Array.from(set).sort();
-}
-function rpLastCooked(id) { const d = rpCookedDates(id); return d.length ? d[d.length - 1] : ''; }
-
-function rpLogCooked(id, mealId) {
-const today = isoDate(new Date());
-let entry = mealId ? mealPlan.find(p => String(p.id) === String(mealId)) : null;
-if (!entry) entry = mealPlan.find(p => p.recipeId === id && p.date === today && !p.cooked);
-if (entry) { entry.cooked = true; entry.cookedAt = Date.now(); }
-else if (rpRecipe(id)) rpSetMeta(id, { cooked: [...(rpMeta(id).cooked || []).filter(d => d !== today), today].slice(-60) });
-rpSave();
-if (typeof renderRecipeWeekSlider === 'function') renderRecipeWeekSlider();
-}
-function rpDaysAgo(iso) { return Math.max(0, Math.round((new Date(isoDate(new Date()) + 'T12:00:00') - new Date(iso + 'T12:00:00')) / 86400000)); }
-function rpHistoryText(id) {
-const d = rpCookedDates(id);
-if (!d.length) return tk('rp.hist.never');
-const last = d[d.length - 1];
-return tk('rp.hist.cooked', { n: d.length }) + ' · ' + (rpDaysAgo(last) === 0 ? tk('rp.hist.today')
-: tk('rp.hist.last', { date: new Date(last + 'T12:00:00').toLocaleDateString(sysLocale(), { day: 'numeric', month: 'short', year: rpDaysAgo(last) > 300 ? 'numeric' : undefined }) }));
-}
-function rpPlanLeftovers(id, fromDate, mealType) {
-const r = rpRecipe(id);
-if (!r) return;
-const base = fromDate ? new Date(fromDate + 'T12:00:00') : new Date();
-base.setDate(base.getDate() + 1);
-const day = isoDate(base);
-fzOpenModal2(`
-    <h3 class="font-head text-lg mb-1 pr-6">🍲 ${escapeHtml(tk('rp.leftovers.plan'))}</h3>
-    <p class="text-xs text-ink/50 mb-3">${escapeHtml(tk('rp.leftovers.hint', { name: r.title }))}</p>
-    <div class="grid grid-cols-2 gap-2 mb-4">
-      ${fzIn('rpLoDate', tk('rp.leftovers.day'), day, { type: 'date' })}
-      ${fzSel('rpLoType', tk('rp.leftovers.meal'), MEAL_TYPES.map(t => [t.id, t.label]), mealType === 'breakfast' ? 'lunch' : (mealType || 'lunch'))}
-    </div>
-    <div class="flex items-center gap-2">
-      <div class="flex-1"></div>
-      <button type="button" id="rpLoCancel" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${escapeHtml(tk('common.cancel'))}</button>
-      <button type="button" id="rpLoSave" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium">${escapeHtml(tk('rp.leftovers.add'))}</button>
-    </div>`, () => {
-document.getElementById('rpLoCancel').addEventListener('click', fzCloseModal2);
-document.getElementById('rpLoSave').addEventListener('click', () => {
-const date = fzVal('rpLoDate') || day;
-
-mealPlan.push({ id: 'p' + Date.now(), date, mealType: fzVal('rpLoType') || 'lunch', recipeId: null, title: tk('rp.leftovers.title', { name: r.title }), servings: null, leftoverOf: r.id });
-saveMealPlan();
-fzCloseModal2();
-if (typeof renderCalendar === 'function') renderCalendar();
-if (typeof renderRecipeWeekSlider === 'function') renderRecipeWeekSlider();
-finShowToast(tk('rp.leftovers.done', { day: new Date(date + 'T12:00:00').toLocaleDateString(sysLocale(), { weekday: 'long' }) }));
-});
-});
-}
- 
-const RP_PRICES_MAX = 600;
-function rpPackSize(raw) {
-const m = /(\d+(?:[.,]\d+)?)\s*(kg|g|gr|l|ltr|ml|cl)(?![\p{L}])/iu.exec(String(raw || ''));
-if (!m) return null;
-const n = Number(m[1].replace(',', '.'));
-const u = m[2].toLowerCase();
-if (!n) return null;
-if (u === 'kg') return { u: 'kg', n };
-if (u === 'g' || u === 'gr') return { u: 'kg', n: n / 1000 };
-if (u === 'l' || u === 'ltr') return { u: 'l', n };
-if (u === 'ml') return { u: 'l', n: n / 1000 };
-return { u: 'l', n: n / 100 };
-}
-
-function rpLearnPrices(items, store, date) {
-if (!Array.isArray(items) || typeof kbKey !== 'function') return;
-const now = Date.now();
-let list = (shoppingPrices || []).slice();
-items.forEach(x => {
-if (!x || x.kind !== 'item' || !(x.price > 0)) return;
-const k = kbKey(x.raw || x.name);
-if (!k) return;
-let p, u;
-const size = rpPackSize(x.raw || x.name);
-if (x.kg > 0) { u = 'kg'; p = x.price / x.kg; }
-else if (size) { u = size.u; p = x.price / (x.qty || 1) / size.n; }
-else { u = 'pc'; p = x.price / (x.qty || 1); }
-if (!(p > 0) || !isFinite(p)) return;
-list = list.filter(e => e.k !== k);
-list.push({ k, n: String(x.name || x.raw).slice(0, 80), p: Math.round(p * 1000) / 1000, u, at: now, s: store || '', d: date || '' });
-});
-list.sort((a, b) => (b.at || 0) - (a.at || 0));
-shoppingPrices = list.slice(0, RP_PRICES_MAX);
-rpPriceIdx = null;
-rpFindPriceCache = new Map();
-}
-let rpPriceIdx = null; 
-let rpFindPriceCache = new Map();
-function rpPriceRows() {
-const stamp = (shoppingPrices || []).length + '|' + ((shoppingPrices || [])[0] || {}).at;
-if (rpPriceIdx && rpPriceIdx.stamp === stamp) return rpPriceIdx.rows;
-const rows = (shoppingPrices || []).map(e => {
-const toks = kbTokens(e.n);
-return { e, toks, rt: toks.concat(toks.map(t => KB_SYN[t]).filter(Boolean)), flat: toks.join(' ') };
-});
-
-const index = new Map();
-rows.forEach((row, i) => {
-const seen = new Set();
-row.toks.forEach(t => {
-const ch = Array.from(t);
-for (let len = 1; len <= 3; len++) for (let j = 0; j + len <= ch.length; j++) seen.add(ch.slice(j, j + len).join(''));
-});
-seen.forEach(g => { const arr = index.get(g); if (arr) arr.push(i); else index.set(g, [i]); });
-});
-rpPriceIdx = { stamp, rows, index };
-rpFindPriceCache = new Map();
-return rows;
-}
-
-function rpScoreTokens(rt, ct) {
-if (!rt.length || !ct.length) return 0;
-const best = ct.map(c => Math.max(...rt.map(r => kbSim(r, c))));
-const top = Math.max(...best);
-if (top < 0.7) return 0;
-return kbRound(0.7 * top + 0.3 * (best.reduce((a, b) => a + b, 0) / best.length));
-}
-function rpFindPrice(name) {
-if (rpFindPriceCache.has(name)) return rpFindPriceCache.get(name);
-const toks = kbTokens(name);
-let res = null;
-if (toks.length) {
-
-const grams = new Set();
-toks.forEach(t => { const ch = Array.from(t); if (ch.length <= 3) grams.add(t); else for (let i = 0; i + 3 <= ch.length; i++) grams.add(ch.slice(i, i + 3).join('')); });
-const rows = rpPriceRows();
-const cand = new Set();
-grams.forEach(g => { const arr = rpPriceIdx.index.get(g); if (arr) arr.forEach(i => cand.add(i)); });
-let best = null, bestS = 0;
-[...cand].sort((a, b) => a - b).forEach(i => {
-const row = rows[i];
-const s = rpScoreTokens(row.rt, toks);
-if (s > bestS || (s === bestS && best && row.e.at > best.at)) { bestS = s; best = row.e; }
-});
-if (bestS >= KB_SURE) res = best;
-}
-if (rpFindPriceCache.size >= 4000) rpFindPriceCache.clear();
-rpFindPriceCache.set(name, res);
-return res;
-}
-const RP_BASICS = /^(salz|pfeffer|wasser|salt|pepper|water|sel|poivre|eau|sal|pimienta|agua|sale|pepe|acqua|zout|peper|sól|pieprz|woda|соль|перец|вода|tuz|biber|su|сіль|перець|sůl|pepř|voda|vatten|vand|vann|suola|pippuri|vesi|só|bors|víz|盐|水|塩|소금|물)\b/iu;
-const rpCostCache = new Map();
-function rpCost(r, servings) {
-const sv = servings || r.servings || 2;
-const pr = shoppingPrices || [];
-const ings = r.ingredients || [];
-const key = r.id + '|' + sv + '|' + pr.length + '|' + ((pr[0] || {}).at || '') + '|' + ((pr[pr.length - 1] || {}).at || '');
-if (rpCostCache.has(key)) {
-const hit = rpCostCache.get(key);
-if (hit.ingLen === ings.length && hit.firstIng === ings[0] && hit.lastIng === ings[ings.length - 1]) return hit.res;
-}
-const factor = sv / (r.servings || 2);
-const rows = [];
-let total = 0, known = 0, count = 0;
-(r.ingredients || []).forEach(line => {
-if (!line || isLikelyGroupHeader(line)) return;
-const name = mealIngredientName(line);
-if (!name || RP_BASICS.test(name) || (typeof isToTasteIngredient === 'function' && isToTasteIngredient(line))) return;
-count++;
-const q = parseLeadingQuantity(line);
-const price = (shoppingPrices || []).length ? rpFindPrice(name) : null;
-let cost = null;
-if (q && price) {
-const amount = (q.min + q.max) / 2 * factor;
-const ru = recipeUnitAt(q.rest || '');
-const unit = ru ? ru.unit : '';
-const kg = unit === 'g' ? amount / 1000 : unit === 'kg' ? amount : unit === 'mg' ? amount / 1e6 : unit === 'ml' ? amount / 1000 : unit === 'l' ? amount : null;
-if ((price.u === 'kg' || price.u === 'l') && kg !== null) cost = price.p * kg;
-else if (price.u === 'pc' && (!ru || (unit === 'pc' && /^(?:st|stk|st\u00fcck|piece|pieces|pc|pcs|szt|шт|ks|kpl|db|adet|個|个|개)/i.test(ru.text)))) cost = price.p * amount;
-}
-if (cost !== null) { total += cost; known++; }
-rows.push({ line: factor === 1 ? line : scaleIngredientLine(line, factor), cost, price });
-});
-const res = { total: kbRound(total), per: known ? kbRound(total / sv) : 0, known, count, rows, servings: sv };
-if (rpCostCache.size >= 3000) {
-let drop = 600;
-for (const k of rpCostCache.keys()) { rpCostCache.delete(k); if (--drop <= 0) break; }
-}
-rpCostCache.set(key, { res, ingLen: ings.length, firstIng: ings[0], lastIng: ings[ings.length - 1] });
-return res;
-}
-function rpOpenCost(id, servings) {
-const r = rpRecipe(id);
-if (!r) return;
-const c = rpCost(r, servings);
-fzOpenModal2(`
-    <h3 class="font-head text-lg mb-1 pr-6">${escapeHtml(tk('rp.price.title'))}</h3>
-    <p class="text-xs text-ink/50 mb-3">${escapeHtml(tk('rp.price.hint'))}</p>
-    <div class="flex flex-col gap-1 mb-3">${c.rows.map(x => `<div class="flex items-baseline gap-2 text-sm">
-      <span class="flex-1 min-w-0">${escapeHtml(x.line)}${x.price ? `<span class="block text-[11px] text-ink/40">${escapeHtml(x.price.n + (x.price.s ? ' · ' + x.price.s : ''))}</span>` : ''}</span>
-      <span class="shrink-0 ${x.cost === null ? 'text-ink/30' : ''}">${x.cost === null ? '?' : escapeHtml(fmtEur(x.cost))}</span></div>`).join('')}</div>
-    <div class="text-sm font-medium border-t border-ink/10 pt-2">${escapeHtml(tk('rp.price.sum', { total: fmtEur(c.total), per: fmtEur(c.per), n: c.servings }))}</div>
-    <p class="text-[11px] text-ink/45 mt-1">${escapeHtml(tk('rp.price.cover', { known: c.known, count: c.count }))}</p>
-    <div class="flex mt-4"><div class="flex-1"></div><button type="button" id="rpCostClose" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium">${escapeHtml(tk('common.close'))}</button></div>`, () => {
-document.getElementById('rpCostClose').addEventListener('click', fzCloseModal2);
-});
-}
- 
-function rpCollectionsOf(id) { return (recipeCollections || []).filter(c => c.ids.includes(id)); }
-function rpOpenCollections(id) {
-const draw = () => {
-const cols = recipeCollections || [];
-fzOpenModal2(`
-      <h3 class="font-head text-lg mb-1 pr-6">${escapeHtml(tk('rp.col.title'))}</h3>
-      <p class="text-xs text-ink/50 mb-3">${escapeHtml(tk('rp.col.hint'))}</p>
-      <div class="flex flex-col gap-1 mb-3">${cols.length ? cols.map(c => `<div class="flex items-center gap-2">
-        <label class="rp-check flex-1 min-w-0"><input type="checkbox" data-rpcol="${escapeHtml(c.id)}" ${c.ids.includes(id) ? 'checked' : ''}/> <span class="truncate">${escapeHtml(c.name)}</span> <span class="text-[11px] text-ink/35">${c.ids.length}</span></label>
-        <button type="button" class="rp-x" data-rpcolren="${escapeHtml(c.id)}" aria-label="${escapeHtml(tk('rp.col.rename'))}" title="${escapeHtml(tk('rp.col.rename'))}">✎</button>
-        <button type="button" class="rp-x" data-rpcoldel="${escapeHtml(c.id)}" aria-label="${escapeHtml(tk('common.delete'))}" title="${escapeHtml(tk('common.delete'))}">×</button>
-      </div>`).join('') : `<p class="text-sm text-ink/40 italic">${escapeHtml(tk('rp.col.none'))}</p>`}</div>
-      <div class="flex gap-2 mb-4">
-        <input id="rpColNew" maxlength="40" placeholder="${escapeHtml(tk('rp.col.newPh'))}" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-base" />
-        <button type="button" id="rpColAdd" class="px-3 py-2 rounded-lg border border-pine text-pine text-sm font-medium">${escapeHtml(tk('rp.col.add'))}</button>
-      </div>
-      <div class="flex"><div class="flex-1"></div><button type="button" id="rpColDone" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium">${escapeHtml(tk('common.done'))}</button></div>`, (b) => {
-b.querySelectorAll('[data-rpcol]').forEach(x => x.addEventListener('change', () => {
-recipeCollections = (recipeCollections || []).map(c => c.id !== x.dataset.rpcol ? c : { ...c, ids: x.checked ? [...c.ids.filter(i => i !== id), id] : c.ids.filter(i => i !== id) });
-rpSave();
-}));
-b.querySelectorAll('[data-rpcolren]').forEach(x => x.addEventListener('click', () => {
-const c = recipeCollections.find(y => y.id === x.dataset.rpcolren);
-const name = c ? prompt(tk('rp.col.rename'), c.name) : null;
-if (!name || !name.trim()) return;
-recipeCollections = recipeCollections.map(y => y.id === c.id ? { ...y, name: name.trim().slice(0, 40) } : y);
-rpSave(); draw();
-}));
-b.querySelectorAll('[data-rpcoldel]').forEach(x => x.addEventListener('click', () => {
-const c = recipeCollections.find(y => y.id === x.dataset.rpcoldel);
-if (!c) return;
-undoBegin(c.name);
-recipeCollections = recipeCollections.filter(y => y.id !== c.id);
-if (rpFilterCol === c.id) rpFilterCol = '';
-rpSave(); draw();
-}));
-const add = () => {
-const name = fzVal('rpColNew');
-if (!name) return;
-recipeCollections = [...(recipeCollections || []), { id: rpNewId('c'), name: name.slice(0, 40), ids: [id] }];
-rpSave(); draw();
-};
-document.getElementById('rpColAdd').addEventListener('click', add);
-document.getElementById('rpColNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-document.getElementById('rpColDone').addEventListener('click', () => { fzCloseModal2(); rpRefreshDetail(id); if (typeof renderRecipeFilters === 'function') renderRecipeFilters(); });
-});
-};
-draw();
-}
- 
-let rpFilterCol = '';
-let rpFilterDietVal = '';
-function rpFilterActive() { return !!(rpFilterCol || rpFilterDietVal); }
-function rpSafeForAll(r) { return !rpAllergyClashes(r).length; }
-function rpFilterRecipes(arr) {
-let out = arr;
-if (rpFilterCol) { const c = (recipeCollections || []).find(x => x.id === rpFilterCol); out = c ? out.filter(r => c.ids.includes(r.id)) : out; }
-if (rpFilterDietVal === 'safe') out = out.filter(rpSafeForAll);
-else if (rpFilterDietVal) out = out.filter(r => rpDiet(r).tags.includes(rpFilterDietVal));
-return out;
-}
-function rpSortRecipes(arr, how) {
-const coll = new Intl.Collator(sysLocale());
-const t = (a, b) => coll.compare(a.title, b.title);
-if (how === 'rated') {
-const avg = new Map();
-arr.forEach(r => { const a = rpAvg(r.id); avg.set(r.id, a ? a.avg : 0); });
-return arr.sort((a, b) => (avg.get(b.id) || 0) - (avg.get(a.id) || 0) || t(a, b));
-}
-if (how === 'longAgo') {
-
-const today = isoDate(new Date());
-const lastInPlan = new Map();
-mealPlan.forEach(p => {
-if (!p || !p.cooked || !p.recipeId || !p.date || p.date > today) return;
-const k = String(p.recipeId);
-if (!lastInPlan.has(k) || p.date > lastInPlan.get(k)) lastInPlan.set(k, p.date);
-});
-const lastMap = new Map();
-arr.forEach(r => {
-let best = lastInPlan.get(String(r.id)) || '';
-const extra = (rpMeta(r.id).cooked || []).filter(Boolean);
-extra.forEach(d => { if (d > best) best = d; });
-lastMap.set(r.id, best || '0');
-});
-return arr.sort((a, b) => (lastMap.get(a.id) || '0').localeCompare(lastMap.get(b.id) || '0') || t(a, b));
-}
-
-const perMap = new Map();
-arr.forEach(r => { const c = rpCost(r); perMap.set(r.id, c.known ? c.per : Infinity); });
-return arr.sort((a, b) => perMap.get(a.id) - perMap.get(b.id) || t(a, b));
-}
-function rpRenderFilters() {
-const cs = document.getElementById('rpCollectionFilter');
-const ds = document.getElementById('rpDietFilter');
-if (!cs || !ds) return;
-const cols = recipeCollections || [];
-if (rpFilterCol && !cols.some(c => c.id === rpFilterCol)) rpFilterCol = '';
-cs.innerHTML = `<option value="">${escapeHtml(tk('rp.col.all'))}</option>` + cols.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
-cs.value = rpFilterCol;
-cs.classList.toggle('hidden', !cols.length);
-ds.innerHTML = `<option value="">${escapeHtml(tk('rp.diet.all'))}</option>` + RP_DIETS.map(d => `<option value="${d.id}">${d.icon} ${escapeHtml(rpDietLabel(d.id))}</option>`).join('')
-+ `<option value="safe">✓ ${escapeHtml(tk('rp.diet.safe'))}</option>`;
-ds.value = rpFilterDietVal;
-}
-function rpCardBadgesHtml(r) {
-const parts = [];
-const a = rpAvg(r.id);
-if (a) parts.push(`<span class="rp-badge rp-badge-star">★ ${escapeHtml(String(a.avg).replace('.', ','))}</span>`);
-if (a && a.kidsLike) parts.push(`<span class="rp-badge">${escapeHtml(tk('rp.kidsLike'))}</span>`);
-const c = (shoppingPrices || []).length ? rpCost(r) : null;
-if (c && c.known) parts.push(`<span class="rp-badge">≈ ${escapeHtml(tk('rp.price.perShort', { amount: fmtEur(c.per) }))}</span>`);
-const d = rpDiet(r).tags.filter(x => x === 'vegan' || x === 'veg');
-if (d.length) { const dd = RP_DIETS.find(x => x.id === (d.includes('vegan') ? 'vegan' : 'veg')); parts.push(`<span class="rp-badge" title="${escapeHtml(rpDietLabel(dd.id))}">${dd.icon} ${escapeHtml(rpDietLabel(dd.id))}</span>`); }
-if (rpAllergyClashes(r).length) parts.push(`<span class="rp-badge rp-badge-warn">⚠︎ ${escapeHtml(tk('rp.alg.warnShort'))}</span>`);
-return parts.length ? `<div class="flex flex-wrap gap-1 mt-1">${parts.join('')}</div>` : '';
-}
-if (typeof document !== 'undefined') {
-const cs = document.getElementById('rpCollectionFilter');
-if (cs) cs.addEventListener('change', () => { rpFilterCol = cs.value; renderFullRecipeList(); });
-const ds = document.getElementById('rpDietFilter');
-if (ds) ds.addEventListener('change', () => { rpFilterDietVal = ds.value; renderFullRecipeList(); });
-const ib = document.getElementById('rpImportBtn');
-if (ib) ib.addEventListener('click', rpPickImport);
-}
- 
-let rpDetailRecipe = null; 
-function rpRefreshDetail(id) {
-const view = document.getElementById('recipeDetailView');
-if (!view || view.classList.contains('hidden') || !rpDetailRecipe || rpDetailRecipe.id !== id) return;
-const r = rpRecipe(id);
-if (r) rpDetailExtras(r, null);
-if (typeof renderFullRecipeList === 'function' && currentView === 'recipes') renderFullRecipeList();
-}
-function rpDetailExtras(r, pub) {
-rpDetailRecipe = { id: r.id, pub: pub ? pub.id : '' };
-const cookBtn = document.getElementById('recipeDetailCookBtn');
-if (cookBtn) cookBtn.onclick = () => kmOpen(r, { servings: typeof recipeDetailCurrentServings !== 'undefined' ? recipeDetailCurrentServings : r.servings });
-const shareBtn = document.getElementById('recipeDetailShareBtn');
-if (shareBtn) shareBtn.onclick = () => rpOpenShare(r);
-const info = document.getElementById('rpDetailInfo');
-const notes = document.getElementById('rpDetailNotes');
-if (!info || !notes) return;
-if (pub) { info.innerHTML = ''; notes.innerHTML = ''; return; }
-const id = r.id;
-const ratings = rpRatings(id);
-const avg = rpAvg(id);
-const sv = typeof recipeDetailCurrentServings !== 'undefined' ? recipeDetailCurrentServings : r.servings;
-const cost = (shoppingPrices || []).length ? rpCost(r, sv) : null;
-const diet = rpDiet(r);
-const algs = Array.from(rpAllergens(r)).filter(a => RP_ALG_SHOWN.includes(a));
-const clashes = rpAllergyClashes(r);
-const cols = rpCollectionsOf(id);
-info.innerHTML = `
-    <div class="rp-box">
-      <div class="flex items-center justify-between gap-2 mb-1.5">
-        <span class="rp-detail-sub-h">${escapeHtml(tk('rp.rate.heading'))}</span>
-        ${avg ? `<span class="text-xs text-ink/60">★ ${escapeHtml(String(avg.avg).replace('.', ','))} (${avg.n})${avg.kidsLike ? ' · ' + escapeHtml(tk('rp.kidsLike')) : ''}</span>` : ''}
-      </div>
-      <div class="flex flex-wrap gap-1.5">${members.map(m => `<button type="button" class="rp-rate" data-rprate="${escapeHtml(m.id)}" title="${escapeHtml(memberLabel(m))}">${rpAvatar(m, 22)}<span class="rp-rate-stars">${ratings[m.id] ? rpStarsHtml(Number(ratings[m.id])) : `<span class="text-ink/35">${escapeHtml(tk('rp.rate.tap'))}</span>`}</span></button>`).join('')}</div>
-    </div>
-    <div class="rp-box rp-rows">
-      <button type="button" class="rp-row" data-rpact="hist"><span class="rp-row-ico">🕐</span><span class="flex-1 min-w-0">${escapeHtml(rpHistoryText(id))}</span></button>
-      ${cost && cost.known ? `<button type="button" class="rp-row" data-rpact="cost"><span class="rp-row-ico">${escapeHtml((typeof window.PINN_REGION !== 'undefined' && window.PINN_REGION.symbol) || '\u00a5')}</span><span class="flex-1 min-w-0">≈ ${escapeHtml(tk('rp.price.per', { amount: fmtEur(cost.per) }))} <span class="text-[11px] text-ink/40">${escapeHtml(tk('rp.price.cover', { known: cost.known, count: cost.count }))}</span></span><span class="text-ink/30">›</span></button>` : ''}
-      <button type="button" class="rp-row" data-rpact="diet"><span class="rp-row-ico">🥗</span><span class="flex-1 min-w-0">${diet.tags.length ? diet.tags.map(t => { const d = RP_DIETS.find(x => x.id === t); return `<span class="rp-chip">${d.icon} ${escapeHtml(rpDietLabel(t))}</span>`; }).join(' ') : `<span class="text-ink/45">${escapeHtml(tk('rp.diet.none'))}</span>`}${diet.guessed && diet.tags.length ? ` <span class="text-[11px] text-ink/40">${escapeHtml(tk('rp.guessed'))}</span>` : ''}
-        ${algs.length ? `<span class="block text-[11px] text-ink/50 mt-0.5">${escapeHtml(tk('rp.alg.contains', { list: algs.map(rpAlgLabel).join(', ') }))}</span>` : ''}</span><span class="text-ink/30">›</span></button>
-      ${clashes.length ? `<div class="rp-warn">⚠︎ ${clashes.map(c => escapeHtml(tk('rp.alg.clash', { name: memberLabel(c.m), list: c.hit.map(rpAlgLabel).join(', ') }))).join('<br>')}</div>` : ''}
-      <button type="button" class="rp-row" data-rpact="col"><span class="rp-row-ico">📚</span><span class="flex-1 min-w-0">${cols.length ? cols.map(c => `<span class="rp-chip">${escapeHtml(c.name)}</span>`).join(' ') : `<span class="text-ink/45">${escapeHtml(tk('rp.col.addTo'))}</span>`}</span><span class="text-ink/30">›</span></button>
-      <button type="button" class="rp-row" data-rpact="left"><span class="rp-row-ico">🍲</span><span class="flex-1 min-w-0">${escapeHtml(tk('rp.leftovers.plan'))}</span><span class="text-ink/30">›</span></button>
-    </div>`;
-info.onclick = (e) => {
-const rb = e.target.closest('[data-rprate]');
-if (rb) { rpOpenRate(id, rb.dataset.rprate); return; }
-const a = e.target.closest('[data-rpact]');
-if (!a) return;
-const act = a.dataset.rpact;
-if (act === 'cost') rpOpenCost(id, typeof recipeDetailCurrentServings !== 'undefined' ? recipeDetailCurrentServings : r.servings);
-else if (act === 'diet') rpOpenDiet(id);
-else if (act === 'col') rpOpenCollections(id);
-else if (act === 'left') rpPlanLeftovers(id, isoDate(new Date()), 'dinner');
-else if (act === 'hist') rpOpenHistory(id);
-};
-notes.innerHTML = `
-    <h3 class="rp-detail-h3 rp-notes-h">${escapeHtml(tk('rp.notes.title'))}</h3>
-    <div class="flex flex-col gap-1.5 mb-2">${rpNotesListHtml(id) || `<p class="text-sm text-ink/35 italic">${escapeHtml(tk('rp.notes.none'))}</p>`}</div>
-    <div class="flex gap-2">
-      <input id="rpNoteInput" maxlength="500" placeholder="${escapeHtml(tk('rp.notes.ph'))}" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-3 py-2 text-base" />
-      <button type="button" id="rpNoteAdd" class="px-3 py-2 rounded-lg border border-pine text-pine text-sm font-medium shrink-0">${escapeHtml(tk('rp.notes.add'))}</button>
-    </div>`;
-const add = () => { const v = fzVal('rpNoteInput'); if (!v) return; rpAddNote(id, v); rpDetailExtras(rpRecipe(id) || r, null); };
-document.getElementById('rpNoteAdd').onclick = add;
-document.getElementById('rpNoteInput').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
-notes.onclick = (e) => {
-const d = e.target.closest('[data-rpdelnote]');
-if (d) { undoBegin(''); rpDelNote(id, d.dataset.rpdelnote); rpDetailExtras(rpRecipe(id) || r, null); }
-};
-}
-function rpOpenHistory(id) {
-const d = rpCookedDates(id).slice().reverse();
-fzOpenModal2(`
-    <h3 class="font-head text-lg mb-1 pr-6">${escapeHtml(tk('rp.hist.title'))}</h3>
-    <p class="text-xs text-ink/50 mb-3">${escapeHtml(rpHistoryText(id))}</p>
-    <div class="flex flex-col gap-1 mb-4 max-h-[50vh] overflow-y-auto">${d.length ? d.map(x => `<div class="text-sm">${escapeHtml(new Date(x + 'T12:00:00').toLocaleDateString(sysLocale(), { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))}</div>`).join('') : `<p class="text-sm text-ink/40 italic">${escapeHtml(tk('rp.hist.never'))}</p>`}</div>
-    <div class="flex items-center gap-2">
-      <button type="button" id="rpHistToday" class="text-xs text-pine hover:underline">${escapeHtml(tk('rp.hist.addToday'))}</button>
-      <div class="flex-1"></div>
-      <button type="button" id="rpHistClose" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium">${escapeHtml(tk('common.close'))}</button>
-    </div>`, () => {
-document.getElementById('rpHistClose').addEventListener('click', fzCloseModal2);
-document.getElementById('rpHistToday').addEventListener('click', () => { rpLogCooked(id); fzCloseModal2(); rpRefreshDetail(id); });
-});
-}
- 
-function rpScaledLines(r, servings) {
-const f = (servings || r.servings || 2) / (r.servings || 2);
-return (r.ingredients || []).map(l => (f === 1 || isLikelyGroupHeader(l)) ? l : scaleIngredientLine(l, f));
-}
-function rpPrintHtml(r, card, servings) {
-const sv = servings || r.servings || 2;
-const lines = rpScaledLines(r, sv);
-const notes = rpRecipe(r.id) ? rpNotes(r.id) : [];
-const steps = r.steps || [];
-const time = totalTime(r) ? formatRecipeDuration(totalTime(r)) : '';
-const cats = (r.categories || []).filter(Boolean).slice(0, 2).map(c => (typeof i18nT === 'function' ? i18nT(c) : c));
-const meta = [tk('recipe.persons', { n: sv }), time, ...cats].filter(Boolean);
-const totalChars = lines.join('').length + steps.join('').length;
-const compactClass = (lines.length + steps.length >= 24 || totalChars >= 950) ? ' rp-card-compact' : '';
-let stepNo = 0;
-const ingHtml = lines.map(l => isLikelyGroupHeader(l)
-? `<div class="rp-p-group">${escapeHtml(l)}</div>`
-: `<div class="rp-p-line rp-p-ingline"><span class="rp-p-bullet" aria-hidden="true"></span><span class="rp-p-ingtext">${escapeHtml(l)}</span></div>`).join('');
-const stepHtml = steps.map(l => isLikelyGroupHeader(l)
-? `<div class="rp-p-group">${escapeHtml(l)}</div>`
-: `<div class="rp-p-line rp-p-stepline"><span class="rp-p-num">${++stepNo}</span><span class="rp-p-steptext">${escapeHtml(l)}</span></div>`).join('');
-
-const photo = r.image ? `<img class="rp-card-photo" src="${escapeHtml(typeof recipeImageSrc === 'function' ? recipeImageSrc(r.image, false) : r.image)}" alt="" />` : '';
-return `<div class="rp-print rp-print-card"><div class="rp-card-sheet${compactClass}">
-    <div class="rp-card-head">
-      <div class="rp-card-head-text">
-        <div class="rp-card-brand">pinn. · ${escapeHtml(tk('recipe.title'))}</div>
-        <h1>${escapeHtml(r.title || '')}</h1>
-        <div class="rp-card-meta">${meta.map(m => `<span class="rp-meta-pill">${escapeHtml(m)}</span>`).join('')}</div>
-      </div>
-      ${photo}
-    </div>
-    <div class="rp-p-cols">
-      <div class="rp-p-ing"><h2>${escapeHtml(tk('recipe.ingredients'))}</h2><div class="rp-p-ingbox">${ingHtml}</div></div>
-      <div class="rp-p-steps"><h2>${escapeHtml(tk('recipe.method'))}</h2><div class="rp-p-steplist">${stepHtml}</div></div>
-    </div>
-    ${notes.length ? `<div class="rp-p-notes"><span class="rp-p-notes-h">${escapeHtml(tk('rp.notes.title'))}</span>${notes.slice(0, 4).map(n => `<span class="rp-p-note-item">• ${escapeHtml(n.t)}</span>`).join('')}</div>` : ''}
-    <div class="rp-p-foot"><span class="rp-p-brand">pinn.</span><span>${escapeHtml(isoDate(new Date()))}</span></div>
-  </div></div>`;
-}
-function rpPrint(r, card, servings) {
-let root = document.getElementById('rpPrintRoot');
-if (!root) { root = document.createElement('div'); root.id = 'rpPrintRoot'; document.body.appendChild(root); }
-root.innerHTML = rpPrintHtml(r, true, servings);
-let st = document.getElementById('rpPrintPage');
-if (!st) { st = document.createElement('style'); st.id = 'rpPrintPage'; document.head.appendChild(st); }
-st.textContent = '@page { size: A4 portrait; margin: 11mm; }';
-document.body.classList.add('rp-printing');
-let cleaned = false;
-const done = () => {
-if (cleaned) return;
-cleaned = true;
-document.body.classList.remove('rp-printing');
-root.innerHTML = '';
-st.textContent = '';
-window.removeEventListener('afterprint', done);
-};
-window.addEventListener('afterprint', done);
-let started = false;
-const go = () => {
-if (started || cleaned) return;
-started = true;
-try { window.print(); } finally { setTimeout(done, 1500); }
-};
-const img = root.querySelector('img');
-if (img && !img.complete) { img.onload = go; img.onerror = go; setTimeout(go, 2500); } else if (img && img.decode) { img.decode().then(go, go); setTimeout(go, 1500); } else go();
-}
-function rpOpenShare(r) {
-const sv = typeof recipeDetailCurrentServings !== 'undefined' ? recipeDetailCurrentServings : r.servings;
-fzOpenModal(`
-    <h3 class="font-head font-bold rp-share-modal-title">${escapeHtml(tk('rp.print.card'))}</h3>
-    <p class="rp-share-modal-sub">${escapeHtml(tk('rp.print.cardSub'))}</p>
-    <div class="rp-card-preview">${rpPrintHtml(r, true, sv)}</div>
-    <div class="rp-card-preview-actions">
-      <button type="button" id="rpShareClose" class="rp-card-btn-sec">${escapeHtml(tk('common.close'))}</button>
-      <button type="button" id="rpSharePrintBtn" class="rp-card-btn-primary">🖨 ${escapeHtml(tk('rp.print.card'))}</button>
-    </div>`, () => {
-document.getElementById('rpShareClose').addEventListener('click', fzCloseModal);
-document.getElementById('rpSharePrintBtn').addEventListener('click', () => {
-fzCloseModal();
-rpPrint(r, true, sv);
-});
-});
-}
-function rpPickImport() {
-const inp = document.createElement('input');
-inp.type = 'file';
-inp.accept = '.json,application/json';
-inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) rpImportFile(f); });
-inp.click();
-}
-async function rpImportFile(file) {
-let data;
-try { data = JSON.parse(await file.text()); } catch (e) { data = null; }
-const d = data && data.type === 'pinn-recipe' && data.recipe && typeof data.recipe === 'object' ? data.recipe : null;
-if (!d || !d.title) { finShowToast(tk('rp.import.bad'), true); return; }
-const str = v => String(v || '').slice(0, 2000);
-const arr = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, 200).map(str);
-if (recipes.some(x => (x.title || '').trim().toLowerCase() === String(d.title).trim().toLowerCase()) && !confirm(tk('rp.import.exists', { name: d.title }))) return;
-let image = null, imageRecordId = null;
-if (typeof data.image === 'string' && data.image.startsWith('data:image/')) {
-try { const up = await uploadRecipeImage(data.image); image = up.path; imageRecordId = up.recordId; } catch (e) { console.warn('Picture of the imported recipe not saved:', e); }
-}
-const lower = v => String(v || '').trim().toLowerCase();
-const tools = [];
-arr(d.tools).forEach(label => { const t = kitchenTools.find(k => lower(k.label) === lower(label)); if (t && !tools.includes(t.id)) tools.push(t.id); });
-const categories = [];
-arr(d.categories).forEach(c => { const own = recipeCategories.find(x => lower(x) === lower(c)); if (own && !categories.includes(own)) categories.push(own); });
-const copy = {
-id: 'r' + Date.now(), title: str(d.title).slice(0, 200), ingredients: arr(d.ingredients), steps: arr(d.steps),
-servings: Math.max(1, Math.min(99, parseInt(d.servings, 10) || 2)), prepTime: Math.max(0, parseInt(d.prepTime, 10) || 0),
-cookTime: Math.max(0, parseInt(d.cookTime, 10) || 0), categories, image, imageRecordId, tools, createdAt: Date.now(), public: false,
-source: { file: true },
-};
-const frame = image && d.imageFrame ? normRecipeImageFrame(d.imageFrame) : null;
-if (frame) copy.imageFrame = frame;
-recipes.unshift(copy);
-if (Array.isArray(d.diet)) rpSetMeta(copy.id, { diet: d.diet.filter(x => RP_DIETS.some(y => y.id === x)) });
-saveRecipes();
-renderRecipesForCurrentView();
-openRecipeDetailPage(copy.id);
-finShowToast(tk('rp.import.done', { name: copy.title }));
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('recipeplus');
-
-;
-/* js/cookmode.js */
-
-
-let kmState = null; 
-let kmLast = null; 
-let kmTimers = []; 
-let kmTick = null;
-let kmWakeLock = null;
-let kmAudio = null;
-let kmVoice = { on: false, rec: null, speaking: false, restartAt: 0 };
- 
-function kmPages(r) {
-
-const pages = [];
-let head = '';
-(r.steps || []).forEach(s => {
-if (!s || !String(s).trim()) return;
-if (isLikelyGroupHeader(s)) { head = String(s).replace(/:\s*$/, ''); return; }
-pages.push({ text: String(s).replace(/^\s*\d+[.)]\s*/, ''), head });
-head = '';
-});
-return pages;
-}
-function kmLines(r, servings) {
-const f = (servings || r.servings || 2) / (r.servings || 2);
-return (r.ingredients || []).filter(Boolean).map(l => ({ raw: l, head: isLikelyGroupHeader(l), text: (f === 1 || isLikelyGroupHeader(l)) ? l : scaleIngredientLine(l, f) }));
-}
-function kmStepIngredients(text, lines) {
-if (typeof kbScore !== 'function') return [];
-return lines.filter(l => {
-if (l.head) return false;
-const name = mealIngredientName(l.raw);
-return name && kbScore(text, name) >= 0.8;
-});
-}
-const KM_MIN = 'min|minute|minuten|minutes|mins|minuti|minutos|minut|minuty|minutę|минут|минуты|минуту|мин|dakika|dk|хвилин|хвилини|хвилину|хв|minuter|minutter|minuuttia|minuutti|perc|percet|perces|分钟|分|분';
-const KM_HOUR = 'h|std|stunde|stunden|hour|hours|hr|hrs|heure|heures|hora|horas|ora|ore|uur|godzin|godziny|godzinę|godzina|час|часа|часов|saat|година|години|годин|hodin|hodiny|hodinu|hodina|timme|timmar|timer|timen|tunti|tuntia|óra|órát|órás|小时|時間|시간';
-const KM_SEC = 'sek|sekunden|sec|secs|second|seconds|seconde|secondes|segundo|segundos|secondo|secondi|seconden|sekund|sekundy|sekunder|секунд|секунды|секунду|saniye|sn|sekuntia|sekunnin|másodperc|másodpercig|秒|초';
-
-const KM_TIME_RE = new RegExp(`(\\d+(?:[.,]\\d+)?)(?:\\s*(?:-|–|bis|to|à|a|до|ile|tot|till|til|–)\\s*(\\d+(?:[.,]\\d+)?))?\\s*(?:(分钟|小时|時間|시간|分|秒|분|초)|(${KM_HOUR}|${KM_MIN}|${KM_SEC})\\.?(?![\\p{L}]))`, 'giu');
-function kmDurations(text) {
-const out = [];
-const seen = new Set();
-String(text || '').replace(KM_TIME_RE, (m, a, b, uc, ul) => {
-const unit = (uc || ul).toLowerCase();
-const mult = new RegExp(`^(?:${KM_HOUR})$`, 'iu').test(unit) ? 3600 : new RegExp(`^(?:${KM_SEC})$`, 'iu').test(unit) ? 1 : 60;
-const secs = Math.round(Number(a.replace(',', '.')) * mult);
-if (secs >= 5 && secs <= 24 * 3600 && !seen.has(secs)) { seen.add(secs); out.push({ secs, label: m.trim() }); }
-return m;
-});
-return out;
-}
-function kmFmt(secs) {
-const s = Math.max(0, Math.round(secs));
-const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(r).padStart(2, '0');
-}
- 
-function kmOpen(r, opts) {
-if (!r) return;
-const o = opts || {};
-kmState = { r, servings: o.servings || r.servings || 2, page: 0, checked: new Set(), mealId: o.mealId || '', own: recipes.some(x => x.id === r.id) };
-kmLast = { r, servings: kmState.servings, mealId: kmState.mealId };
-kmUnlockAudio();
-let root = document.getElementById('kmRoot');
-if (!root) {
-root = document.createElement('div');
-root.id = 'kmRoot';
-root.className = 'km-root';
-root.setAttribute('role', 'dialog');
-root.setAttribute('aria-modal', 'true');
-document.body.appendChild(root);
-root.addEventListener('click', kmOnClick);
-root.addEventListener('change', kmOnChange);
-let x0 = null, y0 = null;
-root.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
-root.addEventListener('touchend', e => {
-if (x0 === null || e.target.closest('input,button,select,.km-timers')) { x0 = null; return; }
-const t = e.changedTouches[0];
-const dx = t.clientX - x0, dy = t.clientY - y0;
-x0 = null;
-if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) kmGo(dx < 0 ? 1 : -1);
-}, { passive: true });
-}
-root.classList.remove('hidden');
-document.documentElement.classList.add('km-open');
-kmRequestWake();
-kmRender();
-kmRenderPill();
-}
-function kmClose() {
-const root = document.getElementById('kmRoot');
-if (root) root.classList.add('hidden');
-document.documentElement.classList.remove('km-open');
-kmVoiceStop();
-kmReleaseWake();
-if (kmState) kmLast = { r: kmState.r, servings: kmState.servings, mealId: kmState.mealId, page: kmState.page };
-kmState = null;
-kmRenderPill();
-}
-function kmGo(d) {
-if (!kmState) return;
-const n = kmPages(kmState.r).length;
-const p = Math.max(0, Math.min(n, kmState.page + d));
-if (p === kmState.page) return;
-kmState.page = p;
-kmRender();
-if (kmVoice.on) kmSpeakPage();
-}
- 
-function kmRender() {
-const root = document.getElementById('kmRoot');
-if (!root || !kmState) return;
-const { r } = kmState;
-const pages = kmPages(r);
-const lines = kmLines(r, kmState.servings);
-const n = pages.length;
-const page = kmState.page;
-const voiceOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-let body;
-if (page === 0) {
-const notes = kmState.own && typeof rpNotes === 'function' ? rpNotes(r.id) : [];
-body = `
-      <div class="km-kicker">${escapeHtml(tk('cook.prepare'))}</div>
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <span class="text-sm text-ink/60">${escapeHtml(tk('recipe.servings'))}</span>
-        <div class="flex items-center gap-2">
-          <button type="button" class="km-round" data-km="sv-" aria-label="${escapeHtml(tk('recipe.fewerPeople'))}">–</button>
-          <span class="text-base font-semibold w-24 text-center">${escapeHtml(tk('recipe.persons', { n: kmState.servings }))}</span>
-          <button type="button" class="km-round" data-km="sv+" aria-label="${escapeHtml(tk('recipe.morePeople'))}">+</button>
-        </div>
-      </div>
-      <div class="km-ing">${lines.map((l, i) => l.head ? `<div class="km-ing-head">${escapeHtml(l.text)}</div>`
-        : `<label class="km-ing-row${kmState.checked.has(i) ? ' is-done' : ''}"><input type="checkbox" data-kmcheck="${i}" ${kmState.checked.has(i) ? 'checked' : ''}/><span>${escapeHtml(l.text)}</span></label>`).join('')
-        || `<p class="text-ink/40 italic">${escapeHtml(tk('recipe.noDetails'))}</p>`}</div>
-      ${notes.length ? `<div class="km-notes"><div class="km-kicker">📝 ${escapeHtml(tk('rp.notes.title'))}</div>${rpNotesListHtml(r.id, true)}</div>` : ''}`;
-} else {
-const st = pages[page - 1];
-const used = kmStepIngredients(st.text, lines);
-const times = kmDurations(st.text);
-body = `
-      ${st.head ? `<div class="km-kicker">${escapeHtml(st.head)}</div>` : ''}
-      <div class="km-step">${escapeHtml(st.text)}</div>
-      ${times.length ? `<div class="flex flex-wrap gap-2 mt-4">${times.map(t => `<button type="button" class="km-timer-btn" data-kmtimer="${t.secs}" data-kmlabel="${escapeHtml(t.label)}">⏱ ${escapeHtml(tk('cook.timerStart', { time: t.label }))}</button>`).join('')}</div>` : ''}
-      ${used.length ? `<div class="km-used"><div class="km-kicker">${escapeHtml(tk('cook.youNeed'))}</div>${used.map(l => `<div class="km-used-row">• ${escapeHtml(l.text)}</div>`).join('')}</div>` : ''}`;
-}
-const last = page === n;
-root.innerHTML = `
-    <div class="km-head">
-      <button type="button" class="km-icon" data-km="close" aria-label="${escapeHtml(tk('common.close'))}">×</button>
-      <div class="flex-1 min-w-0 text-center">
-        <div class="km-title font-head">${escapeHtml(r.title)}</div>
-        <div class="km-sub">${page === 0 ? escapeHtml(tk('recipe.ingredients')) : escapeHtml(tk('cook.stepOf', { n: page, total: n }))}</div>
-      </div>
-      ${voiceOk ? `<button type="button" class="km-icon${kmVoice.on ? ' is-on' : ''}" data-km="voice" aria-pressed="${kmVoice.on}" aria-label="${escapeHtml(tk('cook.voice'))}" title="${escapeHtml(tk('cook.voice'))}">🎙</button>` : '<span class="km-icon"></span>'}
-    </div>
-    <div class="km-progress"><span style="width:${n ? Math.round(page / n * 100) : 100}%"></span></div>
-    ${kmVoice.on ? `<div class="km-voicehint">${escapeHtml(tk('cook.voiceHint'))}</div>` : ''}
-    <div class="km-body">${body}</div>
-    <div class="km-timers" id="kmTimerBox">${kmTimersHtml()}</div>
-    <div class="km-foot">
-      <button type="button" class="km-nav" data-km="prev" ${page === 0 ? 'disabled' : ''}>‹ ${escapeHtml(tk('cook.back'))}</button>
-      <button type="button" class="km-nav km-nav-main" data-km="${last ? 'finish' : 'next'}">${escapeHtml(last ? tk('cook.finish') : (page === 0 ? tk('cook.letsGo') : tk('cook.next')))} ${last ? '✓' : '›'}</button>
-    </div>`;
-}
-function kmTimersHtml() {
-const now = Date.now();
-const rows = kmTimers.map(t => {
-const left = (t.end - now) / 1000;
-return `<div class="km-trow${t.done ? ' is-done' : ''}">
-      <span class="km-tlabel">${escapeHtml(t.label)}</span>
-      <span class="km-tleft">${t.done ? escapeHtml(tk('cook.timerDone')) : kmFmt(left)}</span>
-      <button type="button" class="km-tx" data-kmstop="${t.id}" aria-label="${escapeHtml(tk('cook.timerStop'))}">${t.done ? '✓' : '×'}</button>
-    </div>`;
-}).join('');
-return rows + `<button type="button" class="km-tadd" data-km="addtimer">＋ ${escapeHtml(tk('cook.timerOwn'))}</button>`
-+ (kmTimers.length ? `<p class="km-thint">${escapeHtml(tk(kmSilentOk() ? 'cook.timerSoundHint' : 'cook.timerMuteHint'))}</p>` : '');
-}
-function kmOnClick(e) {
-const a = e.target.closest('[data-km]');
-if (a) {
-const k = a.dataset.km;
-if (k === 'close') kmClose();
-else if (k === 'prev') kmGo(-1);
-else if (k === 'next') kmGo(1);
-else if (k === 'finish') kmFinish();
-else if (k === 'voice') kmVoiceToggle();
-else if (k === 'sv-' || k === 'sv+') { kmState.servings = Math.max(1, kmState.servings + (k === 'sv+' ? 1 : -1)); kmRender(); }
-else if (k === 'addtimer' && window.pinnTimeWheel && window.pinnTimeWheel.duration) {
-
-kmUnlockAudio();
-window.pinnTimeWheel.duration({ title: tk('cook.timerOwn'), secs: 600, onDone: (secs) => kmStartTimer(secs, kmFmt(secs)) });
-}
-else if (k === 'addtimer') {
-const v = prompt(tk('cook.timerAsk'), '10');
-const min = v ? Number(String(v).replace(',', '.')) : 0;
-if (min > 0) kmStartTimer(Math.round(min * 60), tk('cook.timerMinutes', { n: String(v).trim() }));
-}
-return;
-}
-const t = e.target.closest('[data-kmtimer]');
-if (t) { kmStartTimer(Number(t.dataset.kmtimer), t.dataset.kmlabel + (kmState ? ' · ' + tk('cook.stepShort', { n: kmState.page }) : '')); return; }
-const s = e.target.closest('[data-kmstop]');
-if (s) kmStopTimer(s.dataset.kmstop);
-}
-function kmOnChange(e) {
-const c = e.target.closest('[data-kmcheck]');
-if (!c || !kmState) return;
-const i = Number(c.dataset.kmcheck);
-if (c.checked) kmState.checked.add(i); else kmState.checked.delete(i);
-const row = c.closest('.km-ing-row');
-if (row) row.classList.toggle('is-done', c.checked);
-}
-function kmFinish() {
-const st = kmState;
-if (!st) return;
-const own = st.own;
-const r = st.r, mealId = st.mealId;
-kmClose();
-if (!own) { finShowToast(tk('cook.enjoy')); return; }
-if (typeof rpLogCooked === 'function') rpLogCooked(r.id, mealId);
-fzOpenModal2(`
-    <h3 class="font-head text-lg mb-1 pr-6">${escapeHtml(tk('cook.enjoy'))}</h3>
-    <p class="text-sm text-ink/60 mb-4">${escapeHtml(tk('cook.leftoversAsk'))}</p>
-    <div class="flex items-center gap-2 flex-wrap">
-      <div class="flex-1"></div>
-      <button type="button" id="kmLoNo" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${escapeHtml(tk('cook.leftoversNo'))}</button>
-      <button type="button" id="kmLoYes" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium">🍲 ${escapeHtml(tk('rp.leftovers.plan'))}</button>
-    </div>`, () => {
-document.getElementById('kmLoNo').addEventListener('click', fzCloseModal2);
-document.getElementById('kmLoYes').addEventListener('click', () => { fzCloseModal2(); rpPlanLeftovers(r.id, isoDate(new Date()), new Date().getHours() < 15 ? 'lunch' : 'dinner'); });
-});
-if (typeof rpRefreshDetail === 'function') rpRefreshDetail(r.id);
-}
- 
-function kmStartTimer(secs, label) {
-if (!(secs > 0)) return;
-kmUnlockAudio();
-kmTimers.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: label || kmFmt(secs), end: Date.now() + secs * 1000, total: secs, done: false });
-if (!kmTick) kmTick = setInterval(kmOnTick, 1000);
-kmOnTick();
-if ('Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {   } }
-}
-function kmStopTimer(id) {
-kmTimers = kmTimers.filter(t => t.id !== id);
-if (!kmTimers.some(t => t.done)) kmAlarmStop();
-kmOnTick();
-}
-let kmAlarmLoop = null;
-function kmOnTick() {
-const now = Date.now();
-kmTimers.forEach(t => {
-if (!t.done && t.end <= now) {
-t.done = true;
-kmAlarmStart();
-kmVibrate();
-if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-try { new Notification(tk('cook.timerDone'), { body: t.label, tag: 'pinn-' + t.id }); } catch (e) {   }
-}
-}
-});
-if (!kmTimers.length && kmTick) { clearInterval(kmTick); kmTick = null; }
-const box = document.getElementById('kmTimerBox');
-if (box && kmState) box.innerHTML = kmTimersHtml();
-kmRenderPill();
-kmRenderRing();
-}
-
-
-function kmSilentOk() { return !!(navigator.audioSession && 'type' in navigator.audioSession); }
-function kmVibrate() { try { if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {   } }
-
-function kmRenderRing() {
-const done = kmTimers.filter(t => t.done);
-let el = document.getElementById('kmRing');
-if (!done.length) { if (el) el.remove(); return; }
-if (!el) {
-el = document.createElement('div');
-el.id = 'kmRing';
-el.className = 'km-ring';
-el.setAttribute('role', 'alert');
-el.innerHTML = '<span class="km-ring-ico" aria-hidden="true">⏱</span><span class="km-ring-txt"><b></b><small></small></span><button type="button" class="km-ring-x"></button>';
-el.querySelector('.km-ring-x').addEventListener('click', () => { kmTimers = kmTimers.filter(t => !t.done); kmAlarmStop(); kmOnTick(); });
-el.querySelector('.km-ring-txt').addEventListener('click', () => { if (!kmState && kmLast) kmOpen(kmLast.r, kmLast); });
-document.body.appendChild(el);
-}
-el.querySelector('b').textContent = tk('cook.timerDone');
-el.querySelector('small').textContent = done.map(t => t.label).join(' · ');
-const x = el.querySelector('.km-ring-x');
-x.textContent = '×';
-x.setAttribute('aria-label', tk('cook.timerStop'));
-}
-function kmUnlockAudio() {
-try { if (kmSilentOk()) navigator.audioSession.type = 'playback'; } catch (e) {   }
-try {
-if (!kmAudio) { const A = window.AudioContext || window.webkitAudioContext; if (A) kmAudio = new A(); }
-if (kmAudio && kmAudio.state === 'suspended') kmAudio.resume();
-} catch (e) { kmAudio = null; }
-}
-function kmBeep() {
-if (!kmAudio) return;
-try {
-const t0 = kmAudio.currentTime;
-[0, 0.25, 0.5].forEach(d => {
-const o = kmAudio.createOscillator(), g = kmAudio.createGain();
-o.frequency.value = 880; o.type = 'sine';
-g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.35, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.18);
-o.connect(g); g.connect(kmAudio.destination); o.start(t0 + d); o.stop(t0 + d + 0.2);
-});
-} catch (e) {   }
-}
-function kmAlarmStart() {
-if (kmAlarmLoop) return;
-kmBeep();
-kmAlarmLoop = setInterval(() => { if (kmTimers.some(t => t.done)) { kmBeep(); kmVibrate(); } else kmAlarmStop(); }, 1600);
-}
-function kmAlarmStop() { if (kmAlarmLoop) { clearInterval(kmAlarmLoop); kmAlarmLoop = null; } }
-
-function kmRenderPill() {
-let pill = document.getElementById('kmPill');
-const show = !kmState && kmTimers.length;
-if (!show) { if (pill) pill.remove(); return; }
-if (!pill) {
-pill = document.createElement('button');
-pill.type = 'button';
-pill.id = 'kmPill';
-pill.className = 'km-pill';
-pill.addEventListener('click', () => {
-if (kmTimers.some(t => t.done)) { kmTimers = kmTimers.filter(t => !t.done); kmAlarmStop(); kmOnTick(); return; }
-if (kmLast) { kmOpen(kmLast.r, kmLast); if (kmState && kmLast.page) { kmState.page = kmLast.page; kmRender(); } }
-});
-document.body.appendChild(pill);
-}
-const now = Date.now();
-const done = kmTimers.find(t => t.done);
-const next = kmTimers.filter(t => !t.done).sort((a, b) => a.end - b.end)[0];
-pill.classList.toggle('is-done', !!done);
-pill.textContent = done ? '⏱ ' + tk('cook.timerDone') + ' – ' + done.label + ' ✓' : '⏱ ' + kmFmt((next.end - now) / 1000) + ' · ' + next.label + (kmTimers.length > 1 ? ' (+' + (kmTimers.length - 1) + ')' : '');
-}
- 
-async function kmRequestWake() {
-try { if ('wakeLock' in navigator && !kmWakeLock) { kmWakeLock = await navigator.wakeLock.request('screen'); kmWakeLock.addEventListener('release', () => { kmWakeLock = null; }); } } catch (e) { kmWakeLock = null; }
-}
-function kmReleaseWake() { try { if (kmWakeLock) kmWakeLock.release(); } catch (e) {   } kmWakeLock = null; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && kmState) { kmRequestWake(); kmOnTick(); } });
-document.addEventListener('keydown', (e) => {
-if (!kmState || e.target.closest && e.target.closest('input,textarea,select')) return;
-if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); kmGo(1); }
-else if (e.key === 'ArrowLeft') { e.preventDefault(); kmGo(-1); }
-else if (e.key === 'Escape') kmClose();
-});
- 
-const KM_CMD = {
-next: ['weiter', 'n\u00e4chster', 'n\u00e4chste', 'next', 'suivant', 'siguiente', 'avanti', 'prossimo', 'pr\u00f3ximo', 'seguinte', '下一步', '下一个', '次', '다음',
-'volgende', 'verder', 'dalej', 'nast\u0119pny', 'дальше', 'далее', 'следующий', 'ileri', 'sonraki', 'далі', 'наступний', 'dal\u0161\u00ed', 'd\u00e1l', 'n\u00e4sta',
-'n\u00e6ste', 'videre', 'neste', 'seuraava', 'eteenp\u00e4in', 'k\u00f6vetkez\u0151', 'tov\u00e1bb'],
-back: ['zur\u00fcck', 'back', 'previous', 'retour', 'pr\u00e9c\u00e9dent', 'atr\u00e1s', 'anterior', 'indietro', 'voltar', '上一步', '戻る', '前', '이전', '뒤로',
-'terug', 'vorige', 'wstecz', 'poprzedni', 'назад', 'предыдущий', 'geri', '\u00f6nceki', 'попередній', 'zp\u011bt', 'p\u0159edchoz\u00ed', 'tillbaka', 'tilbage',
-'tilbake', 'takaisin', 'edellinen', 'vissza', 'előző'],
-repeat: ['wiederholen', 'nochmal', 'repeat', 'again', 'répète', 'répéter', 'repite', 'repetir', 'ripeti', 'repete', '重复', '再说一遍', 'もう一度',
-'다시', 'herhaal', 'nog een keer', 'powtórz', 'повтори', 'tekrar', 'opakuj', 'znovu', 'upprepa', 'igen', 'gentag', 'gjenta', 'toista', 'ismét', 'ismételd'],
-ingredients: ['zutaten', 'ingredients', 'ingrédients', 'ingredientes', 'ingredienti', 'ingrediënten', 'składniki', 'ингредиенты', 'malzemeler',
-'інгредієнти', 'suroviny', 'ingredienser', 'ainekset', 'hozzávalók', '配料', '材料', '재료'],
-stop: ['stopp', 'stop', 'aus', 'arrête', 'para', 'basta', 'pare', 'stoppen', 'хватит', 'стоп', 'dur', 'досить', 'konec', 'sluta', 'stands',
-'slutt', 'lopeta', 'állj', '停', '止めて', '멈춰'],
-timer: ['timer', 'wecker', 'minuteur', 'temporizador', 'cronometro', 'timer', 'temporizador', 'minutnik', 'таймер', 'zamanlayıcı', 'časovač',
-'ajastin', 'időzítő', '计时', 'タイマー', '타이머'],
-};
-function kmHas(low, list) { return list.some(w => { const k = rpLow(w); return KB_CJK.test(k) ? low.includes(k) : new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u').test(low); }); }
-function kmVoiceToggle() { if (kmVoice.on) kmVoiceStop(); else kmVoiceStart(); kmRender(); }
-function kmVoiceStart() {
-const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!R) return;
-kmVoice.on = true;
-const rec = new R();
-rec.lang = sysLocale();
-rec.continuous = true;
-rec.interimResults = false;
-rec.onresult = (ev) => {
-const res = ev.results[ev.results.length - 1];
-if (!res || !res.isFinal || kmVoice.speaking) return;
-kmVoiceCommand(rpLow(res[0].transcript || ''));
-};
-rec.onend = () => {
-if (!kmVoice.on || kmVoice.speaking) return;
-
-const wait = Math.max(0, kmVoice.restartAt - Date.now());
-kmVoice.restartAt = Date.now() + 1000;
-setTimeout(() => { if (kmVoice.on && !kmVoice.speaking) { try { rec.start(); } catch (e) {   } } }, wait);
-};
-rec.onerror = (ev) => { if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) { kmVoiceStop(); kmRender(); finShowToast(tk('cook.voiceDenied'), true); } };
-kmVoice.rec = rec;
-try { rec.start(); } catch (e) {   }
-kmSpeakPage();
-}
-function kmVoiceStop() {
-kmVoice.on = false;
-try { if (kmVoice.rec) kmVoice.rec.abort(); } catch (e) {   }
-kmVoice.rec = null;
-try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {   }
-kmVoice.speaking = false;
-}
-function kmVoiceCommand(low) {
-if (!kmState || !low) return;
-const times = kmDurations(low);
-
-if (times.length) { kmStartTimer(times[0].secs, times[0].label); return; }
-if (kmHas(low, KM_CMD.stop)) { kmTimers = kmTimers.filter(t => !t.done); kmAlarmStop(); kmOnTick(); return; }
-if (kmHas(low, KM_CMD.next)) { if (kmState.page === kmPages(kmState.r).length) kmFinish(); else kmGo(1); return; }
-if (kmHas(low, KM_CMD.back)) { kmGo(-1); return; }
-if (kmHas(low, KM_CMD.ingredients)) { kmState.page = 0; kmRender(); kmSpeakPage(); return; }
-if (kmHas(low, KM_CMD.repeat)) kmSpeakPage();
-}
-function kmSpeakPage() {
-if (!kmState || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-const pages = kmPages(kmState.r);
-const text = kmState.page === 0
-? tk('recipe.ingredients') + ': ' + kmLines(kmState.r, kmState.servings).filter(l => !l.head).map(l => l.text).join(', ')
-: tk('cook.stepOf', { n: kmState.page, total: pages.length }) + '. ' + pages[kmState.page - 1].text;
-try {
-window.speechSynthesis.cancel();
-const u = new SpeechSynthesisUtterance(text);
-u.lang = sysLocale();
-kmVoice.speaking = true;
-try { if (kmVoice.rec) kmVoice.rec.abort(); } catch (e) {   }
-u.onend = u.onerror = () => {
-kmVoice.speaking = false;
-if (kmVoice.on && kmVoice.rec) { try { kmVoice.rec.start(); } catch (e) {   } }
-};
-window.speechSynthesis.speak(u);
-} catch (e) { kmVoice.speaking = false; }
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('cookmode');
-
-;
 /* js/shoppinginput.js */
 
 
@@ -6543,7 +5337,8 @@ if (q) arr = arr.filter(r => recipeSearchText(r).includes(q));
 if (typeof rpFilterRecipes === 'function') arr = rpFilterRecipes(arr); 
 const sortEl = document.getElementById('recipeSort');
 const how = sortEl ? sortEl.value : '';
-if (how === 'rated' || how === 'longAgo' || how === 'cheapest') return rpSortRecipes(arr, how);
+
+if (typeof rpSortRecipes === 'function' && (how === 'rated' || how === 'longAgo' || how === 'cheapest')) return rpSortRecipes(arr, how);
 const coll = new Intl.Collator(sysLocale());
 switch (how) {
 case 'title': arr.sort((a, b) => coll.compare(a.title, b.title)); break;
@@ -7204,6 +5999,7 @@ renderRecipesForCurrentView();
 openRecipeDetailPage(own.id);
 };
 if (typeof rpDetailExtras === 'function') rpDetailExtras(r, publicEntry); 
+ensureRecipeDetailExtras(r, publicEntry);
 scrollRecipeDetailToTop();
 return;
 }
@@ -7222,7 +6018,22 @@ closeRecipeDetailPage();
 renderRecipesForCurrentView();
 };
 if (typeof rpDetailExtras === 'function') rpDetailExtras(r, null); 
+ensureRecipeDetailExtras(r, null);
 scrollRecipeDetailToTop();
+}
+
+
+
+function ensureRecipeDetailExtras(r, publicEntry) {
+if (typeof rpDetailExtras === 'function' || typeof lazyEnsureGroup !== 'function') return;
+lazyEnsureGroup('cooking').then(() => {
+if (typeof rpDetailExtras !== 'function') return;
+const cur = recipeDetailCurrent;
+const same = publicEntry ? (cur && cur.pub === publicEntry.id) : (cur && cur.id === r.id);
+const view = document.getElementById('recipeDetailView');
+if (!same || !view || view.classList.contains('hidden')) return;
+rpDetailExtras(r, publicEntry || null);
+}).catch(() => { if (typeof lazyLoadFailed === 'function') lazyLoadFailed(); });
 }
 
 
@@ -7413,3 +6224,960 @@ document.getElementById('recipeToolFilter').addEventListener('change', (e) => { 
 document.getElementById('openRecipeSettingsBtn').addEventListener('click', () => openCategorySettingsModal('recipeSettingsModal'));
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipes');
+
+;
+/* js/recipeactions.js */
+
+
+const RECIPE_TRASH_DAYS = 30; 
+const RECIPE_TRASH_MS = RECIPE_TRASH_DAYS * 24 * 60 * 60 * 1000;
+const RECIPE_TRASH_DAY_MS = 24 * 60 * 60 * 1000;
+ 
+
+function recipeTrashEntries() {
+const now = Date.now();
+return (Array.isArray(recipeTrash) ? recipeTrash : [])
+.filter(x => x && x.id && x.recipe && (Number(x.deletedAt) || 0) + RECIPE_TRASH_MS > now)
+.sort((a, b) => (Number(b.deletedAt) || 0) - (Number(a.deletedAt) || 0));
+}
+
+function moveRecipeToTrash(recipeId) {
+const r = recipes.find(x => String(x.id) === String(recipeId));
+if (!r) return false;
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const meals = mealPlan.filter(p => p.recipeId === r.id);
+const u = currentUser();
+recipeTrash = (Array.isArray(recipeTrash) ? recipeTrash : []).filter(x => x && String(x.id) !== String(r.id));
+recipeTrash.push({
+id: r.id,
+recipe: clone(r),
+meals: clone(meals),
+favorite: isRecipeFavorite(String(r.id)),
+deletedAt: Date.now(),
+by: (u && u.username) || '',
+});
+recipes = recipes.filter(x => x.id !== r.id);
+setRecipeFavorite(String(r.id), false);
+mealPlan = mealPlan.filter(p => p.recipeId !== r.id);
+saveRecipes(); 
+try { renderCalendar(); } catch (e) {   }
+return true;
+}
+
+function restoreRecipeFromTrash(id) {
+const entry = recipeTrash.find(x => x && String(x.id) === String(id));
+if (!entry) return;
+if (!recipes.some(r => String(r.id) === String(entry.id))) recipes.push(entry.recipe);
+(Array.isArray(entry.meals) ? entry.meals : []).forEach(m => {
+if (m && m.id && !mealPlan.some(p => String(p.id) === String(m.id))) mealPlan.push(m);
+});
+if (entry.favorite) setRecipeFavorite(String(entry.id), true);
+recipeTrash = recipeTrash.filter(x => x !== entry);
+saveRecipes();
+try { renderCalendar(); } catch (e) {   }
+renderRecipesForCurrentView();
+renderRecipeTrashList();
+}
+
+function deleteTrashImage(entry) {
+const recId = entry && entry.recipe && entry.recipe.imageRecordId;
+if (!recId) return;
+const usedElsewhere = recipes.some(r => r.imageRecordId === recId)
+|| recipeTrash.some(x => x !== entry && x && x.recipe && x.recipe.imageRecordId === recId);
+if (!usedElsewhere) deleteRecipeImageRecord(recId);
+}
+function deleteRecipeForever(id) {
+const entry = recipeTrash.find(x => x && String(x.id) === String(id));
+if (!entry) return;
+if (!confirm(tk('recipe.trash.confirmForever', { name: entry.recipe.title || tk('meal.noTitle') }))) return;
+removeRecipeForever(id);
+}
+
+function removeRecipeForever(id) {
+const entry = recipeTrash.find(x => x && String(x.id) === String(id));
+if (!entry) return;
+deleteTrashImage(entry);
+recipeTrash = recipeTrash.filter(x => x !== entry);
+saveRecipes();
+renderRecipeTrashButton();
+renderRecipeTrashList();
+}
+function emptyRecipeTrash() {
+const all = recipeTrash.filter(x => x && x.recipe);
+if (!all.length) return;
+if (!confirm(tk('recipe.trash.confirmEmpty', { n: all.length }))) return;
+all.forEach(deleteTrashImage);
+recipeTrash = [];
+saveRecipes();
+renderRecipeTrashButton();
+renderRecipeTrashList();
+}
+
+
+function purgeRecipeTrash() {
+try {
+if (!familyRecordId || !Array.isArray(recipeTrash) || !recipeTrash.length) return;
+if (isCurrentUserGuest() || childLockActive()) return;
+if (navigator.onLine === false) return;
+} catch (e) { return; }
+const now = Date.now();
+const expired = recipeTrash.filter(x => !x || !x.recipe || (Number(x.deletedAt) || 0) + RECIPE_TRASH_MS <= now);
+if (!expired.length) return;
+expired.forEach(x => { if (x && x.recipe) deleteTrashImage(x); });
+recipeTrash = recipeTrash.filter(x => !expired.includes(x));
+saveRecipes();
+renderRecipeTrashButton();
+}
+setTimeout(() => {
+purgeRecipeTrash();
+setInterval(purgeRecipeTrash, 60 * 60 * 1000);
+}, 20 * 1000);
+
+function renderRecipeTrashButton() {
+const btn = document.getElementById('recipeTrashBtn');
+if (!btn) return;
+const n = recipeTrashEntries().length;
+const show = currentView === 'recipes' && recipeListSource === 'own' && n > 0;
+btn.classList.toggle('hidden', !show);
+if (show) btn.textContent = tk('recipe.trash.button', { n });
+}
+function renderRecipeTrashList() {
+const modal = document.getElementById('recipeTrashModal');
+if (!modal || modal.classList.contains('hidden')) return;
+const list = document.getElementById('recipeTrashList');
+const entries = recipeTrashEntries();
+const locked = childLockActive();
+document.getElementById('recipeTrashEmpty').classList.toggle('hidden', entries.length > 0);
+document.getElementById('recipeTrashEmptyAllBtn').classList.toggle('hidden', !entries.length || locked);
+const now = Date.now();
+list.innerHTML = entries.map(x => {
+const r = x.recipe;
+const date = new Date(Number(x.deletedAt) || now).toLocaleDateString(sysLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+const daysLeft = Math.max(1, Math.ceil(((Number(x.deletedAt) || now) + RECIPE_TRASH_MS - now) / RECIPE_TRASH_DAY_MS));
+const when = x.by ? tk('recipe.trash.deletedBy', { date, name: x.by }) : tk('recipe.trash.deletedOn', { date });
+const thumb = r.image
+? `<img src="${recipeImageSrc(r.image, true, r.imageFrame)}" loading="lazy" class="w-full h-full object-cover" alt=""${recipeImgStyleAttr(r)} />`
+: '<div class="w-full h-full grid place-items-center text-lg opacity-30">🍽️</div>';
+return `<div class="recipe-trash-row" data-id="${escapeHtml(String(x.id))}">
+      <div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-ink/5" style="position: relative;">${thumb}</div>
+      <div class="flex-1 min-w-0">
+        <div class="font-head text-sm font-bold truncate">${escapeHtml(r.title || tk('meal.noTitle'))}</div>
+        <div class="text-[11px] text-ink/40">${escapeHtml(when)} · ${escapeHtml(tk('recipe.trash.daysLeft', { n: daysLeft }))}</div>
+      </div>
+      ${locked ? '' : `<div class="flex flex-col items-end gap-1 shrink-0">
+        <button type="button" class="trash-restore px-2.5 py-1 rounded-lg bg-pine text-white text-[11px] font-medium hover:bg-pine/90 transition">${escapeHtml(tk('recipe.trash.restore'))}</button>
+        <button type="button" class="trash-forever text-[11px] text-ink/40 hover:text-red-500 transition">${escapeHtml(tk('recipe.trash.deleteForever'))}</button>
+      </div>`}
+    </div>`;
+}).join('');
+list.querySelectorAll('.recipe-trash-row').forEach(row => {
+const id = row.dataset.id;
+const restore = row.querySelector('.trash-restore');
+const forever = row.querySelector('.trash-forever');
+if (restore) restore.addEventListener('click', () => restoreRecipeFromTrash(id));
+if (forever) forever.addEventListener('click', () => deleteRecipeForever(id));
+});
+}
+function openRecipeTrashModal() {
+document.getElementById('recipeTrashModal').classList.remove('hidden');
+renderRecipeTrashList();
+}
+function closeRecipeTrashModal() {
+document.getElementById('recipeTrashModal').classList.add('hidden');
+renderRecipeTrashButton();
+}
+document.getElementById('recipeTrashBtn').addEventListener('click', openRecipeTrashModal);
+document.getElementById('closeRecipeTrashBtn').addEventListener('click', closeRecipeTrashModal);
+document.getElementById('recipeTrashDoneBtn').addEventListener('click', closeRecipeTrashModal);
+document.getElementById('recipeTrashEmptyAllBtn').addEventListener('click', emptyRecipeTrash);
+document.getElementById('recipeTrashModal').addEventListener('click', (e) => {
+if (e.target.id === 'recipeTrashModal') closeRecipeTrashModal();
+});
+ 
+const MEAL_HOLD_MS = 480;
+const MEAL_HOLD_TOLERANCE = 10;
+
+
+function attachMealLongPress(el, onLongPress) {
+let timer = null;
+let startX = 0, startY = 0;
+const cancel = () => {
+clearTimeout(timer);
+timer = null;
+el.classList.remove('is-pressing');
+};
+const fire = () => {
+cancel();
+el._mealLongPress = true;
+try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {   }
+onLongPress();
+};
+el.addEventListener('pointerdown', (e) => {
+if (e.pointerType === 'mouse' && e.button !== 0) return;
+el._mealLongPress = false;
+startX = e.clientX; startY = e.clientY;
+cancel();
+el.classList.add('is-pressing');
+timer = setTimeout(fire, MEAL_HOLD_MS);
+});
+el.addEventListener('pointermove', (e) => {
+if (!timer) return;
+if (Math.abs(e.clientX - startX) > MEAL_HOLD_TOLERANCE || Math.abs(e.clientY - startY) > MEAL_HOLD_TOLERANCE) cancel();
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(type => el.addEventListener(type, cancel));
+el.addEventListener('contextmenu', (e) => {
+e.preventDefault();
+if (el._mealLongPress || !document.getElementById('mealActionsModal').classList.contains('hidden')) return;
+fire();
+});
+}
+
+function mealLongPressConsumed(el) {
+if (!el._mealLongPress) return false;
+el._mealLongPress = false;
+return true;
+}
+ 
+function closeMealActions() {
+document.getElementById('mealActionsModal').classList.add('hidden');
+}
+function openMealActions(mealId, cardEl) {
+const p = mealPlan.find(x => String(x.id) === String(mealId));
+if (!p) return;
+const recipe = p.recipeId ? recipes.find(r => r.id === p.recipeId) : null;
+const title = recipe ? recipe.title : (p.title || tk('meal.noTitle'));
+const dayLabel = new Date(p.date).toLocaleDateString(sysLocale(), { weekday: 'long', day: 'numeric', month: 'short' });
+const mealLabel = mealTypeLabel(p.mealType, true);
+document.getElementById('mealActionsThumb').innerHTML = recipe && recipe.image
+? `<img src="${recipeImageSrc(recipe.image, true, recipe.imageFrame)}" class="w-full h-full object-cover" alt=""${recipeImgStyleAttr(recipe)} />`
+: recipe ? '<div class="w-full h-full grid place-items-center text-xl opacity-30">🍽️</div>'
+: `<img src="${NO_RECIPE_MEAL_IMAGE}" class="w-full h-full object-cover opacity-70" alt="" />`;
+document.getElementById('mealActionsTitle').textContent = title;
+document.getElementById('mealActionsMeta').textContent = dayLabel + ' · ' + mealLabel
++ (p.servings ? ' · ' + tk('recipe.persons', { n: p.servings }) : '');
+const locked = childLockActive();
+const actions = [];
+if (recipe) actions.push({ icon: '👁️', label: tk('meal.act.view'), run: () => openRecipeDetailPage(recipe.id) });
+if (recipe && typeof kmOpen === 'function') actions.push({ icon: '👩‍🍳', label: tk('cook.start'), run: () => kmOpen(recipe, { servings: p.servings || recipe.servings, mealId: p.id }) });
+if (!locked) {
+if (recipe) actions.push({ icon: '✏️', label: tk('meal.act.edit'), run: () => openRecipeModal(recipe.id) });
+actions.push({ icon: '📅', label: tk('meal.act.move'), run: () => openMealModal(p.date, p.mealType, p.recipeId || null, p.id) });
+if (recipe) actions.push({ icon: '➕', label: tk('meal.act.again'), run: () => openMealModal(isoDate(new Date()), p.mealType, recipe.id) });
+if (!p.cooked) actions.push({ icon: '✓', label: tk('meal.markCooked'), run: () => markMealCookedNow(p.id, cardEl) });
+if (recipe && typeof rpPlanLeftovers === 'function') actions.push({ icon: '🍲', label: tk('rp.leftovers.plan'), run: () => rpPlanLeftovers(recipe.id, p.date, p.mealType) });
+actions.push({
+icon: '🗑️', label: tk('meal.remove'), danger: true,
+run: () => {
+undoBegin(title);
+mealPlan = mealPlan.filter(x => x.id !== p.id);
+saveMealPlan();
+renderCalendar();
+renderRecipesForCurrentView();
+},
+});
+}
+const list = document.getElementById('mealActionsList');
+list.innerHTML = actions.map((a, i) => `<button type="button" class="meal-action-btn${a.danger ? ' is-danger' : ''}" data-act="${i}">
+      <span class="mab-ico" aria-hidden="true">${a.icon}</span><span>${escapeHtml(a.label)}</span>
+    </button>`).join('');
+list.querySelectorAll('.meal-action-btn').forEach(btn => btn.addEventListener('click', () => {
+const a = actions[Number(btn.dataset.act)];
+closeMealActions();
+if (a) a.run();
+}));
+document.getElementById('mealActionsModal').classList.remove('hidden');
+
+
+if (typeof kmOpen !== 'function' && typeof lazyEnsureGroup === 'function') {
+lazyEnsureGroup('cooking').then(() => {
+const modal = document.getElementById('mealActionsModal');
+if (typeof kmOpen === 'function' && modal && !modal.classList.contains('hidden')) openMealActions(mealId, cardEl);
+}).catch(() => {   });
+}
+}
+
+function markMealCookedNow(mealId, cardEl) {
+const entry = mealPlan.find(p => String(p.id) === String(mealId));
+if (!entry) return;
+entry.cooked = true;
+entry.cookedAt = Date.now();
+saveMealPlan();
+const rerender = () => renderRecipeWeekSlider();
+if (cardEl && cardEl.isConnected && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+cardEl.classList.add('is-leaving');
+setTimeout(rerender, 250);
+} else rerender();
+}
+document.getElementById('mealActionsCancel').addEventListener('click', closeMealActions);
+document.getElementById('mealActionsModal').addEventListener('click', (e) => {
+if (e.target.id === 'mealActionsModal') closeMealActions();
+});
+document.addEventListener('keydown', (e) => {
+if (e.key === 'Escape' && !document.getElementById('mealActionsModal').classList.contains('hidden')) closeMealActions();
+});
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('recipeactions');
+
+;
+/* js/trash.js */
+
+
+let trashList = [];
+let trashFilter = ''; 
+let trashBusy = false;
+
+const TRASH_GROUPS = {
+task: ['✅', 'nav.tasks'], event: ['📅', 'nav.calendar'], expense: ['💶', 'nav.finance'], document: ['📄', 'nav.documents'],
+receipt: ['🧾', 'nav.finance'], recipe: ['🍽️', 'nav.recipes'], recipeCollections: ['🍽️', 'nav.recipes'], mealPlan: ['🍝', 'nav.recipes'],
+shoppingItems: ['🛒', 'nav.lists'], shoppingLists: ['🛒', 'nav.lists'], shoppingPlans: ['🛒', 'nav.lists'], shoppingIngredientRules: ['🛒', 'nav.lists'],
+familyLists: ['📝', 'nav.lists'], listTemplates: ['📝', 'nav.lists'], loans: ['🤝', 'nav.lists'],
+pantryItems: ['🥫', 'nav.pantry'], pantryCategories: ['🥫', 'nav.pantry'], pantryLocations: ['🥫', 'nav.pantry'],
+pinboard: ['📌', 'nav.board'], eventPolls: ['📊', 'nav.calendar'], houseMaintenance: ['🏠', 'nav.home'],
+rooms: ['🧹', 'nav.tasks'], roomSchedules: ['🧹', 'nav.tasks'], trashBins: ['🗑️', 'nav.tasks'], smartDevices: ['💡', 'nav.tasks'],
+schoolProfiles: ['🎒', 'nav.family'], schoolHomework: ['📚', 'nav.family'], schoolLetters: ['✉️', 'nav.family'], schoolClosures: ['🏫', 'nav.family'],
+pets: ['🐾', 'nav.family'], petLog: ['🐾', 'nav.family'], homes: ['🏠', 'nav.home'],
+};
+function trashGroup(x) { return TRASH_GROUPS[String(x.kind).split('.')[0]] || (x.source === 'fund' ? ['💶', 'nav.finance'] : ['📦', 'contract.docType.other']); }
+function trashAllowed() { try { return !!currentUser() && !isCurrentUserGuest() && !childLockActive(); } catch (e) { return false; } }
+async function trashLoad() {
+const body = document.getElementById('trashBody');
+try {
+const res = await apiFetch('/api/pinn/trash', { cache: 'no-store' });
+const r = await res.json().catch(() => ({}));
+if (!res.ok || !Array.isArray(r.entries)) throw new Error(r.error || tk('common.error'));
+trashList = r.entries;
+} catch (e) {
+trashList = [];
+if (body) { body.textContent = tk('common.noConnection'); body.dataset.state = 'error'; }
+return;
+}
+const me = currentUser();
+recipeTrashEntries().forEach(x => {
+if (x.by !== me.username && !isCurrentUserAdmin()) return;
+trashList.push({ id: 'recipe:' + x.id, kind: 'recipe', title: x.recipe.title || tk('meal.noTitle'), source: 'recipe', by: x.by || '', mine: x.by === me.username, at: Number(x.deletedAt) || 0, files: 0, parent: '' });
+});
+trashList.sort((a, b) => b.at - a.at);
+trashDraw();
+}
+function trashEl(tag, cls, text) {
+const el = document.createElement(tag);
+if (cls) el.className = cls;
+if (text !== undefined) el.textContent = text;
+return el;
+}
+function trashButton(cls, label, run) {
+const b = trashEl('button', cls, label);
+b.type = 'button';
+b.addEventListener('click', run);
+return b;
+}
+function trashDraw() {
+const body = document.getElementById('trashBody');
+const chips = document.getElementById('trashChips');
+if (!body) return;
+delete body.dataset.state;
+const groups = [...new Set(trashList.map(x => trashGroup(x)[1]))];
+if (!groups.includes(trashFilter)) trashFilter = '';
+chips.replaceChildren();
+if (groups.length > 1) ['', ...groups].forEach(g => {
+chips.append(trashButton('trash-chip' + (trashFilter === g ? ' is-on' : ''), g ? tk(g) : tk('lists.filterAll'), () => { trashFilter = g; trashDraw(); }));
+});
+document.getElementById('trashEmptyBtn').classList.toggle('hidden', !trashList.length);
+const list = trashList.filter(x => !trashFilter || trashGroup(x)[1] === trashFilter);
+body.replaceChildren();
+if (!list.length) { body.append(trashEl('p', 'trash-none', tk('recipe.trash.empty'))); return; }
+const now = Date.now();
+let day = '';
+list.forEach(x => {
+const d = new Date(x.at);
+const label = d.toLocaleDateString(sysLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+if (label !== day) { day = label; body.append(trashEl('h4', 'trash-day', label)); }
+const g = trashGroup(x);
+const row = trashEl('div', 'trash-row');
+const text = trashEl('div', 'trash-text');
+text.append(trashEl('div', 'trash-title', x.title || tk('trash.unnamed')));
+const sub = [tk(g[1])];
+if (x.parent) sub.push(x.parent);
+if (!x.mine && x.by) sub.push(x.by);
+sub.push(tk('recipe.trash.daysLeft', { n: Math.max(1, Math.ceil((x.at + RECIPE_TRASH_MS - now) / RECIPE_TRASH_DAY_MS)) }));
+text.append(trashEl('div', 'trash-sub', sub.join(' · ')));
+const del = trashButton('trash-x', '×', () => trashDelete(x));
+del.setAttribute('aria-label', tk('recipe.trash.deleteForever'));
+del.title = tk('recipe.trash.deleteForever');
+row.append(trashEl('span', 'trash-ico', g[0]), text, trashButton('trash-back', tk('recipe.trash.restore'), () => trashRestore(x)), del);
+body.append(row);
+});
+}
+async function trashCall(url, payload) {
+const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+const r = await res.json().catch(() => ({}));
+if (!res.ok || r.error) throw new Error(r.error || tk('common.error'));
+return r;
+}
+async function trashRestore(x) {
+if (trashBusy) return;
+trashBusy = true;
+try {
+if (x.kind === 'recipe') restoreRecipeFromTrash(x.id.slice(7));
+else {
+await areasSettle();
+const r = await trashCall('/api/pinn/trash/restore', { id: x.id });
+if (r.event) trashEventBack(r.event);
+await trashReload(x);
+}
+trashList = trashList.filter(y => y !== x);
+trashDraw();
+finShowToast(tk('trash.restored', { name: x.title || tk('trash.unnamed') }));
+} catch (e) { finShowToast(e.message, true); }
+finally { trashBusy = false; }
+}
+
+function trashEventBack(ev) {
+const p = parseRawEventForEdit(ev.ics);
+const known = calWritableCalendars().filter(c => c.group !== 'viewOnly').map(c => c.value);
+const calendarName = known.includes(ev.calendarName) ? ev.calendarName : known[0];
+if (!calendarName) throw new Error(tk('event.setupCalendarFirst'));
+const names = p.assigneeIds.map(id => memberLabelRaw(memberById(id))).filter(Boolean);
+queueEventCreate({ title: p.title, calendarName, allDay: p.allDay, startDate: p.startDate, startTime: p.startTime, endDate: p.endDate || p.startDate, endTime: p.endTime,
+location: p.location, notes: names.length ? (p.notes ? p.notes + '\n\n' : '') + buildAssignLine(names) : p.notes, url: p.url,
+repeat: p.repeat, repeatInterval: p.repeatInterval, repeatEnd: p.repeatEnd, repeatCount: p.repeatCount, repeatUntil: p.repeatUntil, alert: p.alert });
+rebuildEvents();
+renderCalendar();
+flushOutbox();
+}
+
+async function trashReload(x) {
+if (x.source === 'area') { areaLoadedAt = 0; await areasRefresh(); }
+else if (x.source === 'fund') { fundsLoadedAt = 0; await fundsLoad(true); }
+else if (x.kind === 'task') await loadTaskRecords();
+else if (x.kind === 'event') { await syncAppleCalendarFile(false); }
+else if (x.kind === 'expense') await loadExpenses();
+else if (x.kind === 'document') await loadDocuments(true);
+else if (x.kind === 'receipt') { await loadFinDocs(true); finDocsChanged(); }
+}
+async function trashDelete(x) {
+if (!confirm(tk('recipe.trash.confirmForever', { name: x.title || tk('trash.unnamed') }))) return;
+try {
+if (x.kind === 'recipe') removeRecipeForever(x.id.slice(7));
+else await trashCall('/api/pinn/trash/delete', { id: x.id });
+trashList = trashList.filter(y => y !== x);
+trashDraw();
+} catch (e) { finShowToast(e.message, true); }
+}
+async function trashEmptyAll() {
+if (!confirm(tk('trash.confirmEmpty'))) return;
+try {
+await trashCall('/api/pinn/trash/empty', {});
+trashList.filter(x => x.kind === 'recipe').forEach(x => removeRecipeForever(x.id.slice(7)));
+trashList = [];
+trashDraw();
+} catch (e) { finShowToast(e.message, true); }
+}
+function openTrash() {
+if (!trashAllowed()) return;
+undoCommit();
+document.getElementById('trashModal').classList.remove('hidden');
+document.getElementById('trashBody').textContent = tk('common.loading');
+
+Promise.all([areasSettle(), flushOutbox()]).catch(() => {}).then(trashLoad);
+}
+function closeTrash() { document.getElementById('trashModal').classList.add('hidden'); }
+document.getElementById('openTrashBtn').addEventListener('click', openTrash);
+document.getElementById('closeTrashBtn').addEventListener('click', closeTrash);
+document.getElementById('trashEmptyBtn').addEventListener('click', trashEmptyAll);
+document.getElementById('trashModal').addEventListener('click', (e) => { if (e.target.id === 'trashModal') closeTrash(); });
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('trash');
+
+;
+/* js/offline.js */
+
+
+
+
+const LS_OUTBOX = 'pinn.outbox';
+const LS_TASK_RECORDS_CACHE = 'pinn.taskCache';
+const LS_ICS_CACHE = 'pinn.icsCache';
+const LS_PROFILE_CACHE = 'pinn.profileCache';
+const OFFLINE_DATA_CACHE = 'pinn-data';
+const OFFLINE_DATA_CACHE_FORMER = 'pinn-daten'; 
+const OFFLINE_EVENT_PREFIX = 'pinn-offline:';
+const PENDING_MARK = '\u23F3 ';
+let outboxMemory = [];
+let outboxFlushing = false;
+let outboxRerun = false;
+let outboxRetryTimer = null;
+let outboxBlocked = false; 
+let taskRecordsServer = []; 
+let eventsServer = []; 
+let icsCacheText = '';
+function outboxFamily() { return (currentUser() && currentUser().family) || ''; }
+function outboxReadAll() {
+try {
+const raw = localStorage.getItem(LS_OUTBOX);
+if (raw) { const list = JSON.parse(raw); if (Array.isArray(list)) return list; }
+} catch (e) {   }
+return outboxMemory;
+}
+function outboxWriteAll(list) {
+outboxMemory = list;
+try {
+if (list.length) localStorage.setItem(LS_OUTBOX, JSON.stringify(list));
+else localStorage.removeItem(LS_OUTBOX);
+} catch (e) {   }
+}
+
+function outboxRead() { const f = outboxFamily(); return outboxReadAll().filter(op => op.family === f); }
+function outboxReplaceOwn(list) {
+const f = outboxFamily();
+outboxWriteAll([...outboxReadAll().filter(op => op.family !== f), ...list]);
+}
+function outboxNewOp(op) {
+return { opId: newRecordId(), family: outboxFamily(), at: Date.now(), tries: 0, ...op };
+}
+function outboxHasPending() { try { return outboxRead().length > 0; } catch (e) { return false; } }
+function refreshOfflineBadge() {
+const badge = document.getElementById('offlineBadge');
+if (!badge) return;
+const familyOffline = familySyncState === 'offline' || familySyncState === 'error';
+badge.classList.toggle('hidden', !(familyOffline || (outboxBlocked && outboxHasPending())));
+}
+
+function notifyIfQueuedOffline() {
+if (outboxBlocked && outboxHasPending()) finShowToast(tk('offline.savedWithoutConnectionWill'));
+}
+ 
+function queueTaskSave(data, isNew) {
+const list = outboxRead();
+const prev = list.find(op => op.kind === 'task-save' && op.data && op.data.id === data.id);
+if (prev) {
+prev.data = { ...data, new: !!(isNew || prev.data.new) }; 
+prev.tries = 0;
+} else {
+list.push(outboxNewOp({ kind: 'task-save', data: { ...data, new: !!isNew } }));
+}
+outboxReplaceOwn(list);
+}
+function queueTaskDone(id, done) {
+const list = outboxRead().filter(op => !(op.kind === 'task-done' && op.id === id));
+list.push(outboxNewOp({ kind: 'task-done', id, done: !!done }));
+outboxReplaceOwn(list);
+}
+
+function queueTaskStep(id, step, done) {
+const list = outboxRead().filter(op => !(op.kind === 'task-step' && op.id === id && op.step === step));
+list.push(outboxNewOp({ kind: 'task-step', id, step, done: !!done }));
+outboxReplaceOwn(list);
+}
+function queueTaskPhoto(id, data) {
+const list = outboxRead().filter(op => !(op.kind === 'task-photo' && op.id === id));
+list.push(outboxNewOp({ kind: 'task-photo', id, data: data || '' }));
+outboxReplaceOwn(list);
+}
+function queueTaskDelete(id) {
+const all = outboxRead();
+const wasOnlyLocal = all.some(op => op.kind === 'task-save' && op.data && op.data.id === id && op.data.new);
+const mine = op => (op.kind === 'task-save' && op.data && op.data.id === id) || (['task-done', 'task-delete', 'task-step', 'task-photo'].includes(op.kind) && op.id === id);
+const dropped = all.filter(mine);
+const del = wasOnlyLocal ? null : outboxNewOp({ kind: 'task-delete', id });
+
+const hold = undoHold(() => outboxReplaceOwn([...outboxRead().filter(op => !del || op.opId !== del.opId), ...dropped]));
+if (del && hold) del.holdUntil = hold;
+outboxReplaceOwn([...all.filter(op => !mine(op)), ...(del ? [del] : [])]);
+}
+
+function rebuildTaskRecords() {
+const map = new Map(taskRecordsServer.map(a => [a.id, { ...a }]));
+outboxRead().forEach(op => {
+if (op.kind === 'task-save' && op.data) {
+const d = op.data;
+const old = map.get(d.id);
+if (!old && !d.new) return; 
+map.set(d.id, {
+...(old || { done: false, doneAt: '', household: '', missed: 0 }),
+id: d.id, title: d.title, notes: d.notes, dueDate: d.dueDate, fromTime: d.fromTime || '', toTime: d.toTime || '',
+remindAt: d.remindAt !== undefined ? (d.remindAt || '') : ((old && old.remindAt) || ''),
+steps: Array.isArray(d.steps) ? d.steps : ((old && old.steps) || []),
+photo: (old && old.photo) || '',
+pending: true,
+});
+} else if (op.kind === 'task-done') {
+const old = map.get(op.id);
+if (old) map.set(op.id, { ...old, done: !!op.done, doneAt: op.done ? new Date(op.at).toISOString() : '', pending: true });
+} else if (op.kind === 'task-step') {
+const old = map.get(op.id);
+if (old) map.set(op.id, { ...old, steps: (old.steps || []).map(s => (s.id === op.step ? { ...s, d: !!op.done } : s)), pending: true });
+} else if (op.kind === 'task-photo') {
+const old = map.get(op.id);
+if (old) map.set(op.id, { ...old, photo: op.data ? 'local' : '', pending: true });
+} else if (op.kind === 'task-delete') {
+map.delete(op.id);
+}
+});
+childLockTasksState = childLockActive();
+taskRecords = [...map.values()].filter(childLockTaskVisible);
+updateAppBadge();
+}
+function writeTaskRecordsCache() {
+try { localStorage.setItem(LS_TASK_RECORDS_CACHE, JSON.stringify({ family: outboxFamily(), list: taskRecordsServer })); } catch (e) {   }
+}
+function readTaskRecordsCache() {
+try {
+const c = JSON.parse(localStorage.getItem(LS_TASK_RECORDS_CACHE) || 'null');
+if (c && c.family === outboxFamily() && Array.isArray(c.list)) return c.list;
+} catch (e) {   }
+return null;
+}
+ 
+function newOfflineEventUid() {
+return 'pinn-' + Date.now() + '-' + newRecordId().slice(0, 8);
+}
+
+
+function queueEventCreate(payload, uid, byAddon) {
+const list = outboxRead();
+const own = typeof uid === 'string' && /^pinn-[A-Za-z0-9-]{4,80}$/.test(uid) ? uid : '';
+list.push(outboxNewOp({ kind: 'event-create', uid: own || newOfflineEventUid(), payload, byAddon: !!byAddon }));
+outboxReplaceOwn(list);
+}
+function queueEventUpdate(href, uid, payload, byAddon) {
+const list = outboxRead();
+if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
+
+const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
+const create = list.find(op => op.kind === 'event-create' && op.uid === localUid);
+if (create) { create.payload = payload; create.tries = 0; create.byAddon = !!byAddon; }
+else list.push(outboxNewOp({ kind: 'event-create', uid: localUid, payload, byAddon: !!byAddon }));
+} else {
+const prev = list.find(op => op.kind === 'event-update' && op.href === href);
+if (prev) { prev.payload = payload; prev.uid = uid || prev.uid; prev.tries = 0; prev.byAddon = !!byAddon; }
+else list.push(outboxNewOp({ kind: 'event-update', href, uid, payload, byAddon: !!byAddon }));
+}
+outboxReplaceOwn(list);
+}
+function queueEventDelete(href, byAddon) {
+let list = outboxRead();
+if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
+const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
+const dropped = list.filter(op => op.kind === 'event-create' && op.uid === localUid);
+list = list.filter(op => !dropped.includes(op));
+undoHold(() => outboxReplaceOwn([...outboxRead(), ...dropped]));
+} else {
+const dropped = list.filter(op => (op.kind === 'event-update' || op.kind === 'event-delete') && op.href === href);
+const ev = (Array.isArray(events) ? events : []).find(e => e && e.pinnHref === href);
+
+const del = outboxNewOp({ kind: 'event-delete', href, byAddon: !!byAddon, ics: cachedRawEventIcs(href), calendarName: (ev && ev.pinnCalName) || '' });
+const hold = undoHold(() => outboxReplaceOwn([...outboxRead().filter(op => op.opId !== del.opId), ...dropped]));
+if (hold) del.holdUntil = hold;
+list = list.filter(op => !dropped.includes(op));
+list.push(del);
+}
+outboxReplaceOwn(list);
+}
+
+
+function calEventHrefByUid(uid) {
+if (!uid) return '';
+if (outboxRead().some(op => op.kind === 'event-create' && op.uid === uid)) return OFFLINE_EVENT_PREFIX + uid;
+const ev = (Array.isArray(events) ? events : []).find(e => e && e.pinnHref && String(e.id || '').indexOf('ics-' + uid + '-') === 0);
+return ev ? ev.pinnHref : '';
+}
+
+function calAddonEventSave(uid, payload) {
+if (typeof uid !== 'string' || !/^pinn-[A-Za-z0-9-]{4,80}$/.test(uid) || !payload || !payload.calendarName) return false;
+const href = calEventHrefByUid(uid);
+const full = Object.assign({ allDay: false, location: '', notes: '', url: '', repeat: 'none', repeatInterval: 1, repeatEnd: 'never', repeatCount: 1, repeatUntil: '', alert: 'none' }, payload);
+
+const known = href && !href.startsWith(OFFLINE_EVENT_PREFIX) ? (events || []).find(e => e.pinnHref === href) : null;
+if (known && known.pinnCalName && known.pinnCalName !== full.calendarName) { queueEventDelete(href, true); queueEventCreate(full, uid, true); }
+else if (href) queueEventUpdate(href, uid, full, true);
+else queueEventCreate(full, uid, true);
+calAddonEventsChanged();
+return true;
+}
+
+function calAddonEventDelete(uid) {
+const href = calEventHrefByUid(uid);
+if (!href) return false;
+queueEventDelete(href, true);
+calAddonEventsChanged();
+return true;
+}
+function calAddonEventsChanged() {
+try { rebuildEvents(); if (calIsEventsPage()) renderCalendar(); } catch (e) {   }
+flushOutbox().catch(() => {   });
+}
+
+
+function calWritableCalendars() {
+const out = [];
+const srcTag = c => c.source === 'apple' ? ' · iCloud' : c.source === 'google' ? ' · Google' : '';
+try { (appleCalendar.selectedCalendars || []).forEach(n => out.push({ value: n, label: n, group: 'family' })); } catch (e) {   }
+try {
+const list = (pinnCals || []).filter(c => !c.readOnly);
+list.filter(c => !c.viewOnly).concat(list.filter(c => c.viewOnly)).forEach(c => out.push({ value: PINN_CAL_PREFIX + c.id,
+label: (c.viewOnly ? '👁 ' : '') + (pinnCalMark(c) ? pinnCalMark(c) + ' ' : '') + c.name + srcTag(c), group: c.viewOnly ? 'viewOnly' : c.shared ? 'shared' : 'mine' }));
+} catch (e) {   }
+return out;
+}
+function pendingEventOpForHref(href) {
+const ops = outboxRead();
+if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
+const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
+return ops.find(op => op.kind === 'event-create' && op.uid === localUid) || null;
+}
+return ops.find(op => op.kind === 'event-update' && op.href === href) || null;
+}
+
+
+function escapeLocalICSText(v) {
+return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+}
+function buildLocalEventIcs(ev, uid, href) {
+const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//pinn//DE', 'BEGIN:VEVENT'];
+lines.push('X-PINN-HREF:' + href);
+lines.push('X-PINN-CALNAME:' + (ev.calendarName || ''));
+lines.push('UID:' + uid);
+lines.push('SUMMARY:' + escapeLocalICSText(ev.title));
+const d = (x) => String(x || '').replace(/-/g, '');
+if (ev.allDay) {
+lines.push('DTSTART;VALUE=DATE:' + d(ev.startDate));
+lines.push('DTEND;VALUE=DATE:' + d(addDaysToDateStr(ev.endDate || ev.startDate, 1)));
+} else {
+lines.push('DTSTART:' + d(ev.startDate) + 'T' + String(ev.startTime || '00:00').replace(':', '') + '00');
+lines.push('DTEND:' + d(ev.endDate) + 'T' + String(ev.endTime || ev.startTime || '00:00').replace(':', '') + '00');
+}
+if (ev.location) lines.push('LOCATION:' + escapeLocalICSText(ev.location));
+if (ev.notes) lines.push('DESCRIPTION:' + escapeLocalICSText(ev.notes));
+if (ev.url) lines.push('URL:' + ev.url);
+if (ev.repeat && ev.repeat !== 'none') {
+let rrule = 'FREQ=' + String(ev.repeat).toUpperCase();
+if (ev.repeatInterval && ev.repeatInterval > 1) rrule += ';INTERVAL=' + ev.repeatInterval;
+if (ev.repeatEnd === 'count' && ev.repeatCount) rrule += ';COUNT=' + ev.repeatCount;
+if (ev.repeatEnd === 'until' && ev.repeatUntil) rrule += ';UNTIL=' + d(ev.repeatUntil) + 'T000000Z';
+lines.push('RRULE:' + rrule);
+}
+if (ev.alert && ev.alert !== 'none') {
+lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Erinnerung', 'TRIGGER:-PT' + parseInt(ev.alert, 10) + 'M', 'END:VALARM');
+}
+lines.push('END:VEVENT', 'END:VCALENDAR');
+return lines.join('\r\n');
+}
+function pendingEventsFromPayload(payload, uid, href) {
+const mark = outboxBlocked ? PENDING_MARK : '';
+try {
+return parseICS(buildLocalEventIcs(payload, uid, href)).map(e => ({ ...e, title: mark + e.title, pinnPending: true }));
+} catch (e) { return []; }
+}
+
+function rebuildEvents() {
+let school = [];
+try { school = paCall('school.calendarEvents') || []; } catch (e) { school = []; } 
+try { school = school.concat(tripCalendarEvents()); } catch (e) {   }
+
+
+let addonEvents = [], hides = [];
+if (typeof paCallAll === 'function') {
+try { paCallAll('calendar.events').forEach(l => { if (Array.isArray(l)) addonEvents = addonEvents.concat(l.filter(x => x && x.id && x.date)); }); } catch (e) { addonEvents = []; }
+try { hides = paCallAll('calendar.hide').filter(f => typeof f === 'function'); } catch (e) { hides = []; }
+}
+const visible = (list) => hides.length ? list.filter(ev => !hides.some(h => { try { return h(ev); } catch (e) { return false; } })) : list;
+const extra = homeCalendarEvents().concat(school, addonEvents); 
+const ops = outboxRead().filter(op => op.kind === 'event-create' || op.kind === 'event-update' || op.kind === 'event-delete');
+if (!ops.length) { events = visible(extra.length ? eventsServer.concat(extra) : eventsServer); return; }
+const replaced = new Set(ops.filter(op => op.kind !== 'event-create').map(op => op.href));
+let list = eventsServer.filter(e => !replaced.has(e.pinnHref));
+ops.forEach(op => {
+if (op.kind === 'event-create') list = list.concat(pendingEventsFromPayload(op.payload, op.uid, OFFLINE_EVENT_PREFIX + op.uid));
+else if (op.kind === 'event-update') list = list.concat(pendingEventsFromPayload(op.payload, op.uid, op.href));
+});
+events = visible(extra.length ? list.concat(extra) : list);
+}
+
+function icsCacheKey() { return '/__pinn-offline/calendar/' + encodeURIComponent(outboxFamily()); }
+async function writeIcsCache(text) {
+try {
+if (window.caches) {
+const c = await caches.open(OFFLINE_DATA_CACHE);
+await c.put(icsCacheKey(), new Response(text, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } }));
+return;
+}
+} catch (e) {   }
+try { localStorage.setItem(LS_ICS_CACHE, JSON.stringify({ family: outboxFamily(), text })); } catch (e) {   }
+}
+async function readIcsCache() {
+try {
+if (window.caches) {
+const c = await caches.open(OFFLINE_DATA_CACHE);
+const r = await c.match(icsCacheKey());
+if (r) return await r.text();
+
+if (await caches.has(OFFLINE_DATA_CACHE_FORMER)) {
+const old = await caches.open(OFFLINE_DATA_CACHE_FORMER);
+const o = await old.match('/__pinn-offline/kalender/' + encodeURIComponent(outboxFamily()));
+const text = o ? await o.text() : '';
+if (text) await c.put(icsCacheKey(), new Response(text, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } }));
+await caches.delete(OFFLINE_DATA_CACHE_FORMER);
+if (text) return text;
+}
+}
+} catch (e) {   }
+try {
+const c = JSON.parse(localStorage.getItem(LS_ICS_CACHE) || 'null');
+if (c && c.family === outboxFamily() && typeof c.text === 'string') return c.text;
+} catch (e) {   }
+return '';
+}
+
+function cachedRawEventIcs(href) {
+if (!icsCacheText || !href) return '';
+const blocks = unfoldICS(icsCacheText).split('BEGIN:VEVENT').slice(1).map(b => 'BEGIN:VEVENT' + b.split('END:VEVENT')[0] + 'END:VEVENT');
+const mine = blocks.filter(b => b.split('\n').some(l => l.trim() === 'X-PINN-HREF:' + href));
+if (!mine.length) return '';
+const master = mine.find(b => !/\nRECURRENCE-ID/.test(b)) || mine[0];
+return 'BEGIN:VCALENDAR\nVERSION:2.0\n' + master + '\nEND:VCALENDAR';
+}
+
+async function loadEventIcsForEdit(href) {
+const op = pendingEventOpForHref(href);
+if (op) return buildLocalEventIcs(op.payload, op.uid, href);
+let res = null, result = null;
+try {
+res = await apiFetch('/api/get-calendar-event-raw', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ href }),
+});
+if (res.ok) result = await res.json().catch(() => null);
+} catch (e) { res = null; }
+if (result && result.error) throw new Error(result.error);
+if (result && result.ics) return result.ics;
+const cached = cachedRawEventIcs(href); 
+if (cached) return cached;
+throw new Error(tk('offline.withoutConnectionDetailsEvent'));
+}
+ 
+async function outboxPost(url, payload) {
+const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {}) });
+const body = await res.json().catch(() => ({}));
+if (res.status === 400 && body.error) return { error: body.error, code: body.code || '' };
+if (!res.ok) { const err = new Error('HTTP ' + res.status); err.retry = true; throw err; } 
+if (body.error) return { error: body.error, code: body.code || '' };
+return body;
+}
+async function sendOutboxOp(op) {
+if (op.kind === 'task-save') {
+const r = await outboxPost('/api/pinn/tasks/save', op.data);
+if (r.error) return r;
+if (r.task) taskRecordsServer = [...taskRecordsServer.filter(a => a.id !== r.task.id), r.task];
+return { ok: true, task: true };
+}
+if (op.kind === 'task-done') {
+const r = await outboxPost('/api/pinn/tasks/done', { id: op.id, done: op.done });
+if (r.error) return r;
+if (r.task) taskRecordsServer = taskRecordsServer.map(a => (a.id === r.task.id ? r.task : a));
+if (op.done) scheduleDelayedPush(); 
+return { ok: true, task: true };
+}
+if (op.kind === 'task-step' || op.kind === 'task-photo') {
+const r = await outboxPost(op.kind === 'task-step' ? '/api/pinn/tasks/step' : '/api/pinn/tasks/photo', op.kind === 'task-step' ? { id: op.id, step: op.step, done: op.done } : { id: op.id, data: op.data });
+if (r.error) return r;
+if (r.task) taskRecordsServer = taskRecordsServer.map(a => (a.id === r.task.id ? r.task : a));
+return { ok: true, task: true };
+}
+if (op.kind === 'task-delete') {
+const r = await outboxPost('/api/pinn/tasks/delete', { id: op.id });
+if (r.error) return r;
+taskRecordsServer = taskRecordsServer.filter(a => a.id !== op.id);
+return { ok: true, task: true };
+}
+if (op.kind === 'event-create') {
+const r = await outboxPost('/api/create-calendar-event', { ...op.payload, clientUid: op.uid, byAddon: !!op.byAddon });
+return r.error ? { ...r, event: true } : { ok: true, event: true };
+}
+if (op.kind === 'event-update') {
+const r = await outboxPost('/api/update-calendar-event', { ...op.payload, href: op.href, uid: op.uid, byAddon: !!op.byAddon });
+return r.error ? { ...r, event: true } : { ok: true, event: true };
+}
+if (op.kind === 'event-delete') {
+const r = await outboxPost('/api/delete-calendar-event', { href: op.href, byAddon: !!op.byAddon, ics: op.ics || '', calendarName: op.calendarName || '' });
+return r.error ? { ...r, event: true } : { ok: true, event: true };
+}
+return { ok: true }; 
+}
+function outboxOpLabel(op) {
+if (op.kind.startsWith('task-')) {
+const title = op.data ? op.data.title : ((taskRecords.find(a => a.id === op.id) || {}).title || '');
+return title ? tk('offline.taskNamed', { title }) : tk('offline.task');
+}
+const title = op.payload ? op.payload.title : '';
+return title ? tk('offline.eventNamed', { title }) : tk('offline.event');
+}
+async function flushOutbox() {
+if (outboxFlushing) { outboxRerun = true; return; }
+if (!pb.authStore.isValid || !outboxFamily() || !familyRecordId) return;
+if (!outboxRead().length) { outboxBlocked = false; refreshOfflineBadge(); return; }
+outboxFlushing = true;
+let taskChanged = false, eventChanged = false, blocked = false;
+try {
+for (let guard = 0; guard < 300; guard++) {
+const op = outboxRead().find(o => !(o.holdUntil > Date.now())); 
+if (!op) break;
+let r;
+try {
+r = await sendOutboxOp(op);
+} catch (err) {
+blocked = true; 
+break;
+}
+if (r.task) taskChanged = true;
+if (r.event) eventChanged = true;
+if (r.error) {
+
+
+const isEvent = op.kind.startsWith('event-');
+const tries = (op.tries || 0) + 1;
+if (isEvent && tries < 3 && r.code !== 'calendar_view_only') {
+outboxReplaceOwn(outboxRead().map(o => (o.opId === op.opId ? { ...o, tries } : o)));
+blocked = true;
+break;
+}
+finShowToast(tk('offline.notSent', { what: outboxOpLabel(op), error: r.error }), true);
+taskChanged = taskChanged || !isEvent;
+eventChanged = eventChanged || isEvent;
+}
+outboxReplaceOwn(outboxRead().filter(o => o.opId !== op.opId));
+}
+} finally {
+outboxFlushing = false;
+}
+outboxBlocked = blocked;
+refreshOfflineBadge();
+if (taskChanged) writeTaskRecordsCache();
+rebuildTaskRecords();
+renderTasks();
+if (eventChanged) await syncAppleCalendarFile(false); 
+else { rebuildEvents(); renderCalendar(); }
+clearTimeout(outboxRetryTimer);
+if (blocked && outboxRead().length) outboxRetryTimer = setTimeout(flushOutbox, 20 * 1000);
+if (outboxRerun) { outboxRerun = false; flushOutbox(); }
+}
+window.addEventListener('online', () => flushOutbox());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushOutbox(); });
+
+
+function registerOfflineWorker() {
+try {
+if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+navigator.serviceWorker.getRegistration('/')
+.then(reg => reg || navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }))
+.then(reg => { if (reg && navigator.onLine) reg.update().catch(() => {   }); })
+.catch(() => {   });
+} catch (e) {   }
+}
+
+
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', registerOfflineWorker, { once: true });
+else registerOfflineWorker();
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('offline');

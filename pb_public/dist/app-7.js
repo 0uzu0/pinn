@@ -1,1211 +1,3 @@
-/* js/pdfreader.js */
-
-
-
-
-const PDF_MONTHS = { january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4, may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8, september: 9, sep: 9, sept: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12 };
-
-async function pinnPdfLines(file, maxPages = 6) {
-const lib = await finLoadPdfJs();
-const buf = await file.arrayBuffer();
-const doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
-const lines = [];
-const pages = Math.min(doc.numPages, maxPages);
-for (let p = 1; p <= pages; p++) {
-const page = await doc.getPage(p);
-const tc = await page.getTextContent();
-const rows = [];
-tc.items.forEach(it => {
-const str = String(it.str || '').replace(/\s+/g, ' ').trim();
-if (!str || !it.transform) return;
-const x = it.transform[4], y = it.transform[5];
-const size = Math.abs(it.transform[3]) || Math.abs(it.height) || 0;
-let row = rows.find(r => Math.abs(r.y - y) < Math.max(2.5, Math.min(r.size, size || r.size) * 0.45));
-if (!row) { row = { y, size, parts: [] }; rows.push(row); }
-row.size = Math.max(row.size, size);
-row.parts.push({ x, str });
-});
-rows.sort((a, b) => b.y - a.y);
-rows.forEach(r => {
-const text = r.parts.sort((a, b) => a.x - b.x).map(q => q.str).join(' ').replace(/\s+/g, ' ').trim();
-if (text) lines.push({ text, size: Math.round(r.size * 10) / 10, page: p, x0: Math.round(Math.min(...r.parts.map(q => q.x))) });
-});
-}
-try { doc.destroy(); } catch (e) {   }
-return lines;
-}
-function pinnPdfErrorText(err) {
-if (err && err.code === 'nopdfjs') return tk('pdf.err.noPdfJs');
-if (err && /password/i.test(String(err.name || '') + String(err.message || ''))) return tk('pdf.err.password');
-return tk('pdf.err.unreadable');
-}
-function pinnIsPdfFile(f) { return !!f && (/pdf/i.test(f.type || '') || /\.pdf$/i.test(f.name || '')); }
- 
-function pdfIsoOk(y, m, d) {
-if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1950 && y <= 2100)) return '';
-const t = new Date(Date.UTC(y, m - 1, d));
-if (t.getUTCMonth() !== m - 1) return '';
-return y + '-' + pad2(m) + '-' + pad2(d);
-}
-function pdfDatesIn(text) {
-const out = [];
-const s = String(text || '');
-let m;
-const reNum = /(^|[^\d])(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2})(?!\d)/g;
-while ((m = reNum.exec(s))) {
-let y = Number(m[4]);
-if (m[4].length === 2) y += y > 60 ? 1900 : 2000;
-const iso = pdfIsoOk(y, Number(m[3]), Number(m[2]));
-if (iso) out.push({ iso, at: m.index });
-}
-const reIso = /(^|[^\d])((?:19|20)\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/g;
-const reCnDate = /(^|[^\d])((?:19|20)\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?/g;
-while ((m = reCnDate.exec(s))) {
-const iso = pdfIsoOk(Number(m[2]), Number(m[3]), Number(m[4]));
-if (iso) out.push({ iso, at: m.index });
-}
-while ((m = reIso.exec(s))) {
-const iso = pdfIsoOk(Number(m[2]), Number(m[3]), Number(m[4]));
-if (iso) out.push({ iso, at: m.index });
-}
-const reTxt = /(^|[^\d])(\d{1,2})\.?\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\.?\s+(\d{4})(?!\d)/gi;
-while ((m = reTxt.exec(s))) {
-const iso = pdfIsoOk(Number(m[4]), PDF_MONTHS[m[3].toLowerCase()] || 0, Number(m[2]));
-if (iso) out.push({ iso, at: m.index });
-}
-return out.sort((a, b) => a.at - b.at).map(x => x.iso);
-}
-function pdfAmountValue(raw) {
-let s = String(raw || '').replace(/[\s\u00a0\u3000€$£¥￥元]/g, '');
-s = s.replace(/^(CNY|RMB|EUR|USD)/i, '').replace(/(CNY|RMB|EUR|USD)$/i, '').replace(/\u2212/g, '-');
-const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
-if (lc >= 0 && ld >= 0) {
-s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-} else if (lc >= 0) {
-s = /^[+-]?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
-}
-const n = Number(s);
-if (!Number.isFinite(n) || Math.abs(n) >= 1e10) return NaN;
-return Math.round(n * 100) / 100;
-}
-
-
-function pdfAmountsIn(text) {
-const claims = [];
-const s = String(text || '');
-const NUM = '[+-]?\\d{1,3}(?:[.,]\\d{3})+[.,]\\d{1,2}|[+-]?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}|[+-]?\\d+\\.\\d{1,2}|[+-]?\\d+,\\d{1,2}|[+-]?\\d+';
-const claim = (start, end, raw) => {
-for (let i = 0; i < claims.length; i++) {
-if (start < claims[i].end && end > claims[i].start) return;
-}
-const v = pdfAmountValue(raw);
-if (Number.isFinite(v)) claims.push({ start, end, v });
-};
-const rePre = new RegExp('(?:¥|￥|€|\\$|£|CNY|RMB|EUR|USD|人民币)\\s*(' + NUM + ')(?!\\d)(?![.,]\\d)', 'gi');
-let m;
-while ((m = rePre.exec(s))) claim(m.index, m.index + m[0].length, m[1]);
-const rePost = new RegExp('(' + NUM + ')\\s*(?:¥|￥|€|元|人民币|CNY|RMB|EUR)(?![A-Za-z])', 'gi');
-while ((m = rePost.exec(s))) claim(m.index, m.index + m[0].length, m[1]);
-const reDe = /(^|[^\d.,])(-?\d{1,3}(?:\.\d{3})+,\d{2}|-?\d+,\d{1,2})(?![\d,])(?!\s*%)/g;
-while ((m = reDe.exec(s))) claim(m.index + m[1].length, m.index + m[0].length, m[2]);
-const reEnBare = /(^|[^\d.,])(-?\d{1,3}(?:,\d{3})+\.\d{2}|-?\d+\.\d{2})(?![\d,])(?![.,]\d)(?!\s*%)/g;
-while ((m = reEnBare.exec(s))) claim(m.index + m[1].length, m.index + m[0].length, m[2]);
-return claims.sort((a, b) => a.start - b.start).map(c => c.v);
-}
-function pdfCleanName(s) {
-return String(s || '')
-.split(/\s[·|•]\s|\s{2,}|,\s*(?=\S*\d)|\s-\s(?=.*\d{4,5})/)[0]
-.replace(/\b(invoice|receipt|delivery note|page \d+.*)$/i, '')
-.replace(/[\s,;:·|-]+$/, '')
-.trim()
-.slice(0, 60);
-}
- 
-const PDF_KNOWN_SHOPS = [
-['amazon', 'Amazon'], ['media ?markt', 'MediaMarkt'], ['saturn', 'Saturn'], ['otto(?:\\.de)?\\b(?! ?gmbh & co)', 'Otto'], ['ikea', 'IKEA'],
-['lidl', 'Lidl'], ['aldi', 'Aldi'], ['rewe', 'REWE'], ['edeka', 'Edeka'], ['kaufland', 'Kaufland'], ['netto', 'Netto'], ['penny', 'Penny'],
-['rossmann', 'Rossmann'], ['dm-drogerie', 'dm'], ['obi', 'OBI'], ['bauhaus', 'Bauhaus'], ['hornbach', 'Hornbach'], ['toom', 'toom'],
-['apple', 'Apple'], ['zalando', 'Zalando'], ['cyberport', 'Cyberport'], ['notebooksbilliger', 'notebooksbilliger.de'], ['alternate', 'Alternate'],
-['conrad', 'Conrad'], ['thomann', 'Thomann'], ['tchibo', 'Tchibo'], ['decathlon', 'Decathlon'], ['euronics', 'Euronics'], ['expert', 'expert'],
-['galeria', 'Galeria'], ['xxxlutz', 'XXXLutz'], ['poco', 'POCO'], ['h&m', 'H&M'], ['douglas', 'Douglas'], ['fressnapf', 'Fressnapf'],
-['ebay', 'eBay'], ['check24', 'Check24'], ['telekom', 'Telekom'], ['vodafone', 'Vodafone'], ['1&1', '1&1'], ['bosch', 'Bosch'],
-
-['山姆', '山姆会员店'], ['盒马', '盒马'], ['永辉', '永辉超市'], ['沃尔玛', '沃尔玛'], ['大润发', '大润发'], ['华润万家', '华润万家'],
-['京东', '京东'], ['天猫', '天猫'], ['淘宝', '淘宝'], ['拼多多', '拼多多'], ['苏宁易购', '苏宁易购'],
-['美团', '美团'], ['饿了么', '饿了么'], ['肯德基', '肯德基'], ['麦当劳', '麦当劳'], ['星巴克', '星巴克'], ['瑞幸', '瑞幸咖啡'],
-['中国移动', '中国移动'], ['中国联通', '中国联通'], ['中国电信', '中国电信'], ['国家电网', '国家电网'],
-];
-const PDF_DOC_TYPES = [
-['order confirmation', 'Order confirmation'], ['bestellbest', 'Order confirmation'], ['insurance policy', 'Insurance policy'],
-['tax assessment', 'Tax assessment'], ['salary statement', 'Salary statement'], ['payslip', 'Salary statement'], ['payroll', 'Salary statement'],
-['warranty certificate', 'Warranty certificate'], ['warranty card', 'Warranty certificate'], ['receipt', 'Receipt'], ['cash receipt', 'Receipt'],
-['doctor letter', 'Doctor letter'], ['findings report', 'Findings'], ['medical report', 'Findings'], ['official notice', 'Notice'], ['bank statement', 'Bank statement'],
-['report card', 'Report card'], ['delivery note', 'Delivery note'], ['credit note', 'Credit note'], ['reminder', 'Reminder'], ['receipt slip', 'Receipt'],
-['invoice', 'Invoice'], ['offer', 'Offer'], ['policy', 'Policy'], ['contract', 'Contract'],
-
-['增值税发票', '发票'], ['电子发票', '发票'], ['普通发票', '发票'], ['专用发票', '发票'], ['发票', '发票'],
-['购物小票', '收据'], ['小票', '收据'], ['收据', '收据'], ['订单确认', '订单确认'], ['订单详情', '订单确认'],
-['电子账单', '账单'], ['银行流水', '账单'], ['对账单', '账单'], ['账单', '账单'], ['保单', '保单'], ['保险合同', '保险合同'],
-['保修卡', '保修卡'], ['质保卡', '保修卡'], ['体检报告', '体检报告'], ['检验报告', '报告'], ['诊断证明', '证明'], ['处方', '处方'],
-['劳动合同', '合同'], ['租房合同', '租赁合同'], ['租赁合同', '租赁合同'], ['合同', '合同'], ['成绩单', '成绩单'],
-['工资条', '工资单'], ['薪资单', '工资单'], ['报价单', '报价单'], ['送货单', '送货单'], ['催款通知', '催款通知'],
-];
-
-const PDF_CATEGORY_HINTS = [
-['health', /\b(doctor|physician|practice|patient|diagnosis|findings|clinic|hospital|therapy|laboratory|vaccination|dentist|orthodontic|physiotherapy|pharmacy|health insurance|sick leave)/g, 2],
-['purchases', /\b(invoice|receipt|purchase|item|order|delivery note|warranty|guarantee|vat|sales tax|shipping cost|shopping cart|serial number)/g, 1],
-['insurance', /\b(insurance|policy|policyholder|premium invoice|claim report|claim number)/g, 2],
-['taxes', /\b(tax office|tax assessment|income tax|tax-?id|tax number|citizens bureau|district office|authority|notice of assessment)/g, 2],
-['housing', /\b(rent|rental agreement|landlord|utility costs|operating costs|utility provider|heating costs|advance payment|meter reading|electricity|natural gas|property tax|apartment)/g, 1.5],
-['work', /\b(salary statement|payslip|payroll|employer|employment contract|gross salary|net salary|income tax)/g, 2],
-['bank', /\b(bank statement|deposit statement|credit agreement|loan|account balance|credit card statement)/g, 1.5],
-['school', /\b(report card|school|school year|form teacher|kindergarten|daycare|parent letter|semester|promotion)/g, 2],
-['vehicles', /\b(vehicle|licence plate|number plate|roadworthiness test|inspection|workshop|chassis|vin)/g, 1.5],
-['pets', /\b(vet|veterinary|animal clinic|dog|cat|pet|pet passport|chip number)/g, 2],
-['ids', /\b(id card|passport|birth certificate|marriage certificate|certificate|driving licence|residence permit)/g, 2],
-['manuals', /\b(user manual|operating instructions|assembly instructions|safety instructions)/g, 2.5],
-
-['health', /医院|门诊|急诊|诊所|药店|药房|体检|诊断|处方|挂号|口腔|牙科|病历|疫苗/g, 2],
-['purchases', /发票|收据|小票|购物|商品名称|订单编号|送货单|保修|质保|价税合计/g, 1],
-['insurance', /保险费|保费|保单|投保人|理赔|交强险|商业险/g, 2],
-['taxes', /税务局|纳税|个人所得税|完税证明|印花税|缴税|社保费/g, 2],
-['housing', /房租|租金|物业|物业费|水费|电费|燃气|供暖|暖气|房东|水电费/g, 1.5],
-['work', /工资|薪资|薪酬|工资条|年终奖|劳动合同|社保公积金/g, 2],
-['bank', /银行|信用卡|贷款|流水|对账单|借记卡|还款/g, 1.5],
-['school', /学校|学费|幼儿园|成绩单|班主任|开学|培训费/g, 2],
-['vehicles', /车牌|车辆年检|年检|4S店|汽车保养|维修费|加油站|行驶证|驾驶证/g, 1.5],
-['pets', /宠物医院|宠物|兽医|猫砂|猫粮|狗粮|犬粮/g, 2],
-['ids', /身份证|护照|结婚证|出生医学证明|户口本|居住证/g, 2],
-['manuals', /使用说明书|产品说明书|安装指南|操作手册|安全须知/g, 2.5],
-];
-function pdfFindIssuer(lines) {
-const head = lines.slice(0, 40).map(l => l.text);
-const all = lines.map(l => l.text).join('\n').toLowerCase();
-
-let best = null;
-PDF_KNOWN_SHOPS.forEach(([pat, name]) => {
-const re = new RegExp('(^|[^a-z0-9])' + pat + '($|[^a-z])', 'g');
-const n = (all.match(re) || []).length;
-if (n && (!best || n > best.n)) best = { n, name };
-});
-if (best) return best.name;
-
-const company = head.find(t => /\b(GmbH|AG|KG|UG|SE|OHG|Inc\.?|Ltd\.?|LLC|B\.V\.|S\.A\.)($|\s|,)/.test(t) && !/(register court|commercial register|vat-?id|managing director|registered office)/i.test(t));
-if (company) return pdfCleanName(company);
-const companyCn = head.find(x => /[\u4e00-\u9fff]{2,26}(?:有限责任公司|股份有限公司|有限公司)/.test(x) && x.length <= 40 && !/(发票|收据|账单|日期|合计|纳税人识别号)/.test(x));
-if (companyCn) return pdfCleanName(companyCn.replace(/^(?:名称|销售方|单位名称|开票方)\s*[:：]\s*/, ''));
-const inst = head.find(t => /^(practice|dr\.|pharmacy|clinic|hospital|utility|tax office|city |municipality|vet|veterinary|dentist)/i.test(t)) || head.find(t => /[\u4e00-\u9fff]{2,22}(?:医院|卫生院|诊所|大药房|药房|药店|供电公司|水务集团|燃气公司|税务局|物业|幼儿园|学校)/.test(t) && t.length <= 30);
-if (inst) return pdfCleanName(inst);
-return '';
-}
-function pdfFindDate(lines) {
-const texts = lines.map(l => l.text);
-const today = finTodayIso();
-const ok = iso => iso && iso <= vtAddDays(today, 1) && iso >= '1990-01-01';
-const labels = [/(开票日期|开票时间|交易日期|消费日期|发票日期|出票日期)\s*[:：]?/, /(invoice date|billing date|receipt date)/i, /(purchase date|delivery date|service date|order date|issue date|issued on|date of issue)/i, /\bdate\b/i, /(?:开票|交易|消费)?日期\s*[:：]/];
-for (const re of labels) {
-for (let i = 0; i < texts.length; i++) {
-if (!re.test(texts[i]) || /(birth|due date|payable by|valid until|到期|有效期至|截止|还款日期)/i.test(texts[i])) continue;
-const d = [...pdfDatesIn(texts[i]), ...(texts[i + 1] ? pdfDatesIn(texts[i + 1]) : [])].find(ok);
-if (d) return d;
-}
-}
-for (const t of texts.slice(0, 50)) {
-if (/(birth|due date|payable by|valid until|since|到期|有效期至|截止|还款日期)/i.test(t)) continue;
-const d = pdfDatesIn(t).find(ok);
-if (d) return d;
-}
-return '';
-}
-function pdfFindTotal(lines) {
-const texts = lines.map(l => l.text);
-const strong = /(grand total|invoice total|final total|amount payable|total payable|payment amount|total amount|gross amount|total gross|total price|invoice sum|end total|total)|价税合计|应付金额|实付金额|合计金额|应收金额|合计|总计|实付|应付/i;
-const weak = /\b(sum|total|amount|cash|card payment)\b|消费金额|收款金额|总金额|总额|金额/i;
-const bad = /(subtotal|net amount|vat|sales tax|tax|discount|shipping|down payment|already paid|tendered|change|deposit)|不含税|未税|税额|增值税额|小计|优惠|折扣|立减|押金|定金|找零/i;
-const pick = (re, avoidBad) => {
-let found = [];
-texts.forEach((t, i) => {
-if (!re.test(t) || (avoidBad && bad.test(t))) return;
-let a = pdfAmountsIn(t);
-if (!a.length && texts[i + 1]) a = pdfAmountsIn(texts[i + 1]);
-found = found.concat(a.filter(v => v > 0));
-});
-return found.length ? Math.max(...found) : 0;
-};
-const v = pick(strong, false) || pick(weak, true);
-if (v) return Math.round(v * 100) / 100;
-const euro = texts.filter(t => /€|EUR|¥|￥|元|CNY/i.test(t)).flatMap(pdfAmountsIn).filter(x => x > 0);
-return euro.length ? Math.max(...euro) : 0;
-}
-function pdfFindProduct(lines) {
-const texts = lines.map(l => l.text);
-const hi = texts.findIndex(t => (/\b(item|description|product|position|service)\b/i.test(t) && /(qty|quantity|price|amount|each|unit|€|eur|sum|total)/i.test(t)) || (/(商品|项目名称|货物名称|品名)/.test(t) && /(数量|单价|金额|规格)/.test(t) && t.length < 60));
-if (hi < 0) return '';
-for (const raw of texts.slice(hi + 1, hi + 6)) {
-if (/(sum|total|shipping|vat|tax|subtotal|discount|page)/i.test(raw) || /(合计|小计|价税|税额|总计|优惠|页码)/.test(raw)) break;
-const t = raw
-.replace(/-?\d{1,3}(?:\.\d{3})*,\d{2}\s*(€|eur)?/gi, ' ')
-.replace(/\b\d+(?:[.,]\d+)?\s*(x|pcs?\.?|pieces?|st\.)(?=\s|$)/gi, ' ')
-.replace(/(^|\s)(pos\.?\s*)?\d{1,3}(?=\s)/gi, ' ')
-.replace(/\b[A-Z0-9-]*\d[A-Z0-9-]{4,}\b/g, ' ')
-.replace(/(?:[¥￥]\s*)?\d{1,3}(?:,\d{3})*\.\d{2}\s*(?:元)?/g, ' ')
-.replace(/[€¥￥|]/g, ' ').replace(/元(?=$|\s)/g, ' ')
-.replace(/\s+/g, ' ')
-.trim();
-if (t.length >= 2 && (/[a-z]{3}/i.test(t) || /[\u4e00-\u9fff]{2}/.test(t))) return t.slice(0, 70);
-}
-return '';
-}
-function pdfParseInvoice(lines) {
-const texts = lines.map(l => l.text);
-const all = texts.join('\n');
-const lower = all.toLowerCase();
-const r = { issuer: '', date: '', total: 0, invoiceNo: '', type: '', category: '', guaranteeYears: 0, guaranteeDate: '', validUntil: '', product: '' };
-
-let typeAt = Infinity;
-const head = texts.slice(0, 30).join('\n').toLowerCase();
-PDF_DOC_TYPES.forEach(([pat, name]) => {
-const m = new RegExp('(^|[^a-z])' + pat, 'i').exec(head);
-if (m && m.index < typeAt) { typeAt = m.index; r.type = name; }
-});
-
-let bestScore = 0;
-PDF_CATEGORY_HINTS.forEach(([cat, re, w]) => {
-const n = (lower.match(re) || []).length;
-const score = Math.min(n, 6) * w;
-if (score > bestScore) { bestScore = score; r.category = cat; }
-});
-if (bestScore < 2) r.category = '';
-r.issuer = pdfFindIssuer(lines);
-r.date = pdfFindDate(lines);
-r.total = pdfFindTotal(lines);
-const no = /(?:invoice\s*(?:no|number)|receipt\s*(?:no|number)|order\s*(?:no|number))\.?\s*:?\s*#?\s*([A-Z0-9][A-Z0-9\-\/.]{2,30})/i.exec(all);
-if (no && /\d/.test(no[1])) r.invoiceNo = no[1].replace(/[.\-/]+$/, '');
-if (!r.invoiceNo) { const cnNo = /(?:发票号码|发票编号|收据编号|单据编号)\s*[:：]?\s*([0-9A-Z]{6,30})/i.exec(all); if (cnNo && /\d/.test(cnNo[1])) r.invoiceNo = cnNo[1]; }
-const g = /(\d{1,2})\s*(?:years?|yrs?\.?)\s*(?:manufacturer-?)?warranty/i.exec(all) || /warranty(?: period| duration)?\s*:?\s*(\d{1,2})\s*year/i.exec(all);
-if (g) { const y = Number(g[1]); if (y >= 1 && y <= 10) r.guaranteeYears = y; }
-if (!r.guaranteeYears) { const gn = /(?:保修|质保)(?:期)?\s*[:：]?\s*(\d{1,2})\s*年|(\d{1,2})\s*年(?:免费)?(?:保修|质保)/.exec(all); if (gn) { const y = Number(gn[1] || gn[2]); if (y >= 1 && y <= 10) r.guaranteeYears = y; } }
-const gd = /garantie\s*bis\s*:?\s*([0-9.\-]+\s*\w*\s*\d{0,4})/i.exec(all);
-if (gd) r.guaranteeDate = pdfDatesIn(gd[1])[0] || '';
-const vu = /(valid\s*until|expiry date|expires on|validity until|next (?:roadworthiness|inspection) test)\s*:?\s*([^\n]{0,30})/i.exec(all) || /(有效期至|保修期至|保修至|质保至)\s*[:：]?\s*([^\n]{0,30})/.exec(all);
-if (vu) r.validUntil = pdfDatesIn(vu[2])[0] || '';
-r.product = pdfFindProduct(lines);
-return r;
-}
- 
-async function docAutofillFromPdf(file) {
-const info = document.getElementById('docPdfInfo');
-const show = (text, warn) => { info.textContent = text; info.classList.toggle('warn', !!warn); info.classList.remove('hidden'); };
-show(tk('pdf.reading'));
-let lines = [];
-try { lines = await pinnPdfLines(file, 4); }
-catch (err) { if (docDraft) show(pinnPdfErrorText(err), true); return; }
-if (!docDraft) return;
-if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { show(tk('pdf.noText'), true); return; }
-const r = pdfParseInvoice(lines);
-const filled = [];
-const set = (id, val) => { const el = document.getElementById(id); if (el && !el.value.trim() && val) { el.value = val; return true; } return false; };
-
-
-const fzHit = (!isCurrentUserGuest() && finance) ? paCall('vehicles.matchInText', lines.map(l => l.text).join('\n')) : null; 
-if (fzHit && !docDraft.vehTouched && !docDraft.vehicles.includes(fzHit.id)) {
-docDraft.vehicles = [fzHit.id];
-if (docDraft.isNew && !docDraft.catTouched && !r.category) r.category = 'vehicles';
-filled.push(tk('pdf.field.vehicle', { name: docVehName(fzHit) }));
-}
-if (docDraft.isNew && !docDraft.catTouched && r.category && docCategories().some(c => c.id === r.category) && docDraft.catId !== r.category) {
-docDraft.catId = r.category;
-renderDocCategoryPicker();
-filled.push(tk('pdf.field.category'));
-}
-docSuggestVehicle();
-renderDocVehiclePicker();
-const cat = docCategory(docDraft.catId);
-const buy = cat.fields === 'purchase' || docDraft.buyFields;
-if (buy) document.getElementById('docBuyBlock').open = true;
-if (cat.fields === 'expiry' && !docDraft.buyFields) document.getElementById('docExpiryBlock').open = true;
-
-const titleEl = document.getElementById('docTitleInput');
-if (docDraft.vehicleDocType) {
-
-const add = (['invoice', 'receipt'].includes(docDraft.vehicleDocType) && r.product) ? r.product : r.issuer;
-if (add && docDraft.fzTitle && titleEl.value === docDraft.fzTitle) { titleEl.value = (docDraft.fzTitle + ' · ' + add).slice(0, 200); filled.push(tk('pdf.field.title')); }
-} else {
-let title = '';
-if (cat.fields === 'purchase' && r.product) title = r.product;
-else if (r.type && r.issuer) title = `${r.type} ${r.issuer}`;
-else title = r.type || r.issuer || '';
-if (title && (!titleEl.value.trim() || titleEl.value === docDraft.autoTitle)) { titleEl.value = title.slice(0, 200); docDraft.autoTitle = ''; filled.push(tk('pdf.field.title')); }
-}
-if (r.date && !docDraft.dateTouched) {
-document.getElementById('docDateInput').value = r.date;
-filled.push(tk('pdf.field.date'));
-}
-if (set('docIssuerInput', r.issuer)) filled.push(DOC_ISSUER_HINTS[cat.id] ? DOC_ISSUER_HINTS[cat.id][0] : tk('pdf.field.issuer'));
-if (buy) {
-const buyEl = document.getElementById('docBuyDateInput');
-if (r.date && (!buyEl.value || (docDraft.autoBuy && buyEl.value === docDraft.autoBuy)) && buyEl.value !== r.date) {
-buyEl.value = r.date;
-docDraft.autoBuy = '';
-onDocBuyDateChanged();
-filled.push(tk('pdf.field.purchaseDate'), tk('pdf.field.warranty'));
-}
-if (r.total > 0 && set('docPriceInput', euroInputValue(r.total))) filled.push(tk('pdf.field.price', { amount: fmtEur(r.total) }));
-const gSel = document.getElementById('docGuaranteeSelect');
-if (!gSel.value) {
-if (r.guaranteeDate) { gSel.value = 'x'; document.getElementById('docGuaranteeDateInput').value = r.guaranteeDate; filled.push(tk('pdf.field.guarantee')); }
-else if (r.guaranteeYears && [1, 2, 3, 5, 10].includes(r.guaranteeYears)) { gSel.value = String(r.guaranteeYears); filled.push(tk('pdf.field.guarantee')); }
-}
-}
-const expEl = document.getElementById('docExpiryInput');
-if (r.validUntil && (!expEl.value || (docDraft.autoExpiry && expEl.value === docDraft.autoExpiry)) && expEl.value !== r.validUntil) {
-expEl.value = r.validUntil;
-docDraft.autoExpiry = '';
-document.getElementById('docExpiryBlock').open = true;
-filled.push(tk('pdf.field.validUntil'));
-}
-if (r.invoiceNo) {
-const noLine = /(bestell|auftrag|订单)/i.test(r.type) ? tk('pdf.orderNo', { no: r.invoiceNo }) : tk('pdf.invoiceNo', { no: r.invoiceNo });
-const noteEl = document.getElementById('docNoteInput');
-if (!noteEl.value.trim()) { noteEl.value = noLine; filled.push(tk('pdf.field.invoiceNo')); }
-else if (docDraft.vehicleDocType && !noteEl.value.includes(r.invoiceNo)) { noteEl.value = (noLine + '\n' + noteEl.value).slice(0, 4000); filled.push(tk('pdf.field.invoiceNo')); }
-}
-updateDocEditUi();
-if (filled.length) show(tk('pdf.takenFromPdf', { fields: filled.join(', ') }));
-else show(tk('pdf.nothingInPdf'), true);
-}
- 
-async function expenseAutofillFromPdf(file) {
-const amountEl = document.getElementById('expenseAmountInput');
-if (!amountEl || amountEl.value.trim()) return; 
-finShowToast(tk('pdf.readingReceipt'));
-let lines = [];
-try { lines = await pinnPdfLines(file, 3); }
-catch (err) { finShowToast(pinnPdfErrorText(err), true); return; }
-const modal = document.getElementById('expenseModal');
-if (!modal || modal.classList.contains('hidden') || amountEl.value.trim()) return;
-if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { finShowToast(tk('pdf.noTextReceipt'), true); return; }
-const r = pdfParseInvoice(lines);
-const filled = [];
-if (r.total > 0) {
-amountEl.value = euroInputValue(r.total);
-amountEl.dispatchEvent(new Event('input', { bubbles: true }));
-filled.push(fmtEur(r.total));
-}
-const titleEl = document.getElementById('expenseTitleInput');
-const title = r.product || (r.issuer ? (r.type && !['Invoice', 'Receipt', '发票', '收据'].includes(r.type) ? r.type + ' ' : '') + r.issuer : '');
-if (title && !titleEl.value.trim()) { titleEl.value = title.slice(0, 200); filled.push(tk('pdf.field.description')); }
-if (r.date) { document.getElementById('expenseDateInput').value = r.date; filled.push(tk('pdf.field.date')); }
-const storeEl = document.getElementById('expenseStoreInput');
-if (r.issuer && storeEl && !storeEl.value.trim()) { storeEl.value = r.issuer; filled.push(tk('pdf.field.store')); }
-const noteEl = document.getElementById('expenseNoteInput');
-if (r.invoiceNo && noteEl && !noteEl.value.trim()) noteEl.value = tk('pdf.invoiceNo', { no: r.invoiceNo });
-finShowToast(filled.length ? tk('pdf.takenFromReceipt', { fields: filled.join(', ') }) : tk('pdf.nothingInReceipt'), !filled.length);
-}
- 
-const RECIPE_PDF_TIME = /(\d+(?:[.,]\d+)?)\s*(?:(?:min(?:\.|utes?)?|hours?|hrs?\.?|h)\b|分钟|小时|分)/i;
-function recipePdfMinutes(text) {
-const s = String(text || '');
-const m = RECIPE_PDF_TIME.exec(s);
-if (!m) return 0;
-const v = parseFloat(m[1].replace(',', '.')) || 0;
-return Math.round(/^(h|hr|小时)/i.test(m[2]) ? v * 60 : v);
-}
-function recipeFromPdfLines(rawLines) {
-const noise = /(https?:\/\/|www\.|©|copyright|all rights|^page\s+\d+|^\d+\s*(\/|of)\s*\d+$|^\d+$|print recipe|^print$|^share$|rate now|comments?\b|^\s*$)/i;
-const lines = rawLines.filter(l => !noise.test(l.text) && !/^\d{1,2}\.\d{1,2}\.\d{2,4}(,?\s*\d{1,2}:\d{2})?$/.test(l.text));
-if (!lines.length) return null;
-const ingHead = t => (/^ingredients\b/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t)) || (/^(食材|配料|原料|用料|食材清单|所需食材)\s*[:：]?\s*$/.test(t) || /^(食材|配料|原料|用料)\s*[:：]/.test(t));
-const stepHead = t => (/^(preparation|instructions|method|steps|directions)\b\s*:?/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t)) || (/^(做法|步骤|烹饪步骤|制作过程|制作方法|制作步骤|操作步骤)\s*[:：]?\s*$/.test(t));
-const metaLine = t => /^(份量|分量|几人份|准备时间|预备时间|烹饪时间|制作时间|总时间|难度|热量|卡路里)\s*[:：]?/.test(t) || /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
-|| (/((prep time|cooking time|baking time|total time|rest time|cook time)|准备时间|烹饪时间|制作时间|总时间)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
-
-const top = lines.filter(l => l.page === 1).slice(0, 12).filter(l => (/[a-z]{3}/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text)) && !ingHead(l.text) && !stepHead(l.text) && !metaLine(l.text));
-let titleLine = top[0] || lines[0];
-top.forEach(l => { if (l.size > titleLine.size + 0.5) titleLine = l; });
-const title = titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch).*$/i, '').slice(0, 120);
-const all = lines.map(l => l.text);
-const allText = all.join('\n');
-
-let servings = 0;
-const sv = /(?:serves|makes|enough for|ingredients for)\s*(\d{1,2})\s*(?:people|persons|servings|pieces)/i.exec(allText)
-|| /(\d{1,2})\s*(?:servings|serving|people|persons)\b/i.exec(allText)
-|| /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText)
-|| /(\d{1,2})(?:\s*[-~至]\s*\d{1,2})?\s*人份/.exec(allText)
-|| /(?:份量|分量)\s*[:：]?\s*(\d{1,2})/.exec(allText);
-if (sv) servings = Math.max(1, Math.min(40, Number(sv[1]) || 0));
-let prep = 0, cook = 0;
-all.forEach(t => {
-const parts = t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time|准备时间|预备时间|烹饪时间|制作时间)/i);
-parts.forEach(p => {
-if (!prep && /^(prep time|preparation time|work time|active time|准备时间|预备时间)/i.test(p)) prep = recipePdfMinutes(p);
-else if (!cook && /^(cooking time|cook time|baking time|烹饪时间|制作时间)/i.test(p)) cook = recipePdfMinutes(p);
-});
-});
-const clean = t => t.replace(/^[-*•·▪►✓☐□]\s*/, '').replace(/^(?:step\s*)?\d+\s*[.):]\s*/i, '').replace(/^(?:step\s*)?\d+[、)]\s*/i, '').replace(/^第[一二三四五六七八九十百\d]+步\s*[:：.]?\s*/, '').trim();
-const iIdx = all.findIndex(ingHead);
-const sIdx = all.findIndex(stepHead);
-let ingLines = [];
-let stepLines = [];
-if (iIdx >= 0 && sIdx >= 0) {
-if (iIdx < sIdx) { ingLines = all.slice(iIdx + 1, sIdx); stepLines = all.slice(sIdx + 1); }
-else { stepLines = all.slice(sIdx + 1, iIdx); ingLines = all.slice(iIdx + 1); }
-} else if (iIdx >= 0) {
-const rest = all.slice(iIdx + 1);
-const cut = rest.findIndex(t => t.length > 60 && /[.!]$/.test(t));
-ingLines = cut >= 0 ? rest.slice(0, cut) : rest;
-stepLines = cut >= 0 ? rest.slice(cut) : [];
-} else if (sIdx >= 0) {
-ingLines = all.slice(0, sIdx).filter(t => t !== titleLine.text);
-stepLines = all.slice(sIdx + 1);
-} else {
-const parsed = parseRecipeText([titleLine.text, ...all.filter(t => t !== titleLine.text && !metaLine(t))].join('\n'));
-return { title, ingredients: parsed.ingredients, steps: parsed.steps, servings, prep, cook };
-}
-const ingredients = ingLines
-.filter(t => !metaLine(t) && t !== titleLine.text)
-.map(clean)
-.filter(t => t && !/:$/.test(t) && t.length <= 90);
-
-const steps = [];
-stepLines.filter(t => !metaLine(t)).forEach(raw => {
-const isNew = /^([-*•·▪►]|(step\s*)?\d+(?:\s*[.):](?!\d)|[、]))/i.test(raw) || /^第[一二三四五六七八九十百\d]+步/.test(raw);
-const t = clean(raw);
-if (!t) return;
-const prev = steps[steps.length - 1];
-if (!prev || isNew || (/[.!?:]$/.test(prev) && /^[A-Z]/.test(t))) steps.push(t);
-else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
-else steps[steps.length - 1] = prev + ' ' + t;
-});
-return { title, ingredients, steps, servings, prep, cook };
-}
-
-function recipeImportScore(r) {
-if (!r) return 0;
-return (r.title ? 1 : 0) + Math.min(r.ingredients.length, 40) + Math.min(r.steps.length, 30) * 1.5
-- r.ingredients.filter(t => t.length > 80).length * 2;
-}
-
-async function recipeOcrPdfPages(file, maxPages, show) {
-const lib = await finLoadPdfJs();
-const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
-const count = Math.min(doc.numPages, maxPages);
-clearTimeout(recipeOcrIdleTimer);
-let current = 1;
-recipeOcrProgress = (m) => {
-if (m && m.status === 'recognizing text') show(tk('recipe.import.readingScanned', { page: count > 1 ? ' ' + tk('recipe.import.page', { current, n: count }) : '', pct: Math.round((m.progress || 0) * 100) }));
-else if (m && /loading language|loading tesseract|initializ/i.test(m.status || '')) show(tk('recipe.import.loadingTextRecognition'));
-};
-const pages = [];
-try {
-const worker = await recipeOcrGetWorker();
-try { await worker.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' }); } catch (e) {   }
-for (let p = 1; p <= count; p++) {
-current = p;
-const page = await doc.getPage(p);
-const base = page.getViewport({ scale: 1 });
-const scale = Math.min(3, 2200 / Math.max(base.width, base.height));
-const vp = page.getViewport({ scale });
-const canvas = document.createElement('canvas');
-canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
-const ctx = canvas.getContext('2d');
-ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-await page.render({ canvasContext: ctx, viewport: vp }).promise;
-let res;
-try { res = await worker.recognize(canvas, {}, { text: true, blocks: true }); }
-catch (e) { res = await worker.recognize(canvas); }
-pages.push(recipeOcrLines((res && res.data) || {}, p));
-}
-} finally {
-recipeOcrProgress = null;
-recipeOcrScheduleIdle();
-try { doc.destroy(); } catch (e) {   }
-}
-return pages;
-}
-
-
-const LS_RECIPE_AI = 'pinn.recipeAi';
-const RECIPE_AI_MAX_PDF = 12 * 1024 * 1024;
-let recipeAiStatus = null; 
-let recipeAiStatusPromise = null;
-let recipeAiBusy = false;
-function recipeAiLoadStatus() {
-recipeAiUpdateToggle();
-if (recipeAiStatus || recipeAiStatusPromise || !navigator.onLine) return recipeAiStatusPromise || Promise.resolve(recipeAiStatus);
-recipeAiStatusPromise = (async () => {
-try {
-const res = await apiFetch('/api/pinn/ai/status', { cache: 'no-store' });
-if (res.ok) recipeAiStatus = await res.json();
-} catch (e) {   }
-recipeAiStatusPromise = null;
-recipeAiUpdateToggle();
-return recipeAiStatus;
-})();
-return recipeAiStatusPromise;
-}
-function recipeAiWanted() {
-try { return localStorage.getItem(LS_RECIPE_AI) !== '0'; } catch (e) { return true; }
-}
-function recipeAiEnabled() {
-return !!(recipeAiStatus && recipeAiStatus.active && navigator.onLine && recipeAiWanted());
-}
-function recipeAiUpdateToggle() {
-const wrap = document.getElementById('recipeAiToggleWrap');
-const hint = document.getElementById('recipeAiHint');
-const box = document.getElementById('recipeAiToggle');
-const active = !!(recipeAiStatus && recipeAiStatus.active);
-if (wrap) wrap.style.display = active ? 'flex' : 'none';
-if (box) box.checked = recipeAiWanted();
-if (hint) hint.style.display = active && recipeAiWanted() ? '' : 'none';
-const ta = document.getElementById('importText');
-if (ta && !ta.dataset.basePlaceholder) ta.dataset.basePlaceholder = ta.placeholder;
-if (ta) ta.placeholder = active && recipeAiWanted()
-? tk('recipe.import.pastePlaceholder') + '\nhttps://www.example.com/recipe/…\n\n' + ta.dataset.basePlaceholder
-: ta.dataset.basePlaceholder;
-}
-(function initRecipeAiToggle() {
-const box = document.getElementById('recipeAiToggle');
-if (box) box.addEventListener('change', () => {
-try { localStorage.setItem(LS_RECIPE_AI, box.checked ? '1' : '0'); } catch (e) {   }
-recipeAiUpdateToggle();
-});
-})();
-function recipeAiShowInfo(text, isErr) {
-const info = document.getElementById('recipePdfInfo');
-if (!info) return;
-info.textContent = text;
-info.classList.toggle('text-red-500', !!isErr);
-info.classList.toggle('text-ink/50', !isErr);
-info.classList.remove('hidden');
-}
-function recipeAiReadBase64(blob) {
-return new Promise((resolve, reject) => {
-const fr = new FileReader();
-fr.onload = () => resolve(String(fr.result || '').replace(/^data:[^,]*,/, ''));
-fr.onerror = () => reject(fr.error || new Error(tk('recipe.import.fileNotReadable')));
-fr.readAsDataURL(blob);
-});
-}
-async function recipeAiFilePart(file, mime) {
-return { mime: mime || file.type || 'application/octet-stream', data: await recipeAiReadBase64(file), name: file.name || '' };
-}
-
-
-
-async function recipeAiImagePart(file) {
-const url = URL.createObjectURL(file);
-try {
-const img = await new Promise((resolve, reject) => {
-const i = new Image();
-i.onload = () => resolve(i);
-i.onerror = () => reject(new Error(tk('recipe.import.imageNotReadable')));
-i.src = url;
-});
-const scale = Math.min(1, 2000 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-const canvas = document.createElement('canvas');
-canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-const ctx = canvas.getContext('2d');
-ctx.fillStyle = '#fff';
-ctx.fillRect(0, 0, canvas.width, canvas.height);
-ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
-if (!blob) throw new Error(tk('recipe.import.imageCannotConverted'));
-return { mime: 'image/jpeg', data: await recipeAiReadBase64(blob), name: file.name || '' };
-} catch (e) {
-const t = String(file.type || '').toLowerCase();
-if (/^image\/(jpeg|png|webp|heic|heif)$/.test(t) && file.size <= 4 * 1024 * 1024) return recipeAiFilePart(file, t);
-throw e;
-} finally {
-URL.revokeObjectURL(url);
-}
-}
-
-function recipeAiApply(r) {
-document.getElementById('importText').value = '';
-document.getElementById('rTitle').value = r.title || document.getElementById('rTitle').value || tk('recipe.edit.newTitle');
-document.getElementById('rIngredients').value = (r.ingredients || []).join('\n');
-document.getElementById('rSteps').value = (r.steps || []).join('\n');
-if (r.servings) setFormServings(r.servings);
-if (r.prepTime) document.getElementById('rPrep').value = r.prepTime;
-if (r.cookTime) document.getElementById('rCook').value = r.cookTime;
-const cats = (r.categories || []).map(n => recipeCategories.find(c => c.toLowerCase() === String(n).toLowerCase())).filter(Boolean);
-if (cats.length) { pendingRecipeCategories = [...new Set(cats)]; renderRecipeCategoriesPicker(); }
-const tools = (r.tools || []).map(n => kitchenTools.find(t => String(t.label || '').toLowerCase() === String(n).toLowerCase())).filter(Boolean).map(t => t.id);
-if (tools.length) { pendingRecipeTools = [...new Set([...pendingRecipeTools, ...tools])]; renderRecipeToolsPicker(); }
-if (r.image && typeof r.image === 'string' && r.image.startsWith('data:image/') && !pendingRecipeImage) {
-pendingRecipeImage = r.image;
-renderRecipeImagePreview();
-}
-const info = document.getElementById('recipePdfInfo');
-if (info) info.classList.add('hidden');
-setRecipeInputMode('structured');
-checkIngredientsQuantityWarning();
-}
-
-function recipeAiLocale() {
-const out = { language: 'en', measures: 'metric', temperature: 'C' };
-try { if (window.PINN_I18N && PINN_I18N.language && PINN_I18N.language.code) out.language = PINN_I18N.language.code; } catch (e) {   }
-try {
-if (window.PINN_REGION) {
-if (PINN_REGION.massUnit) out.measures = PINN_REGION.massUnit;
-if (PINN_REGION.tempUnit) out.temperature = PINN_REGION.tempUnit;
-}
-} catch (e) {   }
-return out;
-}
-
-async function recipeAiImport(payload, label) {
-if (recipeAiBusy) return false;
-recipeAiBusy = true;
-const analyzeBtn = document.getElementById('analyzeBtn');
-const saveBtn = document.getElementById('saveRecipeBtn');
-const btnLabel = analyzeBtn ? analyzeBtn.textContent : '';
-if (analyzeBtn) { analyzeBtn.disabled = true; analyzeBtn.textContent = tk('recipe.import.aiReading'); }
-if (saveBtn) saveBtn.disabled = true;
-const steps = [tk('recipe.import.aiReadingRecipe'), tk('recipe.import.sortingIngredients'), tk('recipe.import.preparingMethod'), tk('recipe.import.almostDone')];
-let n = 0;
-recipeAiShowInfo(label === tk('recipe.ai.page') ? tk('recipe.import.loadingRecipePage') : steps[0]);
-const ticker = setInterval(() => { n = Math.min(n + 1, steps.length - 1); recipeAiShowInfo(steps[n]); }, 5000);
-try {
-const body = {
-text: payload.text || '',
-files: payload.files || [],
-categories: recipeCategories.filter(c => categoryActive[c] !== false),
-tools: kitchenTools.filter(t => t.active !== false).map(t => t.label).filter(Boolean),
-
-
-...recipeAiLocale(),
-};
-const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-const timer = ctrl ? setTimeout(() => ctrl.abort(), 150000) : null;
-let res;
-try {
-res = await apiFetch('/api/pinn/ai/recipe', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify(body),
-signal: ctrl ? ctrl.signal : undefined,
-});
-} finally { if (timer) clearTimeout(timer); }
-let data = {};
-try { data = await res.json(); } catch (e) { data = {}; }
-if (!res.ok || !data.recipe) throw new Error(data.error || tk('home.serverError', { status: res.status }));
-const r = data.recipe;
-recipeAiApply(r);
-finShowToast(tk('recipe.import.aiDone', { info: recipeImportSummary(r, true) }));
-return true;
-} catch (err) {
-const msg = err && err.name === 'AbortError' ? tk('school.aiTookTooLong') : (err && err.message ? err.message : tk('home.unknownError'));
-console.warn('AI import:', err);
-recipeAiShowInfo(label === tk('recipe.ai.page')
-? tk('recipe.import.linkFailed', { msg })
-: tk('recipe.import.aiUnavailable', { msg }), true);
-if (label !== tk('recipe.ai.page')) finShowToast(tk('recipe.import.aiUnavailableShort'), true);
-return false;
-} finally {
-clearInterval(ticker);
-recipeAiBusy = false;
-if (analyzeBtn) { analyzeBtn.disabled = false; analyzeBtn.textContent = btnLabel || tk('recipe.edit.analyse'); }
-if (saveBtn) saveBtn.disabled = false;
-}
-}
-async function importRecipeFromPdf(file) {
-const info = document.getElementById('recipePdfInfo');
-const show = (text, isErr) => { info.textContent = text; info.classList.toggle('text-red-500', !!isErr); info.classList.toggle('text-ink/50', !isErr); info.classList.remove('hidden'); };
-if (!pinnIsPdfFile(file)) { show(tk('recipe.import.pleaseChoosePdfFile'), true); return; }
-if (recipeAiEnabled() && file.size <= RECIPE_AI_MAX_PDF) {
-let part = null;
-try { part = await recipeAiFilePart(file, 'application/pdf'); } catch (e) { part = null; }
-if (part && await recipeAiImport({ files: [part] }, 'PDF')) return;
-}
-show(tk('pdf.reading'));
-let lines = [];
-try { lines = await pinnPdfLines(file, 6); }
-catch (err) { show(pinnPdfErrorText(err), true); return; }
-let r = null;
-let allText = '';
-let scanned = false;
-if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) {
-
-scanned = true;
-let pages;
-try { pages = await recipeOcrPdfPages(file, 6, show); }
-catch (err) { show(err && (err.code === 'noocr' || err.code === 'noocrdata') ? tk('recipe.import.pdfScanned') + ' ' + recipeOcrErrorText(err) : pinnPdfErrorText(err), true); return; }
-const res = recipeFromOcrPages(pages, { keepOrder: true });
-r = res.recipe;
-allText = res.lines.map(l => l.text).join('\n');
-if (res.lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { show(tk('recipe.import.noReadableTextWas'), true); return; }
-} else {
-
-
-const noise = /(©|copyright|alle rechte|^seite\s+\d+|^\d+\s*(\/|von)\s*\d+$|^\d+$|^\d{1,2}\.\d{1,2}\.\d{2,4}(,?\s*\d{1,2}:\d{2})?$)/i;
-const byPage = new Map();
-lines.forEach(l => {
-if (noise.test(l.text)) return;
-if (!byPage.has(l.page)) byPage.set(l.page, []);
-byPage.get(l.page).push({ text: l.text, size: l.size, page: l.page, x0: typeof l.x0 === 'number' ? l.x0 : null, y0: null, y1: null, conf: null });
-});
-const pages = [...byPage.keys()].sort((a, b) => a - b).map(k => byPage.get(k));
-let rNew = null, rOld = null;
-try { rNew = recipeFromOcrPages(pages, { keepOrder: true }).recipe; } catch (e) { console.warn('PDF reading (new):', e); }
-try { rOld = recipeFromPdfLines(lines); } catch (e) { console.warn('PDF reading (old):', e); }
-r = recipeImportScore(rNew) >= recipeImportScore(rOld) ? rNew : rOld;
-allText = lines.map(l => l.text).join('\n');
-}
-if (!r || (!r.ingredients.length && !r.steps.length)) {
-
-document.getElementById('importText').value = allText;
-show(tk('recipe.import.ingredientsMethodWereNot'), true);
-return;
-}
-document.getElementById('importText').value = '';
-document.getElementById('rTitle').value = r.title || tk('recipe.imported');
-document.getElementById('rIngredients').value = r.ingredients.join('\n');
-document.getElementById('rSteps').value = r.steps.join('\n');
-if (r.servings) setFormServings(r.servings);
-if (r.prep) document.getElementById('rPrep').value = r.prep;
-if (r.cook) document.getElementById('rCook').value = r.cook;
-info.classList.add('hidden');
-setRecipeInputMode('structured');
-checkIngredientsQuantityWarning();
-finShowToast(tk(scanned ? 'recipe.import.scannedPdfDone' : 'recipe.import.pdfDone', { info: recipeImportSummary(r) }));
-}
-(function initPdfAutofill() {
-const inp = document.getElementById('recipePdfInput');
-if (inp) inp.addEventListener('change', (e) => {
-const f = e.target.files && e.target.files[0];
-e.target.value = '';
-if (f) importRecipeFromPdf(f);
-});
-})();
-
-
-const RECIPE_OCR_BASE = 'vendor/tesseract/';
-let recipeOcrLibPromise = null;
-let recipeOcrWorkerPromise = null;
-let recipeOcrProgress = null; 
-let recipeOcrIdleTimer = null;
-function recipeOcrLoadScript(src) {
-return new Promise((resolve, reject) => {
-const el = document.createElement('script');
-el.src = src;
-el.onload = () => resolve();
-el.onerror = () => { el.remove(); reject(new Error('Loading failed: ' + src)); };
-document.head.appendChild(el);
-});
-}
-function recipeOcrLoadLib() {
-if (window.Tesseract && window.Tesseract.createWorker) return Promise.resolve(window.Tesseract);
-if (recipeOcrLibPromise) return recipeOcrLibPromise;
-recipeOcrLibPromise = (async () => {
-for (const src of [RECIPE_OCR_BASE + 'tesseract.min.js', 'vendor/tesseract.min.js']) {
-try { await recipeOcrLoadScript(src); if (window.Tesseract && window.Tesseract.createWorker) return window.Tesseract; }
-catch (e) {   }
-}
-const err = new Error(tk('recipe.import.tesseractMissing'));
-err.code = 'noocr';
-throw err;
-})();
-recipeOcrLibPromise.catch(() => { recipeOcrLibPromise = null; });
-return recipeOcrLibPromise;
-}
-function recipeOcrGetWorker() {
-if (recipeOcrWorkerPromise) return recipeOcrWorkerPromise;
-recipeOcrWorkerPromise = (async () => {
-const T = await recipeOcrLoadLib();
-const abs = (rel) => new URL(rel, location.href).href;
-const opts = {
-workerPath: abs(RECIPE_OCR_BASE + 'worker.min.js'),
-corePath: abs(RECIPE_OCR_BASE + 'core'),
-langPath: abs(RECIPE_OCR_BASE + 'lang'),
-workerBlobURL: false,
-gzip: true,
-logger: (m) => { if (recipeOcrProgress) recipeOcrProgress(m); },
-};
-
-
-let lastErr = null;
-for (const langs of ['chi_sim+deu', 'chi_sim', 'deu']) {
-try { return await T.createWorker(langs, 1, opts); }
-catch (e) { lastErr = e; }
-}
-const err = new Error('Tesseract-Worker: ' + (lastErr && lastErr.message ? lastErr.message : lastErr));
-err.code = 'noocrdata';
-throw err;
-})();
-recipeOcrWorkerPromise.catch(() => { recipeOcrWorkerPromise = null; });
-return recipeOcrWorkerPromise;
-}
-
-function recipeOcrScheduleIdle() {
-clearTimeout(recipeOcrIdleTimer);
-recipeOcrIdleTimer = setTimeout(async () => {
-const pr = recipeOcrWorkerPromise;
-recipeOcrWorkerPromise = null;
-if (pr) { try { (await pr).terminate(); } catch (e) {   } }
-}, 120000);
-}
-function recipeOcrErrorText(err) {
-if (err && err.code === 'noocr') return tk('recipe.import.photoRecognitionNotPossible');
-if (err && err.code === 'noocrdata') return tk('recipe.import.photoRecognitionNotPossible2');
-if (err && err.code === 'noimage') return tk('recipe.import.photoCouldNotOpened');
-return tk('recipe.import.photoFailed', { msg: err && err.message ? err.message : err });
-}
-
-async function recipeOcrPrepareImage(file) {
-const url = URL.createObjectURL(file);
-try {
-const img = await new Promise((resolve, reject) => {
-const i = new Image();
-i.onload = () => resolve(i);
-i.onerror = () => { const e = new Error(tk('recipe.edit.image')); e.code = 'noimage'; reject(e); };
-i.src = url;
-});
-const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
-const long = Math.max(w0, h0) || 1;
-let scale = 1;
-if (long > 2400) scale = 2400 / long;
-else if (long < 1400) scale = Math.min(2, 1400 / long);
-const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
-const canvas = document.createElement('canvas');
-canvas.width = w; canvas.height = h;
-const ctx = canvas.getContext('2d', { willReadFrequently: true });
-ctx.fillStyle = '#fff';
-ctx.fillRect(0, 0, w, h);
-ctx.drawImage(img, 0, 0, w, h);
-try {
-const data = ctx.getImageData(0, 0, w, h);
-const px = data.data;
-for (let i = 0; i < px.length; i += 4) {
-let g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-g = (g - 128) * 1.35 + 128;
-g = g < 0 ? 0 : g > 255 ? 255 : g;
-px[i] = px[i + 1] = px[i + 2] = g;
-}
-ctx.putImageData(data, 0, 0);
-} catch (e) {   }
-return canvas;
-} finally {
-URL.revokeObjectURL(url);
-}
-}
-
-
-
-function recipeOcrLines(data, page) {
-let raw = Array.isArray(data.lines) ? data.lines.slice() : [];
-if (!raw.length && Array.isArray(data.blocks)) {
-data.blocks.forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => raw.push(l))));
-}
-let out = raw.map(l => ({
-text: String(l.text || '').replace(/[|¦]/g, ' ').replace(/\s+/g, ' ').trim(),
-x0: l.bbox ? l.bbox.x0 : null,
-y0: l.bbox ? l.bbox.y0 : null,
-y1: l.bbox ? l.bbox.y1 : null,
-size: l.bbox ? Math.max(0, l.bbox.y1 - l.bbox.y0) : 0,
-conf: typeof l.confidence === 'number' ? l.confidence : null,
-page,
-}));
-if (!out.length && data.text) {
-out = String(data.text).split('\n').map(t => ({ text: t.replace(/\s+/g, ' ').trim(), x0: null, y0: null, y1: null, size: 0, conf: null, page }));
-}
-return out.filter(l => l.text);
-}
-
-function recipeOcrFixText(t) {
-return String(t)
-.replace(/\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.(?:de|com|at|ch|net|org|eu|info)(?:\/\S*)?\b/gi, ' ')
-.replace(/^[«»"'`„“]+\s*/, '')
-.replace(/(\d)\s+9\b(?=\s+[A-Z])/g, '$1 g') 
-.replace(/(\d)g\b/g, '$1 g')
-.replace(/(\d)\s*ml\b/gi, '$1 ml')
-.replace(/\s*[—–_=~-]{3,}\s*$/, '') 
-.replace(/\s{2,}/g, ' ')
-.trim();
-}
-const RECIPE_OCR_ING_HEAD = /^(ingredients|ingredient list|shopping list|you need|what you need)\b[\s:]*(for\b.*)?$|^(食材|配料|原料|用料|食材清单|所需食材|材料)\s*[:：]?\s*$/i;
-const RECIPE_OCR_STEP_HEAD = /^(preparation|instructions|directions|method|steps|preparation steps)\b[\s:]*$|^(做法|步骤|烹饪步骤|制作过程|制作方法|制作步骤|操作步骤|烹饪方法)\s*[:：]?\s*$/i;
-const RECIPE_OCR_FOOTER = /^(like this|save it|favorites|favorites list|save\b|.*\bstars\b.*:\)|keywords?\b|tags|comment|print recipe|print$|share$|rate now|you might also like|related recipes|newsletter|advertising|ad\b)/i;
-const RECIPE_OCR_NOISE = /^(smaller|normal|larger)(\s+(smaller|normal|larger))*$/i;
-
-function recipeOcrKey(t) {
-return String(t).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '');
-}
-function recipeOcrSimilar(a, b) {
-const x = recipeOcrKey(a), y = recipeOcrKey(b);
-if (x.length < 6 || y.length < 6) return x === y && x.length > 0;
-if (x === y) return true;
-const short = x.length < y.length ? x : y, long = short === x ? y : x;
-if (short.length >= 14 && long.includes(short)) return true;
-const grams = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
-const gx = grams(x), gy = grams(y);
-let hit = 0;
-gx.forEach((n, g) => { hit += Math.min(n, gy.get(g) || 0); });
-return (2 * hit) / (x.length + y.length - 2) >= 0.8;
-}
-
-
-function recipeOcrCleanPage(lines) {
-let ls = lines.slice();
-const bar = ls.slice(0, 6).find(l => /^\d{1,2}[:.]\d{2}\b/.test(l.text) && l.y1 !== null);
-if (bar) {
-const limit = bar.y1 + 4;
-ls = ls.filter(l => l === bar ? false : (l.y0 === null || l.y0 > limit));
-}
-
-const firstStep = ls.findIndex(l => /^(step\s*)?\d{1,2}\s*[.):]\s+[A-Z]/.test(l.text) || /^\d{1,2}[、.)]\s*[\u4e00-\u9fff]/.test(l.text) || RECIPE_OCR_STEP_HEAD.test(recipeOcrFixText(l.text)));
-const footIdx = ls.findIndex((l, i) => (i > ls.length * 0.4 || (firstStep >= 0 && i > firstStep)) && RECIPE_OCR_FOOTER.test(recipeOcrFixText(l.text)));
-if (footIdx >= 0) ls = ls.slice(0, footIdx);
-return ls
-.map(l => ({ ...l, text: recipeOcrFixText(l.text) }))
-.filter(l => l.text && (/[a-z]{2}|\d/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text))
-&& !RECIPE_OCR_NOISE.test(l.text)
-&& !(l.conf !== null && l.conf < 45)
-&& !(l.conf !== null && l.conf < 70 && l.text.length < 12));
-}
-
-
-
-function recipeOcrMergePages(pages, opts = {}) {
-const clean = pages.map(recipeOcrCleanPage).filter(p => p.length);
-if (!clean.length) return [];
-if (opts.keepOrder) {
-
-const onPages = new Map();
-clean.forEach((p, pi) => new Set(p.map(l => recipeOcrKey(l.text))).forEach(k => { if (!onPages.has(k)) onPages.set(k, new Set()); onPages.get(k).add(pi); }));
-const seen = new Set();
-const out = [];
-clean.forEach(p => p.forEach(l => {
-const k = recipeOcrKey(l.text);
-if (clean.length > 1 && k.length >= 4 && onPages.get(k).size > 1) { if (seen.has(k)) return; seen.add(k); }
-out.push(l);
-}));
-return out;
-}
-const score = p => {
-const i = p.findIndex(l => RECIPE_OCR_ING_HEAD.test(l.text));
-return i >= 0 ? 2 : (p.some(l => RECIPE_OCR_STEP_HEAD.test(l.text)) ? 1 : 0);
-};
-let rest = clean.map((p, i) => ({ p, i, s: score(p) }));
-rest.sort((a, b) => b.s - a.s || a.i - b.i);
-let merged = rest.shift().p.slice();
-while (rest.length) {
-
-let best = null;
-rest.forEach((cand, ci) => {
-const tail = merged.slice(-40);
-let firstB = -1, lastB = -1, firstA = -1, misses = 0, hits = 0;
-for (let b = 0; b < cand.p.length; b++) {
-const a = tail.findIndex(l => recipeOcrSimilar(l.text, cand.p[b].text));
-if (a >= 0) {
-if (firstB < 0) { firstB = b; firstA = merged.length - tail.length + a; }
-lastB = b; hits++; misses = 0;
-} else if (firstB >= 0 && ++misses >= 3) break;
-else if (firstB < 0 && b >= 6) break;
-}
-const ok = hits >= 2;
-if (!best || (ok && (!best.ok || hits > best.hits))) best = { ci, ok, hits, firstA, firstB };
-});
-const cand = rest.splice(best.ci, 1)[0];
-if (best.ok) merged = merged.slice(0, best.firstA).concat(cand.p.slice(best.firstB)); 
-else merged = merged.concat(cand.p);
-}
-return merged;
-}
-function recipeFromOcrPages(pages, opts = {}) {
-const lines = recipeOcrMergePages(pages, opts);
-if (!lines.length) return { lines, recipe: null };
-const texts = lines.map(l => l.text);
-const allText = texts.join('\n');
-const isIngHead = t => RECIPE_OCR_ING_HEAD.test(t);
-const isStepHead = t => RECIPE_OCR_STEP_HEAD.test(t);
-const metaLine = t => /^(份量|分量|几人份|准备时间|预备时间|烹饪时间|制作时间|总时间|难度|热量|卡路里)\s*[:：]?/.test(t) || /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
-|| (/((prep time|cooking time|baking time|total time|rest time|cook time)|准备时间|烹饪时间|制作时间|总时间)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
-const iIdx = texts.findIndex(isIngHead);
-let sIdx = texts.findIndex((t, i) => isStepHead(t) && i > iIdx);
-if (sIdx < 0) sIdx = texts.findIndex(isStepHead);
-
-const headEnd = iIdx > 0 ? iIdx : Math.min(lines.length, 8);
-const titleCands = lines.slice(0, headEnd).filter(l => (/[a-z]{3}/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text)) && !metaLine(l.text) && !isIngHead(l.text) && !isStepHead(l.text) && !/^\d+\s*[.)、]/.test(l.text));
-let titleLine = titleCands[0] || null;
-titleCands.forEach(l => { if (l.size > titleLine.size * 1.15) titleLine = l; });
-const title = titleLine ? titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch).*$/i, '').slice(0, 120) : '';
-
-let servings = 0;
-const sv = /(?:serves|makes|enough for|ingredients for)\s*(\d{1,2})\s*(?:people|persons|servings|pieces)/i.exec(allText)
-|| /(\d{1,2})\s*(?:servings|serving|people|persons)\b/i.exec(allText)
-|| /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText)
-|| /(\d{1,2})(?:\s*[-~至]\s*\d{1,2})?\s*人份/.exec(allText)
-|| /(?:份量|分量)\s*[:：]?\s*(\d{1,2})/.exec(allText);
-if (sv) servings = Math.max(1, Math.min(40, Number(sv[1]) || 0));
-let prep = 0, cook = 0;
-texts.forEach(t => {
-t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time|准备时间|预备时间|烹饪时间|制作时间)/i).forEach(p => {
-if (!prep && /^(prep time|preparation time|work time|active time|准备时间|预备时间)/i.test(p)) prep = recipePdfMinutes(p);
-else if (!cook && /^(cooking time|cook time|baking time|烹饪时间|制作时间)/i.test(p)) cook = recipePdfMinutes(p);
-});
-});
-
-let ingPart = [], stepPart = [];
-const after = (i) => lines.slice(i + 1);
-if (iIdx >= 0 && sIdx >= 0) {
-if (iIdx < sIdx) { ingPart = lines.slice(iIdx + 1, sIdx); stepPart = after(sIdx); }
-else { stepPart = lines.slice(sIdx + 1, iIdx); ingPart = after(iIdx); }
-} else if (iIdx >= 0) {
-
-const r = after(iIdx);
-const cut = r.findIndex(l => /^\d{1,2}\s*[.)]\s+[A-Z]/.test(l.text) || /^\d{1,2}[、.)]\s*[\u4e00-\u9fff]/.test(l.text) || (l.text.length > 60 && /[.!。！]$/.test(l.text)));
-ingPart = cut >= 0 ? r.slice(0, cut) : r;
-stepPart = cut >= 0 ? r.slice(cut) : [];
-} else if (sIdx >= 0) {
-ingPart = lines.slice(0, sIdx).filter(l => l !== titleLine);
-stepPart = after(sIdx);
-} else {
-const parsed = parseRecipeText(texts.filter(t => !metaLine(t)).join('\n'));
-return { lines, recipe: { title: title || parsed.title, ingredients: parsed.ingredients, steps: parsed.steps, servings, prep, cook } };
-}
-
-
-const bullet = /^([-*•·▪►✓☐□°¢©®]|[eoc](?=\s+[\dA-Z½¼¾]))\s*/;
-const ingredients = [];
-const bulletX = ingPart.filter(l => bullet.test(l.text) && l.x0 !== null).map(l => l.x0);
-const ingX = bulletX.length ? Math.min(...bulletX) : null;
-ingPart.forEach(l => {
-const raw = l.text;
-if (metaLine(raw)) return;
-const hasBullet = bullet.test(raw);
-const t = raw.replace(bullet, '').trim();
-if (!t) return;
-const isSub = !hasBullet && (/:$/.test(t) || /^for\s+(the|a|an|\d)?/i.test(t) || (ingX !== null && l.x0 !== null && l.x0 < ingX - 12 && !/\d/.test(t)));
-if (isSub) return;
-
-const prev = ingredients[ingredients.length - 1];
-if (prev && !hasBullet && ingX !== null && l.x0 !== null && l.x0 > ingX + 12 && /^[a-z(]/.test(t)) { ingredients[ingredients.length - 1] = prev + ' ' + t; return; }
-if (t.length <= 110) ingredients.push(t);
-});
-
-
-const numRe = /^(step\s*)?(\d{1,2})\s*(?:[.):](?:\s+|(?!\d))|、\s*)(?=\S)/i;
-const numbered = stepPart.filter(l => numRe.test(l.text));
-const numX = numbered.filter(l => l.x0 !== null).map(l => l.x0);
-const minNumX = numX.length ? Math.min(...numX) : null;
-const steps = [];
-stepPart.forEach((l, idx) => {
-const raw = l.text.replace(/^[-*•·▪►]\s*/, '');
-if (!raw || metaLine(raw)) return;
-const isNum = numRe.test(raw);
-const t = raw.replace(numRe, '').trim();
-if (!t) return;
-const prev = steps[steps.length - 1];
-if (numbered.length >= 2) {
-if (!isNum) {
-const next = stepPart[idx + 1];
-const leftOfNumbers = minNumX !== null && l.x0 !== null && l.x0 < minNumX - 8;
-const headingLike = !/[.!?,;]$/.test(t) && t.length < 70 && (!next || numRe.test(next.text));
-if (leftOfNumbers || (!prev && headingLike) || (headingLike && /[.!?]$/.test(prev || '') && l.x0 === null)) return; 
-}
-if (isNum || !prev) steps.push(t);
-else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
-else steps[steps.length - 1] = prev + ' ' + t;
-return;
-}
-const isNew = isNum || /^[-*•·▪►]/.test(l.text);
-if (!prev || isNew || (/[.!?:]$/.test(prev) && /^[A-Z]/.test(t))) steps.push(t);
-else if (/-$/.test(prev) && /^[a-z]/.test(t)) steps[steps.length - 1] = prev.slice(0, -1) + t;
-else steps[steps.length - 1] = prev + ' ' + t;
-});
-return { lines, recipe: { title, ingredients, steps, servings, prep, cook } };
-}
-async function importRecipeFromPhotos(files) {
-const info = document.getElementById('recipePdfInfo');
-const show = (text, isErr) => { info.textContent = text; info.classList.toggle('text-red-500', !!isErr); info.classList.toggle('text-ink/50', !isErr); info.classList.remove('hidden'); };
-const images = [...files].filter(f => f && (/^image\//i.test(f.type) || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name || ''))).slice(0, 6);
-if (!images.length) { show(tk('recipe.import.choosePhoto'), true); return; }
-if (recipeAiEnabled()) {
-show(tk('recipe.import.preparingPhotos', { n: images.length }));
-const parts = [];
-for (const img of images) {
-try { const part = await recipeAiImagePart(img); if (part) parts.push(part); } catch (e) {   }
-}
-if (parts.length === images.length && await recipeAiImport({ files: parts }, images.length > 1 ? 'Fotos' : 'Foto')) return;
-}
-if (!navigator.onLine && !recipeOcrWorkerPromise && !(window.Tesseract && window.Tesseract.createWorker)) {
-show(tk('recipe.import.needNasForOcr'), true);
-return;
-}
-clearTimeout(recipeOcrIdleTimer);
-show(tk('recipe.import.preparingOcr'));
-let worker;
-let current = 1;
-recipeOcrProgress = (m) => {
-if (!m) return;
-const pageInfo = images.length > 1 ? ' ' + tk('recipe.import.photoOf', { current, n: images.length }) : '';
-if (m.status === 'recognizing text') show(tk('recipe.import.recognising', { page: pageInfo, pct: Math.round((m.progress || 0) * 100) }));
-else if (/loading language|loading tesseract|initializ/i.test(m.status || '')) show(tk('recipe.import.loadingTextRecognition'));
-};
-const pages = [];
-try {
-worker = await recipeOcrGetWorker();
-try { await worker.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' }); } catch (e) {   }
-for (let i = 0; i < images.length; i++) {
-current = i + 1;
-show(images.length > 1 ? tk('recipe.import.preparingPhotoN', { current, n: images.length }) : tk('recipe.import.preparingPhotos', { n: 1 }));
-const canvas = await recipeOcrPrepareImage(images[i]);
-let res;
-try { res = await worker.recognize(canvas, {}, { text: true, blocks: true }); }
-catch (e) { res = await worker.recognize(canvas); }
-pages.push(recipeOcrLines((res && res.data) || {}, i + 1));
-}
-} catch (err) {
-recipeOcrProgress = null;
-show(recipeOcrErrorText(err), true);
-return;
-}
-recipeOcrProgress = null;
-recipeOcrScheduleIdle();
-const { lines, recipe: r } = recipeFromOcrPages(pages);
-if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) {
-show(tk('recipe.import.hardlyAnyTextCould'), true);
-return;
-}
-if (!r || (!r.ingredients.length && !r.steps.length)) {
-document.getElementById('importText').value = lines.map(l => l.text).join('\n');
-show(tk('recipe.import.ingredientsMethodWereNot2'), true);
-return;
-}
-document.getElementById('importText').value = '';
-document.getElementById('rTitle').value = r.title || tk('recipe.import.recipeFromPhoto');
-document.getElementById('rIngredients').value = r.ingredients.join('\n');
-document.getElementById('rSteps').value = r.steps.join('\n');
-if (r.servings) setFormServings(r.servings);
-if (r.prep) document.getElementById('rPrep').value = r.prep;
-if (r.cook) document.getElementById('rCook').value = r.cook;
-info.classList.add('hidden');
-setRecipeInputMode('structured');
-checkIngredientsQuantityWarning();
-finShowToast(tk('recipe.import.photoDone', { info: recipeImportSummary(r) }));
-}
-
-function recipeImportSummary(r, withImage) {
-const parts = [tk('recipe.import.ingredientsN', { n: r.ingredients.length }), tk('recipe.import.stepsN', { n: r.steps.length })];
-if (r.servings) parts.push(tk('recipe.import.servingsN', { n: Number(r.servings) || 0, v: r.servings }));
-if (withImage && r.image) parts.push(tk('recipe.import.withImage'));
-return parts.join(', ');
-}
-(function initPhotoAutofill() {
-const inp = document.getElementById('recipePhotoInput');
-if (inp) inp.addEventListener('change', (e) => {
-const files = e.target.files ? [...e.target.files] : [];
-e.target.value = '';
-if (files.length) importRecipeFromPhotos(files);
-});
-})();
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('pdfreader');
-
-;
 /* js/resume.js */
 
 
@@ -1583,7 +375,7 @@ if (!guest) docStart();
 setInterval(() => syncAppleCalendarFile(false), 60 * 1000); 
 setInterval(() => { if (document.visibilityState === 'visible') loadTaskRecords(); }, 60 * 1000); 
 setInterval(pullRemoteChanges, 60 * 1000); 
-setInterval(() => { if (document.visibilityState === 'visible' && currentView === 'finance') loadExpenses(); }, 60 * 1000); 
+viewPoll('finance', loadExpenses, 60 * 1000); 
 var refreshBtn = document.getElementById('refreshCalendarBtn');
 if (refreshBtn) refreshBtn.addEventListener('click', () => triggerFullCalendarResync());
 
@@ -2614,14 +1406,25 @@ return `<button type="button" class="ls-tab${listsTab === t.id ? ' active' : ''}
 }).join('');
 document.querySelectorAll('.lists-tabbar').forEach(bar => {
 if (bar.dataset.html === html) return;
-const scroll = bar.scrollLeft;
+
+
+const scroll = bar.dataset.html === undefined ? 0 : bar.scrollLeft;
 bar.innerHTML = html;
 bar.dataset.html = html;
-bar.scrollLeft = scroll;
+
+
+if (scroll) bar.scrollLeft = scroll;
 const active = bar.querySelector('.ls-tab.active');
-if (active && bar.offsetParent) {
+
+
+if (active) {
+const token = bar._lsTabRaf = (bar._lsTabRaf || 0) + 1;
+const centre = () => {
+if (token !== bar._lsTabRaf || !active.isConnected || !bar.offsetParent) return;
 const r = active.getBoundingClientRect(), br = bar.getBoundingClientRect();
 if (r.left < br.left || r.right > br.right) bar.scrollLeft += (r.left - br.left) - (br.width - r.width) / 2;
+};
+if (typeof requestAnimationFrame === 'function') requestAnimationFrame(centre); else centre();
 }
 });
 }
@@ -7206,3 +6009,1101 @@ if (acc) acc.addEventListener('toggle', () => { if (acc.open) nbRenderSettings()
 })();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('menubar');
+
+;
+/* js/streaks.js */
+
+
+const SR_STORE = 'pinn.streaks';
+const SR_FIXED = [3, 7, 30, 100, 200, 300, 365];
+let srState = {};
+let srOff = [];
+let srQueue = [];
+let srShowing = false;
+let srCheckTimer = 0;
+let srLoaded = false;
+ 
+
+function srMedalsUpTo(n) {
+const out = SR_FIXED.filter(t => t <= n);
+for (let t = 400; t <= n; t += 100) out.push(t);
+return out;
+}
+function srNextMedal(n) {
+const f = SR_FIXED.find(t => t > n);
+if (f) return f;
+return Math.max(400, (Math.floor(n / 100) + 1) * 100);
+}
+function srDaysText(n) {
+if (n === 365) return tk('sr.year');
+return tk('sr.days', { n: n });
+}
+ 
+function srToday() { return isoDate(new Date()); }
+function srShift(day, delta) {
+const d = new Date(day + 'T12:00:00');
+d.setDate(d.getDate() + delta);
+return isoDate(d);
+}
+function srDiff(a, b) { 
+return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+}
+ 
+function srValid(id) { return typeof id === 'string' && /^[a-z][a-z0-9_]{0,23}(:[A-Za-z0-9_-]{1,40})?$/.test(id); }
+function srParse(list) {
+const out = {};
+(Array.isArray(list) ? list : []).forEach(line => {
+const p = String(line || '').split('|');
+if (p.length < 5 || !srValid(p[0]) || !/^\d{4}-\d{2}-\d{2}$/.test(p[2])) return;
+const n = x => Math.max(0, Math.min(100000, parseInt(x, 10) || 0));
+out[p[0]] = { c: n(p[1]), l: p[2], b: n(p[3]), s: n(p[4]) };
+});
+return out;
+}
+function srPack(state) {
+return Object.keys(state).sort((a, b) => (state[b].l || '').localeCompare(state[a].l || '')).slice(0, 30).map(id => {
+const s = state[id];
+return [id, s.c, s.l, s.b, s.s].join('|');
+});
+}
+function srReadLocal() {
+try {
+const raw = JSON.parse(localStorage.getItem(SR_STORE + '.' + srWho()) || 'null');
+return raw && typeof raw === 'object' ? { state: srParse(raw.state), off: Array.isArray(raw.off) ? raw.off : [] } : null;
+} catch (e) { return null; }
+}
+function srWriteLocal() {
+try { localStorage.setItem(SR_STORE + '.' + srWho(), JSON.stringify({ state: srPack(srState), off: srOff })); } catch (e) {   }
+}
+function srWho() {
+try { const u = currentUser(); return u && u.id ? u.id : 'device'; } catch (e) { return 'device'; }
+}
+
+function srMerge(a, b) {
+const out = Object.assign({}, a);
+Object.keys(b).forEach(id => {
+const x = out[id], y = b[id];
+if (!x || y.l > x.l || (y.l === x.l && y.c > x.c)) out[id] = Object.assign({}, y, { b: Math.max(y.b, x ? x.b : 0) });
+else out[id].b = Math.max(x.b, y.b);
+});
+return out;
+}
+
+function srApplyPrefs(w) {
+w = w || {};
+const local = srReadLocal();
+srLoaded = true;
+srState = srMerge(local ? local.state : {}, srParse(w.srState));
+const off = Array.isArray(w.srOff) ? w.srOff : (local ? local.off : []);
+srOff = off.filter((a, i, all) => typeof a === 'string' && /^[a-z][a-z0-9_]{0,23}$/.test(a) && all.indexOf(a) === i).slice(0, 20);
+srWriteLocal();
+srRenderSettings();
+srCheckSoon(1500);
+}
+function srDesignValues() {
+return { srState: srPack(srState), srOff: srOff.slice(0, 20) };
+}
+function srSave() {
+srWriteLocal();
+try { if (typeof savePersonalDesign === 'function' && currentUser()) savePersonalDesign(); } catch (e) {   }
+}
+ 
+
+function srTasksMet(day) {
+if (day !== srToday()) return null;
+const me = typeof currentMember === 'function' ? currentMember() : null;
+if (!me || typeof deriveTasks !== 'function') return null;
+const mine = deriveTasks().filter(t => {
+if (typeof taskDoneOverrides !== 'undefined' && taskDoneOverrides.has(t.id)) t.done = taskDoneOverrides.get(t.id);
+return t.dueDate === day && assigneesForTask(t).some(m => m.id === me.id);
+});
+return mine.length > 0 && mine.every(t => t.done);
+}
+function srSources() {
+const out = [];
+try {
+if (typeof currentMember === 'function' && currentMember() && !(typeof isCurrentUserGuest === 'function' && isCurrentUserGuest())) {
+out.push({ id: 'tasks', area: 'tasks', icon: '✅', label: tk('sr.a.tasks'), met: srTasksMet, lookback: 0, mine: true });
+}
+} catch (e) {   }
+try {
+if (typeof paCallAll === 'function') {
+paCallAll('streak.sources').forEach(list => (Array.isArray(list) ? list : []).forEach(s => {
+if (s && srValid(s.id) && typeof s.met === 'function' && /^[a-z][a-z0-9_]{0,23}$/.test(s.area || '')) out.push(s);
+}));
+}
+} catch (e) {   }
+return out;
+}
+function srAreaOn(area) { return !srOff.includes(area); }
+ 
+function srMet(src, day) {
+try { return src.met(day) === true; } catch (e) { return false; }
+}
+function srCount(src) {
+const today = srToday();
+let changed = false;
+[srShift(today, -1), today].forEach(day => {
+if (!srMet(src, day)) return;
+const st = srState[src.id] || { c: 0, l: '', b: 0, s: 0 };
+if (st.l && st.l >= day) return;
+
+let run = 1;
+const back = Math.max(0, Math.min(400, Number(src.lookback) || 0));
+for (let k = 1; k <= back; k++) { if (srMet(src, srShift(day, -k))) run++; else break; }
+let c, keep = false;
+if (st.l && srDiff(st.l, day) === 1) { c = st.c + 1; keep = true; }
+else if (st.l && srDiff(st.l, day) <= run) { c = st.c + srDiff(st.l, day); keep = true; }
+else c = run;
+srState[src.id] = { c: c, l: day, b: Math.max(st.b || 0, c), s: keep ? (st.s || 0) : 0 };
+changed = true;
+});
+return changed;
+}
+
+function srCurrent(id) {
+const st = srState[id];
+if (!st || !st.l) return 0;
+return srDiff(st.l, srToday()) <= 1 ? st.c : 0;
+}
+function srCheck() {
+clearTimeout(srCheckTimer);
+if (!(typeof currentUser === 'function' && currentUser()) && !(typeof isDashboardDevice === 'function' && isDashboardDevice())) return;
+if (!srLoaded) {
+const local = srReadLocal();
+if (local) { srState = local.state; srOff = local.off; }
+srLoaded = true;
+}
+let changed = false;
+srSources().forEach(src => {
+if (srCount(src)) changed = true;
+const st = srState[src.id];
+if (!st || srCurrent(src.id) === 0) return;
+const medals = srMedalsUpTo(st.c).filter(t => t > (st.s || 0));
+if (!medals.length) return;
+st.s = medals[medals.length - 1];
+changed = true;
+if (srAreaOn(src.area) && src.mine !== false) srQueue.push({ icon: String(src.icon || '🏅'), label: String(src.label || ''), n: st.s });
+});
+if (changed) { srSave(); srRenderSettings(); }
+srNext();
+}
+function srCheckSoon(ms) {
+clearTimeout(srCheckTimer);
+srCheckTimer = setTimeout(srCheck, ms == null ? 400 : ms);
+}
+ 
+function srNext() {
+if (srShowing || !srQueue.length) return;
+
+if (document.getElementById('allDoneCelebrate') || document.querySelector('.kid-celebrate')) { setTimeout(srNext, 1200); return; }
+srShowing = true;
+srShow(srQueue.shift());
+}
+function srShow(m) {
+const box = document.createElement('div');
+box.className = 'sr-celebrate';
+box.setAttribute('role', 'dialog');
+const inner = document.createElement('div');
+inner.className = 'sr-box';
+const medal = document.createElement('div');
+medal.className = 'sr-medal ' + srTier(m.n);
+medal.innerHTML = '<span class="sr-ribbon sr-ribbon-l"></span><span class="sr-ribbon sr-ribbon-r"></span><span class="sr-disc"><span class="sr-shine"></span><span class="sr-ico"></span><span class="sr-num"></span></span>';
+medal.querySelector('.sr-ico').textContent = m.icon;
+medal.querySelector('.sr-num').textContent = String(m.n);
+const title = document.createElement('div');
+title.className = 'font-head text-2xl mt-3';
+title.textContent = tk('sr.medalTitle', { days: srDaysText(m.n) });
+const sub = document.createElement('div');
+sub.className = 'text-sm text-ink/60 mt-1';
+sub.textContent = m.label;
+const next = document.createElement('div');
+next.className = 'sr-next';
+next.textContent = tk('sr.next', { days: srDaysText(srNextMedal(m.n)) });
+inner.append(medal, title, sub, next);
+box.appendChild(inner);
+const dismiss = () => {
+if (!box.isConnected) return;
+box.classList.add('out');
+setTimeout(() => { box.remove(); srShowing = false; srNext(); }, 260);
+};
+box.addEventListener('click', dismiss);
+document.body.appendChild(box);
+setTimeout(dismiss, 5200);
+if (navigator.vibrate) { try { navigator.vibrate([40, 70, 40, 70, 120]); } catch (e) {   } }
+try { if (typeof kidConfettiRain === 'function') kidConfettiRain(); } catch (e) {   }
+try { if (typeof kidPlaySound === 'function') kidPlaySound('win'); } catch (e) {   }
+}
+
+function srTier(n) {
+if (n <= 7) return 'sr-bronze';
+if (n <= 100) return 'sr-silver';
+if (n <= 300) return 'sr-gold';
+if (n === 365) return 'sr-year';
+return 'sr-diamond';
+}
+ 
+function srRenderSettings() {
+const box = document.getElementById('srSettingsBox');
+if (!box) return;
+const card = document.getElementById('settingsStreakAccordion');
+const guest = typeof isCurrentUserGuest === 'function' && isCurrentUserGuest();
+if (card) card.classList.toggle('hidden', guest || !(typeof currentUser === 'function' && currentUser()));
+box.textContent = '';
+const intro = document.createElement('p');
+intro.className = 'text-xs text-ink/50 mb-3';
+intro.textContent = tk('sr.intro');
+box.appendChild(intro);
+
+const areas = {};
+srSources().forEach(s => {
+const a = areas[s.area] || (areas[s.area] = { area: s.area, icon: s.icon, label: s.areaLabel || s.label, cur: 0, best: 0 });
+a.cur = Math.max(a.cur, srCurrent(s.id));
+a.best = Math.max(a.best, (srState[s.id] || {}).b || 0);
+});
+const list = Object.values(areas);
+if (!list.length) {
+const p = document.createElement('p');
+p.className = 'text-sm text-ink/50';
+p.textContent = tk('sr.none');
+box.appendChild(p);
+return;
+}
+list.forEach(a => {
+const row = document.createElement('label');
+row.className = 'sr-row';
+const ico = document.createElement('span');
+ico.className = 'sr-row-ico';
+ico.textContent = String(a.icon || '🏅');
+const txt = document.createElement('span');
+txt.className = 'sr-row-txt';
+const name = document.createElement('span');
+name.className = 'sr-row-name';
+name.textContent = String(a.label || '');
+const info = document.createElement('small');
+info.textContent = a.cur ? tk('sr.current', { days: srDaysText(a.cur) }) : tk('sr.noRun');
+if (a.best) info.textContent += ' · ' + tk('sr.best', { days: srDaysText(a.best) });
+txt.append(name, info);
+const medals = document.createElement('span');
+medals.className = 'sr-row-medals';
+srMedalsUpTo(a.best).slice(-4).forEach(t => {
+const mm = document.createElement('span');
+mm.className = 'sr-mini ' + srTier(t);
+mm.textContent = String(t);
+medals.appendChild(mm);
+});
+const sw = document.createElement('input');
+sw.type = 'checkbox';
+sw.className = 'sr-switch';
+sw.checked = srAreaOn(a.area);
+sw.setAttribute('aria-label', String(a.label || ''));
+sw.addEventListener('change', () => {
+srOff = srOff.filter(x => x !== a.area);
+if (!sw.checked) srOff.push(a.area);
+srSave();
+});
+row.append(ico, txt, medals, sw);
+box.appendChild(row);
+});
+}
+ 
+window.pinnStreak = { check: () => srCheckSoon(600), medals: srMedalsUpTo };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) srCheckSoon(1200); });
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('streaks');
+
+;
+/* js/returnkey.js */
+
+
+const ZT_MARK = 'pinnBack';
+const ZT_MAX_PAGES = 20;
+const ZT_CLOSERS = '[data-tk="common.cancel"], [data-tk="common.close"], [aria-label="Close"], [aria-label="Schlie\u00dfen"]';
+const ZT_CLOSE_TEXTS = ['✕', '×', '✖'];
+const ZT_NOT_POPUP = '#kidGate, #bioLockScreen, [data-no-back]';
+let ztHere = ''; 
+let ztTrail = []; 
+let ztGoing = false; 
+let ztReturning = false; 
+let ztAt = 0; 
+let ztTimer = 0;
+const ztSources = []; 
+function ztAddLevels(src) {
+if (src && typeof src.depth === 'function' && typeof src.step === 'function') ztSources.push(src);
+}
+
+function ztActive() {
+try { return !!currentUser() && !isDashboardSession(); } catch (e) { return false; }
+}
+function ztHome() {
+try { return isViewAllowed('overview') ? 'overview' : firstAllowedView(); } catch (e) { return 'overview'; }
+}
+
+function ztPosition() {
+try { const n = history.state && history.state[ZT_MARK]; return typeof n === 'number' && n >= 0 ? n : -1; } catch (e) { return -1; }
+}
+ 
+function ztIsOpen(el) {
+if (!el.isConnected || el.matches(ZT_NOT_POPUP) || el.closest(ZT_NOT_POPUP)) return false;
+const popup = (typeof isPopupOverlay === 'function' && isPopupOverlay(el)) || el.matches('.hp-overlay:not(.hidden)');
+if (!popup || !el.getClientRects().length) return false;
+const s = getComputedStyle(el);
+return s.visibility !== 'hidden' && s.pointerEvents !== 'none' && Number(s.opacity) > 0.01;
+}
+
+function ztPopups() {
+try {
+const z = (el) => Number(getComputedStyle(el).zIndex) || 0;
+
+return Array.from(document.querySelectorAll('.fixed.inset-0, .hp-overlay')).filter(ztIsOpen).sort((a, b) => z(a) - z(b));
+} catch (e) { return []; }
+}
+function ztCloseButton(popup) {
+return Array.from(popup.querySelectorAll('button')).find(b => b.getClientRects().length && !b.disabled
+&& (b.matches(ZT_CLOSERS) || ZT_CLOSE_TEXTS.includes(b.textContent.trim()))) || null;
+}
+
+function ztClosePopup(popup) {
+let asked = false;
+const confirmOfBrowser = window.confirm;
+window.confirm = (...args) => { asked = true; return confirmOfBrowser.apply(window, args); };
+try {
+popup.click();
+if (!asked && ztIsOpen(popup)) { const b = ztCloseButton(popup); if (b) b.click(); }
+if (!asked && ztIsOpen(popup)) popup.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+} finally { window.confirm = confirmOfBrowser; }
+}
+ 
+function ztMenuOpen() { try { return !!sidebarOpen; } catch (e) { return false; } }
+function ztCount(n) { n = Number(n); return n > 0 ? Math.floor(n) : 0; }
+function ztInside() {
+let sum = 0;
+ztSources.forEach(s => { try { sum += ztCount(s.depth()); } catch (e) {   } });
+try { if (typeof paCallAll === 'function') paCallAll('back.depth').forEach(n => { sum += ztCount(n); }); } catch (e) {   }
+return sum;
+}
+function ztLevels() {
+return ztActive() ? ztTrail.length + ztInside() + ztPopups().length + (ztMenuOpen() ? 1 : 0) : 0;
+}
+function ztStep() {
+const open = ztPopups();
+if (open.length) { ztClosePopup(open[open.length - 1]); return; }
+if (ztMenuOpen()) { setSidebar(false); return; }
+for (const s of ztSources) {
+try { if (ztCount(s.depth())) { s.step(); return; } } catch (e) {   }
+}
+try {
+if (typeof paCallAll === 'function' && paCallAll('back.depth').some(n => ztCount(n))) { paCallAll('back.step'); return; }
+} catch (e) {   }
+if (!ztTrail.length) return;
+const to = ztTrail.pop();
+ztGoing = true;
+try { setView(to); } finally { ztGoing = false; }
+}
+
+function ztSync() {
+ztTimer = 0;
+if (ztReturning) return; 
+try {
+const want = ztLevels();
+for (let n = ztAt + 1; n <= want; n++) history.pushState({ [ZT_MARK]: n }, '');
+if (want > ztAt) ztAt = want;
+else if (want < ztAt) ztGoBack(ztAt - want);
+else if (ztAt && ztPosition() < 0) history.replaceState({ [ZT_MARK]: ztAt }, ''); 
+} catch (e) { console.warn('[back]', e); }
+}
+function ztGoBack(n) {
+ztReturning = true;
+ztAt = Math.max(0, ztAt - n);
+history.go(-n);
+setTimeout(() => { if (ztReturning) { ztReturning = false; ztLater(); } }, 1000); 
+}
+function ztLater(ms) { if (!ztTimer) ztTimer = setTimeout(ztSync, ms || 60); }
+window.addEventListener('popstate', () => {
+const pos = ztPosition();
+if (ztReturning) { ztReturning = false; if (pos >= 0) ztAt = pos; ztLater(); return; }
+const was = ztAt;
+ztAt = pos >= 0 ? pos : Math.max(0, ztAt - 1);
+if (!ztActive()) return;
+try { if (ztAt < was && ztAt < ztLevels()) ztStep(); } catch (e) { console.warn('[back]', e); }
+clearTimeout(ztTimer); ztTimer = 0;
+ztLater(120); 
+});
+ 
+function ztOnView(name) {
+const home = ztHome();
+if (name === home) ztTrail = [];
+else if (!ztHere) ztTrail = [home];
+else if (name !== ztHere && !ztGoing) {
+const i = ztTrail.indexOf(name);
+if (i >= 0) ztTrail = ztTrail.slice(0, i); 
+else ztTrail.push(ztHere);
+if (ztTrail[0] !== home) ztTrail.unshift(home);
+if (ztTrail.length > ZT_MAX_PAGES) ztTrail.splice(1, ztTrail.length - ZT_MAX_PAGES);
+}
+ztHere = name;
+ztLater();
+}
+
+function ztRefresh() { ztLater(); }
+window.pinnBack = Object.freeze({ isOn: () => ztActive(), refresh: ztRefresh });
+(function ztStart() {
+
+try {
+const s = history.state || {};
+const n = s[ZT_MARK] || s.zurueckTaste || s.meEinstellungen || 0;
+if (n > 0) { ztReturning = true; history.go(-n); setTimeout(() => { ztReturning = false; ztLater(); }, 1000); }
+} catch (e) {   }
+const watch = () => {
+
+new MutationObserver(() => ztLater()).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+window.addEventListener('resize', () => ztLater());
+};
+if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
+})();
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('returnkey');
+
+;
+/* js/settingsmenu.js */
+
+
+
+
+const SETM_GROUP_IDS = ['profile', 'appearance', 'start', 'notifications', 'family', 'everyday', 'tech', 'admin', 'help'];
+
+const SETM_ADDON_HOME = { sprache: 'tech' };
+function setmGroupId(g) { g = String(g || ''); try { return PINN_VOCAB.value('settingsGroup', g); } catch (e) { return g; } }
+const SETM_NARROW = '(max-width: 719.98px)'; 
+
+
+
+
+
+const SETM_DISPLAY = '[data-tk="settings.display.title"]', SETM_MEMBERS = '[data-tk="settings.members.title"]';
+const SETM_TASKS = '[data-tk="settings.tasks.title"]', SETM_PUSH = '#pushSection', SETM_CAL = '#settingsCalendarAccordion';
+const SETM_LANG = '#settingsLanguageAccordion', SETM_SHORT = '#settingsShortcutsAccordion', SETM_SHOP = '#settingsShoppingAccordion';
+const SETM_LOCK = '#settingsLockAccordion', SETM_SYS = '#settingsSystemAccordion';
+const SETM_PUSH_OPT = { stop: '#pushSettingsBox', device: true };
+const SETM_GROUPS = [
+['profile', '👤', 'setm.g.profile', [
+['setm.s.account', [
+['account.changePassword', '#accountCard', { part: 'account', click: '#openChangePasswordBtn' }],
+['devices.title', '#devicesSection'],
+['common.logOut', '#accountCard', { part: 'account' }],
+]],
+['recipe.trash.title', [
+['recipe.trash.title', '#settingsTrashAccordion'],
+]],
+['setm.s.lock', [
+['setm.e.pin', SETM_LOCK, { part: 'pin' }],
+['lockc.appTitle', SETM_LOCK, { part: 'applock' }],
+['mlock.title', SETM_LOCK, { part: 'menulock' }],
+]],
+]],
+['appearance', '🎨', 'settings.display.title', [
+['setm.s.dark', [
+['settings.display.darkMode', SETM_DISPLAY, { part: 'dark', own: 'dark' }],
+]],
+['setm.s.colors', [
+['settings.display.customColors', SETM_DISPLAY, { part: 'colors' }],
+['setm.e.seasons', '#seasonDetails'],
+['settings.tasks.animation', SETM_TASKS, { part: 'animation' }],
+['sr.title', '#settingsStreakAccordion'],
+]],
+['setm.s.view', [
+['navbar.title', '#settingsNavBarAccordion'],
+]],
+['settings.region.title', [
+['settings.region.language', SETM_LANG, { part: 'language' }],
+['setm.e.region', SETM_LANG, { part: 'region' }],
+]],
+]],
+['start', '🏠', 'setm.g.start', [
+['settings.overview.title', [
+['settings.overview.subtitle', '[data-tk="settings.overview.title"]'],
+]],
+['settings.shortcuts.title', [
+['setm.e.kzApps', SETM_SHORT, { part: 'shortcutapps' }],
+['setm.e.kzLayout', SETM_SHORT, { part: 'shortcutrows' }],
+]],
+]],
+['notifications', '🔔', 'account.push.title', [
+['setm.s.device', [
+['setm.e.pushDevice', SETM_PUSH, { part: 'device' }],
+['quiet.title', SETM_PUSH, Object.assign({ part: 'quiet' }, SETM_PUSH_OPT)],
+]],
+['setm.s.eventsTasks', [
+['setm.e.pushEvents', SETM_PUSH, Object.assign({ part: 'events' }, SETM_PUSH_OPT)],
+['setm.e.pushAssign', SETM_PUSH, Object.assign({ part: 'assignments' }, SETM_PUSH_OPT)],
+['account.push.completedTitle', SETM_PUSH, Object.assign({ part: 'tasks' }, SETM_PUSH_OPT)],
+]],
+['setm.s.messages', [
+['nav.board', SETM_PUSH, Object.assign({ part: 'board' }, SETM_PUSH_OPT)],
+['nav.chat', SETM_PUSH, Object.assign({ part: 'chat' }, SETM_PUSH_OPT)],
+]],
+['setm.s.household', [
+['setm.e.pushPantry', SETM_PUSH, Object.assign({ part: 'pantry' }, SETM_PUSH_OPT)],
+]],
+['setm.s.outlook', [
+['settings.outlook.title', '#settingsOutlookAccordion'],
+['setm.e.pushUpdates', SETM_PUSH, Object.assign({ part: 'updates' }, SETM_PUSH_OPT)],
+]],
+]],
+['family', '👨‍👩‍👧', 'setm.g.family', [
+['setm.s.people', [
+['settings.members.title', SETM_MEMBERS, { part: 'members' }],
+['setm.e.household', SETM_MEMBERS, { part: 'housing' }],
+]],
+['settings.home.title', [
+['setm.e.address', '#homeSettingsAccordion'],
+]],
+]],
+['everyday', '📅', 'setm.g.daily', [
+['settings.calendar.title', [
+['setm.e.calAccounts', SETM_CAL, { part: 'calendars' }],
+['settings.holidays.title', SETM_CAL, { part: 'holidays' }],
+]],
+['settings.shopping.title', [
+['settings.shopping.mainShop', SETM_SHOP, { part: 'mainshop' }],
+['settings.shopping.specialLists', SETM_SHOP, { part: 'speciallists' }],
+['settings.shopping.categories', SETM_SHOP, { part: 'categories' }],
+]],
+['settings.tasks.title', [
+['settings.tasks.householdTasks', SETM_TASKS, { part: 'household' }],
+['settings.tasks.cleanup', SETM_TASKS, { part: 'cleanup' }],
+]],
+]],
+['tech', '💡', 'setm.g.tech', [
+['settings.smartHome.title', [
+['setm.e.smartDevices', '#settingsSmartHomeAccordion'],
+['security.title', '#settingsSecurityAccordion', { admin: true }],
+]],
+]],
+['admin', '🛠️', 'setm.g.admin', [
+['setm.s.people', [
+['account.profiles.title', '#settingsProfilesNest', { admin: true }],
+['guests.title', '#guestMenuWrap', { admin: true }],
+]],
+['dashc.title', [
+['account.dashDevices.title', '#dashDevicesNest', { admin: true }],
+['account.dashBg.title', '#dashBgWrap', { admin: true }],
+['account.dashCount.title', '#dashCountWrap', { admin: true }],
+]],
+['setm.s.extensions', [
+['addon.card.title', '#settingsAddonsAccordion'],
+]],
+['settings.system.title', [
+['settings.system.sync', SETM_SYS, { admin: true, part: 'sync' }],
+['setm.e.updates', SETM_SYS, { admin: true, part: 'version' }],
+['settings.system.backups', SETM_SYS, { admin: true, part: 'backups' }],
+['settings.system.errorLog', SETM_SYS, { admin: true, part: 'errorlog' }],
+['sys.access.title', SETM_SYS, { admin: true, part: 'network' }],
+['settings.system.data', SETM_SYS, { admin: true, part: 'data' }],
+]],
+]],
+['help', '❓', 'setm.g.help', [
+['help.title', [
+['help.settings.title', '#settingsHelpAccordion'],
+]],
+['setm.s.about', [
+['', '#settingsGithubAccordion', { name: 'GitHub' }],
+]],
+]],
+];
+let setmSelected = ''; 
+let setmDetail = null; 
+let setmQuery = '';
+let setmLastView = '';
+let setmReturn = ''; 
+
+
+let setmGroupsCache = null;
+let setmNavDrawn = null; 
+let setmMarked = []; 
+const setmById = (id) => document.getElementById(id);
+const setmView = () => setmById('settingsView');
+const setmIn = (sel) => { const r = setmView(); try { return r ? r.querySelector(sel) : null; } catch (e) { return null; } };
+function setmFull() { try { return settingsFullAccess(); } catch (e) { return false; } }
+function setmActive() { const v = setmView(); return !!v && v.classList.contains('setm-on'); }
+function setmNarrow() { try { return window.matchMedia(SETM_NARROW).matches; } catch (e) { return true; } }
+function setmChildLocked() { try { return childLockActive(); } catch (e) { return false; } }
+function setmMake(tag, cls, text) {
+const el = document.createElement(tag);
+if (cls) el.className = cls;
+if (text) el.textContent = text;
+return el;
+}
+function setmButton(cls, run) {
+const b = setmMake('button', cls);
+b.type = 'button';
+b.addEventListener('click', run);
+return b;
+}
+
+function setmFold(s) {
+return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+ 
+function setmPartNodes(card, part) {
+if (!card || !part) return [];
+const hits = Array.from(card.querySelectorAll('[data-set-part]'))
+.filter(n => n.getAttribute('data-set-part').split(/\s+/).includes(part));
+return hits.filter(n => !hits.some(o => o !== n && o.contains(n))); 
+}
+function setmNodesOf(t) {
+let nodes = setmPartNodes(t.card, t.part);
+
+if (t.device) {
+const box = t.card.querySelector('#pushSettingsBox');
+if (box && box.classList.contains('hidden')) nodes = setmPartNodes(t.card, 'device').concat(nodes);
+}
+return nodes;
+}
+ 
+const setmCardOf = (el) => el.closest('#accountCard, details');
+
+function setmHidden(el, stop) {
+for (let d = el; d && d !== stop && d.id !== 'settingsView'; d = d.parentElement) {
+if (d.classList.contains('hidden') || d.classList.contains('pa-off') || getComputedStyle(d).display === 'none') return true;
+}
+return false;
+}
+function setmTarget(sel, o) {
+const el = setmIn(sel);
+const card = el && setmCardOf(el);
+if (!card || setmHidden(card)) return null;
+const t = { el: el, card: card, click: o.click, part: o.part, device: !!o.device };
+if (o.part) {
+const nodes = setmPartNodes(card, o.part);
+const stop = o.stop ? card.querySelector(o.stop) : null;
+if (!nodes.length || nodes.every(n => setmHidden(n, stop || card))) return null;
+}
+return t;
+}
+function setmNameOf(key, o) {
+if (o && o.name) return o.name;
+try { return tk(key); } catch (e) { return key; }
+}
+function setmCardTitle(card) {
+const t = card.querySelector(':scope > summary .sa-title') || card.querySelector('.sa-title');
+return t ? t.textContent.trim() : '';
+}
+function setmGroupIcon(id, icon) {
+if (id === 'family') { try { return PINN_I18N.famIcon(); } catch (e) {   } }
+return icon;
+}
+
+function setmBuildMenu() {
+const v = setmView();
+if (!v) return [];
+const on = v.classList.contains('setm-on');
+v.classList.remove('setm-on');
+try { return setmCollect(); } finally { if (on) v.classList.add('setm-on'); }
+}
+function setmCollect() {
+const used = [];
+const groups = SETM_GROUPS.map(([id, icon, key, sections]) => ({
+id: id, icon: setmGroupIcon(id, icon), label: setmNameOf(key),
+sections: sections.map(([title, entries]) => ({
+title: setmNameOf(title),
+entries: entries.map(([name, sel, opts]) => {
+const o = opts || {}, t = setmTarget(sel, o);
+if (!t) return null;
+used.push(t.card);
+return { name: setmNameOf(name, o), admin: !!o.admin, own: o.own, keywords: '', target: t };
+}).filter(Boolean),
+})),
+}));
+
+const more = { id: 'more', icon: '🧩', label: setmNameOf('setm.g.more'), sections: [] };
+Array.from(document.querySelectorAll('#settingsView details.pa-set-card')).forEach(card => {
+if (used.includes(card) || setmHidden(card)) return;
+const name = setmCardTitle(card);
+if (!name) return;
+const want = setmGroupId(card.dataset.setGroup) || SETM_ADDON_HOME[card.dataset.addon] || '';
+const g = SETM_GROUP_IDS.includes(want) ? groups.find(x => x.id === want) : more;
+const title = (card.dataset.setSection || '').trim() || (g === more ? (setmNameOf('addon.card.title')) : name);
+let s = g.sections.find(x => x.title === title);
+if (!s) { s = { title: title, entries: [] }; g.sections.push(s); }
+const small = card.querySelector(':scope > summary .set-head small');
+s.entries.push({
+name: name, admin: card.dataset.setAdmin === '1', keywords: (card.dataset.setKeywords || '') + ' ' + (small ? small.textContent : ''),
+target: { el: card, card: card },
+});
+});
+groups.push(more);
+return groups.map(g => Object.assign(g, { sections: g.sections.filter(x => x.entries.length) })).filter(g => g.sections.length);
+}
+ 
+function setmDarkRow(e, hint) {
+const box = setmMake('div', 'setm-own set-card');
+const top = setmMake('label', 'setm-line');
+const head = setmMake('span', 'setm-text');
+head.appendChild(setmMake('span', 'setm-name', e.name));
+if (hint) head.appendChild(setmMake('small', '', hint));
+top.appendChild(head);
+const sw = setmMake('span', 'relative inline-block w-11 h-6');
+const input = setmMake('input', 'setm-dark-on peer sr-only');
+input.type = 'checkbox';
+sw.appendChild(input);
+sw.appendChild(setmMake('span', 'absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition'));
+sw.appendChild(setmMake('span', 'absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5'));
+top.appendChild(sw);
+box.appendChild(top);
+const auto = setmMake('label', 'setm-line');
+auto.appendChild(setmMake('span', 'setm-text', tk('settings.display.darkAuto')));
+const select = setmMake('select', 'setm-dark-auto rounded-lg border border-ink/15 bg-white px-3 py-2 text-sm');
+
+Array.from(setmIn('#darkAutoSelect').options).forEach(o => select.appendChild(new Option(o.textContent, o.value)));
+auto.appendChild(select);
+box.appendChild(auto);
+const times = setmMake('div', 'setm-dark-times setm-line setm-times');
+[['settings.display.darkFrom', 'setm-dark-from'], ['settings.display.darkTo', 'setm-dark-to']].forEach(([key, cls]) => {
+const l = setmMake('label', 'setm-time');
+l.appendChild(setmMake('span', '', tk(key)));
+const i = setmMake('input', cls + ' rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm');
+i.type = 'time';
+l.appendChild(i);
+times.appendChild(l);
+});
+box.appendChild(times);
+box.appendChild(setmMake('p', 'setm-dark-hint setm-note'));
+if (setmChildLocked()) box.appendChild(setmMake('p', 'setm-note', tk('setm.viewOnly')));
+input.addEventListener('change', (ev) => { if (!setmChildLocked()) setDarkMode(ev.target.checked); setmDarkSync(box); });
+
+const changed = () => {
+if (!setmChildLocked()) {
+setmIn('#darkAutoSelect').value = select.value;
+setmIn('#darkFromInput').value = box.querySelector('.setm-dark-from').value;
+setmIn('#darkToInput').value = box.querySelector('.setm-dark-to').value;
+darkAutoChanged();
+}
+setmDarkSync(box);
+};
+box.querySelectorAll('select, input[type=time]').forEach(el => el.addEventListener('change', changed));
+setmDarkSync(box);
+return box;
+}
+
+function setmDarkSync(box) {
+darkAutoSyncInputs();
+box.querySelector('.setm-dark-on').checked = document.documentElement.classList.contains('dark');
+const card = setmIn('#darkModeToggle');
+if (card) card.checked = document.documentElement.classList.contains('dark');
+box.querySelector('.setm-dark-auto').value = darkAuto;
+box.querySelector('.setm-dark-from').value = darkFrom;
+box.querySelector('.setm-dark-to').value = darkTo;
+box.querySelector('.setm-dark-times').hidden = setmIn('#darkAutoTimes').classList.contains('hidden');
+const hint = setmIn('#darkAutoHint'), mine = box.querySelector('.setm-dark-hint');
+mine.textContent = hint.textContent;
+mine.hidden = hint.classList.contains('hidden');
+box.querySelectorAll('input, select').forEach(el => { el.disabled = setmChildLocked(); });
+}
+
+const SETM_OWN = {
+dark: {
+ok: () => typeof setDarkMode === 'function' && typeof darkAutoChanged === 'function' && typeof darkAutoSyncInputs === 'function'
+&& !!(setmIn('#darkAutoSelect') && setmIn('#darkFromInput') && setmIn('#darkToInput') && setmIn('#darkAutoTimes') && setmIn('#darkAutoHint')),
+row: setmDarkRow,
+},
+};
+ 
+function setmUnmark() {
+setmMarked.forEach(el => el.classList.remove('setm-show', 'setm-path', 'setm-cut', 'setm-keep'));
+setmMarked = [];
+}
+
+function setmMark(t) {
+setmUnmark();
+const card = t.card;
+const mark = (el, cls) => { el.classList.add(cls); setmMarked.push(el); };
+mark(card, 'setm-show');
+if (card.tagName === 'DETAILS') card.open = true;
+for (let d = card.parentElement; d && !d.classList.contains('set-pane'); d = d.parentElement) {
+mark(d, 'setm-path');
+if (d.tagName === 'DETAILS') d.open = true;
+}
+setmNodesOf(t).forEach(n => {
+mark(n, 'setm-keep');
+for (let d = n.parentElement; d && card.contains(d); d = d.parentElement) mark(d, 'setm-cut');
+});
+}
+function setmCloseCards() { const v = setmView(); if (v) v.querySelectorAll('details[open]').forEach(d => { d.open = false; }); }
+function setmScrollTop() { const s = setmById('settingsScroll'); if (s) s.scrollTop = 0; }
+function setmOpenDetail(name, t) {
+setmScrollTop(); 
+setmCloseCards();
+const el = t.part ? t.card : t.el; 
+setmDetail = { name: name, card: t.card, el: el, part: t.part, device: t.device };
+setmClearSearch();
+setmRender();
+
+setTimeout(() => {
+if (!setmDetail || setmDetail.el !== el) return;
+if (el !== t.card && el.getClientRects().length) el.scrollIntoView({ block: 'start' });
+else setmScrollTop();
+}, 350);
+if (t.click) { const b = setmIn(t.click); if (b) b.click(); }
+}
+function setmBack() {
+if (setmDetail && setmReturn) {
+const v = setmReturn;
+setmReturn = '';
+setmDetail = null; setmCloseCards();
+setView(v);
+return;
+}
+if (setmDetail) { setmDetail = null; setmCloseCards(); }
+else if (setmQuery.trim()) {   }
+else setmSelected = '';
+setmClearSearch();
+setmRender();
+}
+function setmHome() {
+setmDetail = null; setmSelected = ''; setmClearSearch(); setmReturn = '';
+if (setmActive()) { setmScrollTop(); setmCloseCards(); setmRender(); }
+}
+function setmEntryRow(e, hint) {
+const own = e.own && SETM_OWN[e.own];
+if (own) { try { if (own.ok()) return own.row(e, hint); } catch (err) {   } }
+const row = setmButton('setm-row set-card', () => setmOpenDetail(e.name, e.target));
+const head = setmMake('span', 'setm-text');
+const name = setmMake('span', 'setm-name', e.name);
+if (e.admin) {
+const lock = setmMake('span', 'setm-admin', '🔒');
+lock.title = tk('setm.adminOnly');
+name.appendChild(lock);
+}
+head.appendChild(name);
+if (hint) head.appendChild(setmMake('small', '', hint));
+row.appendChild(head);
+row.appendChild(setmMake('span', 'setm-arrow', '›'));
+return row;
+}
+function setmTextOf(t) {
+const n = t.part ? setmNodesOf(t) : [];
+return (n.length ? n : [t.card]).map(x => x.textContent).join(' ').replace(/\s+/g, ' ');
+}
+
+function setmAll(groups) {
+const all = [];
+groups.forEach(g => g.sections.forEach(x => x.entries.forEach(e => all.push({ gid: g.id, path: g.label + ' › ' + x.title, e: e }))));
+return all;
+}
+
+function setmSearch(groups, q) {
+const words = setmFold(q).split(/\s+/).filter(Boolean);
+if (!words.length) return [];
+const has = (text) => { const f = setmFold(text); return words.every(w => f.includes(w)); };
+const all = setmAll(groups);
+const byName = all.filter(a => has(a.path + ' ' + a.e.name + ' ' + (a.e.keywords || '')));
+return byName.length ? byName : all.filter(a => has(setmTextOf(a.e.target)));
+}
+function setmRender() {
+const v = setmView();
+if (!v) return;
+const full = setmFull();
+v.classList.toggle('setm-on', full);
+if (!full) { setmUnmark(); v.classList.remove('setm-open'); return; }
+const nav = setmById('setmNav'), list = setmById('setmList');
+if (!nav || !list) return;
+if (setmDetail && !setmDetail.card.isConnected) setmDetail = null; 
+setmRenderWho();
+const groups = setmMenuGroups();
+const current = groups.find(g => g.id === setmSelected) || null;
+const q = setmQuery.trim();
+const shown = current || groups[0];
+
+const wantOpen = !!(current || q || setmDetail);
+if (setmNarrow()) v.classList.toggle('setm-open', wantOpen);
+else v.classList.remove('setm-open');
+if (setmNavDrawn !== groups) {
+nav.textContent = '';
+groups.forEach(g => {
+const b = setmButton('setm-row set-card setm-group', () => {
+setmScrollTop();
+setmSelected = g.id; setmDetail = null; setmCloseCards(); setmClearSearch(); setmRender();
+});
+b.appendChild(setmMake('span', 'set-ico', g.icon));
+const text = setmMake('span', 'setm-text');
+text.appendChild(setmMake('span', 'setm-name', g.label));
+text.appendChild(setmMake('small', '', g.sections.map(x => x.title).join(' · ')));
+b.appendChild(text);
+b.appendChild(setmMake('span', 'setm-arrow', '›'));
+nav.appendChild(b);
+});
+setmNavDrawn = groups;
+}
+Array.from(nav.children).forEach((b, i) => b.classList.toggle('setm-active', !q && shown === groups[i]));
+list.textContent = '';
+list.classList.toggle('setm-detail', !!setmDetail && !q); 
+const backBtn = (cls, label) => { const b = setmButton(cls, setmBack); b.textContent = '‹ ' + label; return b; };
+if (q) {
+setmUnmark();
+list.appendChild(backBtn('setm-back', tk('setm.back')));
+list.appendChild(setmMake('h3', 'setm-title', tk('setm.results')));
+const hits = setmSearch(groups, q);
+if (!hits.length) list.appendChild(setmMake('p', 'setm-empty', tk('setm.none')));
+hits.forEach(a => list.appendChild(setmEntryRow(a.e, a.path)));
+} else if (setmDetail) {
+setmMark(setmDetail);
+list.appendChild(backBtn('setm-back setm-always', setmReturn ? setmReturnLabel() : (shown ? shown.label : tk('setm.back'))));
+list.appendChild(setmMake('h3', 'setm-title', setmDetail.name));
+} else {
+setmUnmark();
+list.appendChild(backBtn('setm-back', tk('setm.back')));
+if (shown) {
+const title = setmMake('h3', 'setm-title');
+title.appendChild(setmMake('span', 'setm-title-ico', shown.icon));
+title.appendChild(document.createTextNode(shown.label));
+list.appendChild(title);
+shown.sections.forEach(x => {
+list.appendChild(setmMake('h4', 'setm-sub', x.title));
+x.entries.forEach(e => list.appendChild(setmEntryRow(e)));
+});
+}
+}
+if (typeof ztRefresh === 'function') ztRefresh();
+}
+function setmClearSearch() {
+setmQuery = '';
+const i = setmById('setmSearch');
+if (i) i.value = '';
+}
+
+function setmMenuGroups() {
+if (!setmGroupsCache) setmGroupsCache = setmBuildMenu();
+return setmGroupsCache;
+}
+function setmRenderWho() {
+const box = setmById('setmWho'), avatar = setmById('accountAvatar'), name = setmById('accountName');
+if (!box || !avatar || !name) return;
+const a = avatar.cloneNode(true);
+a.removeAttribute('id');
+a.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+box.textContent = '';
+box.appendChild(a);
+box.appendChild(setmMake('span', '', name.textContent));
+}
+ 
+
+function setmReturnTo(view) { setmReturn = /^[a-z][a-z0-9_-]{0,40}$/.test(String(view || '')) ? view : ''; }
+function setmReturnLabel() {
+const n = document.querySelector('#sidebarScroll .nav-item[data-view="' + setmReturn + '"]');
+const t = n ? n.textContent.replace(/\s+/g, ' ').trim() : '';
+return t || tk('setm.back');
+}
+function setmDepth() {
+if (!setmActive() || currentView !== 'settings') return 0;
+
+return (setmDetail ? 1 : 0) + (setmQuery.trim() || (setmSelected && setmNarrow()) ? 1 : 0);
+}
+if (typeof ztAddLevels === 'function') ztAddLevels({ depth: setmDepth, step: () => { if (setmDepth()) setmBack(); } });
+ 
+
+function setmOnView(view) {
+try {
+if (view !== 'settings' && view !== 'account') {
+setmReturn = '';
+if (setmLastView === 'settings') { setmDetail = null; setmSelected = ''; setmClearSearch(); setmUnmark(); setmCloseCards(); }
+} else if (setmLastView !== 'settings') {
+setmDetail = null; setmSelected = ''; setmClearSearch(); setmUnmark(); setmCloseCards();
+}
+setmLastView = view === 'account' ? 'settings' : view;
+} catch (e) { console.warn('[settings]', e); }
+}
+
+let setmRefreshHold = 0; 
+function setmRefresh() {
+setmDrawnOnce = true;
+if (setmRefreshHold > 0) return;
+setmGroupsCache = null;
+try {
+const a = document.activeElement;
+if (a && a.closest && a.closest('#settingsView .setm-own')) return;
+setmRender();
+} catch (e) { console.warn('[settings]', e); }
+}
+
+function setmOpenTarget(el) {
+if (!el || !setmFull()) return false;
+const v = setmView();
+if (!v || !v.contains(el)) return false;
+if (!setmActive()) setmRender();
+const groups = setmMenuGroups();
+const card = setmCardOf(el) || el;
+const all = setmAll(groups).map(a => a.e).filter(e => e.target.card === card || card.contains(e.target.card));
+const inPart = all.find(e => e.target.part && setmNodesOf(e.target).some(n => n === el || n.contains(el)));
+const whole = all.find(e => !e.target.part && e.target.card === card);
+const pick = inPart || whole || all.find(e => e.target.card !== card && (e.target.card === el || e.target.card.contains(el)));
+const group = pick && groups.find(g => g.sections.some(x => x.entries.includes(pick)));
+if (group) setmSelected = group.id;
+if (pick) setmOpenDetail(pick.name, Object.assign({}, pick.target, { el: el === card ? pick.target.el : el }));
+else setmOpenDetail(setmCardTitle(card) || tk('settings.title'), { el: el, card: card });
+return true;
+}
+
+
+
+let setmDrawnOnce = false;
+function setmSearchItems() {
+if (!setmFull()) return [];
+if (!setmDrawnOnce && typeof renderSettings === 'function') { try { renderSettings(); } catch (e) {   } }
+return setmAll(setmMenuGroups()).map(a => ({
+name: a.e.name, path: a.path, keywords: a.e.keywords || '', text: setmTextOf(a.e.target),
+open: () => {
+setView('settings');
+setmSelected = a.gid;
+setmOpenDetail(a.e.name, a.e.target);
+},
+}));
+}
+(function setmStart() {
+const input = setmById('setmSearch');
+if (input) input.addEventListener('input', (ev) => { setmQuery = String(ev.target.value || '').slice(0, 80); setmDetail = null; setmRender(); });
+
+document.addEventListener('click', (ev) => {
+const gear = ev.target && ev.target.closest ? ev.target.closest('.nav-item[data-view="settings"]') : null;
+if (gear && currentView === 'settings') setTimeout(setmHome, 0);
+}, true);
+
+document.addEventListener('toggle', (ev) => {
+const d = ev.target;
+if (!setmActive() || !d || d.tagName !== 'DETAILS' || !d.open || !setmView().contains(d) || !d.closest('.set-pane')) return;
+if (setmDetail && (setmDetail.card.contains(d) || d.contains(setmDetail.card))) return;
+const name = d.querySelector(':scope > summary .sa-title');
+if (!name || setmQuery.trim()) return;
+setmDetail = { name: name.textContent.trim(), card: d, el: d };
+setmRender();
+}, true);
+
+const box = setmById('pushSettingsBox');
+if (box) {
+let off = box.classList.contains('hidden');
+new MutationObserver(() => {
+if (off === box.classList.contains('hidden')) return;
+off = !off;
+setmGroupsCache = null;
+if (setmActive() && setmDetail && setmDetail.card.contains(box) && !setmQuery.trim()) setmMark(setmDetail);
+}).observe(box, { attributes: true, attributeFilter: ['class'] });
+}
+
+new MutationObserver(() => {
+if (!setmActive()) return;
+document.querySelectorAll('#settingsView .setm-dark-on').forEach(i => { i.checked = document.documentElement.classList.contains('dark'); });
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+window.addEventListener('resize', () => {
+if (!setmActive()) return;
+
+const v = setmView();
+if (v) {
+const wantOpen = setmNarrow() && !!(setmSelected || setmQuery.trim() || setmDetail);
+if (v.classList.contains('setm-open') !== wantOpen) v.classList.toggle('setm-open', wantOpen);
+}
+if (typeof ztRefresh === 'function') ztRefresh();
+});
+})();
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('settingsmenu');

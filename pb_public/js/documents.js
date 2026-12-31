@@ -1361,8 +1361,8 @@ function docOpenFromUrl() {
     if (currentView === 'documents') loadDocuments();
   });
   // Documents from other devices
-  setInterval(() => {
-    if (document.visibilityState === 'visible' && currentView === 'documents' && familyRecordId) loadDocuments(true);
+  viewPoll('documents', () => {
+    if (familyRecordId) loadDocuments(true);
   }, 60 * 1000);
 })();
 
