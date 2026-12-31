@@ -1586,7 +1586,7 @@ document.getElementById('rServingsPlusBtn').addEventListener('click', () => setF
 
 ;
 /* js/shopping.js */
-﻿
+
 
 
 
@@ -1922,7 +1922,40 @@ return { label, qtyText: formatQuantityRange(min, max) + (unit ? ' ' + unit : ''
 
 
 const SHOPPING_MEAL_LIST_ID = 'meal_planning'; 
+
+
 const SHOPPING_STORES = [
+{ key: 'sam', name: '山姆会员店', abbr: '山姆', color: '#005A8D' },
+{ key: 'hema', name: '盒马鲜生', abbr: '盒马', color: '#00A0E9' },
+{ key: 'yonghui', name: '永辉超市', abbr: '永辉', color: '#C8161D' },
+{ key: 'rtmart', name: '大润发', abbr: '大润发', color: '#F26522' },
+{ key: 'walmart', name: '沃尔玛', abbr: '沃尔玛', color: '#0071CE' },
+{ key: 'costco', name: '开市客', abbr: '开市客', color: '#E31837' },
+{ key: 'suguo', name: '苏果超市', abbr: '苏果', color: '#00843D' },
+{ key: 'fruits', name: '水果店', abbr: '水果', color: '#E67E22' },
+{ key: 'lawson', name: '罗森', abbr: '罗森', color: '#0067B1' },
+{ key: 'familymart', name: '全家', abbr: '全家', color: '#009944' },
+{ key: 'jd', name: '京东超市', abbr: '京东', color: '#E1251B' },
+{ key: 'tmall', name: '天猫超市', abbr: '天猫', color: '#FF5000' },
+{ key: 'meituan', name: '美团闪购', abbr: '美团', color: '#D99A00' },
+{ key: 'dingdong', name: '叮咚买菜', abbr: '叮咚', color: '#00B578' },
+{ key: 'pdd', name: '拼多多', abbr: '拼多多', color: '#E02E24' },
+{ key: 'watsons', name: '屈臣氏', abbr: '屈臣氏', color: '#00A89D' },
+{ key: 'miniso', name: '名创优品', abbr: '名创', color: '#C7000B' },
+{ key: 'ikea', name: '宜家', abbr: '宜家', color: '#0058A3' },
+{ key: 'hardware', name: '五金建材', abbr: '五金', color: '#B86B1B' },
+{ key: 'pharmacy', tk: 'shop.store.pharmacy', name: 'Pharmacy', emoji: '💊', color: '#D6001C' },
+{ key: 'bakery', tk: 'shop.store.bakery', name: 'Bakery', emoji: '🥖', color: '#B9842E' },
+{ key: 'butcher', tk: 'shop.store.butcher', name: 'Butcher', emoji: '🥩', color: '#A33B3B' },
+{ key: 'market', tk: 'shop.store.market', name: 'Market', emoji: '🧺', color: '#4E7A3A' },
+{ key: 'drinks_market', tk: 'shop.store.drinks', name: 'Drinks', emoji: '🍺', color: '#C98A1A' },
+{ key: 'custom', tk: 'shop.store.own', name: 'Own shop', emoji: '🏪', color: '#00374A', custom: true },
+];
+
+const DEFAULT_SHOPPING_STORE_KEY = 'sam';
+
+
+const SHOPPING_STORES_LEGACY = [
 { key: 'rewe', name: 'REWE', domain: 'rewe.de', color: '#CC071E' },
 { key: 'edeka', name: 'EDEKA', domain: 'edeka.de', color: '#1A4A9C' },
 { key: 'aldisued', name: 'ALDI Sued', domain: 'aldi-sued.de', color: '#00005F' },
@@ -1938,16 +1971,9 @@ const SHOPPING_STORES = [
 { key: 'rossmann', name: 'Rossmann', domain: 'rossmann.de', color: '#C3002F' },
 { key: 'mueller', name: 'Mueller', domain: 'mueller.de', color: '#F39200' },
 { key: 'metro', name: 'METRO', domain: 'metro.de', color: '#003D7C' },
-{ key: 'ikea', name: 'IKEA', domain: 'ikea.com', color: '#0058A3' },
 { key: 'obi', name: 'OBI', domain: 'obi.de', color: '#FF7E21' },
 { key: 'hornbach', name: 'Hornbach', domain: 'hornbach.de', color: '#F7931E' },
 { key: 'bauhaus', name: 'BAUHAUS', domain: 'bauhaus.info', color: '#D6001C' },
-{ key: 'pharmacy', tk: 'shop.store.pharmacy', name: 'Pharmacy', emoji: '💊', color: '#D6001C' },
-{ key: 'bakery', tk: 'shop.store.bakery', name: 'Bakery', emoji: '🥖', color: '#B9842E' },
-{ key: 'butcher', tk: 'shop.store.butcher', name: 'Butcher', emoji: '🥩', color: '#A33B3B' },
-{ key: 'market', tk: 'shop.store.market', name: 'Market', emoji: '🧺', color: '#4E7A3A' },
-{ key: 'drinks_market', tk: 'shop.store.drinks', name: 'Drinks', emoji: '🍺', color: '#C98A1A' },
-{ key: 'custom', tk: 'shop.store.own', name: 'Own shop', emoji: '🏪', color: '#00374A', custom: true },
 ];
 let currentShoppingListId = null; 
 
@@ -1965,7 +1991,7 @@ return plan ? plan.listIds.filter(id => getShoppingList(id)) : [];
 function activeShoppingListId() {
 return currentShoppingListId || shoppingCombinedListIds()[0] || SHOPPING_MEAL_LIST_ID;
 }
-function shoppingStoreByKey(key) { key = PINN_VOCAB.value('store', key); return SHOPPING_STORES.find(st => st.key === key) || null; }
+function shoppingStoreByKey(key) { key = PINN_VOCAB.value('store', key); return SHOPPING_STORES.find(st => st.key === key) || SHOPPING_STORES_LEGACY.find(st => st.key === key) || null; }
 
 function shoppingStoreName(st) { return st ? (st.tk ? tk(st.tk) : st.name) : ''; }
 function mealShoppingList() { return { id: SHOPPING_MEAL_LIST_ID, name: tk('shop.mealPlan'), builtIn: true }; }
@@ -2020,8 +2046,8 @@ return shoppingMealMode() === 'direct' && !shoppingItemsOfList(SHOPPING_MEAL_LIS
 const SHOPPING_RULE_PRESETS = {
 butcher: {
 get name() { return tk('shop.rule.meatName'); }, icon: '🥩',
-keywords: ['mince', 'ground beef', 'ground pork', 'beef', 'veal', 'pork', 'lamb', 'chicken', 'hen', 'turkey', 'duck', 'goose', 'bacon', 'ham', 'sausage', 'salami', 'chorizo', 'steak', 'cutlet', 'goulash', 'roast', 'fillet', 'loin', 'rump'],
-exclude: ['broth', 'stock', 'bouillon', 'soy', 'vegan', 'vegetarian', 'veggie', 'tofu', 'seitan', 'sauce', 'seasoning', 'eggs', 'trail mix'],
+keywords: ['mince', 'ground beef', 'ground pork', 'beef', 'veal', 'pork', 'lamb', 'chicken', 'hen', 'turkey', 'duck', 'goose', 'bacon', 'ham', 'sausage', 'salami', 'chorizo', 'steak', 'cutlet', 'goulash', 'roast', 'fillet', 'loin', 'rump', '猪肉', '五花肉', '里脊', '排骨', '肉馅', '肉末', '牛肉', '牛腩', '牛腱', '肥牛', '牛排', '羊肉', '羊排', '肥羊', '鸡肉', '鸡腿', '鸡翅', '鸡胸', '鸭肉', '鸭腿', '火腿', '香肠', '腊肠', '腊肉', '培根', '猪肝', '猪蹄', '虾仁'],
+exclude: ['broth', 'stock', 'bouillon', 'soy', 'vegan', 'vegetarian', 'veggie', 'tofu', 'seitan', 'sauce', 'seasoning', 'eggs', 'trail mix', '豆腐', '豆干', '素鸡', '素肉', '面筋', '鸡蛋', '鸭蛋', '酱油', '蚝油', '豆豉'],
 },
 };
 function splitRuleWords(v) {
@@ -2142,9 +2168,11 @@ return `<div style="${box}background:var(--c-pine);"><span style="font-size:${Ma
 const store = shoppingStoreByKey(list.store);
 const color = shoppingListColor(list);
 const domain = shoppingDomainFor(list);
+const badgeText = (store && store.abbr) ? store.abbr : shoppingListInitials(list.name);
+const badgeFont = badgeText.length >= 3 ? size * 0.24 : (badgeText.length === 2 ? size * 0.32 : size * 0.44);
 const fallback = (store && store.emoji && !domain)
 ? `<div style="${box}background:#fff;border:1px solid rgba(37,35,31,0.1);"><span style="font-size:${Math.round(size * 0.5)}px;line-height:1;color:#00374A;">${store.emoji}</span>`
-: `<div style="${box}background:${color};"><span style="color:#fff;font-weight:700;font-family:Inter,system-ui,sans-serif;font-size:${Math.round(size * 0.36)}px;line-height:1;">${escapeHtml(shoppingListInitials(list.name))}</span>`;
+: `<div style="${box}background:${color};"><span style="color:#fff;font-weight:700;font-family:Inter,system-ui,sans-serif;font-size:${Math.round(badgeFont)}px;line-height:1;">${escapeHtml(badgeText)}</span>`;
 let img = '';
 const imgStyle = `position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:${Math.round(size * 0.1)}px;box-sizing:border-box;`;
 if (list.logo) {
@@ -3197,7 +3225,7 @@ document.getElementById('shoppingMoveModal').classList.add('hidden');
 }
  
 let shoppingListModalEditId = null;
-let shoppingListModalStore = 'rewe';
+let shoppingListModalStore = DEFAULT_SHOPPING_STORE_KEY;
 let shoppingListModalLogo = '';
 let shoppingListModalReopenMove = false;
 let shoppingListModalMain = false; 
@@ -3268,10 +3296,10 @@ function openShoppingListModal(editId = null, opts = {}) {
 const existing = editId ? shoppingLists.find(l => l.id === editId) : null;
 shoppingListModalEditId = existing ? existing.id : null;
 shoppingListModalReopenMove = !!opts.reopenMove;
-shoppingListModalStore = existing ? (existing.store || 'custom') : 'rewe';
+shoppingListModalStore = existing ? (existing.store || 'custom') : DEFAULT_SHOPPING_STORE_KEY;
 shoppingListModalLogo = existing ? (existing.logo || '') : '';
 document.getElementById('shoppingListModalTitle').textContent = existing ? tk('lists.editList') : tk('shop.list.newTitle');
-document.getElementById('shoppingListNameInput').value = existing ? (existing.name || '') : (shoppingStoreName(shoppingStoreByKey('rewe')));
+document.getElementById('shoppingListNameInput').value = existing ? (existing.name || '') : (shoppingStoreName(shoppingStoreByKey(DEFAULT_SHOPPING_STORE_KEY)));
 document.getElementById('shoppingListDomainInput').value = existing ? (existing.domain || '') : '';
 document.getElementById('saveShoppingListBtn').textContent = existing ? tk('common.save') : tk('common.create');
 document.getElementById('deleteShoppingListBtn').classList.toggle('hidden', !existing);
@@ -3714,6 +3742,10 @@ noitem: kbWordsRe(KB_W.noitem, 'word'),
 };
 
 const KB_STORE_LIST = [
+[['山姆会员店', '山姆'], '山姆会员店'], [['盒马鲜生', '盒马'], '盒马鲜生'], [['永辉超市', '永辉'], '永辉超市'],
+[['大润发'], '大润发'], [['沃尔玛', 'walmart'], '沃尔玛'], [['开市客', 'costco'], '开市客'], [['苏果超市', '华润苏果', '苏果'], '苏果超市'],
+[['叮咚买菜'], '叮咚买菜'], [['京东超市'], '京东超市'], [['天猫超市'], '天猫超市'], [['美团买菜', '小象超市', '美团闪购'], '美团闪购'],
+[['屈臣氏'], '屈臣氏'], [['名创优品'], '名创优品'], [['宜家家居', 'ikea'], '宜家'], [['罗森'], '罗森'],
 [['rewe'], 'REWE'], [['lidl'], 'Lidl'], [['aldi'], 'ALDI'], [['edeka'], 'EDEKA'], [['kaufland'], 'Kaufland'], [['penny'], 'Penny'],
 [['rossmann'], 'Rossmann'], [['m\u00fcller', 'mueller'], 'M\u00fcller', true], [['tegut'], 'tegut'], [['globus'], 'Globus'], [['norma'], 'Norma', true],
 [['netto'], 'Netto', true], [['budni'], 'Budni'], [['bio company'], 'Bio Company'], [['alnatura'], 'Alnatura'],
@@ -3736,12 +3768,12 @@ const KB_STORE_LIST = [
 [['k-citymarket', 'k-supermarket', 'k-market', 'k-ruoka'], 'K-Ruoka'], [['s-market'], 'S-market'], [['prisma'], 'Prisma', true],
 [['alepa'], 'Alepa'], [['tokmanni'], 'Tokmanni'], [['cba'], 'CBA', true], [['coop'], 'Coop', true], [['spar'], 'Spar', true],
 [['ローソン', 'lawson'], 'ローソン'], [['セブン-イレブン', 'セブンイレブン', '7-eleven'], '7-Eleven'], [['ファミリーマート', 'familymart'], 'ファミリーマート'],
-[['イオン', 'aeon'], 'イオン'], [['永辉'], '永辉'], [['盒马'], '盒马'], [['沃尔玛', 'walmart'], 'Walmart'], [['家乐福'], '家乐福'],
+[['イオン', 'aeon'], 'イオン'], [['家乐福'], '家乐福'],
 [['이마트', 'emart'], '이마트'], [['홈플러스'], '홈플러스'], [['롯데마트'], '롯데마트'], [['gs25'], 'GS25'],
 ];
 const KB_STORES = [[/dm-?drogerie|dm-rabatte|\bdm\.de\b|\bdmbio\b/i, 'dm', false]]
 .concat(KB_STORE_LIST.map(([w, name, head]) => [kbWordsRe(w, 'word'), name, !!head]));
-const KB_DRUGSTORES = ['dm', 'Rossmann', 'M\u00fcller', 'Budni', 'Boots', 'Superdrug', 'Kruidvat', 'Etos', 'Hebe', 'Watsons', 'Gratis', 'Matas', 'Apotek'];
+const KB_DRUGSTORES = ['dm', 'Rossmann', 'M\u00fcller', 'Budni', 'Boots', 'Superdrug', 'Kruidvat', 'Etos', 'Hebe', 'Watsons', 'Gratis', 'Matas', 'Apotek', '屈臣氏', '名创优品'];
 
 const KB_CPRE = '(?:[€$£¥￥₩₺₴₽]|' + ['EUR', 'USD', 'GBP', 'CHF', 'PLN', 'CZK', 'HUF', 'SEK', 'DKK', 'NOK', 'TRY', 'UAH', 'RUB', 'JPY', 'KRW', 'CNY', 'RMB']
 .map(c => c + '|' + c.toLowerCase()).join('|') + ')';

@@ -86,6 +86,10 @@ const KB_RE = {
 };
 // [words, shop name, only in the head of the receipt (word is too common)]
 const KB_STORE_LIST = [
+  [['山姆会员店', '山姆'], '山姆会员店'], [['盒马鲜生', '盒马'], '盒马鲜生'], [['永辉超市', '永辉'], '永辉超市'],
+  [['大润发'], '大润发'], [['沃尔玛', 'walmart'], '沃尔玛'], [['开市客', 'costco'], '开市客'], [['苏果超市', '华润苏果', '苏果'], '苏果超市'],
+  [['叮咚买菜'], '叮咚买菜'], [['京东超市'], '京东超市'], [['天猫超市'], '天猫超市'], [['美团买菜', '小象超市', '美团闪购'], '美团闪购'],
+  [['屈臣氏'], '屈臣氏'], [['名创优品'], '名创优品'], [['宜家家居', 'ikea'], '宜家'], [['罗森'], '罗森'],
   [['rewe'], 'REWE'], [['lidl'], 'Lidl'], [['aldi'], 'ALDI'], [['edeka'], 'EDEKA'], [['kaufland'], 'Kaufland'], [['penny'], 'Penny'],
   [['rossmann'], 'Rossmann'], [['m\u00fcller', 'mueller'], 'M\u00fcller', true], [['tegut'], 'tegut'], [['globus'], 'Globus'], [['norma'], 'Norma', true],
   [['netto'], 'Netto', true], [['budni'], 'Budni'], [['bio company'], 'Bio Company'], [['alnatura'], 'Alnatura'],
@@ -108,12 +112,12 @@ const KB_STORE_LIST = [
   [['k-citymarket', 'k-supermarket', 'k-market', 'k-ruoka'], 'K-Ruoka'], [['s-market'], 'S-market'], [['prisma'], 'Prisma', true],
   [['alepa'], 'Alepa'], [['tokmanni'], 'Tokmanni'], [['cba'], 'CBA', true], [['coop'], 'Coop', true], [['spar'], 'Spar', true],
   [['ローソン', 'lawson'], 'ローソン'], [['セブン-イレブン', 'セブンイレブン', '7-eleven'], '7-Eleven'], [['ファミリーマート', 'familymart'], 'ファミリーマート'],
-  [['イオン', 'aeon'], 'イオン'], [['永辉'], '永辉'], [['盒马'], '盒马'], [['沃尔玛', 'walmart'], 'Walmart'], [['家乐福'], '家乐福'],
+  [['イオン', 'aeon'], 'イオン'], [['家乐福'], '家乐福'],
   [['이마트', 'emart'], '이마트'], [['홈플러스'], '홈플러스'], [['롯데마트'], '롯데마트'], [['gs25'], 'GS25'],
 ];
 const KB_STORES = [[/dm-?drogerie|dm-rabatte|\bdm\.de\b|\bdmbio\b/i, 'dm', false]]
   .concat(KB_STORE_LIST.map(([w, name, head]) => [kbWordsRe(w, 'word'), name, !!head]));
-const KB_DRUGSTORES = ['dm', 'Rossmann', 'M\u00fcller', 'Budni', 'Boots', 'Superdrug', 'Kruidvat', 'Etos', 'Hebe', 'Watsons', 'Gratis', 'Matas', 'Apotek'];
+const KB_DRUGSTORES = ['dm', 'Rossmann', 'M\u00fcller', 'Budni', 'Boots', 'Superdrug', 'Kruidvat', 'Etos', 'Hebe', 'Watsons', 'Gratis', 'Matas', 'Apotek', '屈臣氏', '名创优品'];
 
 // Amount patterns (built per receipt: with or without cents)
 const KB_CPRE = '(?:[€$£¥￥₩₺₴₽]|' + ['EUR', 'USD', 'GBP', 'CHF', 'PLN', 'CZK', 'HUF', 'SEK', 'DKK', 'NOK', 'TRY', 'UAH', 'RUB', 'JPY', 'KRW', 'CNY', 'RMB']

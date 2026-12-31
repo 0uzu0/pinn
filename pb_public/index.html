@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OHpe9lLxBZkgDdvh7bwqa8jLMN+5Ij2xIWs+BjrIIlM=' 'sha256-tk/UbO1bOzIrWTsT2I5uTQJ7h2yFu0+ZDxIVAQz1hVQ=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-/n3MqUC4RNoQ+xw5nWMLnqKcS/kFBDNaYAUF7YyAiCQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-V8meflbFVxRqWZyESfKa2b7f+PbDHlcK02XQmc44eGA=' 'sha256-tk/UbO1bOzIrWTsT2I5uTQJ7h2yFu0+ZDxIVAQz1hVQ=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-04chBK/3AZtKJUyQPw7AduEgKimZ5nvYe+HuEyuXVjA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4665,7 +4665,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '2.9.9.3';
+var FILE_VERSION = '2.9.9.4';
 
 
 
@@ -5264,7 +5264,7 @@ return v === null ? '' : v;
 <!-- Texts of the language: deferred (not a document.write in js/languages.js), so the parser is never
      blocked and the download starts together with the head. First deferred script tag on the page, i.e. it
      runs before every app part. Name = reference language of this build (pinn-setup.sh installs i18n/zh.i18n.js). -->
-<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=ddc43716f6"></script>
+<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=fb7d964dbc"></script>
 <script>
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
@@ -10382,13 +10382,13 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '2.9.9.3';
+const APP_VERSION = '2.9.9.4';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js -->
 <script defer src="dist/app-1.js?v=3d74bcca07"></script>
-<script defer src="dist/app-2.js?v=b3aa44547a"></script>
-<script defer src="dist/app-3.js?v=c1e6e2a77c"></script>
+<script defer src="dist/app-2.js?v=f6ebe0f4a0"></script>
+<script defer src="dist/app-3.js?v=3697f5aa73"></script>
 <script defer src="dist/app-4.js?v=5acc3ddf41"></script>
 <script defer src="dist/app-5.js?v=0dc3d171e3"></script>
 <script defer src="dist/app-6.js?v=b0a933495d"></script>

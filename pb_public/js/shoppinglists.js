@@ -975,7 +975,7 @@ function closeShoppingMoveModal() {
 
 /* ---------- Popup: create / edit list ---------- */
 let shoppingListModalEditId = null;
-let shoppingListModalStore = 'rewe';
+let shoppingListModalStore = DEFAULT_SHOPPING_STORE_KEY;
 let shoppingListModalLogo = '';
 let shoppingListModalReopenMove = false;
 let shoppingListModalMain = false;       // checkbox "Set as main shop"
@@ -1047,10 +1047,10 @@ function openShoppingListModal(editId = null, opts = {}) {
   const existing = editId ? shoppingLists.find(l => l.id === editId) : null;
   shoppingListModalEditId = existing ? existing.id : null;
   shoppingListModalReopenMove = !!opts.reopenMove;
-  shoppingListModalStore = existing ? (existing.store || 'custom') : 'rewe';
+  shoppingListModalStore = existing ? (existing.store || 'custom') : DEFAULT_SHOPPING_STORE_KEY;
   shoppingListModalLogo = existing ? (existing.logo || '') : '';
   document.getElementById('shoppingListModalTitle').textContent = existing ? tk('lists.editList') : tk('shop.list.newTitle');
-  document.getElementById('shoppingListNameInput').value = existing ? (existing.name || '') : (shoppingStoreName(shoppingStoreByKey('rewe')));
+  document.getElementById('shoppingListNameInput').value = existing ? (existing.name || '') : (shoppingStoreName(shoppingStoreByKey(DEFAULT_SHOPPING_STORE_KEY)));
   document.getElementById('shoppingListDomainInput').value = existing ? (existing.domain || '') : '';
   document.getElementById('saveShoppingListBtn').textContent = existing ? tk('common.save') : tk('common.create');
   document.getElementById('deleteShoppingListBtn').classList.toggle('hidden', !existing);

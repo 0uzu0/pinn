@@ -610,11 +610,15 @@ const FIN_MAIN_DEPOT = 'main';
 const FIN_CUSTOM_PALETTE = ['#E07A5F', '#3D5A80', '#81B29A', '#F2CC8F', '#6D597A', '#B56576', '#355070', '#EAAC8B'];
 
 const FIN_STORE_CATEGORY = {
+sam: 'groceries', hema: 'groceries', yonghui: 'groceries', rtmart: 'groceries', walmart: 'groceries',
+costco: 'groceries', suguo: 'groceries', fruits: 'groceries', lawson: 'groceries', familymart: 'groceries',
+jd: 'groceries', tmall: 'groceries', meituan: 'groceries', dingdong: 'groceries', pdd: 'groceries',
+watsons: 'drugstore', miniso: 'drugstore', ikea: 'household', hardware: 'diy',
 rewe: 'groceries', edeka: 'groceries', aldisued: 'groceries', aldinord: 'groceries', lidl: 'groceries',
 kaufland: 'groceries', netto: 'groceries', penny: 'groceries', tegut: 'groceries', globus: 'groceries',
 norma: 'groceries', metro: 'groceries', bakery: 'groceries', butcher: 'groceries', market: 'groceries',
 drinks_market: 'groceries', dm: 'drugstore', rossmann: 'drugstore', mueller: 'drugstore', obi: 'diy',
-hornbach: 'diy', bauhaus: 'diy', ikea: 'household', pharmacy: 'health', custom: 'other',
+hornbach: 'diy', bauhaus: 'diy', pharmacy: 'health', custom: 'other',
 };
 
 const PANTRY_DEFAULT_CATEGORIES = [

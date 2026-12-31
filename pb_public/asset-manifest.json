@@ -1,7 +1,7 @@
 {
  "dist/app-1.js": "3d74bcca07",
- "dist/app-2.js": "b3aa44547a",
- "dist/app-3.js": "c1e6e2a77c",
+ "dist/app-2.js": "f6ebe0f4a0",
+ "dist/app-3.js": "3697f5aa73",
  "dist/app-4.js": "5acc3ddf41",
  "dist/app-5.js": "0dc3d171e3",
  "dist/app-6.js": "b0a933495d",
@@ -15,7 +15,7 @@
  "manifest.json": "581446a4e7",
  "vendor/pinn.css": "84f764ca0a",
  "vendor/pocketbase/pocketbase.umd.js": "2b3a9b917b",
- "i18n/zh.i18n.js": "ddc43716f6",
+ "i18n/zh.i18n.js": "fb7d964dbc",
  "pinn-symbol.png": "95ad2d367e",
  "pinn-symbol-dark.png": "2cd879e387"
 }
