@@ -3,13 +3,15 @@
 
    Usage:  node src/verify-release.js [--repo owner/name]
 
-   Run it after  git push origin HEAD --tags  and after the GitHub release is published. It only reads
-   public data and tells you what is still missing before the release really works for users:
-     1. the tag v<version> exists on origin and points at HEAD
+   Run it after pushing china-dev and the tags and publishing the GitHub release. It only reads public
+   data and tells you what is still missing before the release really works for users:
+     1. the tag v<version> exists on origin and points at HEAD (or at a commit on china-dev)
      2. the GitHub release v<version> is published (not a draft, not a pre-release)
-     3. every add-on tag of addons/catalog.json exists on origin – the installer loads the add-on files
-        from raw.githubusercontent.com/<repo>/<tag>/…, without the tag installing an add-on fails with 404
-     4. the main branch carries the local addons/catalog.json – the app reads the catalogue from main
+     3. every add-on tag of addons/catalog.json exists on origin, AND its manifest addon.json at
+        raw.githubusercontent.com/<repo>/<tag>/addons/<id>/addon.json downloads with the sha256 and
+        version listed in catalog.json (the exact check the installer performs before installing)
+     4. the china-dev branch on GitHub carries the local addons/catalog.json – the app reads the
+        catalogue from china-dev (main only mirrors upstream pinn-shost/pinn)
      5. ghcr.io/<repo> has the image tags :<version>, :<major>.<minor>, :latest and :sha-<short sha>
         (a published, non-prerelease release makes .github/workflows/image.yml push them)
 
@@ -20,11 +22,13 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const VERSION_FILE = path.join(ROOT, 'src', 'version.txt');
 const CATALOG = path.join(ROOT, 'addons', 'catalog.json');
+const DEV_BRANCH = 'china-dev';
 const repoArg = process.argv.indexOf('--repo');
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
 
@@ -45,6 +49,19 @@ function ghHeaders(extra) {
   if (TOKEN) h.Authorization = 'Bearer ' + TOKEN;
   return h;
 }
+function sha256Lf(text) {
+  return crypto.createHash('sha256').update(String(text).replace(/\r\n/g, '\n'), 'utf8').digest('hex');
+}
+async function fetchText(url) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': 'pinn-verify-release' }, signal: ctrl.signal });
+    return { status: res.status, text: res.ok ? await res.text() : '' };
+  } finally {
+    clearTimeout(t);
+  }
+}
 
 const repo = repoArg > 1 ? process.argv[repoArg + 1] : remoteRepo();
 if (!repo) { console.error('verify-release: cannot read the repository from git remote origin – pass --repo owner/name'); process.exit(2); }
@@ -60,7 +77,7 @@ const ok = (label, detail) => results.push({ state: 'ok', label, detail: detail 
 const fail = (label, detail, hint) => results.push({ state: 'fail', label, detail: detail || '', hint: hint || '' });
 const warn = (label, detail, hint) => results.push({ state: 'warn', label, detail: detail || '', hint: hint || '' });
 
-// ---------- 1 + 3: tags on origin ----------
+// ---------- tags on origin ----------
 const ls = git(['ls-remote', '--tags', 'origin']);
 if (!ls && !git(['ls-remote', 'origin', 'HEAD'])) {
   console.error('verify-release: cannot reach origin (' + repo + ') – offline?');
@@ -76,29 +93,74 @@ if (ls) {
   });
 }
 const tagCommit = t => tags.get('peeled:' + t) || tags.get(t) || '';
+const remoteDevSha = (git(['ls-remote', 'origin', 'refs/heads/' + DEV_BRANCH]).split(/\s+/)[0] || '');
+
 if (!tagCommit(vtag)) {
   fail('tag ' + vtag + ' on origin', 'missing',
-    'git tag -a ' + vtag + ' -m "pinn. ' + version + '" && git push origin ' + vtag);
-} else if (tagCommit(vtag) !== head) {
-  warn('tag ' + vtag + ' on origin', 'points at ' + tagCommit(vtag).slice(0, 7) + ', HEAD is ' + head.slice(0, 7) +
-    ' – the release must be built from the tagged commit, not from a later one',
-    'git checkout ' + vtag + ' (or move the tag) before publishing the release');
-} else {
+    'git tag -a ' + vtag + ' -m "pinn. ' + version + '" && git push origin ' + vtag + '   (tag a commit on ' + DEV_BRANCH + ')');
+} else if (tagCommit(vtag) === head) {
   ok('tag ' + vtag + ' on origin → ' + shortSha);
+} else {
+  // Tag exists but is not this local HEAD: fine when it still points at a commit on china-dev (checked via merge-base if present locally)
+  let onDev = false;
+  if (remoteDevSha) {
+    git(['fetch', '--no-tags', 'origin', 'refs/tags/' + vtag, 'refs/heads/' + DEV_BRANCH]);
+    onDev = (() => {
+      try {
+        execFileSync('git', ['merge-base', '--is-ancestor', tagCommit(vtag), 'FETCH_HEAD'], { cwd: ROOT, stdio: 'ignore' });
+        return true;
+      } catch (e) { return false; }
+    })();
+  }
+  if (onDev) ok('tag ' + vtag + ' on origin → ' + tagCommit(vtag).slice(0, 7) + ' (on ' + DEV_BRANCH + '; local HEAD is ' + shortSha + ')');
+  else warn('tag ' + vtag + ' on origin', 'points at ' + tagCommit(vtag).slice(0, 7) + ', local HEAD is ' + head.slice(0, 7) +
+    ' – the image is built from the tagged commit, not from later commits');
 }
 
 let catalog = { addons: [] };
 try { catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')); } catch (e) { /* reported below */ }
-const addonTags = (catalog.addons || []).map(a => a.tag || 'addon-' + a.id + '-' + a.version);
-const missingAddonTags = addonTags.filter(t => !tagCommit(t));
-if (!addonTags.length) {
-  warn('add-on tags', 'addons/catalog.json could not be read');
-} else if (missingAddonTags.length) {
-  const shown = missingAddonTags.slice(0, 6).join(' ') + (missingAddonTags.length > 6 ? ' …' : '');
-  fail(missingAddonTags.length + ' of ' + addonTags.length + ' add-on tags missing on origin', shown,
-    'git tag ' + missingAddonTags.join(' ') + ' && git push origin --tags   (installing an add-on from the list needs its tag)');
-} else {
-  ok('all ' + addonTags.length + ' add-on tags on origin');
+const entries = catalog.addons || [];
+const missingAddonTags = entries.filter(a => !tagCommit(a.tag || 'addon-' + a.id + '-' + a.version)).map(a => a.tag || 'addon-' + a.id + '-' + a.version);
+
+async function checkAddons() {
+  if (!entries.length) {
+    warn('add-on tags', 'addons/catalog.json could not be read');
+    return;
+  }
+  if (missingAddonTags.length) {
+    const shown = missingAddonTags.slice(0, 6).join(' ') + (missingAddonTags.length > 6 ? ' …' : '');
+    const localTags = new Set(git(['tag', '--list']).split('\n').filter(Boolean));
+    const needLocal = missingAddonTags.filter(t => !localTags.has(t));
+    const cmd = (needLocal.length ? 'git tag ' + needLocal.join(' ') + ' && ' : '') +
+      'git push origin ' + missingAddonTags.join(' ');
+    fail(missingAddonTags.length + ' of ' + entries.length + ' add-on tags missing on origin', shown, cmd);
+  } else {
+    ok('all ' + entries.length + ' add-on tags on origin');
+  }
+  // For tags that exist on origin, download the manifest from that tag and verify sha256 + version like install() does
+  const present = entries.filter(a => tagCommit(a.tag || 'addon-' + a.id + '-' + a.version));
+  if (!present.length) return;
+  const bad = await Promise.all(present.map(async a => {
+    const tag = a.tag || 'addon-' + a.id + '-' + a.version;
+    const url = 'https://raw.githubusercontent.com/' + repo + '/' + tag + '/addons/' + a.id + '/addon.json';
+    try {
+      const r = await fetchText(url);
+      if (r.status !== 200) return a.id + ' (HTTP ' + r.status + ' at ' + tag + ')';
+      if (a.sha256 && sha256Lf(r.text) !== String(a.sha256).toLowerCase()) return a.id + ' (manifest sha256 differs from catalog at ' + tag + ')';
+      const man = JSON.parse(r.text);
+      if (String(man.version) !== String(a.version)) return a.id + ' (manifest version ' + man.version + ' != catalog ' + a.version + ' at ' + tag + ')';
+      return '';
+    } catch (e) {
+      return a.id + ' (' + e.message + ')';
+    }
+  }));
+  const badList = bad.filter(Boolean);
+  if (badList.length) {
+    fail(badList.length + ' add-on manifest(s) cannot be installed from their tags', badList.slice(0, 5).join('; '),
+      'the tag points at a commit whose files do not match catalog.json – create the tag on the commit that has this exact add-on version');
+  } else if (present.length === entries.length) {
+    ok('all ' + entries.length + ' add-on manifests download from their tags (sha256 + version match catalog)');
+  }
 }
 
 // ---------- 2: the GitHub release ----------
@@ -112,7 +174,7 @@ async function checkRelease() {
   }
   if (res.status === 404) {
     fail('GitHub release ' + vtag, 'no published release found',
-      'GitHub → Releases → Draft a new release → tag ' + vtag + ' → Publish release (not pre-release)');
+      'GitHub → Releases → Draft a new release → tag ' + vtag + ' (target branch ' + DEV_BRANCH + ') → Publish release (not pre-release)');
     return;
   }
   if (res.status === 403 || res.status === 429) {
@@ -130,21 +192,23 @@ async function checkRelease() {
   }
 }
 
-// ---------- 4: main carries the local catalogue ----------
-async function checkMain() {
+// ---------- 4: china-dev carries the local catalogue ----------
+async function checkDevBranch() {
   try {
-    const res = await fetch('https://raw.githubusercontent.com/' + repo + '/main/addons/catalog.json', { headers: { 'User-Agent': 'pinn-verify-release' } });
-    if (!res.ok) { fail('main branch catalogue', 'HTTP ' + res.status); return; }
-    const text = (await res.text()).replace(/\r\n/g, '\n');
+    const res = await fetchText('https://raw.githubusercontent.com/' + repo + '/' + DEV_BRANCH + '/addons/catalog.json');
+    if (res.status !== 200) { fail(DEV_BRANCH + ' branch catalogue', 'HTTP ' + res.status, 'git push origin ' + DEV_BRANCH); return; }
     const local = fs.readFileSync(CATALOG, 'utf8').replace(/\r\n/g, '\n');
     let same = false;
-    try { same = JSON.stringify(JSON.parse(text)) === JSON.stringify(JSON.parse(local)); } catch (e) { same = text.trim() === local.trim(); }
-    const ver = await (await fetch('https://raw.githubusercontent.com/' + repo + '/main/src/version.txt', { headers: { 'User-Agent': 'pinn-verify-release' } })).text();
-    if (same) ok('main branch carries the local addons/catalog.json');
-    else fail('main branch catalogue is outdated', 'main is at version ' + (ver.trim() || '?') + ', local is ' + version,
-      'git checkout main && git merge --no-ff china-dev && git push origin main   (the app reads the catalogue from main)');
+    try { same = JSON.stringify(JSON.parse(res.text)) === JSON.stringify(JSON.parse(local)); } catch (e) { same = res.text.trim() === local.trim(); }
+    if (same) ok(DEV_BRANCH + ' branch on GitHub carries the local addons/catalog.json (default source of the add-on list)');
+    else {
+      let ver = '';
+      try { ver = (await fetchText('https://raw.githubusercontent.com/' + repo + '/' + DEV_BRANCH + '/src/version.txt')).text.trim(); } catch (e) { /* ignore */ }
+      fail(DEV_BRANCH + ' branch catalogue on GitHub differs from local', DEV_BRANCH + ' is at version ' + (ver || '?') + ', local is ' + version,
+        'git push origin ' + DEV_BRANCH + '   (the app reads the catalogue from ' + DEV_BRANCH + '; main only mirrors upstream)');
+    }
   } catch (e) {
-    warn('main branch catalogue', 'cannot reach raw.githubusercontent.com: ' + e.message);
+    warn(DEV_BRANCH + ' branch catalogue', 'cannot reach raw.githubusercontent.com: ' + e.message);
   }
 }
 
@@ -160,7 +224,7 @@ async function checkImage() {
     const missing = want.filter(t => list.indexOf(t) < 0);
     if (missing.length) {
       fail('ghcr.io/' + repo + ' tags missing: ' + missing.join(', '), 'present: ' + (list.slice(-8).join(', ') || 'none'),
-        'publish the GitHub release ' + vtag + ' (non-pre-release) – .github/workflows/image.yml pushes the tags');
+        'publish the GitHub release ' + vtag + ' (non-pre-release) – .github/workflows/image.yml pushes the tags. Until then set PINN_IMAGE_TAG=' + DEV_BRANCH + ' in the stack');
     } else {
       ok('ghcr.io/' + repo + ' has :' + want.join(', :'));
     }
@@ -171,14 +235,21 @@ async function checkImage() {
 
 (async () => {
   console.log('verify-release: ' + repo + ' – local version ' + version + ' (HEAD ' + shortSha + ')\n');
-  await checkRelease();
-  await checkMain();
-  await checkImage();
-  for (const r of results) {
+  await Promise.all([checkRelease(), checkAddons(), checkDevBranch(), checkImage()]);
+  const order = [
+    r => r.label.startsWith('tag ') || r.label.startsWith('GitHub release'),
+    r => r.label.includes('add-on'),
+    r => r.label.startsWith(DEV_BRANCH + ' branch'),
+    r => r.label.startsWith('ghcr.io'),
+  ];
+  const sorted = [];
+  for (const f of order) for (const r of results) if (f(r) && !sorted.includes(r)) sorted.push(r);
+  for (const r of results) if (!sorted.includes(r)) sorted.push(r);
+  for (const r of sorted) {
     console.log((r.state === 'ok' ? '✓ ' : r.state === 'warn' ? '! ' : '✗ ') + r.label + (r.detail ? ' – ' + r.detail : ''));
     if (r.hint) console.log('    → ' + r.hint);
   }
-  const bad = results.filter(r => r.state === 'fail').length;
+  const bad = sorted.filter(r => r.state === 'fail').length;
   console.log('\n' + (bad ? bad + ' point(s) missing – the online release is not complete yet' : 'online release complete'));
   process.exit(bad ? 1 : 0);
 })();

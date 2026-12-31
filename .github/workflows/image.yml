@@ -3,14 +3,16 @@
 # Published as ghcr.io/0uzu0/pinn for amd64 (PC/NAS) and arm64.
 #
 # How to release:
-#   1. Bring the release state into the integration branch (china-dev) and merge it into main –
-#      main is only the mirror of the released state, upstream work never goes through it.
-#   2. GitHub → Releases → "Draft a new release" → new tag vX.Y.Z or vX.Y.Z.N (e.g. v2.9.9.1) → "Publish release".
+#   1. Develop and release on china-dev. main only mirrors upstream pinn-shost/pinn – NEVER merge china-dev
+#      into main. To bring upstream updates in, merge main INTO china-dev (direction: main -> china-dev).
+#   2. Push tag vX.Y.Z or vX.Y.Z.N (e.g. v2.9.9.1) on a commit of china-dev, then
+#      GitHub → Releases → "Draft a new release" → choose that tag → target branch china-dev (if creating
+#      the tag here) → "Publish release". Releases with tag addon-… are skipped (no image for add-ons).
 #   3. This workflow builds the image (docker/Dockerfile), starts it once as a smoke test and only then pushes:
 #        :<version>  :v<tag>  :sha-<short commit>  – and :<major>.<minor> plus :latest for a stable release.
 #        Example: tag v2.9.9.1 → :2.9.9.1, :2.9, :v2.9.9.1, :sha-1105868, :latest
 #        "latest" and "<major>.<minor>" are only moved by a published release that is NOT marked as pre-release.
-#   Manual run ("Run workflow", any branch): pushes :manual, :<branch> and :sha-<short commit>, never :latest.
+#   Manual run ("Run workflow", branch china-dev): pushes :manual, :china-dev and :sha-<short commit>, never :latest.
 #   Switch off "Push the image" for a test build only (the smoke test still runs).
 #
 # The fork's version has four numbers (X.Y.Z.N), which is NOT valid semver: docker/metadata-action's
@@ -49,6 +51,8 @@ env:
 jobs:
   image:
     name: Build, test and publish the image
+    # App images only for v… release tags; publishing a Release on an addon-* tag must not build or push an app image.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -90,7 +94,7 @@ jobs:
           flavor: |
             latest=false
           tags: |
-            type=match,pattern=v(.*),group=1
+            type=match,pattern=v(.*),group=1,enable=${{ github.event_name == 'release' }}
             type=match,pattern=v(\d+\.\d+).*,group=1,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
             type=ref,event=tag
             type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}

@@ -184,9 +184,11 @@ function repo() {
     const r = env("PINN_REPO");
     return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r) ? r : "0uzu0/pinn";
 }
+// The catalogue comes from the fork's branch (main only mirrors upstream pinn-shost/pinn, which has the
+// upstream add-on list and versions). PINN_ADDON_BRANCH overrides it. Files are read from entry.tag.
 function branch() {
     const b = env("PINN_ADDON_BRANCH");
-    return /^[A-Za-z0-9_.\/-]{1,60}$/.test(b) ? b : "main";
+    return /^[A-Za-z0-9_.\/-]{1,60}$/.test(b) ? b : "china-dev";
 }
 function error(code, text) { const e = new Error(text); e.pinnCode = code; return e; }
 // Line ends are normalised before hashing: a text file that arrives (or was copied in by hand) with CRLF

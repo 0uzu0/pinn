@@ -6,7 +6,8 @@
                                                            rebuild addons/catalog.json (run this after changing an add-on)
 
    Every add-on lives in addons/<id>/ with its manifest addon.json and its files below pb_hooks/ and pb_public/ (the same paths
-   they get on the server). The server (pb_hooks/pinn-addons.js) downloads addons/catalog.json from the branch main, then the
+   they get on the server). The server (pb_hooks/pinn-addons.js) downloads addons/catalog.json from the branch china-dev
+   (or PINN_ADDON_BRANCH), then the
    manifest and every file of the tag addon-<id>-<version>, and compares the SHA-256 checksums - so the lists here must match the files
     exactly. Checked: id = folder, version, minCore, names and texts (zh), allowed paths (the same rule as the server),
    every file listed with the right checksum and no file missing from the list, the files of the page (client.js/css) are part of the

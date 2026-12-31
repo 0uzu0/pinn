@@ -220,49 +220,60 @@ Mit einem Beitrag bist du einverstanden, dass er unter der [Lizenz](../LICENSE) 
 
 ## 本 fork（0uzu0/pinn）：分支、发版与上游同步
 
-**分支模型。** `main` 只是**发布态镜像**，任何开发都不直接进 `main`；`china-dev` 是集成分支，功能分支从它切出、合回它；发版时把 `china-dev` 全量合并进 `main` 并打 tag，`image.yml` 只认 `main` 上的 Release。这样“分支”和“发布”不再互相打架。
+**分支模型。** `main` 是**上游镜像**（跟随 `pinn-shost/pinn` 的 `main`，由 `sync-upstream.yml` 每天快进到上游）；`china-dev` 是本 fork 的**开发、集成与发布分支**。日常开发进 `china-dev`，Release 的 tag 也打在 `china-dev` 的提交上，`image.yml` 按 tag 构建，不要求 `main` 上有代码。**永远不要把 `china-dev` 合进 `main`**（会把上游镜像污染掉，导致 `main` 无法继续快进）；要同步上游时，方向永远是 **`main` → `china-dev`**。
 
-**版本号。** 规则是**三个上游数字 + 第 4 位 = 本 fork 的发布序号**（`2.9.9.1`、`2.9.9.2` …），同步上游到新的 `X.Y.Z` 后从 `X.Y.Z.1` 重新计数。
+插件目录也按这个模型走：`pb_hooks/pinn-addons.js` 默认从 **`china-dev`** 分支下载 `addons/catalog.json`（可用环境变量 `PINN_ADDON_BRANCH` 覆盖，仓库地址用 `PINN_REPO` 覆盖），再按目录里的 `entry.tag` 从 tag 下载每个插件文件并核对 SHA-256。所以推完 `china-dev` 和 `addon-*` tag，插件商店就能用；**不需要**、也**不应该**为了插件目录去合 `main`。
 
-不要用 `-cn` 这类后缀做正式版：`compareVersions` 里带后缀的版本**排在同号无后缀版本之下**（`2.9.9-cn.1 < 2.9.9`，`pb_hooks/pinn-system.js` 的 `compareSuffix`），更新提示会反过来认为上游更“新”，`prereleaseState()` 还会把当前安装当成预发布版。第 4 位没有这两个副作用，而且天然大于它所基于的上游版本。
+**版本号。** 前三位跟上游对齐、第 4 位是本 fork 的发布序号（`2.9.9.1`、`2.9.9.2` …），但**新版本必须严格大于已安装版本**（`release.js` 强制检查，`compareVersions` 逐位比较）。上游升到比当前版本更大的 `X.Y.Z` 时从 `X.Y.Z.1` 开始；若上游版本号比 fork 当前版本小（例如当前 fork 是 `2.9.9.1`、上游刚发 `2.9.1`，`2.9.1.1 < 2.9.9.1`），**不能**降回 `2.9.1.1`，继续递增第 4 位（`2.9.9.2`）即可。合并上游后版本号保持 fork 的值，不要取上游的 `version.txt`。
+
+不要用 `-cn` 这类后缀做正式版：`compareVersions` 里带后缀的版本**排在同号无后缀版本之下**（`2.9.9-cn.1 < 2.9.9`，`pb_hooks/pinn-system.js` 的 `compareSuffix`），更新提示会反过来认为上游更“新”，`prereleaseState()` 还会把当前安装当成预发布版。第 4 位没有这两个副作用。
 
 **发版（一条命令）。**
 
 ```sh
-node src/release.js 2.9.9.2            # 先干跑：树是否干净、版本是否更大、检查是否全绿
-node src/release.js 2.9.9.2 --write    # 改版本（version.txt + languages.js 的 FILE_VERSION）、
-                                       # 构建、check-addons --write、全量检查、提交、打 tag v2.9.9.2
-git push origin HEAD --tags
+node src/release.js 2.9.9.2            # 先干跑：树是否干净、版本是否更大、检查是否全绿，并列出远端还缺的插件 tag 命令
+node src/release.js 2.9.9.2 --write    # 在 china-dev 上改版本（version.txt + languages.js 的 FILE_VERSION）、构建、检查、提交、打 tag
+git push origin china-dev
+git push origin v2.9.9.2               # 以及脚本列出的远端缺失的 addon-* tag（不要只推 --tags 里的无关本地 tag）
 ```
 
-`src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION` 必须一致（`check-keys.js` 会在不一致时失败），所以两处都由脚本改，不手改。脚本末尾会打印 `addon-<id>-<version>` 这类插件 tag —— 插件安装器按它去取文件，插件有改动时一起推。**所有** `addons/catalog.json` 里的插件 tag 都要在远端存在（哪怕这次没改那个插件），否则插件商店里那个插件的安装会 404。
+`src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION` 必须一致（`check-keys.js` 会在不一致时失败），所以两处都由脚本改，不手改。**所有** `addons/catalog.json` 里的插件 tag 都要在远端存在（哪怕这次没改那个插件），且 tag 指向的提交里那份 `addons/<id>/addon.json` 的 SHA-256 和版本号要与目录一致，否则安装器会报 404 或校验失败。`release.js` 末尾会自动比对 `origin` 上已有的 tag，只打印还缺的 `git tag` / `git push origin <tags>` 命令；`--write` 会直接拒绝在 `main` 分支上发版。
 
-**发布后核对线上。** 推完 tag、发布 Release 之后跑：
+**发布后核对线上。** 推完 `china-dev`、tag 和发布 Release 之后跑：
 
 ```sh
 node src/verify-release.js      # 只读公开数据，不用登录；设了 GITHUB_TOKEN 可提高 GitHub API 限额
 ```
 
-它逐项检查并打印缺的那一步该跑什么：`v<版本>` tag 是否在远端且指向当前提交；GitHub Release 是否已发布（且不是预发布）；
-`addons/catalog.json` 里全部 `addon-<id>-<version>` tag 是否都存在；`main` 分支上的 `addons/catalog.json` 是否与本地一致
-（应用从 `main` 读插件目录，发版后要把 `china-dev` 合进 `main`）；ghcr.io 上是否已有 `:<版本>`、`:<主>.<次>`、`:latest`、
+它逐项检查并打印缺的那一步该跑什么：`v<版本>` tag 是否在远端且在 `china-dev` 上；GitHub Release 是否已发布（且不是预发布）；
+`addons/catalog.json` 里全部 `addon-<id>-<version>` tag 是否都在远端，**并实际下载每个 tag 下的 `addon.json` 核对 SHA-256 与版本号**；
+GitHub 上 `china-dev` 分支的 `addons/catalog.json` 是否与本地一致（**不查 `main`**）；ghcr.io 上是否已有 `:<版本>`、`:<主>.<次>`、`:latest`、
 `:sha-<短哈希>` 镜像标签。退出码 0 才算线上就绪。
 
-**镜像标签。** 非预发布的 Release `v2.9.9.1` 会推 `:2.9.9.1`、`:2.9`、`:v2.9.9.1`、`:latest`、`:sha-<短哈希>`；手动 Run workflow
-只推 `:manual`、`:<分支>`、`:sha-<短哈希>`，**不会**动 `:latest`。四段版本号不是合法 semver，`image.yml` 用 `type=match` 从
-tag 名截版本（`type=semver` 只会打一句 warning 然后跳过，一个版本标签都不推）。
+**镜像标签与触发条件。** `image.yml` 只在「发布 tag 以 `v` 开头的 Release」或手动 Run workflow 时运行——给 `addon-*` tag 发 GitHub Release 不会触发镜像构建，避免插件发版覆盖镜像标签。非预发布的 Release `v2.9.9.1`（打在 `china-dev` 提交上即可）会推 `:2.9.9.1`、`:2.9`、`:v2.9.9.1`、`:latest`、`:sha-<短哈希>`；手动 Run workflow 只推 `:manual`、`:<分支>`、`:sha-<短哈希>`，**不会**动 `:latest`。四段版本号不是合法 semver，`image.yml` 用 `type=match` 从 tag 名截版本（`type=semver` 只会打一句 warning 然后跳过，一个版本标签都不推）。
 
-**同步上游（保留合并历史，不要挑单文件）。** 上游是 `https://github.com/pinn-shost/pinn.git` 的 `main` 分支（上游没有 `china-dev`）。上游自带的 `sync-upstream.yml` 每天把 `main` 快进到上游，跟本 fork“`main` 只放发布状态、日常开发在 `china-dev`”的约定冲突，因此已把该文件替换为本 fork 的每周检查工作流；本地合并用自己的脚本：
+**同步上游（方向：`main` → `china-dev`）。** 上游是 `https://github.com/pinn-shost/pinn.git` 的 `main` 分支（上游没有 `china-dev`）。`.github/workflows/sync-upstream.yml`（名称 `Sync upstream main`）每天 03:17 CST（UTC 19:17）或手动运行时依次做两件事：
+1. `mirror`：把本仓库 `main` 从 `pinn-shost/pinn` `main` **快进**（如果 `main` 出现了非上游提交导致分叉，拒绝强推并报错，保护镜像纯净）；
+2. `check`：拉 `origin/main` 到本地，在 `china-dev` 上跑 `src/sync-upstream.js --dry-run --against origin/main` 做内存试合并——**绝不自动合并或推送 `china-dev`**；只要 `main` 还有提交没进 `china-dev`，就创建或追加评论到唯一一个标题为 `[Upstream] pinn-shost/pinn sync report` 的 issue。
+
+本地直接合并 `main` 进 `china-dev`（保留合并提交，下次 `git merge origin/main` 不会重复冲突）：
 
 ```sh
-node src/sync-upstream.js --dry-run    # 从 pinn-shost/pinn 拉 upstream/main，在内存里试合并，列出冲突文件，不动工作区
-node src/sync-upstream.js --apply      # 从 china-dev 切出 sync/upstream-<日期>，merge 上游，冲突则中止并删掉分支；
-                                       # 干净则自动 build + check-all，把重建产物一起提交，等你 push 开 PR
+git checkout china-dev && git pull origin china-dev
+git fetch origin main
+git merge --no-ff origin/main
+node src/build.js && node .github/scripts/check-all.js
+git push origin china-dev
 ```
 
-`.github/workflows/sync-upstream.yml`（名称 `Check upstream`）每周一 03:00（CST，UTC 周日 19:00）在默认分支工作流上自动跑一次 `--dry-run`（也可手动 Run workflow）：只读代码、**绝不自动 push 或合并**；上游有新提交时自动创建或更新唯一一个标题为 `[Upstream] pinn-shost/pinn sync report` 的 issue（已有就追加评论，不刷屏）。`--against <ref>` 可以拿任意本地 ref 当上游来试（离线测试用）。
+也可以用脚本走 `upstream/main`（`pinn-shost/pinn` 的 `main`，与同步后的 `origin/main` 相同）：
 
-必冲突的四个地方及其处理顺序：`src/version.txt` 与 `pb_public/js/languages.js`（`FILE_VERSION`）→ 取上游版本号后按本 fork 规则加第 4 位；`pb_public/index.html` → 不要手改，取上游 `src/` 后跑 `node src/build.js`；`js/versionlog.*` → 按中文规则重新生成。收尾固定跑 `node src/release.js` 干跑（等价于 build --check + check-all）。
+```sh
+node src/sync-upstream.js --dry-run    # 拉 upstream/main 并在内存试合并，列出冲突文件，不动工作区
+node src/sync-upstream.js --apply      # 从 china-dev 切出 sync/upstream-<日期> 合并，干净则自动 build + check-all 并提交（不 push）
+```
+
+`main` → `china-dev` 合并时常见的冲突与正确解法：`src/version.txt` 与 `pb_public/js/languages.js`（`FILE_VERSION`）→ **取 china-dev（fork）的版本号**，不要降成上游版本；`pb_public/index.html` 和 `pb_public/dist/*` → 不手改，解完 `src/` 后跑 `node src/build.js` 重建；`pb_public/js/versionlog.js` → **保留 china-dev 的中文懒加载版**（上游德文大数组不要拿回来）；`pb_public/i18n/versionlog.en.js` → fork 已改为纯中文并在 `7828dbd` 删了此文件，冲突时执行 `git rm pb_public/i18n/versionlog.en.js` 保持删除；上游新修复的中文日志补进 `pb_public/i18n/versionlog.zh.js`。收尾固定跑 `node src/build.js --check` 与 `node .github/scripts/check-all.js`。
 
 **换行符。** `.gitattributes` 已是 `* text=auto eol=lf` 且逐类型列全，`check-addons.js` 与服务端 `pinn-addons.js` 在算哈希前把 CRLF 归一，Windows 上不要再手工改行尾；新增文件类型不必再单独加规则，除非它是二进制（那时标 `binary`）。
 

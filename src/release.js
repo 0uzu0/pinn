@@ -48,6 +48,9 @@ function run(cmd, argv, quiet) {
     fail(cmd + ' ' + argv.join(' ') + ' failed');
   }
 }
+function gitList(argv) {
+  try { return execFileSync('git', argv, { cwd: ROOT, encoding: 'utf8' }).split('\n').map(s => s.trim()).filter(Boolean); } catch (e) { return []; }
+}
 function currentVersion() { return fs.readFileSync(VERSION_FILE, 'utf8').trim(); }
 
 if (!version) fail('usage: node src/release.js <version> [--write]   e.g. node src/release.js ' + nextVersion(currentVersion()));
@@ -82,7 +85,8 @@ if (!WRITE) {
     if (!have) fail('git ' + k + ' is not set – run: git config ' + k + ' "..."');
   }
   const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], true).trim();
-  console.log('   branch: ' + branch + (branch === 'main' ? '  (main is only the mirror – releases come from china-dev)' : ''));
+  if (branch === 'main') fail('do not release from main – main only mirrors upstream pinn-shost/pinn; switch to china-dev');
+  console.log('   branch: ' + branch + '  (release branch; tags point to commits on china-dev)');
 }
 
 // 3. bump both places that carry the version
@@ -118,14 +122,32 @@ if (WRITE) {
   ok('committed and tagged v' + version);
 }
 
-// 6. the add-on tags the installer expects: addon-<id>-<version>
-console.log('\nAdd-on tags (only needed when an add-on changed):');
+// 6. the add-on tags the installer expects: addon-<id>-<version>. Every tag in catalog.json must exist on
+// origin (the installer downloads each file from raw.githubusercontent.com/<repo>/<tag>/…), even for add-ons
+// that did not change in this release. Print only what is still missing on origin.
+console.log('\nAdd-on tags (every tag in catalog.json must exist on origin – the installer downloads from them):');
 let tags = [];
 try {
   const cat = JSON.parse(fs.readFileSync(CATALOG, 'utf8'));
   tags = (cat.addons || []).map(a => a.tag || ('addon-' + a.id + '-' + a.version));
 } catch (e) { tags = []; }
-for (const t of tags) console.log('   git tag ' + t);
-console.log('\nPush:  git push origin HEAD --tags');
-if (WRITE) console.log('Then:  GitHub → Releases → draft a new release for tag v' + version + ' (image.yml builds :' + version + ' and :latest for a non-prerelease).');
+const remoteTags = new Set();
+try {
+  const ls = execFileSync('git', ['ls-remote', '--tags', 'origin'], { cwd: ROOT, encoding: 'utf8' });
+  ls.split('\n').forEach(line => {
+    const m = line.match(/\trefs\/tags\/([^\^]+)$/);
+    if (m) remoteTags.add(m[1]);
+  });
+} catch (e) { console.log('   (could not reach origin to check existing tags – showing all ' + tags.length + ')'); remoteTags.clear(); }
+const missingRemote = remoteTags.size ? tags.filter(t => !remoteTags.has(t)) : tags;
+const localTags = new Set(gitList(['tag', '--list']));
+const needLocal = missingRemote.filter(t => !localTags.has(t));
+if (!missingRemote.length) {
+  console.log('   ✓ all ' + tags.length + ' add-on tags already exist on origin');
+} else {
+  if (needLocal.length) console.log('   git tag ' + needLocal.join(' '));
+  console.log('   git push origin ' + missingRemote.join(' '));
+}
+console.log('\nPush:  git push origin china-dev   (plus the tag: git push origin v' + version + ')');
+if (WRITE) console.log('Then:  GitHub → Releases → draft a new release for tag v' + version + ' (target branch china-dev; image.yml builds :' + version + ' and :latest for a non-prerelease).');
 else console.log('Dry run – nothing was written. Add --write to do it.');

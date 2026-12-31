@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /* pinn. – bring upstream into this fork (fork 0uzu0/pinn, src/sync-upstream.js, since 2.9.9.1)
 
-   The upstream repository ships a "Sync upstream main" workflow that fast-forwards main to
-   pinn-shost/pinn. This fork does not live on main: it works on china-dev and carries its own commits,
-   so that workflow never applies here. This script is the fork's way of catching up:
+   Branch model of this fork: main is the mirror of upstream pinn-shost/pinn main (kept fast-forwarded by
+   .github/workflows/sync-upstream.yml), china-dev is the fork's integration and release branch.
+   Catching up always goes main -> china-dev, never china-dev -> main. This script tests or performs
+   the merge of upstream/main (from pinn-shost/pinn) into china-dev:
 
      node src/sync-upstream.js --dry-run            fetch upstream/main from pinn-shost/pinn, test the merge, list conflicts
      node src/sync-upstream.js --apply              merge upstream/main into a new branch sync/upstream-<date>
      node src/sync-upstream.js --dry-run --offline  do not fetch; use the upstream/main ref that is already fetched
-     node src/sync-upstream.js --dry-run --against <ref>   compare with any other ref (local test, CI)
+     node src/sync-upstream.js --dry-run --against origin/main   compare against the local main mirror instead (CI)
 
    It never pushes and never touches the current branch in --dry-run. The merge test uses
    git merge-tree <base> <ours> <theirs> – the old three-argument form, which works with git 2.30 and newer

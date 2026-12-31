@@ -1,52 +1,98 @@
-# pinn. (fork 0uzu0/pinn) – weekly upstream check against pinn-shost/pinn (main -> our china-dev)
+# pinn. (fork 0uzu0/pinn) – main mirrors upstream pinn-shost/pinn, then checks main -> china-dev
 #
-# Replaces the upstream "Sync upstream main" workflow, which fast-forwarded the mirror branch main
-# from upstream every day. In this fork main holds the released fork state (see image.yml), so an
-# automatic fast-forward of main fights with the release flow.
+# Branch model of this fork:
+#   main       = mirror of upstream pinn-shost/pinn main (fast-forward only, never fork commits)
+#   china-dev  = integration and release branch of this fork (tags vX.Y.Z.N and addon-* live here)
+# Catching up always goes main -> china-dev, never china-dev -> main.
 #
-# What this workflow does instead:
-#   - every Monday at 03:00 China Standard Time (19:00 UTC on Sunday) and on manual "Run workflow",
-#   - checks out china-dev (with full history so git can find the merge base),
-#   - runs node src/sync-upstream.js --dry-run (fetches pinn-shost/pinn main and tests the merge in memory),
-#   - never pushes code and never merges on its own,
-#   - writes or updates ONE GitHub issue titled "[Upstream] pinn-shost/pinn sync report" when upstream
-#     has new commits (so you do not get a new issue every week).
+# Two jobs, every day at 03:17 China Standard Time (19:17 UTC) and on manual "Run workflow":
+#   1. mirror: fast-forward origin/main to pinn-shost/pinn main (refuses if main diverged; never force-pushes).
+#      A push made with GITHUB_TOKEN does not start other workflows, so job 2 runs right after it here.
+#   2. check: dry-run merge of origin/main into china-dev (src/sync-upstream.js --dry-run --against origin/main).
+#      It never merges into or pushes china-dev by itself. When main has commits china-dev does not have yet,
+#      it writes or updates ONE GitHub issue titled "[Upstream] pinn-shost/pinn sync report".
 
-name: Check upstream
+name: Sync upstream main
 
 on:
   schedule:
-    - cron: '0 19 * * 0'
+    - cron: '17 19 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
-  group: check-upstream
+  group: sync-upstream-main
   cancel-in-progress: false
 
 jobs:
-  check:
+  mirror:
+    name: Fast-forward main from pinn-shost/pinn
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: china-dev
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Fast-forward main from pinn-shost/pinn
+        shell: bash
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/pinn-shost/pinn.git
+          git fetch --no-tags upstream main
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+
+          upstream_sha="$(git rev-parse upstream/main)"
+          main_sha="$(git rev-parse origin/main)"
+
+          if [ "$upstream_sha" = "$main_sha" ]; then
+            echo "main already matches upstream/main ($upstream_sha)."
+            exit 0
+          fi
+
+          if ! git merge-base --is-ancestor origin/main upstream/main; then
+            echo "::error::main has diverged from upstream/main; refusing to overwrite it."
+            exit 1
+          fi
+
+          git push origin "$upstream_sha:refs/heads/main"
+          echo "main fast-forwarded from $main_sha to $upstream_sha."
+
+  check:
+    name: Check main -> china-dev merge
+    needs: mirror
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v5
         with:
           ref: china-dev
           fetch-depth: 0
 
-      - name: Dry-run merge of upstream main into china-dev
+      - name: Fetch origin/main
+        shell: bash
+        run: git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+
+      - name: Dry-run merge of main into china-dev
         id: dry
         shell: bash
         run: |
           set +e
-          node src/sync-upstream.js --dry-run > sync-report.txt 2>&1
+          node src/sync-upstream.js --dry-run --against origin/main > sync-report.txt 2>&1
           code=$?
           set -e
           cat sync-report.txt
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
-          # 2 = fetch failed (network), 3 = git too old for merge-tree: fail the job loudly
+          # 2 = local ref missing (should not happen after fetch), 3 = git too old for merge-tree
           if [ "$code" = "2" ] || [ "$code" = "3" ]; then
             exit "$code"
           fi
@@ -60,14 +106,14 @@ jobs:
         run: |
           set -euo pipefail
           if grep -q 'nothing to catch up' sync-report.txt; then
-            echo "china-dev is up to date with upstream/main – nothing to report."
+            echo "china-dev already contains origin/main – nothing to report."
             exit 0
           fi
 
           if [ "$EXIT_CODE" = "0" ]; then
-            status="✅ 上游有新提交，试合并**无冲突**（可以直接合并）"
+            status="✅ main 有新提交尚未合入 china-dev，试合并**无冲突**（可以直接合并）"
           elif [ "$EXIT_CODE" = "1" ]; then
-            status="⚠️ 上游有新提交，试合并**有冲突**（需要人工解冲突）"
+            status="⚠️ main 有新提交尚未合入 china-dev，试合并**有冲突**（需要人工解冲突）"
           else
             status="❌ 试合并脚本异常退出（退出码 ${EXIT_CODE}）"
           fi
@@ -77,15 +123,16 @@ jobs:
             echo "## ${status}"
             echo ""
             echo "- 检查时间（UTC）：$(date -u '+%Y-%m-%d %H:%M')"
-            echo "- 对比方向：上游 \`pinn-shost/pinn\` 的 \`main\` → 本仓库 \`china-dev\`"
+            echo "- 对比方向：本仓库 \`main\`（跟随上游 \`pinn-shost/pinn\` 的 \`main\`）→ \`china-dev\`"
             echo ""
-            echo "### 手动在本地怎么合"
+            echo "### 手动在本地怎么合（main 合进 china-dev，方向不要反）"
             echo '```bash'
-            echo "git checkout china-dev && git pull"
-            echo "node src/sync-upstream.js --dry-run     # 先看试合并结果"
-            echo "node src/sync-upstream.js --apply       # 自动切到 sync/upstream-日期 分支合并并跑测试（不会 push）"
+            echo "git checkout china-dev && git pull origin china-dev"
+            echo "git fetch origin main"
+            echo "git merge --no-ff origin/main"
+            echo "# 若有冲突，解完后：node src/build.js && node .github/scripts/check-all.js"
+            echo "git push origin china-dev"
             echo '```'
-            echo "> 有冲突时手动跑 \`git merge upstream/main\` 解完冲突后，记得跑 \`node src/build.js\` 和 \`node .github/scripts/check-all.js\`。"
             echo ""
             echo "<details><summary>点击查看完整检查日志</summary>"
             echo ""
