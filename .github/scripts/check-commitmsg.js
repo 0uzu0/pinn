@@ -10,7 +10,8 @@
                              scope optional and lower case (web, hooks, addons, ci, docs, build …)
      Sentence style          starts with a capital letter, like the upstream commits
    Either way: at most 100 characters, not ending with a full stop. Merge, revert and fixup commits are let
-   through. The check only runs where .git exists (GitHub Actions, a local clone) and is not part of check-all.js,
+   through, and upstream release commits titled vX.Y.Z (e.g. v2.9.1) are allowed so a pull request merging
+   main into china-dev is not rejected for upstream's own titles. The check only runs where .git exists (GitHub Actions, a local clone) and is not part of check-all.js,
    which also runs on plain release ZIPs without history. */
 
 'use strict';
@@ -25,6 +26,7 @@ function checkMessage(msg) {
   const first = (msg || '').split('\n')[0].trim();
   if (!first) return 'empty commit message';
   if (/^(Merge |Revert |fixup! |squash! )/.test(first)) return null;
+  if (/^v\d+\.\d+(\.\d+)*(-[0-9A-Za-z.]+)?$/.test(first)) return null;
   if (first.length > MAX) return 'first line is ' + first.length + ' characters (max ' + MAX + ')';
   if (!RE.test(first) && !/^[A-Z][^\n]{9,}$/.test(first)) return 'first line "' + first + '" is neither  type(scope): summary  (type one of ' + TYPES.join(', ') + ')  nor a sentence starting with a capital letter';
   if (/[.]$/.test(first)) return 'first line ends with a full stop';

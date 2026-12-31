@@ -289,7 +289,7 @@ node src/sync-upstream.js --apply      # 从 china-dev 切出 sync/upstream-<日
 
 ## 本 fork 的提交信息与追加检查（2.9.9.1 起）
 
-**提交信息**（`check-commitmsg.js`，只在 PR 上跑，检查 PR 里的提交）：首行二选一——`type(scope): 摘要`（type 限 `feat fix perf refactor docs test ci chore build style`，scope 小写可省），或像上游那样以大写字母开头的句子。两种都要求不超过 100 字符、句末不加句号；`Merge ...`、`Revert ...`、`fixup! ...` 放行。
+**提交信息**（`check-commitmsg.js`，只在 PR 上跑，检查 PR 里的提交）：首行二选一——`type(scope): 摘要`（type 限 `feat fix perf refactor docs test ci chore build style`，scope 小写可省），或像上游那样以大写字母开头的句子。两种都要求不超过 100 字符、句末不加句号；`Merge ...`、`Revert ...`、`fixup! ...` 以及上游的发版提交标题（如 `v2.9.1`）放行（否则把 `main` 合进 `china-dev` 开 PR 时会误伤上游提交）。
 
 **`check-all.js` 新增的六项**（均登记在 `.github/workflows/check.yml`）：
 
