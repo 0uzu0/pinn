@@ -87,6 +87,180 @@ const FZ_CHARGE_WHERE = [
   { id: 'public', get label() { return tk('vehicle.chargeAt.public'); }, price: 0.59 },
   { id: 'work', get label() { return tk('vehicle.chargeAt.work'); }, price: 0 },
 ];
+
+/* ---- China: market fuel prices and local reference values (since 2.1.0) ----------------------------------
+   The prices come from GET /api/pinn/vehicles/fuel (pb_hooks/vehicles.pb.js, source qiyoujiage.com, cached six hours per
+   province on the server and here). Only the Chinese region (PINN_REGION.countryCode === 'CN') uses them; every other region
+   keeps its own prices, grades and presets. The chosen province is kept per device (localStorage). */
+const FZ_CN_PROVINCES = [
+  ['beijing', '北京'], ['tianjin', '天津'], ['hebei', '河北'], ['shanxi', '山西'], ['neimenggu', '内蒙古'],
+  ['liaoning', '辽宁'], ['jilin', '吉林'], ['heilongjiang', '黑龙江'], ['shanghai', '上海'], ['jiangsu', '江苏'],
+  ['zhejiang', '浙江'], ['anhui', '安徽'], ['fujian', '福建'], ['jiangxi', '江西'], ['shandong', '山东'],
+  ['henan', '河南'], ['hubei', '湖北'], ['hunan', '湖南'], ['guangdong', '广东'], ['guangxi', '广西'],
+  ['hainan', '海南'], ['chongqing', '重庆'], ['sichuan', '四川'], ['guizhou', '贵州'], ['yunnan', '云南'],
+  ['xizang', '西藏'], ['shanxi-3', '陕西'], ['gansu', '甘肃'], ['qinghai', '青海'], ['ningxia', '宁夏'], ['xinjiang', '新疆']
+];
+const FZ_CN_DEFAULT_PROVINCE = 'jiangsu';
+const FZ_CN_STORE_PROVINCE = 'pinn.vehicles.fuelProvince';
+const FZ_CN_MARKET_TTL = 6 * 3600 * 1000;      // the server refreshes after six hours as well
+const FZ_CN_MARKET_RETRY = 5 * 60 * 1000;      // stale prices: ask again after five minutes
+// Grades at Chinese filling stations. Stored in the log as typed (like "Super E10" elsewhere).
+const FZ_CN_SORTS = { petrol: ['92#', '95#', '98#'], diesel: ['0#', '-10#', '-20#', '-35#'] };
+const FZ_CN_GRADE_KEY = { petrol: { '92#': 'p92', '95#': 'p95', '98#': 'p98' }, diesel: { '0#': 'p0' } };
+// Reference values while neither a market price nor an own entry is known (yuan per litre, kg or kWh)
+const FZ_CN_FUELS = { petrol: 7.77, diesel: 7.42, adblue: 3.5, lpg: 5.2, cng: 4.5, electricity: 0.55, h2: 35 };
+const FZ_CN_CHARGE_PRICES = { home: 0.55, public: 1.2, work: 0 };
+const FZ_CN_CO2_ELECTRICITY = 0.57;            // kg CO₂ per kWh, national grid average (rough)
+const FZ_CN_MARKET = { region: '', data: null, loading: false, error: '', inflight: null, seq: 0 };
+// English texts for the new keys; the Chinese ones live in i18n/vehicles.zh.js (other languages fall back to these).
+const FZ_CN_EN = {
+  'vehicle.fuelMarket.title': 'Today\'s fuel prices',
+  'vehicle.fuelMarket.sub': 'Mainland China · pump reference prices',
+  'vehicle.fuelMarket.province': 'Quoted province',
+  'vehicle.fuelMarket.refresh': 'Refresh fuel prices',
+  'vehicle.fuelMarket.loading': 'Fetching prices for {province}…',
+  'vehicle.fuelMarket.updatedAt': 'Updated {time}',
+  'vehicle.fuelMarket.source': 'Source: qiyoujiage.com',
+  'vehicle.fuelMarket.stale': 'Price source unreachable – showing the last known prices',
+  'vehicle.fuelMarket.refreshFailed': 'Refresh failed – showing the last known prices',
+  'vehicle.fuelMarket.errorTitle': 'Market fuel prices unavailable',
+  'vehicle.fuelMarket.error.network': 'No connection. Check your network and try again.',
+  'vehicle.fuelMarket.error.source_unreachable': 'The price source cannot be reached right now. Please try again later.',
+  'vehicle.fuelMarket.error.source_layout_changed': 'The price source changed its page layout, so prices cannot be read at the moment.',
+  'vehicle.fuelMarket.error.unknown_region': 'This province is not supported yet.',
+  'vehicle.fuelMarket.error.other': 'The service is temporarily unavailable. Please try again later.',
+  'vehicle.fuelMarket.p92': '92# petrol',
+  'vehicle.fuelMarket.p95': '95# petrol',
+  'vehicle.fuelMarket.p98': '98# petrol',
+  'vehicle.fuelMarket.p0': '0# diesel',
+  'vehicle.fuelMarket.unit': 'yuan/litre',
+  'vehicle.fuelMarket.nextAdjust': 'Next price change: {when}',
+  'vehicle.fuelMarket.up': 'Rise expected',
+  'vehicle.fuelMarket.down': 'Cut expected',
+  'vehicle.fuelMarket.flat': 'No change expected',
+  'vehicle.fuelMarket.upRange': 'Estimated {range} yuan per litre higher',
+  'vehicle.fuelMarket.downRange': 'Estimated {range} yuan per litre lower',
+  'vehicle.fuelMarket.perTon': '{dir}: {amount} yuan per tonne',
+  'vehicle.fuelMarket.form.filled': 'Filled in from the {province} market price for {grade}: {price}/litre – editable',
+  'vehicle.fuelMarket.form.marketRef': 'Price edited manually · market price {province} {grade}: {price}/litre',
+  'vehicle.fuelMarket.form.loading': 'Fetching market prices for {province}…',
+  'vehicle.fuelMarket.form.offline': 'No market price available – using your last paid price or a reference value',
+  'vehicle.fuelMarket.form.noQuote': 'No market quote for {fuel} – using your last paid price or a reference value',
+  'vehicle.fuelMarket.form.amountHint': 'At {price} per litre, {amount} buys {qty}'
+};
+function fzIsCn() { return !!(window.PINN_REGION && PINN_REGION.countryCode === 'CN'); }
+// tk with a fallback to the English table above while a language has no text of its own for the new keys
+function fzFuelT(key, vals) {
+  if (window.PINN_I18N && typeof PINN_I18N.has === 'function' && PINN_I18N.has(key)) return tk(key, vals);
+  let s = FZ_CN_EN[key] !== undefined ? FZ_CN_EN[key] : key;
+  if (vals) Object.keys(vals).forEach(k => { s = s.split('{' + k + '}').join(String(vals[k])); });
+  return s;
+}
+function fzFuelMarketEnabled() { return fzIsCn() && !isCurrentUserGuest(); }
+function fzFuelRegion() {
+  const st = FZ_CN_MARKET;
+  if (st.region) return st.region;
+  let id = '';
+  try { id = localStorage.getItem(FZ_CN_STORE_PROVINCE) || ''; } catch (e) { id = ''; }
+  if (!FZ_CN_PROVINCES.some(p => p[0] === id)) id = FZ_CN_DEFAULT_PROVINCE;
+  st.region = id;
+  return id;
+}
+function fzFuelProvinceName(id) { const p = FZ_CN_PROVINCES.find(x => x[0] === id); return p ? p[1] : ''; }
+function fzCnDefaultSort(fuel) { return fzIsCn() && FZ_CN_SORTS[fuel] ? FZ_CN_SORTS[fuel][0] : ''; }
+function fzFuelSorts(fuel) {
+  if (fzIsCn() && FZ_CN_SORTS[fuel]) return FZ_CN_SORTS[fuel].slice();
+  return FZ_FUELS[fuel] && FZ_FUELS[fuel].sorts ? FZ_FUELS[fuel].sorts.slice() : [];
+}
+// Which price of the market answer belongs to a fuel + grade ('' when the grade has no quote of its own)
+function fzFuelGradeKey(fuel, sort) {
+  const m = FZ_CN_GRADE_KEY[fuel];
+  if (!m) return '';
+  return m[sort || fzCnDefaultSort(fuel)] || '';
+}
+function fzFuelMarketData() {
+  if (!fzFuelMarketEnabled()) return null;
+  const st = FZ_CN_MARKET;
+  return st.data && st.data.region === fzFuelRegion() && st.data.prices ? st.data : null;
+}
+function fzFuelMarketPrice(fuel, sort) {
+  const d = fzFuelMarketData();
+  if (!d) return 0;
+  const k = fzFuelGradeKey(fuel, sort);
+  const p = k ? Number(d.prices[k]) : 0;
+  return p > 0 && isFinite(p) ? p : 0;
+}
+// Suggestion when no own price is known: market price (China), local reference value, or the table of FZ_FUELS
+function fzFuelDefaultPrice(fuel) {
+  if (fzIsCn()) {
+    const mk = fzFuelMarketPrice(fuel, fzCnDefaultSort(fuel));
+    if (mk > 0) return mk;
+    if (FZ_CN_FUELS[fuel]) return FZ_CN_FUELS[fuel];
+  }
+  return FZ_FUELS[fuel] ? FZ_FUELS[fuel].price : 0;
+}
+function fzChargeDefaultPrice(where) {
+  if (fzIsCn() && FZ_CN_CHARGE_PRICES[where] !== undefined) return FZ_CN_CHARGE_PRICES[where];
+  return (FZ_CHARGE_WHERE.find(w => w.id === where) || FZ_CHARGE_WHERE[0]).price;
+}
+function fzFuelCo2(fuel) {
+  if (fzIsCn() && fuel === 'electricity') return FZ_CN_CO2_ELECTRICITY;
+  return FZ_FUELS[fuel] && FZ_FUELS[fuel].co2 ? FZ_FUELS[fuel].co2 : 0;
+}
+// Loads the prices of the chosen province (cached six hours, five minutes for stale data). Resolves with the data or null.
+function fzFuelMarketLoad(force) {
+  if (!fzFuelMarketEnabled()) return Promise.resolve(null);
+  const st = FZ_CN_MARKET, region = fzFuelRegion(), now = Date.now();
+  const cached = st.data && st.data.region === region ? st.data : null;
+  if (!force && cached && now - cached.at < (cached.stale ? FZ_CN_MARKET_RETRY : FZ_CN_MARKET_TTL)) return Promise.resolve(cached);
+  if (st.inflight && st.inflight.region === region && (st.inflight.force || !force)) return st.inflight.promise;
+  const seq = ++st.seq;
+  st.loading = true; st.error = '';
+  const url = '/api/pinn/vehicles/fuel?region=' + encodeURIComponent(region) + (force ? '&refresh=1' : '');
+  const promise = apiFetch(url, { cache: 'no-store' })
+    .then(res => res.json().then(body => ({ status: res.status, body: body })))
+    .then(res => {
+      if (seq !== st.seq) return null;
+      st.loading = false; st.inflight = null;
+      const b = res.body;
+      if (res.status === 200 && b && b.ok && b.prices) {
+        st.data = { region: b.region || region, province: b.province || fzFuelProvinceName(region), prices: b.prices, notice: String(b.notice || ''), fetchedAt: b.fetchedAt || '', stale: !!b.stale, at: Date.now() };
+        st.error = '';
+      } else {
+        st.error = (b && b.error) || ('http_' + res.status);
+      }
+      fzFuelMarketChanged();
+      return fzFuelMarketData();
+    })
+    .catch(() => {
+      if (seq !== st.seq) return null;
+      st.loading = false; st.inflight = null; st.error = 'network';
+      fzFuelMarketChanged();
+      return fzFuelMarketData();
+    });
+  st.inflight = { region: region, force: !!force, promise: promise };
+  fzFuelMarketRefreshUi();
+  if (fzModalState && fzModalState.mode === 'log') fzLogMarketHint(fzModalState.type);
+  return promise;
+}
+function fzFuelMarketSetRegion(id) {
+  if (!FZ_CN_PROVINCES.some(p => p[0] === id) || fzFuelRegion() === id) return;
+  const st = FZ_CN_MARKET;
+  st.region = id; st.data = null; st.error = ''; st.loading = false; st.inflight = null; st.seq++;
+  try { localStorage.setItem(FZ_CN_STORE_PROVINCE, id); } catch (e) { /* not stored */ }
+  fzFuelMarketLoad(false);
+}
+// Something arrived (or failed): bring the card, an open entry popup and the calculators up to date
+function fzFuelMarketChanged() {
+  fzFuelMarketRefreshUi();
+  if (!fzFuelMarketEnabled()) return;
+  if (fzModalState && fzModalState.mode === 'log' && document.getElementById('fzlPrice')) fzLogFormUi(true);
+  if (typeof currentView !== 'undefined' && currentView === 'vehicles' && fzTab === 'calculators' && fzToolsBuilt && !fzToolsTouched) {
+    const pane = document.getElementById('fzPane');
+    if (pane) renderVehicleTools(pane);
+  }
+}
+
 const FZ_LOG_TYPES = [
   { id: 'refuel', get label() { return tk('vehicle.log.refuel'); }, icon: '⛽', group: 'energy' },
   { id: 'charge', get label() { return tk('vehicle.log.charge'); }, icon: '🔌', group: 'energy' },
@@ -146,6 +320,7 @@ let fzBalPeriod = 'year';    // 'year' | '12m' | 'total'
 let fzBalYear = new Date().getFullYear();
 let fzToolVehicle = '';
 let fzToolsBuilt = false;
+let fzToolsTouched = false;   // a calculator field was edited by hand (then arriving fuel prices do not rebuild them)
 let fzLogPending = [];       // receipts for a new entry (uploaded after saving)
 let fzAutoTimer = null;
 let fzLastAutoRun = 0;
@@ -271,10 +446,15 @@ function fzParseKm(t) { const v = fzParseInt(t); return fzImp() && isFinite(v) ?
 // are used (US and UK) the consumption is shown in mpg. Electricity (kWh) and gases (kg) are not converted.
 function fzLiq(fuel) { return !!FZ_FUELS[fuel] && FZ_FUELS[fuel].unit === 'l'; }
 function fzQV(fuel, q) { return fzLiq(fuel) && PINN_REGION.gallonFuel() ? PINN_REGION.fuelTo(q) : q; }
-function fzQU(fuel) { return fzLiq(fuel) && PINN_REGION.gallonFuel() ? 'gal' : fzU(FZ_FUELS[fuel].unit); }
+// China: show litres as 升 and consumption as 升/100公里 (stored values and all calculations stay in litres / l per 100 km)
+function fzVUnit(u) {
+  if (!(window.PINN_REGION && PINN_REGION.countryCode === 'CN')) return u;
+  return String(u).replace(/(^|[^A-Za-z])l\/100(?: km)?(?![A-Za-z])/g, '$1升/100公里').replace(/\/l(?![A-Za-z])/g, '/升').replace(/(^|[^A-Za-z])l(?![A-Za-z])/g, '$1升');
+}
+function fzQU(fuel) { return fzLiq(fuel) && PINN_REGION.gallonFuel() ? 'gal' : fzVUnit(fzU(FZ_FUELS[fuel].unit)); }
 function fzPV(fuel, p) { return fzLiq(fuel) && PINN_REGION.gallonFuel() ? PINN_REGION.fuelPriceTo(p) : p; }
 function fzCV(fuel, x) { return fzLiq(fuel) && PINN_REGION.customary() ? PINN_REGION.consTo(x) : x; }
-function fzCU(c) { return fzLiq(c.fuel) && PINN_REGION.customary() ? 'mpg' : fzU(c.unit); }
+function fzCU(c) { return fzLiq(c.fuel) && PINN_REGION.customary() ? 'mpg' : fzVUnit(fzU(c.unit)); }
 // Tank size (l) of a vehicle for the form
 function fzTankV(l) { return PINN_REGION.gallonFuel() ? PINN_REGION.fuelTo(l) : l; }
 function fzParseInt(s) {
@@ -423,8 +603,8 @@ function fzLastPrice(fuel, v, where) {
   const pool = (v ? fzLogsFor(v.id) : fzLogs().slice().sort(fzLogSort)).filter(l => fzLogFuel(l) === fuel && Number(l.price) > 0 && (!where || (l.where || 'home') === where));
   if (pool.length) return Number(pool[pool.length - 1].price);
   if (v) return fzLastPrice(fuel, null, where);
-  if (fuel === 'electricity' && where) return (FZ_CHARGE_WHERE.find(w => w.id === where) || FZ_CHARGE_WHERE[0]).price;
-  return FZ_FUELS[fuel] ? FZ_FUELS[fuel].price : 0;
+  if (fuel === 'electricity' && where) return fzChargeDefaultPrice(where);
+  return fzFuelDefaultPrice(fuel);
 }
 
 /* ---------- Contracts & costs ---------- */
@@ -832,7 +1012,8 @@ function fzLogTitle(l) {
   if (l.type === 'refuel' || l.type === 'charge') {
     const f = FZ_FUELS[fzLogFuel(l)];
     const q = Number(l.qty) > 0 ? fzNum(fzQV(fzLogFuel(l), l.qty), f.unit === 'kWh' ? 1 : 2) + ' ' + fzQU(fzLogFuel(l)) + ' ' : '';
-    return q + (l.sort || f.label) + (l.type === 'charge' && l.where ? ' · ' + ((FZ_CHARGE_WHERE.find(w => w.id === l.where) || {}).label || '') : '');
+    const grade = l.sort ? (fzIsCn() ? l.sort + ' ' + f.label : l.sort) : f.label;
+    return q + grade + (l.type === 'charge' && l.where ? ' · ' + ((FZ_CHARGE_WHERE.find(w => w.id === l.where) || {}).label || '') : '');
   }
   if (l.type === 'km') return (tk('vehicle.odometerReading') + ' ') + fzKmText(l.odo);
   if (l.type === 'hu') return tk('vehicle.log.hu') + (l.huResult ? ' · ' + fzHuResultLabel(l.huResult) : '');
@@ -854,6 +1035,110 @@ function fzLinkLabel(id) {
 }
 
 /* ---------- Page ---------- */
+// ---- Market fuel card (China) ---------------------------------------------------------------------------------
+// "Next adjustment" line of the source: "下次油价1月8日24时调整 目前预计预计上调90元/吨(0.07元/升-0.08元/升),…"
+// → { when: '1月8日24时', dir: 'up'|'down'|'flat'|'', range: '0.07–0.08', perTon: '90', text: cleaned notice }
+function fzFuelNotice(notice) {
+  const text = String(notice || '').replace(/预计预计/g, '预计').replace(/\s+/g, ' ').trim();
+  const out = { when: '', dir: '', range: '', perTon: '', text: text };
+  let m = /下次油价\s*(\d{1,2}月\d{1,2}日\d{1,2}时)\s*调整/.exec(text);
+  if (m) out.when = m[1];
+  if (/预计[^。]{0,14}?上调/.test(text)) out.dir = 'up';
+  else if (/预计[^。]{0,14}?下调/.test(text)) out.dir = 'down';
+  else if (/预计[^。]{0,14}?(搁浅|不调整|不作调整)/.test(text)) out.dir = 'flat';
+  m = /([\d.]+)\s*元\/升\s*[-–—~至]\s*([\d.]+)\s*元\/升/.exec(text);
+  if (m) out.range = m[1] + '–' + m[2];
+  m = /(?:上调|下调|提高|降低)\s*(\d+(?:\.\d+)?)\s*元\/吨/.exec(text);
+  if (m) out.perTon = m[1];
+  return out;
+}
+function fzFuelTime(iso, at) {
+  const d = iso ? new Date(iso) : new Date(at || Date.now());
+  if (isNaN(d.getTime())) return '';
+  const p = n => (n < 10 ? '0' : '') + n;
+  const now = new Date();
+  const hm = p(d.getHours()) + ':' + p(d.getMinutes());
+  return d.toDateString() === now.toDateString() ? hm : p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + hm;
+}
+function fzFuelMoney(p) {
+  const n = Number(p) || 0;
+  return curSym() + (window.PINN_REGION && PINN_REGION.num ? PINN_REGION.num(n, 2, 2) : n.toFixed(2));
+}
+function fzFuelSum(v) {
+  const n = Number(v) || 0;
+  return curSym() + (window.PINN_REGION && PINN_REGION.num ? PINN_REGION.num(n, Number.isInteger(n) ? 0 : 2, 2) : String(n));
+}
+function fzFuelCardHtml() {
+  if (!fzFuelMarketEnabled()) return '';
+  return `<div id="fzFuelCard" class="fz-fuel-card">${fzFuelCardInner()}</div>`;
+}
+function fzFuelCardInner() {
+  const st = FZ_CN_MARKET, region = fzFuelRegion(), province = fzFuelProvinceName(region) || region;
+  const data = fzFuelMarketData();
+  const loading = st.loading;
+  const opts = FZ_CN_PROVINCES.map(p => `<option value="${p[0]}"${p[0] === region ? ' selected' : ''}>${escapeHtml(p[1])}</option>`).join('');
+  const head = `
+    <div class="fz-fuel-head">
+      <div class="fz-fuel-title-wrap">
+        <span class="fz-fuel-logo" aria-hidden="true">⛽</span>
+        <div class="min-w-0">
+          <div class="fz-fuel-title">${escapeHtml(fzFuelT('vehicle.fuelMarket.title'))}</div>
+          <div class="fz-fuel-sub">${escapeHtml(fzFuelT('vehicle.fuelMarket.sub'))}</div>
+        </div>
+      </div>
+      <div class="fz-fuel-tools">
+        <select id="fzFuelProvince" class="fz-fuel-prov" aria-label="${escapeHtml(fzFuelT('vehicle.fuelMarket.province'))}" title="${escapeHtml(fzFuelT('vehicle.fuelMarket.province'))}">${opts}</select>
+        <button type="button" id="fzFuelRefresh" class="fz-fuel-refresh${loading ? ' is-loading' : ''}" aria-label="${escapeHtml(fzFuelT('vehicle.fuelMarket.refresh'))}" title="${escapeHtml(fzFuelT('vehicle.fuelMarket.refresh'))}"${loading ? ' disabled' : ''}><span class="fz-fuel-refresh-ic" aria-hidden="true">↻</span></button>
+      </div>
+    </div>`;
+  let body = '';
+  if (data) {
+    const tiles = ['p92', 'p95', 'p98', 'p0'].map(k => {
+      const val = Number(data.prices[k]) || 0;
+      return `<div class="fz-fuel-tile"><div class="fz-fuel-grade">${escapeHtml(fzFuelT('vehicle.fuelMarket.' + k))}</div><div class="fz-fuel-price">${val > 0 ? escapeHtml(fzFuelMoney(val)) : '–'}</div><div class="fz-fuel-unit">${escapeHtml(fzFuelT('vehicle.fuelMarket.unit'))}</div></div>`;
+    }).join('');
+    const n = fzFuelNotice(data.notice);
+    const dirText = n.dir === 'up' ? fzFuelT('vehicle.fuelMarket.up') : n.dir === 'down' ? fzFuelT('vehicle.fuelMarket.down') : n.dir === 'flat' ? fzFuelT('vehicle.fuelMarket.flat') : '';
+    let noticeHtml = '';
+    if (n.when || dirText) {
+      const when = n.when ? fzFuelT('vehicle.fuelMarket.nextAdjust', { when: n.when }) : '';
+      const detail = n.dir === 'up' && n.range ? fzFuelT('vehicle.fuelMarket.upRange', { range: n.range })
+        : n.dir === 'down' && n.range ? fzFuelT('vehicle.fuelMarket.downRange', { range: n.range })
+        : (n.perTon && dirText ? fzFuelT('vehicle.fuelMarket.perTon', { dir: dirText, amount: n.perTon }) : '');
+      noticeHtml = `<div class="fz-fuel-notice"><div class="fz-fuel-notice-main"><span class="fz-fuel-when">${escapeHtml(when || dirText)}</span>${dirText && n.when ? `<span class="fz-fuel-pill is-${n.dir || 'flat'}">${escapeHtml(dirText)}</span>` : ''}</div>${detail ? `<div class="fz-fuel-notice-detail">${escapeHtml(detail)}</div>` : ''}</div>`;
+    } else if (n.text) {
+      noticeHtml = `<div class="fz-fuel-notice"><div class="fz-fuel-notice-detail">${escapeHtml(n.text)}</div></div>`;
+    }
+    const updated = fzFuelTime(data.fetchedAt, data.at);
+    const staleText = data.stale ? fzFuelT('vehicle.fuelMarket.stale') : (st.error ? fzFuelT('vehicle.fuelMarket.refreshFailed') : '');
+    body = `<div class="fz-fuel-tiles">${tiles}</div>${noticeHtml}
+      <div class="fz-fuel-foot">
+        <span>${escapeHtml((updated ? fzFuelT('vehicle.fuelMarket.updatedAt', { time: updated }) : '') + (updated ? ' · ' : '') + fzFuelT('vehicle.fuelMarket.source'))}</span>
+        ${staleText ? `<span class="fz-fuel-stale">${escapeHtml(staleText)}</span>` : ''}
+      </div>`;
+  } else if (st.error) {
+    const key = 'vehicle.fuelMarket.error.' + st.error;
+    let msg = fzFuelT(key, { province: province });
+    if (msg === key) msg = fzFuelT('vehicle.fuelMarket.error.other');
+    body = `<div class="fz-fuel-empty"><div class="fz-fuel-empty-ic" aria-hidden="true">📡</div><div><div class="fz-fuel-empty-title">${escapeHtml(fzFuelT('vehicle.fuelMarket.errorTitle'))}</div><div class="fz-fuel-empty-sub">${escapeHtml(msg)}</div></div></div>`;
+  } else {
+    const sk = ['p92', 'p95', 'p98', 'p0'].map(k => `<div class="fz-fuel-tile is-skeleton"><div class="fz-fuel-grade">${escapeHtml(fzFuelT('vehicle.fuelMarket.' + k))}</div><div class="fz-fuel-price">—</div><div class="fz-fuel-unit">${escapeHtml(fzFuelT('vehicle.fuelMarket.unit'))}</div></div>`).join('');
+    body = `<div class="fz-fuel-tiles">${sk}</div><div class="fz-fuel-loading"><span class="fz-fuel-spin" aria-hidden="true"></span>${escapeHtml(fzFuelT('vehicle.fuelMarket.loading', { province: province }))}</div>`;
+  }
+  return head + body;
+}
+function fzBindFuelCard() {
+  const sel = document.getElementById('fzFuelProvince');
+  if (sel) sel.addEventListener('change', () => { fzFuelMarketSetRegion(sel.value); });
+  const btn = document.getElementById('fzFuelRefresh');
+  if (btn) btn.addEventListener('click', () => { if (!FZ_CN_MARKET.loading) fzFuelMarketLoad(true); });
+}
+function fzFuelMarketRefreshUi() {
+  const card = document.getElementById('fzFuelCard');
+  if (!card) return;
+  card.innerHTML = fzFuelCardInner();
+  fzBindFuelCard();
+}
 function fzEur(v) { return fmtEur(v || 0); }
 function renderVehicles() {
   renderFundPills();
@@ -913,7 +1198,7 @@ function renderVehicleList(pane) {
   const active = fzActiveVehicles();
   const archived = fzVehicles().filter(fzIsArchived);
   if (!fzVehicles().length) {
-    pane.innerHTML = `
+    pane.innerHTML = `${fzFuelCardHtml()}
       <div class="rounded-2xl bg-white border border-dashed border-ink/20 p-6 text-center">
         <div class="fz-empty-car mb-2">🚗</div>
         <div class="font-serif text-lg mb-1">${tk('vehicle.noVehiclesYet')}</div>
@@ -922,6 +1207,8 @@ function renderVehicleList(pane) {
           ${FZ_KINDS.map(k => `<button type="button" class="fz-kind-btn px-3 py-2 text-sm" data-fzact="new-kind" data-kind="${k.id}">${k.icon} ${escapeHtml(k.label)}</button>`).join('')}
         </div>
       </div>`;
+    fzBindFuelCard();
+    if (fzFuelMarketEnabled()) fzFuelMarketLoad(false);
     return;
   }
   const rows = active.map(v => ({ v, monthly: fzMonthlyCost(v), cons: fzMainConsumption(v), due: fzDueItems(v, today), odo: fzCurrentOdo(v) }));
@@ -970,7 +1257,7 @@ function renderVehicleList(pane) {
         <span class="shrink-0 text-right">
           <span class="block text-sm font-semibold">${r.monthly > 0 ? fzEur(r.monthly) : '–'}</span>
           <span class="block text-[11px] text-ink/45">${tk('depot.perMonth')}</span>
-          ${r.cons ? `<span class="block text-[11px] text-ink/45 mt-1">${r.cons.estimated ? '≈ ' : 'Ø '}${fzNum(fzCV(r.cons.fuel, r.cons.avg), 1)} ${escapeHtml(fzLiq(r.cons.fuel) && PINN_REGION.customary() ? 'mpg' : fzU(r.cons.unit.replace('/100 km', '')))}</span>` : ''}
+          ${r.cons ? `<span class="block text-[11px] text-ink/45 mt-1">${r.cons.estimated ? '≈ ' : 'Ø '}${fzNum(fzCV(r.cons.fuel, r.cons.avg), 1)} ${escapeHtml(fzLiq(r.cons.fuel) && PINN_REGION.customary() ? 'mpg' : fzVUnit(fzU(r.cons.unit.replace('/100 km', ''))))}</span>` : ''}
         </span>
       </button>`;
   }).join('');
@@ -988,9 +1275,11 @@ function renderVehicleList(pane) {
         </button>`).join('')}</div>
     </details>` : '';
 
-  pane.innerHTML = summary + dueHtml + (cards ? `<div class="flex flex-col gap-2">${cards}</div>` : ('<p class="text-sm text-ink/40 italic text-center py-4">' + tk('vehicle.noActiveVehicle') + '</p>')) + archHtml;
+  pane.innerHTML = summary + fzFuelCardHtml() + dueHtml + (cards ? `<div class="flex flex-col gap-2">${cards}</div>` : ('<p class="text-sm text-ink/40 italic text-center py-4">' + tk('vehicle.noActiveVehicle') + '</p>')) + archHtml;
   const det = pane.querySelector('[data-fzdetails="archived"]');
   if (det) det.addEventListener('toggle', () => { fzShowArchived = det.open; });
+  fzBindFuelCard();
+  if (fzFuelMarketEnabled()) fzFuelMarketLoad(false);
 }
 
 /* ---------- Detail ---------- */
@@ -1168,7 +1457,7 @@ function renderVehicleDetail(pane, v) {
         </span>
         <span class="shrink-0 text-right">
           ${Number(l.amount) > 0 ? `<span class="block text-sm font-semibold">${fzEur(l.amount)}</span>` : ''}
-          ${segVal ? `<span class="block text-[11px] text-ink/45">${fzNum(fzCV(fzLogFuel(l), segVal), 1)} ${escapeHtml(fzLiq(fzLogFuel(l)) && PINN_REGION.customary() ? 'mpg' : fzU(FZ_FUELS[fzLogFuel(l)].unit) + '/100')}</span>` : (Number(l.amount) > 0 && !l.booked ? ('<span class="block text-[10px] text-ink/40">' + tk('home.notFinance') + '</span>') : '')}
+          ${segVal ? `<span class="block text-[11px] text-ink/45">${fzNum(fzCV(fzLogFuel(l), segVal), 1)} ${escapeHtml(fzLiq(fzLogFuel(l)) && PINN_REGION.customary() ? 'mpg' : fzVUnit(fzU(FZ_FUELS[fzLogFuel(l)].unit) + '/100'))}</span>` : (Number(l.amount) > 0 && !l.booked ? ('<span class="block text-[10px] text-ink/40">' + tk('home.notFinance') + '</span>') : '')}
         </span>
       </button>`;
   }).join('');
@@ -1234,7 +1523,7 @@ function renderVehicleDetail(pane, v) {
   if (v.vin) drows.push([k.bike ? tk('vehicle.frameNumber') : tk('vehicle.vin'), v.vin, true]);
   if (v.hsn || v.tsn) drows.push(['HSN / TSN', [v.hsn, v.tsn].filter(Boolean).join(' / '), true]);
   if (fzIsYm(v.firstReg)) drows.push([k.bike ? tk('home.yearManufacture') : tk('vehicle.firstRegistration'), v.firstReg.slice(5, 7) + '/' + v.firstReg.slice(0, 4)]);
-  if (Number(v.tank) > 0) drows.push([tk('vehicle.tank'), fzNum(fzTankV(v.tank), 0) + ' ' + (PINN_REGION.gallonFuel() ? 'gal' : fzU('l'))]);
+  if (Number(v.tank) > 0) drows.push([tk('vehicle.tank'), fzNum(fzTankV(v.tank), 0) + ' ' + (PINN_REGION.gallonFuel() ? 'gal' : fzVUnit(fzU('l')))]);
   if (Number(v.battery) > 0) drows.push([tk('vehicle.battery'), fzNum(v.battery, 1) + ' ' + fzU('kWh')]);
   if (vtIsIso(v.purchaseDate) || Number(v.purchasePrice) > 0) drows.push([tk('vehicle.bought'), [vtIsIso(v.purchaseDate) ? vtFmt(v.purchaseDate) : '', Number(v.purchasePrice) > 0 ? fzEur(v.purchasePrice) : '', v.odoStart !== '' && Number(v.odoStart) >= 0 && v.odoStart != null ? 'bei ' + fzKmText(v.odoStart) : ''].filter(Boolean).join(' · ')]);
   if (Number(v.value) > 0) drows.push([tk('vehicle.currentValue'), fzEur(v.value) + (vtIsIso(v.valueDate) ? ' ' + tk('vehicle.asOfDate', { date: vtFmt(v.valueDate) }) : '')]);
@@ -1312,7 +1601,7 @@ function renderVehicleBalance(pane) {
     e.qty += Number(l.qty) || 0;
     e.cost += Number(l.amount) || 0;
   }));
-  const co2 = Object.keys(energy).reduce((s, f) => s + energy[f].qty * (FZ_FUELS[f].co2 || 0), 0);
+  const co2 = Object.keys(energy).reduce((s, f) => s + energy[f].qty * fzFuelCo2(f), 0);
   const energyRows = Object.keys(energy).filter(f => energy[f].qty > 0).map(f => {
     const e = energy[f], u = FZ_FUELS[f].unit;
     return `<div class="vt-row"><span>${escapeHtml(FZ_FUELS[f].label)}</span><span>${fzNum(fzQV(f, e.qty), u === 'kWh' ? 0 : 1)} ${fzQU(f)} · ${fzEur(e.cost)}${e.cost > 0 && e.qty > 0 ? ' · Ø ' + fzNum(fzPV(f, e.cost / e.qty), u === 'kWh' ? 2 : 3) + ' ' + curSym() + '/' + fzQU(f) : ''}</span></div>`;
@@ -1399,8 +1688,23 @@ function fzToolDefaults() {
     pPublic: Math.round(fzLastPrice('electricity', null, 'public') * 1000) / 1000,
   };
 }
+// Presets of the calculators: typical values of the chosen market (China in yuan) or the original ones
+function fzToolPresets() {
+  if (fzIsCn()) return {
+    vFix: '4000', vMaint: '1500', vBuy: '120000', eCons: '15', eHome: '80', eFix: '4500', eMaint: '600', eBuy: '150000',
+    lpgCost: '6000', lpgExtra: '200', bikeKm: 5, bikeDays: '5', bikeWeeks: '45', bikePerKm: '1', bikeCost: '200',
+    detourQty: '45', detourDiff: '0.3', detourUnit: '元/升', detourKm: 4
+  };
+  return {
+    vFix: '650', vMaint: '450', vBuy: '30000', eCons: '17', eHome: '80', eFix: '550', eMaint: '300', eBuy: '36000',
+    lpgCost: '2800', lpgExtra: '80', bikeKm: 7, bikeDays: '3', bikeWeeks: '40', bikePerKm: numDec(fzImp() ? '0.48' : '0.30'), bikeCost: '150',
+    detourQty: '45', detourDiff: '6', detourUnit: 'ct/l', detourKm: 6
+  };
+}
 function renderVehicleTools(pane) {
   const d = fzToolDefaults();
+  const p = fzToolPresets();
+  fzToolsTouched = false;
   const dec = x => fzDecInput(x);
   const vSel = fzActiveVehicles().length ? `
     <div class="flex items-center gap-2">
@@ -1418,39 +1722,40 @@ function renderVehicleTools(pane) {
     + tool('fzResTrip', '🧭', tk('vehicle.tripCosts'), tk('vehicle.whatDoesTripCost'), `
       <div class="fz-grid2">${fzToolIn('fzT1Km', tk('vehicle.distance'), String(fzD(120)), 'km', { int: true })}${fzToolIn('fzT1Pers', tk('home.people'), '1', '', { int: true })}</div>
       <label class="fz-check"><input type="checkbox" id="fzT1Back" class="fz-calc" checked /> ${tk('vehicle.returnTrip')}</label>
-      <div class="fz-grid2">${fzToolIn('fzT1Cons', tk('vehicle.consumption2'), dec(d.cons), d.unit + '/100')}${fzToolIn('fzT1Price', tk('lists.item.price'), dec(d.price), curSym() + '/' + d.unit)}</div>
+      <div class="fz-grid2">${fzToolIn('fzT1Cons', tk('vehicle.consumption2'), dec(d.cons), fzVUnit(d.unit + '/100'))}${fzToolIn('fzT1Price', tk('lists.item.price'), dec(d.price), fzVUnit(curSym() + '/' + d.unit))}</div>
       ${fzToolIn('fzT1PerKm', fzDL(tk('vehicle.fullCostPerKm')), d.perKm != null ? fzDecInput(fzPerD(d.perKm), 2) : '', curSym() + '/km')}`, true)
     + tool('fzResEv', '⚡', tk('vehicle.electricCombustion'), tk('vehicle.annualCostsComparedWhen'), `
       ${fzToolIn('fzT2Km', tk('vehicle.mileagePerYear'), String(fzD(d.kmYear)), 'km', { int: true })}
       <div class="text-xs font-semibold text-ink/55 mb-2 mt-1">${tk('vehicle.combustion')}</div>
-      <div class="fz-grid2">${fzToolIn('fzT2VCons', tk('vehicle.consumption2'), dec(d.petrol), 'l/100')}${fzToolIn('fzT2VPrice', tk('vehicle.fuelPrice'), dec(d.pPetrol), curSym() + '/l')}</div>
-      <div class="fz-grid2">${fzToolIn('fzT2VFix', tk('vehicle.taxInsurance'), '650', curSym() + tk('vehicle.perYearUnit'), { int: true })}${fzToolIn('fzT2VMaint', tk('home.maintenance2'), '450', curSym() + tk('vehicle.perYearUnit'), { int: true })}</div>
-      ${fzToolIn('fzT2VBuy', tk('home.purchasePrice'), '30000', curSym(), { int: true })}
+      <div class="fz-grid2">${fzToolIn('fzT2VCons', tk('vehicle.consumption2'), dec(d.petrol), fzVUnit('l/100'))}${fzToolIn('fzT2VPrice', tk('vehicle.fuelPrice'), dec(d.pPetrol), fzVUnit(curSym() + '/l'))}</div>
+      <div class="fz-grid2">${fzToolIn('fzT2VFix', tk('vehicle.taxInsurance'), p.vFix, curSym() + tk('vehicle.perYearUnit'), { int: true })}${fzToolIn('fzT2VMaint', tk('home.maintenance2'), p.vMaint, curSym() + tk('vehicle.perYearUnit'), { int: true })}</div>
+      ${fzToolIn('fzT2VBuy', tk('home.purchasePrice'), p.vBuy, curSym(), { int: true })}
       <div class="text-xs font-semibold text-ink/55 mb-2 mt-1">${tk('vehicle.electric')}</div>
-      <div class="fz-grid2">${fzToolIn('fzT2ECons', tk('vehicle.consumption2'), '17', 'kWh/100')}${fzToolIn('fzT2EHome', tk('vehicle.shareHome'), '80', '%', { int: true })}</div>
+      <div class="fz-grid2">${fzToolIn('fzT2ECons', tk('vehicle.consumption2'), p.eCons, 'kWh/100')}${fzToolIn('fzT2EHome', tk('vehicle.shareHome'), p.eHome, '%', { int: true })}</div>
       <div class="fz-grid2">${fzToolIn('fzT2EPHome', tk('vehicle.electricityHome'), dec(d.pHome), curSym() + '/kWh')}${fzToolIn('fzT2EPPub', tk('vehicle.electricityGo'), dec(d.pPublic), curSym() + '/kWh')}</div>
-      <div class="fz-grid2">${fzToolIn('fzT2EFix', tk('vehicle.taxInsurance'), '550', curSym() + tk('vehicle.perYearUnit'), { int: true })}${fzToolIn('fzT2EMaint', tk('home.maintenance2'), '300', curSym() + tk('vehicle.perYearUnit'), { int: true })}</div>
-      ${fzToolIn('fzT2EBuy', tk('home.purchasePrice'), '36000', curSym(), { int: true })}
+      <div class="fz-grid2">${fzToolIn('fzT2EFix', tk('vehicle.taxInsurance'), p.eFix, curSym() + tk('vehicle.perYearUnit'), { int: true })}${fzToolIn('fzT2EMaint', tk('home.maintenance2'), p.eMaint, curSym() + tk('vehicle.perYearUnit'), { int: true })}</div>
+      ${fzToolIn('fzT2EBuy', tk('home.purchasePrice'), p.eBuy, curSym(), { int: true })}
       <p class="text-[11px] text-ink/45 mb-2">${tk('vehicle.dependingFirstRegistrationE')}</p>`)
     + tool('fzResLpg', '🔥', tk('vehicle.lpgWorth'), tk('vehicle.savingsPerYearPayback'), `
-      <div class="fz-grid2">${fzToolIn('fzT3Cost', tk('vehicle.conversion'), '2800', curSym(), { int: true })}${fzToolIn('fzT3Km', tk('vehicle.mileage'), String(fzD(d.kmYear)), fzDL(tk('vehicle.kmYear')), { int: true })}</div>
-      <div class="fz-grid2">${fzToolIn('fzT3Cons', tk('vehicle.petrolConsumption'), dec(d.petrol), 'l/100')}${fzToolIn('fzT3PB', tk('vehicle.petrolPrice'), dec(d.pPetrol), curSym() + '/l')}</div>
-      <div class="fz-grid2">${fzToolIn('fzT3More', tk('vehicle.extraLpgConsumption'), '20', '%', { int: true })}${fzToolIn('fzT3PL', tk('vehicle.lpgPrice'), dec(d.pLpg), curSym() + '/l')}</div>
-      ${fzToolIn('fzT3Extra', tk('vehicle.additionalCostsGasInspection'), '80', curSym() + tk('vehicle.perYearUnit'), { int: true })}`)
+      <div class="fz-grid2">${fzToolIn('fzT3Cost', tk('vehicle.conversion'), p.lpgCost, curSym(), { int: true })}${fzToolIn('fzT3Km', tk('vehicle.mileage'), String(fzD(d.kmYear)), fzDL(tk('vehicle.kmYear')), { int: true })}</div>
+      <div class="fz-grid2">${fzToolIn('fzT3Cons', tk('vehicle.petrolConsumption'), dec(d.petrol), fzVUnit('l/100'))}${fzToolIn('fzT3PB', tk('vehicle.petrolPrice'), dec(d.pPetrol), fzVUnit(curSym() + '/l'))}</div>
+      <div class="fz-grid2">${fzToolIn('fzT3More', tk('vehicle.extraLpgConsumption'), '20', '%', { int: true })}${fzToolIn('fzT3PL', tk('vehicle.lpgPrice'), dec(d.pLpg), fzVUnit(curSym() + '/l'))}</div>
+      ${fzToolIn('fzT3Extra', tk('vehicle.additionalCostsGasInspection'), p.lpgExtra, curSym() + tk('vehicle.perYearUnit'), { int: true })}`)
     + tool('fzResBike', '🚲', tk('vehicle.bikeInsteadCar'), tk('vehicle.whatDoesCommutingBike'), `
-      <div class="fz-grid2">${fzToolIn('fzT4Km', tk('vehicle.oneWayDistance'), String(fzD(7)), 'km')}${fzToolIn('fzT4Days', tk('vehicle.daysPerWeek'), '3', '', { int: true })}</div>
-      <div class="fz-grid2">${fzToolIn('fzT4Weeks', tk('vehicle.weeksPerYear'), '40', '', { int: true })}${fzToolIn('fzT4PerKm', fzDL(tk('vehicle.carCostsPerKm')), d.perKm != null ? fzDecInput(fzPerD(d.perKm), 2) : numDec(fzImp() ? '0.48' : '0.30'), curSym() + '/km')}</div>
-      <div class="fz-grid2">${fzToolIn('fzT4Cons', tk('vehicle.carConsumption'), dec(d.fuel === 'electricity' ? 7 : d.cons), 'l/100')}${fzToolIn('fzT4Bike', tk('vehicle.bikeCosts'), '150', curSym() + tk('vehicle.perYearUnit'), { int: true })}</div>
+      <div class="fz-grid2">${fzToolIn('fzT4Km', tk('vehicle.oneWayDistance'), String(fzD(p.bikeKm)), 'km')}${fzToolIn('fzT4Days', tk('vehicle.daysPerWeek'), p.bikeDays, '', { int: true })}</div>
+      <div class="fz-grid2">${fzToolIn('fzT4Weeks', tk('vehicle.weeksPerYear'), p.bikeWeeks, '', { int: true })}${fzToolIn('fzT4PerKm', fzDL(tk('vehicle.carCostsPerKm')), d.perKm != null ? fzDecInput(fzPerD(d.perKm), 2) : p.bikePerKm, curSym() + '/km')}</div>
+      <div class="fz-grid2">${fzToolIn('fzT4Cons', tk('vehicle.carConsumption'), dec(d.fuel === 'electricity' ? 7 : d.cons), fzVUnit('l/100'))}${fzToolIn('fzT4Bike', tk('vehicle.bikeCosts'), p.bikeCost, curSym() + tk('vehicle.perYearUnit'), { int: true })}</div>
       <label class="fz-check"><input type="checkbox" id="fzT4Ebike" class="fz-calc" /> ${tk('vehicle.eBike')}</label>`)
     + tool('fzResDetour', '📍', tk('vehicle.detourCheaperPetrolStation'), tk('vehicle.detourWorthFewCents'), `
-      <div class="fz-grid2">${fzToolIn('fzT5Qty', tk('vehicle.fuelAmount'), '45', 'l', { int: true })}${fzToolIn('fzT5Diff', tk('vehicle.priceDifference'), '6', 'ct/l')}</div>
-      <div class="fz-grid2">${fzToolIn('fzT5Km', tk('vehicle.detourBack'), String(fzD(6)), 'km')}${fzToolIn('fzT5Cons', tk('vehicle.consumption2'), dec(d.fuel === 'electricity' ? 7 : d.cons), 'l/100')}</div>
-      ${fzToolIn('fzT5Price', tk('vehicle.fuelPrice'), dec(d.fuel === 'electricity' ? d.pPetrol : d.price), curSym() + '/l')}`)
+      <div class="fz-grid2">${fzToolIn('fzT5Qty', tk('vehicle.fuelAmount'), p.detourQty, 'l', { int: true })}${fzToolIn('fzT5Diff', tk('vehicle.priceDifference'), p.detourDiff, p.detourUnit)}</div>
+      <div class="fz-grid2">${fzToolIn('fzT5Km', tk('vehicle.detourBack'), String(fzD(p.detourKm)), 'km')}${fzToolIn('fzT5Cons', tk('vehicle.consumption2'), dec(d.fuel === 'electricity' ? 7 : d.cons), fzVUnit('l/100'))}</div>
+      ${fzToolIn('fzT5Price', tk('vehicle.fuelPrice'), dec(d.fuel === 'electricity' ? d.pPetrol : d.price), fzVUnit(curSym() + '/l'))}`)
     + ('<p class="text-[11px] text-ink/45 px-1">' + tk('vehicle.allCalculatorsEstimatesSuggested') + '</p>');
   fzToolsBuilt = true;
   const sel = document.getElementById('fzToolVehicleSel');
   if (sel) sel.addEventListener('change', () => { fzToolVehicle = sel.value; renderVehicleTools(pane); });
   fzCalc();
+  if (fzFuelMarketEnabled()) fzFuelMarketLoad(false);
 }
 function fzCalc() {
   // Fields shown in mpg or per gal are converted back to l/100 km and per litre here
@@ -1467,7 +1772,8 @@ function fzCalc() {
   const npk = id => n(id) / (fzImp() ? FZ_MI : 1);
   const ok = x => isFinite(x) && x >= 0;
   const set = (id, html, tone = '') => { const el = document.getElementById(id); if (el) { el.innerHTML = html; el.className = 'fz-res mt-1' + (tone ? ' ' + tone : ''); } };
-  const unitOf = id => { const el = document.getElementById(id); const sp = el && el.parentElement.querySelector('span'); return sp ? sp.textContent.replace('/100', '') : 'l'; };
+  // Consumption is shown as l/100, 升/100公里 or mpg; the litres bought are always litres (or gallons where used)
+  const isMpg = id => { const el = document.getElementById(id); const sp = el && el.parentElement.querySelector('span'); return !!sp && sp.textContent === 'mpg'; };
 
   // 1 Trip costs
   let km = nk('fzT1Km');
@@ -1477,7 +1783,7 @@ function fzCalc() {
   if (ok(km) && ok(cons) && ok(price) && km > 0) {
     const qty = km * cons / 100;
     const cost = qty * price;
-    let html = tk('vehicle.calc.energy', { amount: `<b>${fzEur(cost)}</b>`, qty: (unitOf('fzT1Cons') === 'mpg' ? fzNum(PINN_REGION.fuelTo(qty), 1) + ' ' + (PINN_REGION.gallonFuel() ? 'gal' : 'l') : fzNum(qty, 1) + ' ' + escapeHtml(unitOf('fzT1Cons'))), km: fzKmText(km) });
+    let html = tk('vehicle.calc.energy', { amount: `<b>${fzEur(cost)}</b>`, qty: (isMpg('fzT1Cons') ? fzNum(PINN_REGION.fuelTo(qty), 1) + ' ' + (PINN_REGION.gallonFuel() ? 'gal' : fzVUnit('l')) : fzNum(qty, 1) + ' ' + escapeHtml(fzVUnit('l'))), km: fzKmText(km) });
     if (pers > 1) html += `<br>${tk('vehicle.perPerson')} <b>${fzEur(cost / pers)}</b>`;
     if (ok(pk) && pk > 0) html += `<br>${tk('vehicle.fullCostsDepreciationInsurance')} <b>${fzEur(km * pk)}</b>${pers > 1 ? ' · ' + fzEur(km * pk / pers) + (' ' + tk('vehicle.perPerson2')) : ''}`;
     set('fzResTrip', html);
@@ -1494,7 +1800,7 @@ function fzCalc() {
     const eYear = eEnergy + (n('fzT2EFix') || 0) + (n('fzT2EMaint') || 0);
     const diff = vYear - eYear;
     const extra = (n('fzT2EBuy') || 0) - (n('fzT2VBuy') || 0);
-    const co2V = kmY * n('fzT2VCons') / 100 * FZ_FUELS.petrol.co2, co2E = kwh * FZ_FUELS.electricity.co2;
+    const co2V = kmY * n('fzT2VCons') / 100 * fzFuelCo2('petrol'), co2E = kwh * fzFuelCo2('electricity');
     if (isFinite(vYear) && isFinite(eYear)) {
       let html = tk('vehicle.calc.combustion', { amount: `<b>${fzEur(vYear)}</b>`, energy: fzEur(vEnergy) }) + '<br>' + tk('vehicle.calc.electric', { amount: `<b>${fzEur(eYear)}</b>`, energy: fzEur(eEnergy) }) + '<br>';
       html += diff > 0 ? `${tk('vehicle.electricSaves')} <b>${fzEur(diff)}</b> ${tk('vehicle.perYear')}` : `${tk('vehicle.combustionCar')} <b>${fzEur(-diff)}</b> ${tk('vehicle.cheaperPerYear')}`;
@@ -1527,7 +1833,7 @@ function fzCalc() {
   if (ok(kmB) && kmB > 0) {
     const perKmCar = npk('fzT4PerKm') || 0;
     const saved = kmB * perKmCar - (n('fzT4Bike') || 0);
-    const co2 = kmB * (n('fzT4Cons') || 0) / 100 * FZ_FUELS.petrol.co2;
+    const co2 = kmB * (n('fzT4Cons') || 0) / 100 * fzFuelCo2('petrol');
     const ebike = document.getElementById('fzT4Ebike') && document.getElementById('fzT4Ebike').checked;
     const kcal = kmB * (ebike ? 15 : 30);
     set('fzResBike', tk('vehicle.calc.bikeKm', { km: fzKmText(Math.round(kmB)) }) + '<br>' + tk('vehicle.calc.bikeSaved', { amount: `<b>${fzEur(saved)}</b>` }) + (saved < 0 ? ' ' + tk('vehicle.calc.bikeDearer') : '') + '<br>' + tk('vehicle.calc.bikeCo2', { kg: `<b>${fzNum(co2, 0)}</b>`, kcal: fzNum(kcal, 0) }), saved > 0 ? 'good' : '');
@@ -1536,7 +1842,11 @@ function fzCalc() {
   // 5 Detour
   const qty5 = n('fzT5Qty'), diff5 = n('fzT5Diff'), km5 = nk('fzT5Km');
   if (ok(qty5) && ok(diff5) && ok(km5)) {
-    const gain = qty5 * diff5 / 100;
+    // price difference per litre: in cents (ct/l → /100) or, in China, directly in yuan (元/升)
+    const diffEl = document.getElementById('fzT5Diff');
+    const diffSp = diffEl && diffEl.parentElement.querySelector('span');
+    const diffInYuan = !!(diffSp && diffSp.textContent === '元/升');
+    const gain = qty5 * (diffInYuan ? diff5 : diff5 / 100);
     const cost5 = km5 * (n('fzT5Cons') || 0) / 100 * (n('fzT5Price') || 0);
     const net = gain - cost5;
     set('fzResDetour', `${tk('vehicle.savingWhenFuellingDetour', { fzEur: fzEur(gain), fzEur2: fzEur(cost5) })}<br>${net > 0.2 ? tk('vehicle.detourWorth', { amount: `<b>${fzEur(net)}</b>` }) : net > 0 ? tk('vehicle.hardlyWorthOnlyFew') : tk('vehicle.detourNotWorth', { amount: `<b>${fzEur(-net)}</b>` })}`, net > 0.2 ? 'good' : 'bad');
@@ -1636,7 +1946,7 @@ function fzOpenVehicleModal(id, kindPreset) {
       <div class="flex flex-wrap gap-1.5 mb-3" id="fzvDrives"></div>
     </div>
     <div class="fz-grid2">
-      ${fzIn('fzvTank', tk('vehicle.tank'), draft.tank ? fzDecInput(fzTankV(draft.tank), PINN_REGION.gallonFuel() ? 1 : null) : '', { mode: 'decimal', unit: PINN_REGION.gallonFuel() ? 'gal' : 'l', wrapId: 'fzvTankWrap' })}
+${fzIn('fzvTank', tk('vehicle.tank'), draft.tank ? fzDecInput(fzTankV(draft.tank), PINN_REGION.gallonFuel() ? 1 : null) : '', { mode: 'decimal', unit: PINN_REGION.gallonFuel() ? 'gal' : fzVUnit('l'), wrapId: 'fzvTankWrap' })}
       ${fzIn('fzvBattery', tk('vehicle.batteryNet'), draft.battery ? fzDecInput(draft.battery) : '', { mode: 'decimal', unit: 'kWh', wrapId: 'fzvBatteryWrap' })}
     </div>
 
@@ -1935,7 +2245,11 @@ function fzOpenLogModal({ vehicleId = '', logId = '', type = '', fromDue = null 
   const huMonths = (v.hu && parseInt(v.hu.months, 10)) || k.hu || 24;
   const nextHu = (() => { const base = vtIsIso(l.date) ? l.date : today; return vtAddMonths(base.slice(0, 7) + '-01', huMonths, false).slice(0, 7); })();
   const fuelOpts = fuels.map(f => [f, FZ_FUELS[f].label]);
-  const sortOpts = f => [['', '–']].concat((FZ_FUELS[f] && FZ_FUELS[f].sorts ? FZ_FUELS[f].sorts : []).map(s => [s, s]));
+  const fuel0 = l.fuel || fuels[0] || 'petrol';
+  const sortOpts = f => [['', '–']].concat(fzFuelSorts(f).map(s => [s, s]));
+  const sort0 = l.sort || fzCnDefaultSort(fuel0);
+  let sortList = sortOpts(fuel0);
+  if (sort0 && !sortList.some(o => o[0] === sort0)) sortList = sortList.concat([[sort0, sort0]]);
   const html = `
     <h3 class="font-serif text-lg mb-1 pr-6">${log ? tk('lists.item.editTitle') : tk('vehicle.newEntry')}</h3>
     <div class="text-xs text-ink/50 mb-3">${escapeHtml(fzIcon(v) + ' ' + fzShortName(v))}</div>
@@ -1943,14 +2257,15 @@ function fzOpenLogModal({ vehicleId = '', logId = '', type = '', fromDue = null 
 
     <div id="fzlEnergy">
       <div class="fz-grid2" id="fzlFuelRow">
-        ${fzSel('fzlFuel', tk('vehicle.fuel'), fuelOpts.length ? fuelOpts : [['petrol', tk('vehicle.petrol')]], l.fuel || (fuels[0] || 'petrol'))}
-        ${fzSel('fzlSort', tk('vehicle.grade'), sortOpts(l.fuel || fuels[0] || 'petrol'), l.sort || '')}
+        ${fzSel('fzlFuel', tk('vehicle.fuel'), fuelOpts.length ? fuelOpts : [['petrol', tk('vehicle.petrol')]], fuel0)}
+        ${fzSel('fzlSort', tk('vehicle.grade'), sortList, sort0)}
       </div>
       ${fzSel('fzlWhere', tk('vehicle.whereCharged'), FZ_CHARGE_WHERE.map(w => [w.id, w.label]), l.where || 'home', { wrapId: 'fzlWhereWrap' })}
       <div class="fz-grid2">
-        ${fzIn('fzlQty', tk('shop.entry.quantity'), Number(l.qty) > 0 ? fzDecInput(fzQV(fzLogFuel(l), l.qty)) : '', { mode: 'decimal', unit: PINN_REGION.gallonFuel() ? 'gal' : 'l' })}
-        ${fzIn('fzlPrice', tk('vehicle.pricePerUnit'), Number(l.price) > 0 ? fzDecInput(fzPV(fzLogFuel(l), l.price)) : '', { mode: 'decimal', unit: curSym() + (PINN_REGION.gallonFuel() ? '/gal' : '/l') })}
+        ${fzIn('fzlQty', tk('shop.entry.quantity'), Number(l.qty) > 0 ? fzDecInput(fzQV(fzLogFuel(l), l.qty)) : '', { mode: 'decimal', unit: PINN_REGION.gallonFuel() ? 'gal' : fzVUnit('l') })}
+        ${fzIn('fzlPrice', tk('vehicle.pricePerUnit'), Number(l.price) > 0 ? fzDecInput(fzPV(fzLogFuel(l), l.price)) : '', { mode: 'decimal', unit: curSym() + (PINN_REGION.gallonFuel() ? '/gal' : fzVUnit('/l')) })}
       </div>
+      <div id="fzlMarketHint" class="fz-market-hint hidden"></div>
       <label class="fz-check"><input type="checkbox" id="fzlFull"${l.full ? ' checked' : ''} /> <span id="fzlFullLabel">${tk('vehicle.fullTank')} <span class="text-ink/45">${tk('vehicle.exactConsumption')}</span></span></label>
       ${fzIn('fzlStation', tk('vehicle.petrolStation'), l.station || '', { ph: tk('vehicle.optionalEGShell'), max: 80, wrapId: 'fzlStationWrap' })}
     </div>
@@ -1974,6 +2289,10 @@ function fzOpenLogModal({ vehicleId = '', logId = '', type = '', fromDue = null 
         ${fzIn('fzlAmount', tk('depot.amount'), Number(l.amount) > 0 ? euroInputValue(l.amount) : '', { mode: 'decimal', unit: curSym() })}
         <div class="fin-paidby-wrap min-w-0">${fzSel('fzlPaidBy', tk('fin.csv.paidBy'), fzMemberOptions(), l.paidBy || '')}</div>
       </div>
+      <div id="fzlQuickWrap" class="fz-quick-wrap hidden">
+        <div class="fz-quick-row" id="fzlQuickAmounts">${[100, 200, 300, 500].map(a => `<button type="button" class="fz-quick-chip" data-fzamount="${a}">${escapeHtml(curSym() + a)}</button>`).join('')}</div>
+        <div id="fzlCalcHint" class="fz-market-hint"></div>
+      </div>
       <label class="fz-check"><input type="checkbox" id="fzlBooked"${l.booked !== false ? ' checked' : ''} /> <span>${tk('vehicle.alsoBookExpenseFinance')} <span class="text-ink/45" id="fzlBookedHint"></span></span></label>
     </div>
     ${fzIn('fzlNote', tk('fin.csv.note'), l.note || '', { ph: tk('doc.optional'), max: 500 })}
@@ -1996,10 +2315,24 @@ function fzOpenLogModal({ vehicleId = '', logId = '', type = '', fromDue = null 
       fzLogFormUi(true);
     }));
     document.getElementById('fzlFuel').addEventListener('change', () => {
-      const f = fzVal('fzlFuel');
-      document.getElementById('fzlSort').innerHTML = sortOpts(f).map(o => `<option value="${escapeHtml(o[0])}">${escapeHtml(o[1])}</option>`).join('');
+      const f = fzVal('fzlFuel') || 'petrol';
+      const selSort = document.getElementById('fzlSort');
+      selSort.innerHTML = sortOpts(f).map(o => `<option value="${escapeHtml(o[0])}">${escapeHtml(o[1])}</option>`).join('');
+      selSort.value = fzCnDefaultSort(f);
+      if (fzIsCn() && fzModalState) fzModalState.priceTouched = false;
       fzLogFormUi(true);
     });
+    document.getElementById('fzlSort').addEventListener('change', () => {
+      if (!fzIsCn()) return;
+      if (fzModalState) fzModalState.priceTouched = false;
+      fzLogFormUi(true);
+    });
+    body.querySelectorAll('#fzlQuickAmounts [data-fzamount]').forEach(b => b.addEventListener('click', () => {
+      const el = document.getElementById('fzlAmount');
+      if (!el) return;
+      el.value = b.dataset.fzamount;
+      fzLogCalc('fzlAmount');
+    }));
     document.getElementById('fzlWhere').addEventListener('change', () => fzLogFormUi(true));
     document.getElementById('fzlBooked').addEventListener('change', () => { fzModalState.bookedTouched = true; });
     ['fzlQty', 'fzlPrice', 'fzlAmount'].forEach(id => document.getElementById(id).addEventListener('input', () => fzLogCalc(id)));
@@ -2018,6 +2351,7 @@ function fzOpenLogModal({ vehicleId = '', logId = '', type = '', fromDue = null 
     if (del) del.addEventListener('click', () => fzDeleteLog(log.id));
     fzLogFormUi(!log);
     fzRenderLogDocs();
+    if (fzFuelMarketEnabled()) fzFuelMarketLoad(false);
     if (log) { loadFinDocs(); ensureFinDocToken().then(refreshDocLinks); }
   });
 }
@@ -2038,6 +2372,9 @@ function fzLogFormUi(setDefaults) {
   show('fzlTireWrap', t === 'tires');
   show('fzlMoney', t !== 'km');
   show('fzlDocsWrap', t !== 'km');
+  const cnRefuel = fzIsCn() && t === 'refuel';
+  show('fzlMarketHint', cnRefuel);
+  show('fzlQuickWrap', cnRefuel);
   const fuel = t === 'charge' ? 'electricity' : (fzVal('fzlFuel') || 'petrol');
   const unit = FZ_FUELS[fuel] ? FZ_FUELS[fuel].unit : 'l';
   const qtyUnit = document.querySelector('#fzlQty + span');
@@ -2052,11 +2389,65 @@ function fzLogFormUi(setDefaults) {
     if (energy) {
       const priceEl = document.getElementById('fzlPrice');
       const where = t === 'charge' ? fzVal('fzlWhere') : '';
-      const last = fzLastPrice(fuel, v, where);
+      let last = fzLastPrice(fuel, v, where);
+      // China: a new refuelling starts with the current market price of the chosen fuel and grade
+      if (cnRefuel) {
+        const mk = fzFuelMarketPrice(fuel, fzVal('fzlSort'));
+        if (mk > 0) last = mk;
+      }
       if (!st.priceTouched || !priceEl.value) { priceEl.value = last > 0 ? fzDecInput(fzPV(fuel, last)) : ''; st.priceTouched = false; }
       fzLogCalc('fzlPrice', true);
     }
   }
+  fzLogMarketHint(t);
+  fzLogCalcHint();
+}
+// Explains under the price field where the suggested price comes from (China, refuelling only)
+function fzLogMarketHint(t) {
+  const el = document.getElementById('fzlMarketHint');
+  if (!el) return;
+  if (!fzIsCn() || t !== 'refuel') { el.textContent = ''; el.classList.remove('is-market'); return; }
+  const st = FZ_CN_MARKET;
+  const fuel = fzVal('fzlFuel') || 'petrol';
+  const sort = fzVal('fzlSort') || fzCnDefaultSort(fuel);
+  const province = fzFuelProvinceName(fzFuelRegion()) || fzFuelRegion();
+  const data = fzFuelMarketData();
+  const price = fzFuelMarketPrice(fuel, sort);
+  const grade = sort || (FZ_FUELS[fuel] ? FZ_FUELS[fuel].label : fuel);
+  let text = '', market = false;
+  if (data && price > 0) {
+    market = true;
+    text = fzModalState && fzModalState.priceTouched
+      ? fzFuelT('vehicle.fuelMarket.form.marketRef', { province: province, grade: grade, price: fzFuelMoney(price) })
+      : fzFuelT('vehicle.fuelMarket.form.filled', { province: province, grade: grade, price: fzFuelMoney(price) });
+  } else if (!data && st.loading) {
+    text = fzFuelT('vehicle.fuelMarket.form.loading', { province: province });
+  } else if (!data && st.error) {
+    text = fzFuelT('vehicle.fuelMarket.form.offline');
+  } else if (data && !fzFuelGradeKey(fuel, sort)) {
+    text = fzFuelT('vehicle.fuelMarket.form.noQuote', { fuel: FZ_FUELS[fuel] ? FZ_FUELS[fuel].label : fuel });
+  } else if (!data) {
+    text = fzFuelT('vehicle.fuelMarket.form.offline');
+  }
+  el.textContent = text;
+  el.classList.toggle('is-market', market);
+}
+// China: "at ¥7.77/l, ¥300 buys 38.61 l" below the quick amounts, and the matching chip lights up
+function fzLogCalcHint() {
+  const el = document.getElementById('fzlCalcHint');
+  if (!el) return;
+  const st = fzModalState;
+  if (!fzIsCn() || !st || st.mode !== 'log' || st.type !== 'refuel') { el.textContent = ''; return; }
+  const amount = parseEuro(fzVal('fzlAmount')), qty = fzParseDec(fzVal('fzlQty')), price = fzParseDec(fzVal('fzlPrice'));
+  const fq = fzVal('fzlFuel') || 'petrol';
+  let text = '';
+  if (amount > 0 && price > 0) {
+    const litres = qty > 0 ? qty : amount / price;
+    text = fzFuelT('vehicle.fuelMarket.form.amountHint', { price: fzFuelMoney(price), amount: fzFuelSum(amount), qty: fzNum(litres, 2) + ' ' + fzQU(fq) });
+  }
+  el.textContent = text;
+  const wrap = document.getElementById('fzlQuickAmounts');
+  if (wrap) wrap.querySelectorAll('[data-fzamount]').forEach(b => b.classList.toggle('is-active', amount > 0 && Math.abs(Number(b.dataset.fzamount) - amount) < 0.005));
 }
 // Quantity × price = amount: calculate the third value from the two most recently entered ones
 function fzLogCalc(changedId, silent) {
@@ -2073,6 +2464,8 @@ function fzLogCalc(changedId, silent) {
   if (target === 'fzlAmount' && qty > 0 && price > 0) document.getElementById('fzlAmount').value = euroInputValue(Math.round(qty * price * 100) / 100);
   else if (target === 'fzlQty' && amount > 0 && price > 0) document.getElementById('fzlQty').value = fzDecInput(Math.round(amount / price * 100) / 100);
   else if (target === 'fzlPrice' && amount > 0 && qty > 0) document.getElementById('fzlPrice').value = fzDecInput(Math.round(amount / qty * 1000) / 1000);
+  fzLogMarketHint(st.type);
+  fzLogCalcHint();
 }
 function fzRenderLogDocs() {
   const list = document.getElementById('fzlDocs');

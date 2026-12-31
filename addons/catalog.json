@@ -272,8 +272,8 @@
     },
     {
       "id": "vehicles",
-      "version": "2.0.1",
-      "tag": "addon-vehicles-2.0.1",
+      "version": "2.1.0",
+      "tag": "addon-vehicles-2.1.0",
       "minCore": "2.0.4",
       "icon": "🚗",
       "name": {
@@ -284,7 +284,7 @@
         "en": "Cars, motorcycles, motorhomes, trailers and bikes: refuelling and charging, workshop, tyres, inspections, cost balance, calculators and automatic tasks.",
         "zh": "汽车、摩托车、房车、拖车和自行车：加油与充电、维修、轮胎、年检与保养、费用统计、计算器和自动任务。"
       },
-      "sha256": "dcff2bfe073e718ff5f3cbf09d0acb7cb52f0342ce20624be66fa6d8cd4793d4",
+      "sha256": "a882062362a65ae871006135c399501166d0135c4f66979ced4ec183e984c08a",
       "former": "fahrzeuge"
     },
     {

@@ -1,6 +1,6 @@
 {
   "id": "vehicles",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "minCore": "2.0.4",
   "former": {
     "id": "fahrzeuge"
@@ -42,16 +42,22 @@
   "data": {
     "collections": [],
     "areas": [],
-    "localStorage": []
+    "localStorage": [
+      "pinn.vehicles."
+    ]
   },
   "files": [
     {
+      "path": "pb_hooks/vehicles.pb.js",
+      "sha256": "7ffe75ecf5a6f490af60c1bf13ed1ed75a293323e2a086533bd1e319dfedaff6"
+    },
+    {
       "path": "pb_public/css/vehiclespage.css",
-      "sha256": "5e3d8dfc2a8184db98f7bc33ec53f8960c9342bfae1442a087aeb70c4a8c54f2"
+      "sha256": "6e5da8dc055e8b5029c59f13b48332248d15762267009262f83054295ef0c2f4"
     },
     {
       "path": "pb_public/i18n/vehicles.zh.js",
-      "sha256": "7f1d5da3fc0f2c1bb29dd0e7820b599b44fa57133e8ec8da553c9e39952fb3a4"
+      "sha256": "22300e1463ba1d81856549af2f479779ea06b6072d51d8232cdc8550430218c0"
     },
     {
       "path": "pb_public/js/plates.js",
@@ -59,7 +65,7 @@
     },
     {
       "path": "pb_public/js/vehicles.js",
-      "sha256": "3b79036bd1ff7041b810c48e7e11c030891745e8b806d0b4a784d1d82d426aaa"
+      "sha256": "6abd81e967047715f72e829eda142c0e2613559a755cce66f2277805b42cc886"
     }
   ]
 }
