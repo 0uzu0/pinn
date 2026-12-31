@@ -45,7 +45,8 @@ const F_ALIVE = DIR + "/alive.json";
 const F_ALIVE_FORMER = DIR + "/lebt.json";      // sign of life of a maintenance script of a version before 2.0.0
 const F_UPDATE_LOG = DIR + "/update.log";
 const INDEX_HTML = "/pb_public/index.html";
-const STANDARD_REPO = "pinn-shost/pinn";
+// This fork publishes its own releases and add-on tags; PINN_REPO only overrides that.
+const STANDARD_REPO = "0uzu0/pinn";
 const RELEASE_KEY = "pinnSystemRelease";
 const VERSION_KEY = "pinnSystemVersion";
 const RELEASE_TTL = 6 * 3600 * 1000;

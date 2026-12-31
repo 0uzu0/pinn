@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+/* pinn. – unit tests for pure frontend functions (.github/scripts/check-web.js, since 2.9.9.1)
+
+   Loads single files of pb_public/js/ into a sandbox (node:vm) with a tiny window/document stub and
+   checks the functions that have no UI side effects. This closes a gap: the server hooks have had unit
+   tests for a long time (check-hooks.js), the frontend had none – the helpers of the sync merge
+   (js/merge.js), the ingredient quantities (js/recipeamounts.js) and the calendar file parser
+   (js/icsparser.js) were only ever looked at by hand.
+
+   Deliberately small stubs: a file is loaded exactly as it is, so a new top-level DOM access makes the
+   test fail loudly instead of silently working on a fake page. Run:  node .github/scripts/check-web.js */
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { ROOT, reporter } = require('./common');
+
+const r = reporter('Frontend unit tests');
+let count = 0;
+
+// numDec is a helper of another app file (js/format.js); for the test it only has to turn a number into text
+function load(file, extra) {
+  const ctx = Object.assign({ window: {}, console, numDec: s => String(s) }, extra || {});
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'pb_public', 'js', file), 'utf8'), ctx, { filename: file });
+  return ctx;
+}
+function eq(label, got, want) {
+  count++;
+  const a = JSON.stringify(got), b = JSON.stringify(want);
+  if (a !== b) r.fail(label, 'got ' + a + ', expected ' + b);
+}
+function ok(label, cond) {
+  count++;
+  if (!cond) r.fail(label, 'expected true');
+}
+
+// ---------- 1. js/merge.js – sync merge of two devices ----------
+(function mergeTests() {
+  let m;
+  try { m = load('merge.js'); } catch (e) { r.fail('js/merge.js', 'cannot be loaded: ' + e.message); return; }
+  eq('merge: identical values stay', m.pinnMergeValue({ a: 1 }, { a: 1 }, { a: 1 }), { a: 1 });
+  eq('merge: local unchanged -> remote wins', m.pinnMergeValue({ a: 1 }, { a: 1 }, { a: 5 }), { a: 5 });
+  eq('merge: remote unchanged -> local wins', m.pinnMergeValue({ a: 1 }, { a: 5 }, { a: 1 }), { a: 5 });
+  eq('merge: same field changed on both -> own change wins', m.pinnMergeValue({ a: 1 }, { a: 2 }, { a: 3 }), { a: 2 });
+  eq('merge: two different fields are combined', m.pinnMergeValue({ a: 1, b: 2 }, { a: 1, b: 9 }, { a: 5, b: 2 }), { a: 5, b: 9 });
+  eq('merge: new key on one side is kept', m.pinnMergeValue({}, { x: 1 }, {}), { x: 1 });
+  eq('merge: deleted on remote, unchanged locally -> stays deleted', m.pinnMergeValue({ a: 1 }, { a: 1 }, {}), {});
+  eq('merge: deleted on remote, edited locally -> keeps the edit', m.pinnMergeValue({ a: 1 }, { a: 9 }, {}), { a: 9 });
+  eq('merge: id list, edit beats remote delete', m.pinnMergeIdList([{ id: '1', x: 1 }], [{ id: '1', x: 2 }], []), [{ id: '1', x: 2 }]);
+  eq('merge: id list, new entries from both sides are kept (remote keeps its position)',
+    m.pinnMergeIdList([], [{ id: 'a', v: 1 }], [{ id: 'b', v: 2 }]).map(x => x.id).sort(), ['a', 'b']);
+  eq('merge: id list, a new remote entry takes its place from the remote list',
+    m.pinnMergeIdList([{ id: '1' }], [{ id: '1' }, { id: 'b' }], [{ id: '1' }, { id: 'b' }]).map(x => x.id), ['1', 'b']);
+  eq('merge: id list, unchanged entry deleted on both sides is gone',
+    m.pinnMergeIdList([{ id: '1' }, { id: '2' }], [{ id: '2' }], [{ id: '2' }]), [{ id: '2' }]);
+})();
+
+// ---------- 2. js/recipeamounts.js – quantities and scaling ----------
+(function recipeTests() {
+  const el = { textContent: '2', addEventListener() {} };
+  let q;
+  try { q = load('recipeamounts.js', { document: { getElementById: () => el } }); }
+  catch (e) { r.fail('js/recipeamounts.js', 'cannot be loaded: ' + e.message); return; }
+  const p = line => { const x = q.parseLeadingQuantity(line); return x && [x.min, x.max, x.rest]; };
+  eq('recipe: "200 g Butter"', p('200 g Butter'), [200, 200, 'g Butter']);
+  eq('recipe: "200-250 g Mehl" is a range', p('200-250 g Mehl'), [200, 250, 'g Mehl']);
+  eq('recipe: "½ Zwiebel" unicode fraction', p('½ Zwiebel'), [0.5, 0.5, 'Zwiebel']);
+  eq('recipe: "1/2 TL Salz" fraction is converted to ml', p('1/2 TL Salz'), [2.5, 2.5, 'ml Salz']);
+  eq('recipe: "1/2 TL Salz" doubled keeps the written unit', q.scaleIngredientLine('1/2 TL Salz', 2), '1 TL Salz');
+  eq('recipe: "2 EL Zucker" stays 2 in the original unit', q.scaleIngredientLine('2 EL Zucker', 2), '4 EL Zucker');
+  eq('recipe: "200 g Butter" doubled', q.scaleIngredientLine('200 g Butter', 2), '400 g Butter');
+  eq('recipe: "200-250 g Mehl" doubled', q.scaleIngredientLine('200-250 g Mehl', 2), '400-500 g Mehl');
+  eq('recipe: line without quantity stays as it is', q.scaleIngredientLine('no quantity here', 2), 'no quantity here');
+  eq('recipe: 1.5 is shown with one decimal', q.formatScaledNumber(1.5), '1.5');
+  eq('recipe: whole numbers have no decimal', q.formatScaledNumber(2), '2');
+})();
+
+// ---------- 3. js/icsparser.js – calendar files ----------
+(function icsTests() {
+  let i;
+  try { i = load('icsparser.js'); } catch (e) { r.fail('js/icsparser.js', 'cannot be loaded: ' + e.message); return; }
+  eq('ics: all-day date', i.parseICSDateField('DTSTART;VALUE=DATE:20260105'), { date: '2026-01-05', time: null });
+  eq('ics: floating time is taken as written', i.parseICSDateField('DTSTART:20260105T090000'), { date: '2026-01-05', time: '09:00' });
+  // A UTC time is converted to the local zone: compute the expectation the same way in this process
+  {
+    const d = new Date(Date.UTC(2026, 0, 5, 9, 0, 0));
+    const pad = n => String(n).padStart(2, '0');
+    eq('ics: UTC time becomes local time', i.parseICSDateField('DTSTART:20260105T090000Z'),
+      { date: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), time: pad(d.getHours()) + ':' + pad(d.getMinutes()) });
+  }
+  eq('ics: duration PT1H30M', i.parseICSDuration('PT1H30M'), 90);
+  eq('ics: duration P1D', i.parseICSDuration('P1D'), 1440);
+  eq('ics: broken duration falls back to 60', i.parseICSDuration('garbage'), 60);
+  eq('ics: "01:30" -> 90 minutes', i.toMinutes('01:30'), 90);
+  eq('ics: pad2', i.pad2(7), '07');
+  eq('ics: add a day over the end of February', i.addDaysToDateStr('2026-02-28', 1), '2026-03-01');
+  eq('ics: add a day over New Year', i.addDaysToDateStr('2026-12-31', 1), '2027-01-01');
+  eq('ics: days between two dates', i.daysBetweenDateStrs('2026-12-30', '2027-01-02'), 3);
+  eq('ics: parse RRULE', i.parseRRule('FREQ=WEEKLY;INTERVAL=2;COUNT=5'), { FREQ: 'WEEKLY', INTERVAL: '2', COUNT: '5' });
+  eq('ics: multi-day appointment keeps the start time and fills the middle days',
+    i.expandMultiDaySpan({ startDate: '2026-05-01', time: '10:00' }, 2, '12:00').map(x => [x.startDate, x.time, x.endTime, x.fullDayFiller]),
+    [['2026-05-01', '10:00', '23:59', false], ['2026-05-02', '06:00', '22:00', true], ['2026-05-03', '00:00', '12:00', false]]);
+  eq('ics: all-day multi-day appointment without an end time fills both days',
+    i.expandMultiDaySpan({ startDate: '2026-05-01', time: null }, 1, null).map(x => [x.startDate, x.time, x.endTime, x.fullDayFiller]),
+    [['2026-05-01', '06:00', '22:00', true], ['2026-05-02', '06:00', '22:00', true]]);
+  eq('ics: daily rule with COUNT=3 gives 3 occurrences', i.expandRecurrence({ startDate: '2026-01-01', rrule: 'FREQ=DAILY;COUNT=3' }).length, 3);
+  eq('ics: unknown FREQ returns the base appointment', i.expandRecurrence({ startDate: '2026-01-01', rrule: 'FREQ=HOURLY' }).length, 1);
+})();
+
+r.info(count + ' assertions in 3 frontend files');
+r.done();

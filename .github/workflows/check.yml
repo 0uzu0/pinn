@@ -8,6 +8,8 @@
 #   5. clean-up list of pinn-setup.sh: never names a file the app still needs, the shell block works (since 1.102.1)
 #   6. text keys (i18n/, since 1.111.0; the old dictionaries in lang/ were removed in 1.119.3)
 #   7. every code comment is English (since 1.129.1)
+# Job "windows" repeats the two checks that line endings can break (build --check, add-on checksums) on a
+# real Windows runner, where a CRLF checkout used to fail 34 add-on checks.
 # Job "pocketbase" starts a real PocketBase (version from docker-compose.yaml) with an empty, temporary database,
 # pb_hooks/ and pb_public/, and sends a request to every route.
 # Every step of "check" runs even if an earlier one failed, so one run shows all problems.
@@ -72,6 +74,30 @@ jobs:
         if: success() || failure()
         run: node .github/scripts/check-addons.js
 
+      - name: Add-on API (no new direct requires of internal modules)
+        if: success() || failure()
+        run: node .github/scripts/check-addonapi.js
+
+      - name: Content security policy (hashes match the inline scripts)
+        if: success() || failure()
+        run: node .github/scripts/check-csp.js
+
+      - name: HTML safety (no new unescaped innerHTML lines)
+        if: success() || failure()
+        run: node .github/scripts/check-html-safety.js
+
+      - name: Secrets (no keys committed)
+        if: success() || failure()
+        run: node .github/scripts/check-secrets.js
+
+      - name: Frontend unit tests (pure functions in pb_public/js/)
+        if: success() || failure()
+        run: node .github/scripts/check-web.js
+
+      - name: GitHub workflows (YAML syntax guard)
+        if: success() || failure()
+        run: node .github/scripts/check-workflows.js
+
   pocketbase:
     name: Routes on a real PocketBase
     runs-on: ubuntu-latest
@@ -102,3 +128,48 @@ jobs:
 
       - name: Start PocketBase with the hooks and try every route
         run: node .github/scripts/smoke-pocketbase.js "$RUNNER_TEMP/pb/pocketbase"
+
+  commit-message:
+    name: Commit message convention
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: "Commit messages of this pull request (type(scope): summary or a sentence starting with a capital letter)"
+        run: node .github/scripts/check-commitmsg.js --range ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+
+  windows:
+    name: Windows (line ends, add-on checksums, build)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # .gitattributes makes every text type eol=lf; if that ever regresses, this step names the files
+      - name: No CRLF in the working tree
+        run: |
+          $bad = git ls-files --eol | Select-String -Pattern 'w/crlf'
+          if ($bad) { $bad | ForEach-Object { Write-Host $_ }; throw 'CRLF in the working tree - check .gitattributes' }
+          Write-Host 'all tracked text files are LF'
+
+      - name: index.html matches src/ (node src/build.js --check)
+        run: node src/build.js --check
+
+      - name: Add-ons (checksums, catalogue)
+        run: node .github/scripts/check-addons.js

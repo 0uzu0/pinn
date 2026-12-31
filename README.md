@@ -372,7 +372,9 @@ flowchart LR
 3. 可选：在 **Environment variables** 中修改端口（`PINN_PORT`，默认 8090）或固定版本（`PINN_IMAGE_TAG`，例如 `1.151.0`）。点击 **Deploy the stack**。
 4. 打开 `http://<NAS-IP>:8090` → **以主管理员身份登录** → 进入设置向导，同上面的第 4–6 步。
 
-镜像由 `ghcr.io/pinn-shost/pinn` 现成提供（amd64 和 arm64）。数据保存在卷中，无需文件夹。堆栈不使用固定的容器名称，因此不会与你已有的容器冲突。如果 NAS 上已有 Tailscale，请删除 `tailscale` 块；如果使用自己的 HTTPS 地址或反向代理，也请删除 `caddy` 和 `duckdns`。
+镜像由 `ghcr.io/0uzu0/pinn` 现成提供（amd64 和 arm64）。
+
+**本 fork（`0uzu0/pinn`）：** 更新检查、插件下载与 Release 都读本仓库的 tag（`vX.Y.Z.N` 与 `addon-<id>-<version>`），不再指向上游。版本号是“上游三段 + 本 fork 发布序号”（当前 `2.9.9.1`）；发版一条命令 `node src/release.js 2.9.9.2 --write`，分支模型与上游同步步骤见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。数据保存在卷中，无需文件夹。堆栈不使用固定的容器名称，因此不会与你已有的容器冲突。如果 NAS 上已有 Tailscale，请删除 `tailscale` 块；如果使用自己的 HTTPS 地址或反向代理，也请删除 `caddy` 和 `duckdns`。
 
 **更新：** Stack → Editor → *Update the stack*，并打开 *Re-pull image and redeploy*。**备份：** 堆栈中的 `wartung` 块每晚自动备份（保留 7 天 + 4 周），也是 pinn. → 设置 → 系统 中“立即备份”和“恢复”按钮的后台。备份保存在卷 `backups` 中；如果设置了 `PINN_BACKUP_DIR`（例如 `/volume1/docker/pinn-backups`），则保存在 NAS 文件夹中。恢复时它需要 Docker 访问权限来短暂停止 pinn.；如果你自己备份卷，可删除该块。更新在 Portainer 中进行，而不是通过按钮。可选，已在文件末尾注释（去掉 `#` 即可启用）：Traccar（带 SIM 卡的 GPS 追踪器）和通往 Home Assistant 的绕行——手机不需要它们。
 

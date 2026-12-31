@@ -18,7 +18,7 @@ document.getElementById('githubVersionDisplay').textContent = APP_VERSION;
 
 /* GitHub & support (Settings → GitHub): all links in one place */
 const PINN_GITHUB = {
-  repo: 'https://github.com/pinn-shost/pinn',
+  repo: 'https://github.com/0uzu0/pinn',
   kofi: 'https://ko-fi.com/pinnapp',
   bmc: 'https://buymeacoffee.com/pinn',
 };

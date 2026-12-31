@@ -4,9 +4,23 @@
 .gitattributes export-ignore
 README.de.md   export-ignore
 
-# The same line endings everywhere, so that shell scripts run on the NAS
+# The same line endings everywhere, so that shell scripts run on the NAS and the add-on checksums stay
+# the same on Windows. The add-on manifests hash CSS and JSON byte for byte, so a CRLF checkout used to
+# break 34 checks (16 CSS + 18 catalog) – therefore every text type is listed, not just shell/JS.
+# `* text=auto eol=lf` as the first rule covers files added later (new extensions, add-on assets).
+* text=auto eol=lf
 *.sh   text eol=lf
 *.yaml text eol=lf
+*.yml  text eol=lf
 *.js   text eol=lf
 *.html text eol=lf
+*.css  text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
+*.txt  text eol=lf
+*.svg  text eol=lf
 *.png  binary
+*.jpg  binary
+*.webp binary
+*.woff2 binary
+*.gz   binary

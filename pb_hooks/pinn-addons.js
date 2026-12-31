@@ -74,7 +74,6 @@ const ID_RE = /^[a-z][a-z0-9]{1,23}$/;
 const VER_RE = /^[0-9]+(\.[0-9]+){0,3}([-.][0-9A-Za-z.]{1,20})?$/;
 const PERMS = ["tasks", "calendar", "shopping", "push", "smarthome", "location", "network"];
 const MAX_PRIVATE_TOTAL = 12 * 1024 * 1024;
-const LANGS = ["en", "zh"];
 
 // Add-ons that were part of the core until the given version ("since" = first core version without them). An installation that
 // already ran an older version keeps them: pinn-setup.sh installs them from the same release folder (addons/<id>/), and if that did not
@@ -183,14 +182,16 @@ function coreVersion() { try { return sys().installedVersion() || ""; } catch (e
 function cmp(a, b) { try { return sys().compareVersions(a, b); } catch (e) { return String(a) === String(b) ? 0 : (String(a) > String(b) ? 1 : -1); } }
 function repo() {
     const r = env("PINN_REPO");
-    return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r) ? r : "pinn-shost/pinn";
+    return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r) ? r : "0uzu0/pinn";
 }
 function branch() {
     const b = env("PINN_ADDON_BRANCH");
     return /^[A-Za-z0-9_.\/-]{1,60}$/.test(b) ? b : "main";
 }
 function error(code, text) { const e = new Error(text); e.pinnCode = code; return e; }
-function sha256(text) { return String($security.sha256(String(text))).toLowerCase(); }
+// Line ends are normalised before hashing: a text file that arrives (or was copied in by hand) with CRLF
+// hashes like its LF version, so a Windows editor cannot make a verified add-on look corrupted.
+function sha256(text) { return String($security.sha256(String(text).replace(/\r\n/g, "\n"))).toLowerCase(); }
 function nowIso() { return new Date().toISOString(); }
 function stamp() {
     const d = new Date(), p = (n) => (n < 10 ? "0" : "") + n;
@@ -217,115 +218,35 @@ function livePath(rel) {
     if (rel.indexOf("pb_public/") === 0) return PUBLIC_DIR + "/" + rel.slice(10);
     return "";
 }
-// Only files of the add-on's own kind, never a sub folder of pb_hooks, never index.html
-function allowedPath(rel) {
-    rel = String(rel || "");
-    if (rel.indexOf("..") >= 0 || rel.indexOf("//") >= 0) return false;
-    if (/^pb_hooks\/[a-z0-9][a-z0-9._-]*\.js$/.test(rel)) return true;
-    return /^pb_public\/(js|css|i18n|img)\/[a-z0-9][a-z0-9._-]*\.(js|css|json|svg)$/.test(rel);
-}
-// Who made a community add-on (since 2.6.0). Names that look like pinn. itself are dropped: only the catalogue holds add-ons of pinn.
-function cleanAuthor(a) {
-    const o = typeof a === "string" ? { name: a } : (a && typeof a === "object" ? a : {});
-    const github = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(String(o.github || "")) ? String(o.github) : "";
-    const name = String(o.name || github).replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
-    if (!name || [name, github].some(x => /^pinn(app|shost|official|team)?$/.test(x.toLowerCase().replace(/[^a-z0-9]/g, "")))) return null;
-    return { name: name, github: github };
-}
-function sameAuthor(a, b) {
-    if (!a || !b) return !a && !b;
-    if (a.github && b.github) return a.github.toLowerCase() === b.github.toLowerCase();
-    return a.name.toLowerCase() === b.name.toLowerCase();
-}
-// Languages of an add-on: [] = no limit; a list always has English
-function cleanLanguages(l) {
-    // the stored manifest is read through here again: [] has to stay [] (2.6.0 made ["en"] of it)
-    if (!Array.isArray(l) || !l.length) return [];
-    const out = LANGS.filter(x => x === "en" || l.indexOf(x) >= 0);
-    return out.length === LANGS.length ? [] : out;
-}
-// Countries (ISO, two letters): [] = everywhere
-function cleanRegions(l) {
-    return (Array.isArray(l) ? l : []).map(x => String(x).toUpperCase()).filter((x, i, a) => /^[A-Z]{2}$/.test(x) && a.indexOf(x) === i).slice(0, 80);
-}
-function cleanLink(u) {
-    return /^https:\/\/github\.com\/[A-Za-z0-9_.\/-]{1,200}(#[A-Za-z0-9_-]{1,60})?$/.test(String(u || "")) ? String(u) : "";
-}
-// Is the add-on made for the language and country of a profile? (values = its design settings; unknown = yes)
-function fitsProfile(man, values) {
-    if (!man) return true;
-    const w = values || {};
-    if (w.addonsAnywhere === true) return true;
-    const lang = String(w.language || "").slice(0, 2).toLowerCase(), country = String(w.country || "").toUpperCase();
-    const ls = man.languages || [], rs = man.regions || [];
-    return !(ls.length && lang && ls.indexOf(lang) < 0) && !(rs.length && country && rs.indexOf(country) < 0);
-}
-function cleanLangMap(m, max) {
-    const out = {};
-    if (!m || typeof m !== "object") return out;
-    LANGS.forEach(l => { if (typeof m[l] === "string" && m[l].trim()) out[l] = m[l].trim().slice(0, max || 300); });
-    return out;
-}
+// The pure manifest rules (paths, author, languages, countries, profile fit) live in
+// pinn-addons-validate.js - no $os, no $app, so they can be tested without a server.
+const validate = require(`${__hooks}/pinn-addons-validate.js`);
+const LANGS = validate.LANGS;
+const allowedPath = validate.allowedPath;
+const cleanAuthor = validate.cleanAuthor;
+const sameAuthor = validate.sameAuthor;
+const cleanLanguages = validate.cleanLanguages;
+const cleanRegions = validate.cleanRegions;
+const cleanLink = validate.cleanLink;
+const fitsProfile = validate.fitsProfile;
+const cleanLangMap = validate.cleanLangMap;
 
 // ---------------------------------------------------------------------------------------------
-// State (one file for the whole installation)
 // ---------------------------------------------------------------------------------------------
-function emptyState() { return { v: 2, since: coreVersion() || "", created: nowIso(), addons: {}, deleted: {}, carved: {} }; }
-// Does this server already have families? (then it ran an older version, even if this is the first start with add-ons - e.g. an
+// State (one file for the whole installation) - the file handling is in pinn-addons-state.js
+// ---------------------------------------------------------------------------------------------
+// Does this server already have families? (then it ran an older version, even if this is the first start with
 // update from 1.170 straight to a version that carved functions out: they must stay)
 function hasFamilies() {
     try { return $app.countRecords("families") > 0; } catch (e) { return false; }
 }
-// The state file until 2.0.2 (zustand.json) had German keys and values: converted once (adoptFormer)
-const STATE_KEYS = { seit: "since", angelegt: "created", geloescht: "deleted", ausgegliedert: "carved" };
-const ENTRY_KEYS = { an: "on", quelle: "source", am: "at", geaendert: "changed", ausstehend: "pending" };
-const SOURCES = { katalog: "catalog", lokal: "local", bestand: "stock" };
-function renamedKeys(o, map) {
-    const out = {};
-    Object.keys(o || {}).forEach(k => { const n = map[k] || k; if (!(n in out) || n === k) out[n] = o[k]; });
-    return out;
-}
-function stateToNew(s) {
-    if (!s || typeof s !== "object") return s;
-    const out = renamedKeys(s, STATE_KEYS);
-    const ids = (map) => { const o = {}; Object.keys(map || {}).forEach(id => { o[idNew(id)] = map[id]; }); return o; };
-    out.addons = {};
-    Object.keys(s.addons || {}).forEach(id => {
-        const a = renamedKeys(s.addons[id] || {}, ENTRY_KEYS);
-        if (typeof a.source === "string" && SOURCES[a.source]) a.source = SOURCES[a.source];
-        out.addons[id] = a;   // the ID stays: the add-on is still installed under it (replaceFormer moves it)
-    });
-    out.deleted = Object.assign({}, out.deleted || {});
-    out.carved = ids(out.carved);
-    out.v = 2;
-    return out;
-}
-function readState() {
-    adoptFormer();
-    const s = readJson(F_STATE);
-    if (!s || typeof s !== "object" || !s.addons) return null;
-    if (!s.deleted || typeof s.deleted !== "object") s.deleted = {};
-    if (!s.carved || typeof s.carved !== "object") s.carved = {};
-    return s;
-}
-function state() { return readState() || emptyState(); }
-function saveState(s) { writeJson(F_STATE, s); storeSet("pinnAddonStateAt", Date.now()); }
-// Entry of the state of an add-on, also when it is asked with its other ID (English / former)
-function stateEntry(s, id) {
-    if (!s || !s.addons) return null;
-    const a = installedId(id);
-    return s.addons[a] || s.addons[idNew(id)] || s.addons[idFormer(id)] || null;
-}
-// Is the add-on switched on? Called by the hooks of the add-ons (cheap: the file is small; unknown add-on = on, so a hook of an
-// add-on that was installed by hand keeps working until somebody switches it off)
-function isOn(id) {
-    try {
-        const s = readState();
-        if (!s) return true;
-        const a = stateEntry(s, id);
-        return !a || a.on !== false;
-    } catch (e) { return true; }
-}
+// The state file is handled by pinn-addons-state.js - it gets the paths, the id rules and the file access
+// handed in, so the module itself touches no global of PocketBase.
+const stateApi = require(`${__hooks}/pinn-addons-state.js`);
+stateApi.configure({ F_STATE, readJson, writeJson, storeSet, nowIso, coreVersion, idNew, idFormer, installedId });
+const emptyState = stateApi.emptyState, readState = stateApi.readState, state = stateApi.state,
+    saveState = stateApi.saveState, stateEntry = stateApi.stateEntry, isOn = stateApi.isOn,
+    renamedKeys = stateApi.renamedKeys, stateToNew = stateApi.stateToNew;
 
 // ---------------------------------------------------------------------------------------------
 // Former folders and files (until 2.0.2): taken over once, nothing has to be downloaded again
@@ -415,6 +336,9 @@ function adoptFormer() {
         adoptedOnce = true;
     } catch (e) { console.log("[Add-ons] Taking over the former folders failed: " + e.message); }
 }
+
+// The state module asks back into this module once per read (it must not run the folder adoption itself).
+stateApi.setAdopt(adoptFormer);
 
 // ---------------------------------------------------------------------------------------------
 // Manifests

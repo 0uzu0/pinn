@@ -22,6 +22,12 @@ const steps = [
   ['Text keys', ['.github/scripts/check-keys.js']],
   ['Comments in English', ['.github/scripts/check-comments.js']],
   ['Add-ons', ['.github/scripts/check-addons.js']],
+  ['Add-on API', ['.github/scripts/check-addonapi.js']],
+  ['Content security policy', ['.github/scripts/check-csp.js']],
+  ['HTML safety', ['.github/scripts/check-html-safety.js']],
+  ['Secrets', ['.github/scripts/check-secrets.js']],
+  ['Frontend unit tests', ['.github/scripts/check-web.js']],
+  ['GitHub workflows', ['.github/scripts/check-workflows.js']],
 ];
 if (process.argv[2]) steps.push(['PocketBase smoke test', ['.github/scripts/smoke-pocketbase.js', path.resolve(process.argv[2])]]);
 const failed = [];

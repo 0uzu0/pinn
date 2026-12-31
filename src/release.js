@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+/* pinn. – release helper (fork 0uzu0/pinn)
+
+   One command for the steps that always have to happen together. Without --write it only checks, so a
+   wrong version number is caught before anything is touched.
+
+     node src/release.js 2.9.9.2            dry run: is the tree clean, is the version usable, do the checks pass?
+     node src/release.js 2.9.9.2 --write    bump the version, build, run every check, commit, tag v2.9.9.2
+
+   Version rule of this fork: three upstream numbers plus a fourth = our own release count
+   (2.9.9.1, 2.9.9.2 …). A fork release therefore always ranks above the upstream version it is based on –
+   no "-cn" suffix, because a suffix ranks *below* the plain version (compareVersions in
+   pb_hooks/pinn-system.js) and would make the app think it is older than upstream. After syncing a new
+   upstream X.Y.Z the count starts again at X.Y.Z.1.
+
+   Two files carry the version and must never drift apart: src/version.txt (APP_VERSION in index.html) and
+   the FILE_VERSION constant in pb_public/js/languages.js (cache buster for the i18n file). check-keys.js
+   fails when they differ – that is why the bump happens here and not by hand.
+
+   The tags the add-on installer looks for (addon-<id>-<version>) are printed at the end; pushing them is
+   left to you, the script never talks to GitHub. */
+
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const VERSION_FILE = path.join(ROOT, 'src', 'version.txt');
+const LANGS_FILE = path.join(ROOT, 'pb_public', 'js', 'languages.js');
+const CATALOG = path.join(ROOT, 'addons', 'catalog.json');
+
+// four numbers, or three plus a suffix – the same shape src/build.js accepts
+const VERSION_RE = /^\d+\.\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?$/;
+
+const args = process.argv.slice(2);
+const version = args.find(a => !a.startsWith('--'));
+const WRITE = args.includes('--write');
+
+function fail(text) { console.error('✗ ' + text); process.exit(1); }
+function ok(text) { console.log('✓ ' + text); }
+function run(cmd, argv, quiet) {
+  try {
+    return execFileSync(cmd, argv, { cwd: ROOT, encoding: 'utf8', stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
+  } catch (e) {
+    if (e.stderr) console.error(String(e.stderr).trim());
+    fail(cmd + ' ' + argv.join(' ') + ' failed');
+  }
+}
+function currentVersion() { return fs.readFileSync(VERSION_FILE, 'utf8').trim(); }
+
+if (!version) fail('usage: node src/release.js <version> [--write]   e.g. node src/release.js ' + nextVersion(currentVersion()));
+if (!VERSION_RE.test(version)) fail('"' + version + '" is not a version like 2.9.9.1 (upstream numbers + fork count)');
+
+function nextVersion(v) {
+  const p = v.split('-')[0].split('.').map(Number);
+  if (p.length === 4) { p[3] += 1; return p.join('.'); }
+  return p.join('.') + '.1';
+}
+
+// 1. the new version has to be newer than the installed one, otherwise the update banner never fires
+const old = currentVersion();
+const cmp = (a, b) => {
+  const pa = a.split('-')[0].split('.').map(Number), pb = b.split('-')[0].split('.').map(Number);
+  for (let i = 0; i < 4; i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d > 0 ? 1 : -1; }
+  return 0;
+};
+if (cmp(version, old) <= 0) fail(version + ' is not newer than the installed ' + old + ' – the fork count goes up, never down');
+ok('version ' + old + ' → ' + version);
+
+// 2. a release must be made from a clean tree, otherwise the commit contains half a change
+if (!WRITE) {
+  const dirty = run('git', ['status', '--porcelain'], true).trim();
+  if (dirty) fail('working tree is not clean:\n' + dirty);
+  ok('working tree is clean');
+} else {
+  // a missing git identity only fails at the very end otherwise – check it before anything is written
+  for (const k of ['user.name', 'user.email']) {
+    let have = '';
+    try { have = execFileSync('git', ['config', '--get', k], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch (e) { have = ''; }
+    if (!have) fail('git ' + k + ' is not set – run: git config ' + k + ' "..."');
+  }
+  const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], true).trim();
+  console.log('   branch: ' + branch + (branch === 'main' ? '  (main is only the mirror – releases come from china-dev)' : ''));
+}
+
+// 3. bump both places that carry the version
+function bump() {
+  fs.writeFileSync(VERSION_FILE, version + '\n');
+  const langs = fs.readFileSync(LANGS_FILE, 'utf8');
+  const next = langs.replace(/(var FILE_VERSION = ')[^']+(')/, (m, a, b) => a + version + b);
+  if (next === langs) fail('FILE_VERSION not found in pb_public/js/languages.js');
+  fs.writeFileSync(LANGS_FILE, next);
+  ok('src/version.txt and FILE_VERSION = ' + version);
+}
+
+if (WRITE) bump();
+
+// 4. build, refresh the add-on checksums, then let every check run
+if (WRITE) {
+  run('node', ['src/build.js']);
+  run('node', [path.join(ROOT, '.github', 'scripts', 'check-addons.js'), '--write']);
+  run('node', ['src/build.js']);                       // the --write run can change files the bundle reads
+}
+const check = run('node', ['src/build.js', '--check'], true);
+if (!/ok: \d+ file\(s\) match/.test(check)) fail('build --check did not confirm the build:\n' + check);
+ok('build is reproducible (build --check)');
+const all = execFileSync('node', [path.join(ROOT, '.github', 'scripts', 'check-all.js')], { cwd: ROOT, encoding: 'utf8' });
+if (!/✓ all checks passed/.test(all)) { console.error(all.slice(-2000)); fail('check-all did not pass'); }
+ok('check-all passed');
+
+// 5. commit and tag
+if (WRITE) {
+  run('git', ['add', '-A']);
+  run('git', ['commit', '-m', 'Release ' + version]);
+  run('git', ['tag', '-a', 'v' + version, '-m', 'pinn. ' + version + ' (fork 0uzu0/pinn)']);
+  ok('committed and tagged v' + version);
+}
+
+// 6. the add-on tags the installer expects: addon-<id>-<version>
+console.log('\nAdd-on tags (only needed when an add-on changed):');
+let tags = [];
+try {
+  const cat = JSON.parse(fs.readFileSync(CATALOG, 'utf8'));
+  tags = (cat.addons || []).map(a => a.tag || ('addon-' + a.id + '-' + a.version));
+} catch (e) { tags = []; }
+for (const t of tags) console.log('   git tag ' + t);
+console.log('\nPush:  git push origin HEAD --tags');
+if (WRITE) console.log('Then:  GitHub → Releases → draft a new release for tag v' + version + ' (image.yml builds :' + version + ' and :latest for a non-prerelease).');
+else console.log('Dry run – nothing was written. Add --write to do it.');

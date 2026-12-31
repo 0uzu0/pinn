@@ -13,6 +13,37 @@
 		# Checks the DNS records via public servers – so the router (DNS rebind protection) does not interfere
 		resolvers 1.1.1.1 9.9.9.9
 	}
-	encode zstd gzip
-	reverse_proxy pocketbase:80
+	# Brotli first: on this bundle it is 830 kB instead of 1025 kB gzip (-19 %), and every browser that
+	# runs pinn. supports it. zstd is not in the list – it is worse than brotli for these 100 kB files
+	# (1064 kB measured at the default level) and only pays off for much larger responses.
+	# If PocketBase ever starts to gzip its static files itself, Caddy will pass that through unchanged –
+	# check with:  curl -sI -H 'Accept-Encoding: br' https://<sub>.duckdns.org/dist/app-1.js | grep -i encoding
+	encode br gzip
+
+	# Security headers for every response (since 2.9.9.1). They cost nothing and close the classic
+	# clickjacking / MIME sniffing / referrer leak holes. The Content-Security-Policy is NOT set here:
+	# the page carries it as a <meta http-equiv> tag written by src/bundle.js, because only the build
+	# knows the hashes of the inline scripts (a header here would go stale with every build).
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# The bundles and the vendored libraries are addressed with a content hash (?v=…), so a URL never
+	# changes its bytes: let the browser keep them for a year instead of revalidating on every start.
+	# Only paths whose ?v= is produced by src/build.js - a file that can be requested without one
+	# (e.g. /js/ loose files, add-on files) is deliberately not in this list.
+	@hashed path /dist/* /vendor/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	reverse_proxy pocketbase:80 {
+		# No transport http { versions 2c } here on purpose: PocketBase is a Go net/http server, and Go
+		# only speaks HTTP/2 over TLS – a h2c prior-knowledge attempt would fail and every request would
+		# end in a 502. Browsers already get HTTP/2 (and HTTP/3) from Caddy on the public side, which is
+		# where the latency is; the Caddy→PocketBase hop is a docker-internal socket.
+	}
 }

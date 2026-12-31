@@ -68,5 +68,18 @@ setInterval(tickClock, 30000);
 // Own simple icons (js/weathericons.js) instead of emoji; night = moon instead of sun. Returns an <svg> string.
 function weatherIconForCode(code, night) { return wxIcon(wxIconName(code, !!night)); }
 
+// Inline event handlers (onerror / onload on <img>) are blocked by the page's Content-Security-Policy, so
+// recipe and shopping thumbnails mark themselves with data attributes and the events are caught here:
+//   data-pinn-rm-on-error  – the image is removed when it cannot be loaded
+//   data-pinn-rm-narrow    – the image is removed when it loaded but is narrower than 24 px (tracker pixels)
+document.addEventListener('error', function (e) {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && t.hasAttribute('data-pinn-rm-on-error')) t.remove();
+}, true);
+document.addEventListener('load', function (e) {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && t.hasAttribute('data-pinn-rm-narrow') && t.naturalWidth && t.naturalWidth < 24) t.remove();
+}, true);
+
 // Marks this file as loaded – the start check in index.html reports missing app files
 (window.PINN_PARTS = window.PINN_PARTS || []).push('basics');

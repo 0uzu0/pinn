@@ -217,3 +217,63 @@ Eine bekannte, gewollte Ausnahme steht oben in `check-lint.js` (`KNOWN_DUPLICATE
 4. Beschreiben, was geändert und wie getestet wurde; bei sichtbaren Änderungen ein Bildschirmfoto anhängen.
 
 Mit einem Beitrag bist du einverstanden, dass er unter der [Lizenz](../LICENSE) dieses Projekts veröffentlicht wird.
+
+## 本 fork（0uzu0/pinn）：分支、发版与上游同步
+
+**分支模型。** `main` 只是**发布态镜像**，任何开发都不直接进 `main`；`china-dev` 是集成分支，功能分支从它切出、合回它；发版时把 `china-dev` 全量合并进 `main` 并打 tag，`image.yml` 只认 `main` 上的 Release。这样“分支”和“发布”不再互相打架。
+
+**版本号。** 规则是**三个上游数字 + 第 4 位 = 本 fork 的发布序号**（`2.9.9.1`、`2.9.9.2` …），同步上游到新的 `X.Y.Z` 后从 `X.Y.Z.1` 重新计数。
+
+不要用 `-cn` 这类后缀做正式版：`compareVersions` 里带后缀的版本**排在同号无后缀版本之下**（`2.9.9-cn.1 < 2.9.9`，`pb_hooks/pinn-system.js` 的 `compareSuffix`），更新提示会反过来认为上游更“新”，`prereleaseState()` 还会把当前安装当成预发布版。第 4 位没有这两个副作用，而且天然大于它所基于的上游版本。
+
+**发版（一条命令）。**
+
+```sh
+node src/release.js 2.9.9.2            # 先干跑：树是否干净、版本是否更大、检查是否全绿
+node src/release.js 2.9.9.2 --write    # 改版本（version.txt + languages.js 的 FILE_VERSION）、
+                                       # 构建、check-addons --write、全量检查、提交、打 tag v2.9.9.2
+git push origin HEAD --tags
+```
+
+`src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION` 必须一致（`check-keys.js` 会在不一致时失败），所以两处都由脚本改，不手改。脚本末尾会打印 `addon-<id>-<version>` 这类插件 tag —— 插件安装器按它去取文件，插件有改动时一起推。
+
+**同步上游（保留合并历史，不要挑单文件）。** 上游是 `https://github.com/pinn-shost/pinn.git` 的 `main` 分支（上游没有 `china-dev`）。上游自带的 `sync-upstream.yml` 每天把 `main` 快进到上游，跟本 fork“`main` 只放发布状态、日常开发在 `china-dev`”的约定冲突，因此已把该文件替换为本 fork 的每周检查工作流；本地合并用自己的脚本：
+
+```sh
+node src/sync-upstream.js --dry-run    # 从 pinn-shost/pinn 拉 upstream/main，在内存里试合并，列出冲突文件，不动工作区
+node src/sync-upstream.js --apply      # 从 china-dev 切出 sync/upstream-<日期>，merge 上游，冲突则中止并删掉分支；
+                                       # 干净则自动 build + check-all，把重建产物一起提交，等你 push 开 PR
+```
+
+`.github/workflows/sync-upstream.yml`（名称 `Check upstream`）每周一 03:00（CST，UTC 周日 19:00）在默认分支工作流上自动跑一次 `--dry-run`（也可手动 Run workflow）：只读代码、**绝不自动 push 或合并**；上游有新提交时自动创建或更新唯一一个标题为 `[Upstream] pinn-shost/pinn sync report` 的 issue（已有就追加评论，不刷屏）。`--against <ref>` 可以拿任意本地 ref 当上游来试（离线测试用）。
+
+必冲突的四个地方及其处理顺序：`src/version.txt` 与 `pb_public/js/languages.js`（`FILE_VERSION`）→ 取上游版本号后按本 fork 规则加第 4 位；`pb_public/index.html` → 不要手改，取上游 `src/` 后跑 `node src/build.js`；`js/versionlog.*` → 按中文规则重新生成。收尾固定跑 `node src/release.js` 干跑（等价于 build --check + check-all）。
+
+**换行符。** `.gitattributes` 已是 `* text=auto eol=lf` 且逐类型列全，`check-addons.js` 与服务端 `pinn-addons.js` 在算哈希前把 CRLF 归一，Windows 上不要再手工改行尾；新增文件类型不必再单独加规则，除非它是二进制（那时标 `binary`）。
+
+**新增/拆分一个 `pb_public/js` 文件（四步，缺一步 `check-all` 会拦）。**
+
+1. 文件名只用小写字母和数字，**不要用连字符**：`src/build.js` 用 `[a-z0-9|.]+` 解析 `pinn-setup.sh` 里 `target_of` 那一行，带连字符会让整条 case 行失配，结果它把**所有** js 文件报成 "not listed"（踩过一次）。
+2. `pinn-setup.sh` 的 `target_of` 名单里加 `|名字.js|`（安装脚本靠它决定落盘位置）。
+3. `src/frame.html` 里按依赖顺序加 `<script defer src="js/名字.js?v={{VERSION}}"></script>`；被拆出来的块若在加载期就被别的文件的 IIFE 绑定（例如 `initSavingsAndAllowanceUi`），新文件必须排在那个文件之后。
+4. 文件末尾 `(window.PINN_PARTS = window.PINN_PARTS || []).push('名字');` —— 启动自检按这个列表报告缺失文件。
+
+拆分原则：**整块逐字搬**，只动注释和 `PINN_PARTS`；搬完先 `node src/build.js` 再 `node .github/scripts/check-all.js`，并在浏览器里确认搬走的函数仍然可达（`typeof window.<名字> === 'function'`）。
+
+
+## 本 fork 的提交信息与追加检查（2.9.9.1 起）
+
+**提交信息**（`check-commitmsg.js`，只在 PR 上跑，检查 PR 里的提交）：首行二选一——`type(scope): 摘要`（type 限 `feat fix perf refactor docs test ci chore build style`，scope 小写可省），或像上游那样以大写字母开头的句子。两种都要求不超过 100 字符、句末不加句号；`Merge ...`、`Revert ...`、`fixup! ...` 放行。
+
+**`check-all.js` 新增的六项**（均登记在 `.github/workflows/check.yml`）：
+
+| 脚本 | 拦什么 | 基线文件 / 说明 |
+|---|---|---|
+| `check-addonapi.js` | 插件钩子新出现的对核心内部模块的直接 `require` | `.github/addon-api-baseline.json`（`--write` 只在数量下降时更新） |
+| `check-csp.js` | `pb_public/index.html` 的 CSP 与内联脚本哈希对不上、策略里出现 `unsafe-inline`/`unsafe-eval`、应用与插件前端源码出现内联事件属性或 `javascript:`，或 Caddy 缺安全头 | 扫 `src/`、`pb_public/js`、`addons/**/pb_public`（不含 `dist` 与纯注释行，共 276 个文件），覆盖 104 种 HTML 事件属性名（单/双/反引号、`setAttribute('on…')`）与 Caddy 5 个安全头。策略由 `src/bundle.js` 在构建时写入 `<meta http-equiv="Content-Security-Policy">`（meta 不支持 Report-Only，所以是强制执行，已在 PocketBase 0.40.3 真后端 + Chromium 登录后各视图实测 0 违规）；不许 `eval`/`new Function`，图片的 onerror 用 `data-pinn-rm-on-error` / `data-pinn-rm-narrow`（监听在 `js/basics.js`）；改插件文件后必须升该插件 `VERSION`/`addon.json` 并跑 `check-addons.js --write` |
+| `check-html-safety.js` | 新出现的 `innerHTML = \`…${…}\`` 且该行没有转义函数 | `.github/html-safety-baseline.json`（`--write` 只在数量下降时更新） |
+| `check-secrets.js` | 仓库里出现真实的 token / 私钥 | 占位符（`ghp_xxxx…`）自动跳过；误报在同行加 `// secrets-ok: 原因` |
+| `check-web.js` | 前端纯函数（`merge.js`、`recipeamounts.js`、`icsparser.js`）回归 | 用 `node:vm` 直接载入原文件，不做打包也不 mock 业务 |
+| `check-workflows.js` | `.github/workflows/*.yml` 缺 `on:`/`jobs:`，或 `name:`/`run:` 值没加引号却含 `: `（会让 GitHub 直接拒跑整个 workflow） | 纯 Node 零依赖、跨平台（Windows CI 也能跑）；`run: \|` 多行块内部自动跳过 |
+
+两条基线都是"只许降不许升"：改到比基线少时跑一次 `--write` 把新数字冻住。安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`、`HSTS`）在 `caddy/Caddyfile`；CSP 由构建写进页面的 `<meta>`（`script-src` 带各内联脚本哈希与 `'wasm-unsafe-eval'`，`style-src` 保留 `'unsafe-inline'`，`object-src 'none'`，`base-uri 'self'`）。**约束**：以后写前端代码不能用内联事件属性、`eval`、`new Function`、跨域资源；`check-csp.js` 会拦。

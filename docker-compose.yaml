@@ -109,6 +109,7 @@ services:
       - .env               # optional defaults (key, Google, AI, Traccar) – the set-up in pinn. takes precedence
     environment:
       <<: [*pinn-config, *ha-netz-config]   # defaults, so that the wizard can show them
+      PINN_REPO: "0uzu0/pinn"                 # update check and add-on downloads: this fork, not upstream
     ports:
       - "8090:80"          # only in the home network: http://<NAS-IP>:8090 (first set-up, emergency access)
     volumes:
@@ -367,7 +368,7 @@ services:
   # The work is done by the script pinn-maintenance.sh in the project folder. For restore and updates
   # the container needs access to Docker (stop pinn. briefly, apply the update) – that is why
   # /var/run/docker.sock is mounted. Jobs only come from pinn. via the folder ./wartung;
-  # updates only from the official GitHub repository (PINN_REPO).
+  # updates only from this fork's GitHub repository (PINN_REPO, default 0uzu0/pinn).
   # View the log: docker logs wartung · Backup by hand: docker exec wartung sh /projekt/pinn-maintenance.sh backup
   wartung:
     image: docker:cli
@@ -375,7 +376,7 @@ services:
     restart: unless-stopped
     environment:
       <<: *backup-config
-      PINN_REPO: "pinn-shost/pinn"
+      PINN_REPO: "0uzu0/pinn"
     volumes:
       - ./:/projekt
       - /var/run/docker.sock:/var/run/docker.sock

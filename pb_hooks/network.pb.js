@@ -20,7 +20,7 @@ routerUse((e) => {
     // Versioned app assets are immutable: browsers and reverse proxies may keep them for a year.
     // index.html and API responses stay uncached so updates and live data still arrive at once.
     try {
-        if (String(e.request.method || "").toUpperCase() === "GET" && /^\/(js|css|i18n|lang)\//.test(path) &&
+        if (String(e.request.method || "").toUpperCase() === "GET" && /^\/(js|css|i18n|lang|dist)\//.test(path) &&
             String(e.request.url.query().get("v") || "")) {
             e.response.header().set("Cache-Control", "public, max-age=31536000, immutable");
         }

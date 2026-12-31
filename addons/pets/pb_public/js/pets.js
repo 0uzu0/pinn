@@ -517,7 +517,7 @@ function ptEmergencyHtml() {
     return `<button type="button" class="fam-pass-row" data-pt="open" data-id="${famAttr(p.id)}" style="--fam:${famAttr(ptColor(p))}">
       <span class="fam-ava sm">${ptAvatarInner(p)}</span>
       <span class="min-w-0 flex-1 text-left"><span class="block text-sm font-medium truncate">${escapeHtml(p.name)}</span><span class="block text-[11px] text-ink/55 truncate">${escapeHtml(facts || ptSpecies(p.species).label)}</span></span>
-      ${p.emergencyVetPhone ? `<a class="fz-mini-btn" href="${famAttr(famTel(p.emergencyVetPhone))}" onclick="event.stopPropagation()">🚨 <span>${tk('pet.emergency')}</span></a>` : '<span class="text-ink/30 text-lg leading-none">›</span>'}
+      ${p.emergencyVetPhone ? `<a class="fz-mini-btn" href="${famAttr(famTel(p.emergencyVetPhone))}">🚨 <span>${tk('pet.emergency')}</span></a>` : '<span class="text-ink/30 text-lg leading-none">›</span>'}
     </button>`;
   }).join('')}</div></div>`;
 }
@@ -1297,6 +1297,9 @@ function ptMakePackList(petId) {
 
 /* ---------- Wiring ---------- */
 function ptPaneClick(e) {
+  // Emergency call link inside a pet row: a click on it opens the dialer only, never the pet details
+  // (used to be an inline onclick, which a content security policy blocks)
+  if (e.target && e.target.closest && e.target.closest('a[href^="tel:"]')) return false;
   const b = e.target.closest('[data-pt]');
   if (!b || b.disabled) return false;
   const id = b.dataset.id || '';

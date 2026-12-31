@@ -1,57 +1,107 @@
-# pinn. – keep this fork's main branch in step with the upstream repository
+# pinn. (fork 0uzu0/pinn) – weekly upstream check against pinn-shost/pinn (main -> our china-dev)
 #
-# Runs every day at 19:17 UTC (03:17 China Standard Time the next day) on the
-# repository's default branch, and on request via "Run workflow".
-# Only fast-forwards main to pinn-shost/pinn's main. If this fork has own
-# commits on main or upstream has rewritten history, the run stops with an
-# error instead of discarding or force-pushing anything.
+# Replaces the upstream "Sync upstream main" workflow, which fast-forwarded the mirror branch main
+# from upstream every day. In this fork main holds the released fork state (see image.yml), so an
+# automatic fast-forward of main fights with the release flow.
 #
-# A push made with the workflow's GITHUB_TOKEN does not start other workflows.
+# What this workflow does instead:
+#   - every Monday at 03:00 China Standard Time (19:00 UTC on Sunday) and on manual "Run workflow",
+#   - checks out china-dev (with full history so git can find the merge base),
+#   - runs node src/sync-upstream.js --dry-run (fetches pinn-shost/pinn main and tests the merge in memory),
+#   - never pushes code and never merges on its own,
+#   - writes or updates ONE GitHub issue titled "[Upstream] pinn-shost/pinn sync report" when upstream
+#     has new commits (so you do not get a new issue every week).
 
-name: Sync upstream main
+name: Check upstream
 
 on:
   schedule:
-    - cron: '17 19 * * *'
+    - cron: '0 19 * * 0'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  issues: write
 
 concurrency:
-  group: sync-upstream-main
+  group: check-upstream
   cancel-in-progress: false
 
 jobs:
-  sync:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
           ref: china-dev
           fetch-depth: 0
-          persist-credentials: true
 
-      - name: Fast-forward main from pinn-shost/pinn
+      - name: Dry-run merge of upstream main into china-dev
+        id: dry
+        shell: bash
+        run: |
+          set +e
+          node src/sync-upstream.js --dry-run > sync-report.txt 2>&1
+          code=$?
+          set -e
+          cat sync-report.txt
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          # 2 = fetch failed (network), 3 = git too old for merge-tree: fail the job loudly
+          if [ "$code" = "2" ] || [ "$code" = "3" ]; then
+            exit "$code"
+          fi
+
+      - name: Open or update the sync report issue
+        if: always() && steps.dry.outputs.exit_code != '2' && steps.dry.outputs.exit_code != '3'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXIT_CODE: ${{ steps.dry.outputs.exit_code }}
         shell: bash
         run: |
           set -euo pipefail
-          git remote add upstream https://github.com/pinn-shost/pinn.git
-          git fetch --no-tags upstream main
-          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
-
-          upstream_sha="$(git rev-parse upstream/main)"
-          main_sha="$(git rev-parse origin/main)"
-
-          if [ "$upstream_sha" = "$main_sha" ]; then
-            echo "main already matches upstream/main ($upstream_sha)."
+          if grep -q 'nothing to catch up' sync-report.txt; then
+            echo "china-dev is up to date with upstream/main – nothing to report."
             exit 0
           fi
 
-          if ! git merge-base --is-ancestor origin/main upstream/main; then
-            echo "::error::main has diverged from upstream/main; refusing to overwrite it."
-            exit 1
+          if [ "$EXIT_CODE" = "0" ]; then
+            status="✅ 上游有新提交，试合并**无冲突**（可以直接合并）"
+          elif [ "$EXIT_CODE" = "1" ]; then
+            status="⚠️ 上游有新提交，试合并**有冲突**（需要人工解冲突）"
+          else
+            status="❌ 试合并脚本异常退出（退出码 ${EXIT_CODE}）"
           fi
 
-          git push origin "$upstream_sha:refs/heads/main"
-          echo "main fast-forwarded from $main_sha to $upstream_sha."
+          body_file="issue-body.md"
+          {
+            echo "## ${status}"
+            echo ""
+            echo "- 检查时间（UTC）：$(date -u '+%Y-%m-%d %H:%M')"
+            echo "- 对比方向：上游 \`pinn-shost/pinn\` 的 \`main\` → 本仓库 \`china-dev\`"
+            echo ""
+            echo "### 手动在本地怎么合"
+            echo '```bash'
+            echo "git checkout china-dev && git pull"
+            echo "node src/sync-upstream.js --dry-run     # 先看试合并结果"
+            echo "node src/sync-upstream.js --apply       # 自动切到 sync/upstream-日期 分支合并并跑测试（不会 push）"
+            echo '```'
+            echo "> 有冲突时手动跑 \`git merge upstream/main\` 解完冲突后，记得跑 \`node src/build.js\` 和 \`node .github/scripts/check-all.js\`。"
+            echo ""
+            echo "<details><summary>点击查看完整检查日志</summary>"
+            echo ""
+            echo '```text'
+            cat sync-report.txt
+            echo '```'
+            echo ""
+            echo "</details>"
+          } > "$body_file"
+
+          title="[Upstream] pinn-shost/pinn sync report"
+          existing="$(gh issue list --state open --limit 100 --search "in:title \"${title}\"" --json number,title --jq "[.[] | select(.title == \"${title}\")] | .[0].number // empty")"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$body_file"
+            echo "Commented on existing issue #$existing"
+          else
+            gh issue create --title "$title" --body-file "$body_file"
+            echo "Created a new issue"
+          fi

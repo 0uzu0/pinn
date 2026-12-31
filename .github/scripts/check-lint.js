@@ -10,7 +10,8 @@
       – the start check of index.html relies on it.
    2. Every file in pb_public/js/ and pb_public/css/ is loaded by src/frame.html (no forgotten files).
       The other direction (listed but missing) is checked by  node src/build.js --check.
-   3. Global names: a top-level let/const/class may exist only once in the whole page (otherwise the browser
+   3. Global names (in the load order of src/frame.html): a top-level let/const/class may exist only once
+      in the whole page (otherwise the browser
       stops that file with "Identifier has already been declared"); the same name must not be both a
       let/const/class and a function/var; a function declared twice silently replaces the first one – only
       the names in KNOWN_DUPLICATE_FUNCTIONS are allowed.
@@ -37,7 +38,7 @@ const FRAME = path.join(ROOT, 'src', 'frame.html');
 const frame = exists(FRAME) ? read(FRAME) : '';
 if (!frame) r.fail('src/frame.html', 'missing');
 // <script> may carry attributes in any order (e.g. <script defer src="js/…">)
-const listedJs = new Set((frame.match(/<script[^>]*\ssrc="js\/([^"?]+)/g) || []).map(s => s.replace(/^<script[^>]*\ssrc="js\//, '')));
+const listedJs = new Set((frame.match(/<script[^>]*\ssrc="js\/[a-z0-9]+\.js\?[^"]*"><\/script>/g) || []).map(s => s.replace(/^<script[^>]*\ssrc="js\//, '').split('?')[0]));
 const listedCss = new Set((frame.match(/href="css\/[^"?]+/g) || []).map(s => s.slice(10)));
 
 const jsFiles = filesIn('pb_public/js', n => n.endsWith('.js'));
@@ -71,22 +72,31 @@ function declarations(code, firstLine) {
   return out;
 }
 
-// Scripts in load order: inline scripts of index.html where they stand, js/ files at their <script src> line
+// Scripts in load order. Source of truth is src/frame.html: since the bundle in src/bundle.js replaces
+// the <script src="js/…"> lines of pb_public/index.html by dist/app-N.js, reading them from index.html found
+// nothing and this check silently looked at the inline scripts alone (fixed in 2.9.9.1).
+// src/frame.html holds every js/ line in its original order plus the inline scripts at their place.
 const units = [];
-if (exists(INDEX)) {
-  const html = read(INDEX);
-  inlineScripts(html).forEach(s => units.push({ where: 'pb_public/index.html', pos: s.line, decls: declarations(s.code, s.line) }));
-  const re = /<script[^>]*\ssrc="js\/([^"?]+)/g;
+let scriptUnits = 0;
+if (frame) {
+  const srcRe = /<script[^>]*\ssrc="js\/([a-z0-9]+\.js)\?[^"]*"[^>]*><\/script>/g;
   let m;
-  while ((m = re.exec(html))) {
-    const file = path.join(ROOT, 'pb_public', 'js', m[1]);
-    if (exists(file)) units.push({ where: 'pb_public/js/' + m[1], pos: lineOf(html, m.index), decls: declarations(read(file), 1) });
+  while ((m = srcRe.exec(frame))) {
+    const name = m[1];
+    const file = path.join(ROOT, 'pb_public', 'js', name);
+    if (exists(file)) {
+      scriptUnits++;
+      units.push({ where: 'pb_public/js/' + name, pos: lineOf(frame, m.index), decls: declarations(read(file), 1) });
+    }
   }
+  inlineScripts(frame)
+    .filter(s => !/<script[^>]*\ssrc=/.test(frame.split('\n')[s.line - 1] || ''))
+    .forEach(s => units.push({ where: 'src/frame.html (inline script)', pos: s.line, decls: declarations(s.code, s.line) }));
   units.sort((a, b) => a.pos - b.pos);
-} else {
-  r.fail('pb_public/index.html', 'missing – run  node src/build.js');
+  if (scriptUnits !== listedJs.size) {
+    r.fail('src/frame.html', 'read ' + scriptUnits + ' of ' + listedJs.size + ' js/ script lines for the global-name check');
+  }
 }
-
 const seen = new Map(); // name → first declaration
 let total = 0;
 const lexical = k => k === 'let' || k === 'const' || k === 'class';

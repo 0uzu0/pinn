@@ -3,8 +3,9 @@
 # Published as ghcr.io/0uzu0/pinn for amd64 (PC/NAS) and arm64.
 #
 # How to release:
-#   1. Bring the release state into the branch you deploy from (main).
-#   2. GitHub → Releases → "Draft a new release" → new tag vX.Y.Z (e.g. v2.9.0-cn) → "Publish release".
+#   1. Bring the release state into the integration branch (china-dev) and merge it into main –
+#      main is only the mirror of the released state, upstream work never goes through it.
+#   2. GitHub → Releases → "Draft a new release" → new tag vX.Y.Z or vX.Y.Z.N (e.g. v2.9.9.1) → "Publish release".
 #   3. This workflow builds the image (docker/Dockerfile), starts it once as a smoke test and only then pushes:
 #        :X.Y.Z (version)  :sha-<short commit>  :latest  – and :X.Y (major.minor) for a stable release.
 #        "latest" and "X.Y" are only moved by a published release that is NOT marked as pre-release.

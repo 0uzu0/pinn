@@ -1,6 +1,6 @@
 {
   "id": "pets",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "minCore": "2.0.4",
   "former": {
     "id": "haustiere"
@@ -55,7 +55,7 @@
     },
     {
       "path": "pb_public/js/pets.js",
-      "sha256": "067a0fe0eebc2140cded4affbd9c01594da838e5755ff5633d89fb29a190faa1"
+      "sha256": "4acab06ea3f6851c21de958239b76c0a1eb6e22320f0b807c2dbdb1a0b6fabec"
     }
   ]
 }

@@ -22,7 +22,8 @@
    7. Server messages (since 2.0.0): pb_public/js/servermessages.js and pb_hooks/pinn-messages.js are not exactly what
       i18n-keys.js writes from the keys srv.* of zh.i18n.js (run  node .github/scripts/i18n-keys.js format), or a hook
       calls srvMsg("srv.…") with a key that does not exist. srvMsg keys count as used.
-   Warnings: keys in zh.i18n.js that no code uses, texts of the reference. Keys the code builds from a literal prefix
+   8. A key of zh.i18n.js that no code uses (since 2.9.9.1; was a warning before – every key either has a use or goes).
+   Warnings: texts of the reference. Keys the code builds from a literal prefix
    (tk('ride.' + kind), T.tk(lang, "push.ride." + kind), memberSelfTk(m, 'clash.busy') → clash.busy / clash.busyMe)
    count as used. abT() is excluded from the prefix rule: outlook.* keeps its own rules, so keys nobody asks for stay visible. */
 
@@ -252,7 +253,8 @@ for (const file of htmlFiles) {
 if (en) {
   for (const [key, where] of used) if (!Object.prototype.hasOwnProperty.call(en, key)) r.fail(where, 'text key "' + key + '" is not in pb_public/i18n/zh.i18n.js');
   const unused = Object.keys(en).filter(k => !k.includes('#') && !used.has(k));
-  if (unused.length) warnings.push(unused.length + ' key(s) in zh.i18n.js not used by any code: ' + unused.slice(0, 8).join(', ') + (unused.length > 8 ? ' …' : ''));
+  // Rule 8: every key has to be used somewhere – an unused key is dead weight in every language file
+  if (unused.length) r.fail('pb_public/i18n/zh.i18n.js', unused.length + ' key(s) not used by any code: ' + unused.slice(0, 8).join(', ') + (unused.length > 8 ? ' …' : '') + ' (remove them or use them)');
 }
 
 /* 6. js/languages.js in a simulated page */

@@ -42,7 +42,7 @@ addons/<id>/
 └── pb_public/
     ├── js/             应用脚本
     ├── css/            样式
-    ├── i18n/           文案：<name>.<language>.js，英文（en）与中文（zh）各一份
+    ├── i18n/           文案：<name>.<language>.js（本 fork 只维护中文 zh 一份）
     └── img/            图片（svg）
 ```
 
@@ -79,7 +79,7 @@ addons/<id>/
 ```
 
 - `minCore`：能运行的最旧 pinn. 版本。pinn. 支持两种语言：英文（`en`）与中文（`zh`）。`name` 和 `text`
-  两者都要有，`i18n` 文案文件也只有这两份。
+  两者都要有；`i18n` 文案文件在本 fork 中是 `<name>.zh.js` 一份。
 - `former`（自 pinn. 2.0.2 起）：插件以前的名字——`{ "id": "<former ID>", "collections": [["<former name>", "<new name>",
   { "<former field>": "<new field>" }]] }`。pinn. 会自动用本插件替换按旧 ID 安装的插件（开关状态保持原样），
   并在新钩子启动前重命名这些集合及其字段、规则和索引。仅在插件更换 ID 或集合改名时需要；自 pinn. 2.0.5 起，
@@ -339,6 +339,10 @@ routerAdd("GET", "/api/pinn/garden/beds", (e) => {
 ## 6. 规则与检查
 
 - 插件**绝不修改 pinn. 的文件**，也绝不包裹 pinn. 的函数。需要核心提供新能力时，先为接口提 Issue 或 Pull Request。
+- 服务端钩子**只通过 `pb_hooks/pinn-addonapi.js` 使用核心**（`require(`${__hooks}/pinn-addonapi.js`).forAddon("<id>")`），
+  不要再直接 `require` 核心的内部模块（`pinn-users.js`、`pinn-push.js` …）。老的内置插件里这类写法已经冻结：
+  `node .github/scripts/check-addonapi.js` 按 `.github/addon-api-baseline.json` 逐插件比对，数量只许降不许升，
+  新插件从 0 开始——新增一处就会让检查失败。确实需要核心没有的能力，先在 `pinn-addonapi.js` 里加一个方法。
 - 注释用英文。屏幕键盘弹出时每个输入框都必须保持可见——pinn. 的 `js/keyboard.js` 会对滚动容器内的每个
   普通字段做到这一点；如果你自建布局，请在手机上验证。
 - pinn. 自己加载和保存的数据仍声明在 pinn. 中——关闭插件只会把它隐藏。

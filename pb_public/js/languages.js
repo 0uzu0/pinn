@@ -110,15 +110,23 @@ window.PINN_LANGUAGES = [
 
   // Raise with every change to a text file in i18n/, otherwise devices keep using the old file.
   // .github/scripts/check-keys.js makes sure it matches src/version.txt.
-  var FILE_VERSION = '2.9.9';
+  var FILE_VERSION = '2.9.9.1';
 
-  // Invisible until the texts are in place (no short flash of placeholder texts)
-  var style = document.createElement('style');
-  style.textContent = 'html.pinn-i18n-wait body{visibility:hidden}';
-  document.head.appendChild(style);
-  document.documentElement.classList.add('pinn-i18n-wait');
+  // Invisible until the texts are in place (no short flash of placeholder texts).
+  // The markup of index.html already carries the Chinese texts, so only a page that is shown in another
+  // language has to wait: there the body stays hidden until the i18n file has been applied – otherwise
+  // the first paint would show Chinese for a moment. Chinese pages paint at once and gain several seconds
+  // on a slow line (the texts are looked up again anyway, nothing flashes).
+  var gate = lang.code !== 'zh';
+  var style = null;
+  if (gate) {
+    style = document.createElement('style');
+    style.textContent = 'html.pinn-i18n-wait body{visibility:hidden}';
+    document.head.appendChild(style);
+    document.documentElement.classList.add('pinn-i18n-wait');
+  }
   var reveal = function () { document.documentElement.classList.remove('pinn-i18n-wait'); };
-  setTimeout(reveal, 4000);
+  if (gate) setTimeout(reveal, 4000);
 
   /* ---------- Key-based texts ----------
      tk(key, values) returns the text of the chosen language: plural form by values.n, placeholders {name}
@@ -200,10 +208,36 @@ window.PINN_LANGUAGES = [
   // The text file could not be loaded: keys are shown as they are (the start check reports it)
   api.keysFail = function () { if (!KEYS) { KEYS = {}; api.keysMissing = lang.i18n; } };
   window.tk = tk;
-  document.write('<script src="' + lang.i18n + '?v=' + FILE_VERSION + '" onerror="PINN_I18N.keysFail()"><\/script>');
+  // The texts of the language are a normal deferred script in index.html (src/frame.html, data-pinn-i18n):
+  // it runs before the app parts, the browser downloads it in parallel with the head, and the parser is never
+  // blocked by a document.write. A page without that tag (an older index.html) falls back to injecting it here.
+  // The meta tag says the page carries the deferred i18n script (a <meta> is parsed before this file,
+  // the <script> itself comes later – so it cannot be found here).
+  var deferredTag = null;
+  try { deferredTag = document.querySelector ? document.querySelector('meta[name="pinn-i18n-deferred"]') : null; } catch (e) { deferredTag = null; }
+  if (!deferredTag) {
+    // No onerror attribute here: the page's Content-Security-Policy blocks inline event handlers. A file
+    // that failed to load is noticed in ready() below (KEYS still empty, no deferred tag).
+    document.write('<script src="' + lang.i18n + '?v=' + FILE_VERSION + '"><\/script>');
+  }
 
   // When the page is ready: fill in what is still missing and show the page
-  var ready = function () { applyKeys(document, true); reveal(); };
+  var ready = function () {
+    // The texts never arrived (a written script that failed to load): mark them as missing, the page then
+    // shows the start check with the file name instead of raw keys
+    if (!KEYS && !api.keysMissing && !deferredTag) api.keysFail();
+    // Safety net: the deferred file in index.html is the reference language. If another language is chosen,
+    // its texts were never loaded – fetch them now (the page stays hidden only for those languages).
+    if (deferredTag && !KEYS && !api.keysMissing && deferredTag.getAttribute('content') !== lang.code) {
+      var el = document.createElement('script');
+      el.src = lang.i18n + '?v=' + FILE_VERSION;
+      el.onerror = api.keysFail;
+      el.onload = function () { applyKeys(document, true); reveal(); };
+      document.head.appendChild(el);
+      return;
+    }
+    applyKeys(document, true); reveal();
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
 

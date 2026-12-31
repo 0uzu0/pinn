@@ -70,7 +70,14 @@ const CORE_REF = loadKeys(path.join(ROOT, 'pb_public', 'i18n', 'zh.i18n.js')) ||
 const placeholders = v => JSON.stringify(v).match(/\{[a-zA-Z0-9_]+\}/g) || [];
 const r = { error: (msg) => rep.fail('add-ons', msg), info: (msg) => rep.info(msg) };
 
-function sha(file) { return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'); }
+// The manifest hashes the file as it is written into the repository (LF). A Windows checkout that still
+// has CRLF in some file must not turn into 34 "stale checksum" errors, so the line ends are normalised
+// before hashing – for text this is exactly the same byte sequence the server later downloads.
+function sha(file) {
+  const raw = fs.readFileSync(file);
+  const text = raw.indexOf(13) >= 0 ? Buffer.from(raw.toString('utf8').replace(/\r\n/g, '\n'), 'utf8') : raw;
+  return crypto.createHash('sha256').update(text).digest('hex');
+}
 // the same rule as allowedPath() in pb_hooks/pinn-addons.js
 function allowed(rel) {
   if (rel.includes('..') || rel.includes('//')) return false;
@@ -121,7 +128,8 @@ function kitData() {
 }
 const KIT_DATA = kitData();
 (function kitBlock() {
-  const text = fs.readFileSync(KIT_FILE, 'utf8');
+  // compared on the LF form: the block is generated with \n, a CRLF checkout would otherwise look outdated
+  const text = fs.readFileSync(KIT_FILE, 'utf8').replace(/\r\n/g, '\n');
   const lines = Object.keys(KIT_DATA).map(k => '    ' + k + ': ' + JSON.stringify(KIT_DATA[k]) + ',');
   const block = '/* DATA-START */\n  const DATA = {\n' + lines.join('\n') + '\n  };\n  /* DATA-END */';
   const next = text.replace(/\/\* DATA-START \*\/[\s\S]*?\/\* DATA-END \*\//, () => block);

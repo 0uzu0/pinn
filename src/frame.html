@@ -42,19 +42,27 @@
      - Short timers (< 1 s, e.g. the SOS countdown) stay unchanged.
      ========================================================== -->
 <link rel="stylesheet" href="css/powersave.css?v={{VERSION}}">
+<!-- Sits above the first app script: the build turns the synchronous <script src="js/…"> tags into one
+     inline block, and js/languages.js has to see this marker when it runs. -->
+<meta name="pinn-i18n-deferred" content="zh">
 <script src="js/storagemove.js?v={{VERSION}}"></script>
 <script src="js/idlemode.js?v={{VERSION}}"></script>
 <script src="js/textcore.js?v={{VERSION}}"></script>
 <script src="js/languages.js?v={{VERSION}}"></script>
 <script src="js/region.js?v={{VERSION}}"></script>
 <script src="vendor/pocketbase/pocketbase.umd.js"></script>
+<!-- Texts of the language: deferred (not a document.write in js/languages.js), so the parser is never
+     blocked and the download starts together with the head. First deferred script tag on the page, i.e. it
+     runs before every app part. Name = reference language of this build (pinn-setup.sh installs i18n/zh.i18n.js). -->
+<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v={{VERSION}}"></script>
 <script>
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
   // Parts of the app under pb_public/js/ – every file registers itself in window.PINN_PARTS at its end
   var PINN_APP_PARTS = [{{PINN_APP_PARTS}}];
-  // Styles of the app under pb_public/css/ (since 1.96) – every file is a <link> at the place of the former
-  // <style> block: almost all in the head of index.html, terminal and glocke (since 1.98) at the end of the page
+  // Styles of the app under pb_public/css/ (since 1.96) – since the bundles they are inline: one
+  // <style data-pinn-app="…"> in the head of index.html and one at the end of the page (terminal, glocke).
+  // Inline because a render-blocking <link> costs a round trip before the first paint.
   var PINN_APP_STYLES = [{{PINN_APP_STYLES}}];
   window.addEventListener('DOMContentLoaded', function () {
     var missing = [];
@@ -70,15 +78,15 @@
     });
     // Texts of the chosen language (pb_public/i18n/<code>.i18n.js, since 1.111.0)
     if (window.PINN_I18N && PINN_I18N.keysMissing) missing.push('<b>' + PINN_I18N.keysMissing + '</b> – the texts of the app');
-    // A CSS file counts as loaded when the browser has taken over its rules (a 404 or a delivered
-    // index.html result in no stylesheet or one without rules)
+    // The styles count as loaded when the browser has taken over their rules. They sit inline in the page
+    // (<style data-pinn-app="…">), so this only fails when the build produced an empty block.
     function missingStyles() {
       var out = [];
       PINN_APP_STYLES.forEach(function (name) {
-        var link = document.querySelector('link[rel="stylesheet"][href^="css/' + name + '.css"]');
+        var block = document.querySelector('style[data-pinn-app="' + name + '"]');
         var ok = false;
-        try { ok = !!(link && link.sheet && link.sheet.cssRules.length); } catch (e) { ok = false; }
-        if (!ok) out.push('<b>css/' + name + '.css</b> – a part of the app');
+        try { ok = !!(block && block.sheet && block.sheet.cssRules.length); } catch (e) { ok = false; }
+        if (!ok) out.push('<b>the inline styles "' + name + '"</b> – a part of the app');
       });
       return out;
     }
@@ -96,7 +104,7 @@
       var checks = [
         'vendor/pinn.css',
         'vendor/pocketbase/pocketbase.umd.js'
-      ].concat(PINN_APP_STYLES.map(function (name) { return 'css/' + name + '.css'; }))
+      ]
         .concat(PINN_APP_PARTS.map(function (part) { return 'js/' + part + '.js'; }))
         .concat(window.PINN_I18N && PINN_I18N.keysMissing ? [PINN_I18N.keysMissing] : []);
       var box = document.createElement('div');
@@ -108,9 +116,11 @@
         + '<p style="margin:0 0 6px;font-size:13px;font-weight:600">What the server answers:</p>'
         + '<div id="pinnStartChecks" style="font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:0 0 14px;word-break:break-all">checking …</div>'
         + '<p style="margin:0 0 16px;font-size:14px;color:#6b6760">Expected: <code>pb_public/vendor/pinn.css</code>, <code>pb_public/vendor/pocketbase/pocketbase.umd.js</code> and the files in <code>pb_public/js/</code> – in the same <code>pb_public</code> as this <code>index.html</code>. Upper/lower case matters.</p>'
-        + '<button type="button" onclick="location.href=location.pathname+\'?_r=\'+Date.now()" style="padding:10px 16px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:15px">Reload</button>'
+        + '<button type="button" id="pinnStartReload" style="padding:10px 16px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:15px">Reload</button>'
         + '</div>';
       document.body.appendChild(box);
+      var reloadBtn = document.getElementById('pinnStartReload');
+      if (reloadBtn) reloadBtn.addEventListener('click', function () { location.href = location.pathname + '?_r=' + Date.now(); });
       var out = document.getElementById('pinnStartChecks');
       var lines = [];
       function show() { out.innerHTML = lines.join('<br>'); }
@@ -387,21 +397,37 @@ const APP_VERSION = '{{VERSION}}';
 <script defer src="js/invites.js?v={{VERSION}}"></script>
 <script defer src="js/autodark.js?v={{VERSION}}"></script>
 <script defer src="js/winterlook.js?v={{VERSION}}"></script>
+<script defer src="js/calsync.js?v={{VERSION}}"></script>
 <script defer src="js/calendaraccount.js?v={{VERSION}}"></script>
 <script defer src="js/calendarservice.js?v={{VERSION}}"></script>
+<script defer src="js/financeexpense.js?v={{VERSION}}"></script>
+<script defer src="js/finrec.js?v={{VERSION}}"></script>
 <script defer src="js/finance.js?v={{VERSION}}"></script>
 <script defer src="js/bankimport.js?v={{VERSION}}"></script>
 <script defer src="js/funds.js?v={{VERSION}}"></script>
 <script defer src="js/pantry.js?v={{VERSION}}"></script>
+<script defer src="js/barcodescan.js?v={{VERSION}}"></script>
 <script defer src="js/pantry2.js?v={{VERSION}}"></script>
 <script defer src="js/savings.js?v={{VERSION}}"></script>
+<script defer src="js/savingsetf.js?v={{VERSION}}"></script>
+<script defer src="js/allowance.js?v={{VERSION}}"></script>
+<script defer src="js/financeimport.js?v={{VERSION}}"></script>
+<script defer src="js/contractdocs.js?v={{VERSION}}"></script>
+<script defer src="js/contractdialogs.js?v={{VERSION}}"></script>
+<script defer src="js/contractform.js?v={{VERSION}}"></script>
 <script defer src="js/contracts.js?v={{VERSION}}"></script>
 <script defer src="js/formwindow.js?v={{VERSION}}"></script>
+<script defer src="js/docoutbox.js?v={{VERSION}}"></script>
 <script defer src="js/documents.js?v={{VERSION}}"></script>
 <script defer src="js/pdfreader.js?v={{VERSION}}"></script>
 <script defer src="js/resume.js?v={{VERSION}}"></script>
 <script defer src="js/appstart.js?v={{VERSION}}"></script>
+<script defer src="js/listpopups.js?v={{VERSION}}"></script>
 <script defer src="js/lists.js?v={{VERSION}}"></script>
+<script defer src="js/globalsearch.js?v={{VERSION}}"></script>
+<script defer src="js/familymap.js?v={{VERSION}}"></script>
+<script defer src="js/familysos.js?v={{VERSION}}"></script>
+<script defer src="js/emergencycard.js?v={{VERSION}}"></script>
 <script defer src="js/family.js?v={{VERSION}}"></script>
 <script defer src="js/timezone.js?v={{VERSION}}"></script>
 <script defer src="js/shortcuts.js?v={{VERSION}}"></script>

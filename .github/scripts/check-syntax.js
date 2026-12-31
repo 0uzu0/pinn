@@ -12,6 +12,7 @@
      (e.g. on Windows without Git Bash) – GitHub Actions always has it. */
 
 'use strict';
+const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -45,6 +46,19 @@ jsFiles.forEach(file => {
   if (err) r.fail(rel(file), err);
 });
 r.info(jsFiles.length + ' JavaScript files');
+
+// 1b) The service worker source: pinn-sw.js hands the code to sw.pb.js, which serves it at /sw.js.
+// Parsing the emitted string (not the module around it) is what catches a lost escape in the worker.
+const swModule = path.join(ROOT, 'pb_hooks', 'pinn-sw.js');
+if (fs.existsSync(swModule)) {
+  const code = require(swModule);
+  if (typeof code !== 'string' || !code.trim()) r.fail(rel(swModule), 'does not export the service worker source as a string');
+  else {
+    const err = parse(code, 'sw.js (from pb_hooks/pinn-sw.js)');
+    if (err) r.fail(rel(swModule), 'service worker source: ' + err);
+    else r.info('service worker source from pb_hooks/pinn-sw.js parses (' + code.split('\n').length + ' lines)');
+  }
+}
 
 // 2) Inline scripts of the HTML pages
 let inline = 0;

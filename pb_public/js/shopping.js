@@ -621,7 +621,7 @@ function shoppingListLogoHtml(list, size = 44) {
     img = `<img src="${escapeHtml(list.logo)}" alt="" style="${imgStyle}" />`;
   } else if (domain) {
     const url = 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(domain);
-    img = `<img src="${url}" alt="" loading="lazy" referrerpolicy="no-referrer" style="${imgStyle}" onerror="this.remove()" onload="if(this.naturalWidth&&this.naturalWidth<24)this.remove()" />`;
+    img = `<img src="${url}" alt="" loading="lazy" referrerpolicy="no-referrer" style="${imgStyle}" data-pinn-rm-on-error data-pinn-rm-narrow />`;
   }
   return fallback + img + '</div>';
 }

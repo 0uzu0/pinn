@@ -170,8 +170,8 @@
     },
     {
       "id": "pets",
-      "version": "2.0.0",
-      "tag": "addon-pets-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-pets-2.0.1",
       "minCore": "2.0.4",
       "icon": "🐾",
       "name": {
@@ -182,7 +182,7 @@
         "en": "Pet profiles with feeding, walks, vaccinations and care, diary, roster, weight, pet feeder, sitter note and missing poster – with push reminders.",
         "zh": "宠物档案：喂食、遛狗、疫苗与保健、日记、值班表、体重、自动喂食器、寄养说明和寻宠海报——带推送提醒。"
       },
-      "sha256": "6a7e933bfb05cd4ae98c6fc55d5b57ed02178c9773ef7c0843184446a6aab30d",
+      "sha256": "a53dc13f3a7c929c91d1ec836f52ce2e5cb3e68c0ea0d20c20522f76056cb875",
       "former": "haustiere"
     },
     {

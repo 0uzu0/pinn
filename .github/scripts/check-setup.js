@@ -126,6 +126,9 @@ if (!hasSh) {
     return { id, former, folder, file: rest.split('@')[0], marker: rest.split('@')[1] || '' };
   });
   let carved = [];
+  // pinn-addons.js now requires pinn-addons-validate.js at load time with `${__hooks}/…` – PocketBase always
+  // defines __hooks, plain Node does not, so it is provided here before the module is read.
+  if (typeof global.__hooks === 'undefined') global.__hooks = path.join(ROOT, 'pb_hooks');
   try { carved = require(path.join(ROOT, 'pb_hooks', 'pinn-addons.js')).CARVED || []; } catch (e) { r.fail('pb_hooks/pinn-addons.js', 'CARVED could not be read: ' + e.message); return; }
   const ids = list.map(x => x.id + '/' + x.former).sort().join(','), want = carved.map(c => c.id + '/' + (c.former || c.id)).sort().join(',');
   if (ids !== want) r.fail('pinn-setup.sh', 'CARVED (' + ids + ') does not match CARVED in pinn-addons.js (' + want + ')');

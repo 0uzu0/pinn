@@ -1,0 +1,25 @@
+{
+ "note": "Written by .github/scripts/check-html-safety.js --write – flagged innerHTML lines per file. May only go down; new files start at zero.",
+ "total": 35,
+ "files": {
+  "birthdays.js": 2,
+  "calendaraccount.js": 2,
+  "calendarlanes.js": 1,
+  "calendarview.js": 4,
+  "contracts.js": 2,
+  "family.js": 2,
+  "familysos.js": 1,
+  "familytile.js": 1,
+  "langsettings.js": 1,
+  "menubar.js": 1,
+  "outlook.js": 6,
+  "pantry2.js": 1,
+  "recipeactions.js": 1,
+  "recipeframe.js": 1,
+  "recipes.js": 1,
+  "shoppinglists.js": 1,
+  "shortcuts.js": 1,
+  "versionlog.js": 4,
+  "weathertile.js": 2
+ }
+}

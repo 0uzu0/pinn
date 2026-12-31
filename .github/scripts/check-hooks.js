@@ -332,6 +332,83 @@ const eq = (got, want) => (JSON.stringify(got) === JSON.stringify(want) ? '' : '
   });
 })();
 
+// The pure manifest rules (pinn-addons-validate.js, since 2.9.9.1): allowedPath decides which files an
+// add-on may own, so a path trick there would reach the whole server - and pinn-addons.js must hand on
+// the very same functions instead of a second copy that can drift.
+(function addonValidate() {
+  let v = null, lib = null;
+  test('pinn-addons-validate.js loads without touching the server', () => {
+    v = loadModule('pinn-addons-validate.js', { $app: forbidden('$app'), $os: forbidden('$os'), $http: forbidden('$http') });
+  });
+  if (!v) return;
+  test('allowedPath() – only an add-on\'s own files, never a way out of its folder', () => eq(
+    ['pb_hooks/garden.js', 'pb_hooks/garden.pb.js', 'pb_public/js/garden.js', 'pb_public/css/garden.css',
+      'pb_public/i18n/garden.json', 'pb_public/img/garden.svg', 'pb_hooks/Garten.js', 'pb_hooks/sub/garden.js',
+      'pb_hooks/../pb_hooks/x.js', 'pb_public/js/../../index.html', 'pb_public/js/garden.png', 'index.html',
+      'pb_public/js//garden.js', 'pb_public/js/a b.js', ''].map(p => v.allowedPath(p)),
+    [true, true, true, true, true, true, false, false, false, false, false, false, false, false, false]));
+  // loadModule gives every sandbox its own copy, so identity would always be false - the guard is that
+  // pinn-addons.js keeps no own definition of these six rules and only passes the module on.
+  test('pinn-addons.js keeps no second copy of these rules', () => {
+    const src = read(path.join(HOOKS, 'pinn-addons.js'));
+    return eq(['function allowedPath', 'function cleanAuthor', 'function sameAuthor', 'function cleanLanguages',
+      'function cleanRegions', 'function cleanLink', 'function fitsProfile', 'function cleanLangMap']
+      .map(n => src.includes(n)), [false, false, false, false, false, false, false, false]);
+  });
+})();
+
+// The add-on state (pinn-addons-state.js, since 2.9.9.1): the file handling was moved out of pinn-addons.js
+// with the paths and functions handed in. Tested here with a file in memory - and with the check that
+// readState() really calls back into adoptFormer(), because that call is what takes the 2.0.2 layout over.
+(function addonState() {
+  let lib = null, file = null, writes = 0, adopts = 0;
+  test('pinn-addons-state.js loads without touching the server', () => {
+    lib = loadModule('pinn-addons-state.js', { $app: forbidden('$app'), $os: forbidden('$os') });
+  });
+  if (!lib) return;
+  lib.configure({
+    F_STATE: '/pb_data/pinn_addons/state.json',
+    readJson: () => file,
+    writeJson: (p, o) => { file = JSON.parse(JSON.stringify(o)); },
+    storeSet: () => { writes++; },
+    nowIso: () => '2026-12-30T00:00:00.000Z',
+    coreVersion: () => '2.9.9.1',
+    idNew: id => (id === 'pinnwand' ? 'board' : id),
+    idFormer: id => (id === 'board' ? 'pinnwand' : id),
+    installedId: id => id,
+  });
+  lib.setAdopt(() => { adopts++; });
+
+  test('emptyState() / state() – a known empty shape when there is no file yet', () => eq(
+    [lib.emptyState(), lib.state(), lib.readState()],
+    [{ v: 2, since: '2.9.9.1', created: '2026-12-30T00:00:00.000Z', addons: {}, deleted: {}, carved: {} },
+      { v: 2, since: '2.9.9.1', created: '2026-12-30T00:00:00.000Z', addons: {}, deleted: {}, carved: {} }, null]));
+  test('readState() – takes the old layout over before it answers (adoptFormer via setAdopt)', () => {
+    const before = adopts;
+    lib.readState();
+    return eq(adopts - before, 1);
+  });
+  test('state() – missing sub objects are filled, isOn() is on for unknown add-ons', () => {
+    file = { addons: { board: { on: false } } };
+    const s = lib.state();
+    return eq([s.deleted, s.carved, lib.isOn('board'), lib.isOn('unknown'), file.addons.board.on],
+      [{}, {}, false, true, false]);
+  });
+  test('stateEntry() – found under the English ID, the former ID and the stored ID', () => eq(
+    [lib.stateEntry(file, 'board'), lib.stateEntry(file, 'pinnwand'), lib.stateEntry(file, 'garden'), lib.stateEntry(null, 'board')],
+    [{ on: false }, { on: false }, null, null]));
+  test('saveState() – writes the file and remembers the time', () => {
+    const before = writes;
+    lib.saveState({ v: 2, addons: { garden: { on: true } }, deleted: {}, carved: {} });
+    return eq([writes - before, file.addons.garden.on], [1, true]);
+  });
+  test('stateToNew() – the 2.0.2 file with German keys becomes the English one', () => eq(
+    lib.stateToNew({ seit: '1.170.0', angelegt: 'A', geloescht: { x: 1 }, ausgegliedert: { pinnwand: '2.0.0' },
+      addons: { pinnwand: { an: false, quelle: 'katalog', am: 'B', ausstehend: true } } }),
+    { since: '1.170.0', created: 'A', deleted: { x: 1 }, carved: { board: '2.0.0' },
+      addons: { pinnwand: { on: false, source: 'catalog', at: 'B', pending: true } }, v: 2 }));
+})();
+
 if (!exists(path.join(HOOKS, 'pinn-system.js'))) {
   r.fail('pb_hooks/pinn-system.js', 'missing');
 } else {
