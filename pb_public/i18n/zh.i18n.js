@@ -4707,7 +4707,7 @@ window.PINN_I18N && window.PINN_I18N.keys("zh", {
   "settings.season.reset": "默认",
   "settings.season.santa": "圣诞老人飞过",
   "settings.season.shows": "显示",
-  "settings.season.snow": "文字、标志和卡片上的雪",
+  "settings.season.snow": "标志和卡片上的雪",
   "settings.season.title": "🗓️ 季节",
   "settings.season.to": "到",
   "settings.season.winter": "❄️ 冬季",

@@ -1166,6 +1166,8 @@ var seasonSnowCanvas = null;
 var SEASON_SNOW_LETTER = (function () {
 try { return new RegExp('[\\p{L}\\p{N}]', 'u'); } catch (e) { return /[0-9A-Za-z\u00C0-\u024F\u0370-\u052F\u0590-\u06FF\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/; }
 })();
+
+var SEASON_CJK_TEXT = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
 function seasonSnowStart() {
 if (seasonSnowMO || typeof MutationObserver !== 'function') { seasonSnowScanSoon(); return; }
 seasonSnowMO = new MutationObserver(function (records) {
@@ -1239,11 +1241,19 @@ return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function seasonSnowUpdate(el) {
 if (!seasonCurrent().winter || !seasonSnowOn() || !el.isConnected) return;
+var tile = el.matches(SEASON_TILE_SNOW);
+
+if (!tile && SEASON_CJK_TEXT.test(el.textContent || '')) {
+if (el.classList.contains('pinn-snowy') || el.style.getPropertyValue('--pinn-snow')) {
+el.classList.remove('pinn-snowy');
+['--pinn-snow', '--pinn-snow-pad', '--pinn-snow-w', '--pinn-snow-h'].forEach(function (v) { el.style.removeProperty(v); });
+}
+return;
+}
 var box = el.getBoundingClientRect();
 if (box.width < 2 || box.height < 2) return; 
 var dark = document.documentElement.classList.contains('dark');
 var xmas = seasonCurrent().xmas && seasonOn('deco');
-var tile = el.matches(SEASON_TILE_SNOW);
 var key = [tile ? 'tile' : el.textContent, Math.round(box.width), Math.round(box.height), dark, xmas,
 tile ? '' : getComputedStyle(el).font].join('|');
 if (seasonSnowKeys.get(el) === key && el.classList.contains('pinn-snowy')) return;
