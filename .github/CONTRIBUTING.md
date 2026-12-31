@@ -235,7 +235,22 @@ node src/release.js 2.9.9.2 --write    # 改版本（version.txt + languages.js 
 git push origin HEAD --tags
 ```
 
-`src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION` 必须一致（`check-keys.js` 会在不一致时失败），所以两处都由脚本改，不手改。脚本末尾会打印 `addon-<id>-<version>` 这类插件 tag —— 插件安装器按它去取文件，插件有改动时一起推。
+`src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION` 必须一致（`check-keys.js` 会在不一致时失败），所以两处都由脚本改，不手改。脚本末尾会打印 `addon-<id>-<version>` 这类插件 tag —— 插件安装器按它去取文件，插件有改动时一起推。**所有** `addons/catalog.json` 里的插件 tag 都要在远端存在（哪怕这次没改那个插件），否则插件商店里那个插件的安装会 404。
+
+**发布后核对线上。** 推完 tag、发布 Release 之后跑：
+
+```sh
+node src/verify-release.js      # 只读公开数据，不用登录；设了 GITHUB_TOKEN 可提高 GitHub API 限额
+```
+
+它逐项检查并打印缺的那一步该跑什么：`v<版本>` tag 是否在远端且指向当前提交；GitHub Release 是否已发布（且不是预发布）；
+`addons/catalog.json` 里全部 `addon-<id>-<version>` tag 是否都存在；`main` 分支上的 `addons/catalog.json` 是否与本地一致
+（应用从 `main` 读插件目录，发版后要把 `china-dev` 合进 `main`）；ghcr.io 上是否已有 `:<版本>`、`:<主>.<次>`、`:latest`、
+`:sha-<短哈希>` 镜像标签。退出码 0 才算线上就绪。
+
+**镜像标签。** 非预发布的 Release `v2.9.9.1` 会推 `:2.9.9.1`、`:2.9`、`:v2.9.9.1`、`:latest`、`:sha-<短哈希>`；手动 Run workflow
+只推 `:manual`、`:<分支>`、`:sha-<短哈希>`，**不会**动 `:latest`。四段版本号不是合法 semver，`image.yml` 用 `type=match` 从
+tag 名截版本（`type=semver` 只会打一句 warning 然后跳过，一个版本标签都不推）。
 
 **同步上游（保留合并历史，不要挑单文件）。** 上游是 `https://github.com/pinn-shost/pinn.git` 的 `main` 分支（上游没有 `china-dev`）。上游自带的 `sync-upstream.yml` 每天把 `main` 快进到上游，跟本 fork“`main` 只放发布状态、日常开发在 `china-dev`”的约定冲突，因此已把该文件替换为本 fork 的每周检查工作流；本地合并用自己的脚本：
 

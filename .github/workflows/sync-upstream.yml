@@ -97,7 +97,8 @@ jobs:
           } > "$body_file"
 
           title="[Upstream] pinn-shost/pinn sync report"
-          existing="$(gh issue list --state open --limit 100 --search "in:title \"${title}\"" --json number,title --jq "[.[] | select(.title == \"${title}\")] | .[0].number // empty")"
+          # Plain list + exact title filter: brackets and the slash in the title are not search syntax here.
+          existing="$(gh issue list --state open --limit 200 --json number,title --jq "[.[] | select(.title == \"${title}\")] | .[0].number // empty")"
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body-file "$body_file"
             echo "Commented on existing issue #$existing"

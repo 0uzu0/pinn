@@ -7,10 +7,15 @@
 #      main is only the mirror of the released state, upstream work never goes through it.
 #   2. GitHub → Releases → "Draft a new release" → new tag vX.Y.Z or vX.Y.Z.N (e.g. v2.9.9.1) → "Publish release".
 #   3. This workflow builds the image (docker/Dockerfile), starts it once as a smoke test and only then pushes:
-#        :X.Y.Z (version)  :sha-<short commit>  :latest  – and :X.Y (major.minor) for a stable release.
-#        "latest" and "X.Y" are only moved by a published release that is NOT marked as pre-release.
+#        :<version>  :v<tag>  :sha-<short commit>  – and :<major>.<minor> plus :latest for a stable release.
+#        Example: tag v2.9.9.1 → :2.9.9.1, :2.9, :v2.9.9.1, :sha-1105868, :latest
+#        "latest" and "<major>.<minor>" are only moved by a published release that is NOT marked as pre-release.
 #   Manual run ("Run workflow", any branch): pushes :manual, :<branch> and :sha-<short commit>, never :latest.
 #   Switch off "Push the image" for a test build only (the smoke test still runs).
+#
+# The fork's version has four numbers (X.Y.Z.N), which is NOT valid semver: docker/metadata-action's
+# type=semver would skip it with only a warning and publish no version tag at all. The version tags are
+# therefore cut from the tag name with type=match (pattern v(.*) → 2.9.9.1, pattern v(\d+\.\d+) → 2.9).
 #
 # The versions of PocketBase (docker-compose.yaml) and the PDF/OCR libraries (pinn-setup.sh) are read from
 # those files, so they are maintained in one place only.
@@ -85,8 +90,8 @@ jobs:
           flavor: |
             latest=false
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}},enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=match,pattern=v(.*),group=1
+            type=match,pattern=v(\d+\.\d+).*,group=1,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
             type=ref,event=tag
             type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
             type=raw,value=manual,enable=${{ github.event_name == 'workflow_dispatch' }}
