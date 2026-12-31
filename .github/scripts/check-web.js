@@ -105,7 +105,18 @@ function ok(label, cond) {
   eq('ics: all-day multi-day appointment without an end time fills both days',
     i.expandMultiDaySpan({ startDate: '2026-05-01', time: null }, 1, null).map(x => [x.startDate, x.time, x.endTime, x.fullDayFiller]),
     [['2026-05-01', '06:00', '22:00', true], ['2026-05-02', '06:00', '22:00', true]]);
-  eq('ics: daily rule with COUNT=3 gives 3 occurrences', i.expandRecurrence({ startDate: '2026-01-01', rrule: 'FREQ=DAILY;COUNT=3' }).length, 3);
+  // expandRecurrence only keeps occurrences inside a window of -1 to +2 years around today, so a fixed
+  // start date would drop out of it as time passes. Counting starts today: 3 occurrences on 3 days.
+  {
+    const t = new Date();
+    const p2 = n => String(n).padStart(2, '0');
+    const iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    const start = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    const occ = i.expandRecurrence({ startDate: iso(start), rrule: 'FREQ=DAILY;COUNT=3' });
+    eq('ics: daily rule with COUNT=3 gives 3 occurrences', occ.length, 3);
+    eq('ics: daily rule with COUNT=3 gives three consecutive days', occ.map(x => x.startDate),
+      [0, 1, 2].map(k => { const d = new Date(start); d.setDate(d.getDate() + k); return iso(d); }));
+  }
   eq('ics: unknown FREQ returns the base appointment', i.expandRecurrence({ startDate: '2026-01-01', rrule: 'FREQ=HOURLY' }).length, 1);
 })();
 
