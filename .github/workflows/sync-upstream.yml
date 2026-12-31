@@ -92,7 +92,7 @@ jobs:
           set -e
           cat sync-report.txt
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
-          # 2 = local ref missing (should not happen after fetch), 3 = git too old for merge-tree
+          # 2 = setup/ref error (merge not tested, do not report as conflict), 3 = git too old for merge-tree
           if [ "$code" = "2" ] || [ "$code" = "3" ]; then
             exit "$code"
           fi

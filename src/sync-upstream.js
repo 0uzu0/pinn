@@ -12,9 +12,16 @@
      node src/sync-upstream.js --dry-run --against origin/main   compare against the local main mirror instead (CI)
 
    It never pushes and never touches the current branch in --dry-run. The merge test uses
-   git merge-tree <base> <ours> <theirs> – the old three-argument form, which works with git 2.30 and newer
-   (the CI runner) as well as with the 2.34 that is common on NAS boxes. Its output is text, so the
-   conflict list is a best effort; --apply is the authority and aborts the merge on any conflict.
+   git merge-tree --write-tree --name-only on git >= 2.38; on older git (2.30–2.37, e.g. NAS boxes with
+   git 2.34) it falls back to git merge-tree <base> <ours> <theirs> plus git merge-file on the three
+   blobs of each section, so clean auto-merges and modify/delete conflicts are told apart exactly.
+   --apply is the authority and aborts the merge on any conflict.
+
+   Exit codes (CI in sync-upstream.yml relies on these):
+     0  merge is possible without conflicts, or nothing to catch up (china-dev already contains target)
+     1  dry-run found conflicting files (or, with --apply, merge/build/check failed)
+     2  setup or ref error – the merge could not be tested (bad ref, no common ancestor, not a git repo)
+     3  this git cannot run an in-memory merge test
 
    What the fork still has to do by hand afterwards: look at the listed conflicts, run node src/build.js
    and node .github/scripts/check-all.js, commit the result, open a pull request. */
@@ -43,7 +50,7 @@ function die(msg, code) { console.error('sync-upstream: ' + msg); process.exit(c
 
 // ---------- 1. prerequisites ----------
 const inside = git(['rev-parse', '--is-inside-work-tree']);
-if (inside.status !== 0) die('not inside a git working copy');
+if (inside.status !== 0) die('not inside a git working copy', 2);
 const branch = (git(['rev-parse', '--abbrev-ref', 'HEAD']).stdout || '').trim();
 if (APPLY && branch !== OWN_BRANCH) die('--apply only runs on ' + OWN_BRANCH + ' (current branch: ' + branch + ')');
 if (APPLY && (git(['status', '--porcelain']).stdout || '').trim()) die('working copy is not clean – commit or stash first');
@@ -57,7 +64,7 @@ if (!target) {
     if (hasRemote.status !== 0) {
       console.log('sync-upstream: no remote "' + UPSTREAM_REMOTE + '" yet – adding ' + UPSTREAM_REPO);
       const add = git(['remote', 'add', UPSTREAM_REMOTE, UPSTREAM_REPO]);
-      if (add.status !== 0) die('could not add the upstream remote: ' + (add.stderr || '').trim());
+      if (add.status !== 0) die('could not add the upstream remote: ' + (add.stderr || '').trim(), 2);
     }
     console.log('sync-upstream: fetching ' + UPSTREAM_REMOTE + ' ' + UPSTREAM_BRANCH + ' …');
     const fetch = git(['fetch', '--no-tags', UPSTREAM_REMOTE,
@@ -68,12 +75,12 @@ if (!target) {
 const targetSha = git(['rev-parse', '--verify', target + '^{commit}']);
 if (targetSha.status !== 0) {
   die('cannot resolve ' + target + ' – run once without --offline so the upstream remote is fetched,' +
-      ' or pass --against <ref>');
+      ' or pass --against <ref>', 2);
 }
 const targetCommit = targetSha.stdout.trim();
 const headCommit = git(['rev-parse', 'HEAD']).stdout.trim();
 const baseCommit = git(['merge-base', 'HEAD', targetCommit]).stdout.trim();
-if (!baseCommit) die('no common ancestor with ' + target + ' – upstream may have rewritten its history');
+if (!baseCommit) die('no common ancestor with ' + target + ' – upstream may have rewritten its history', 2);
 
 // ---------- 3. what is new on either side ----------
 const count = range => { const r = git(['rev-list', '--count', range]); return r.status === 0 ? parseInt(r.stdout, 10) : 0; };
@@ -92,25 +99,90 @@ const changed = git(['diff', '--name-only', baseCommit + '..' + targetCommit]).s
 console.log('sync-upstream: ' + changed.length + ' file(s) changed upstream');
 
 // ---------- 4. dry run: let git test the merge in memory ----------
-// merge-tree prints one paragraph per path it had to look at; a real conflict contains '<<<<<<<'.
-function conflictFiles() {
-  const r = git(['merge-tree', baseCommit, 'HEAD', targetCommit]);
-  if (r.status !== 0) return null;   // older git or unexpected failure – --apply decides
-  const out = r.stdout || '';
-  if (out.indexOf('<<<<<<<') < 0) return [];
+// Trivial same-side resolutions need no merge-file run (also keeps identical binary edits clean).
+function triviallyResolved(meta) {
+  const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+  if (same(meta.our, meta.their)) return true;
+  if (same(meta.our, meta.base) || same(meta.their, meta.base)) return true;
+  return false;
+}
+
+function conflictFilesLegacy() {
+  const r = git(['-c', 'core.quotepath=false', 'merge-tree', baseCommit, 'HEAD', targetCommit], { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024 });
+  if (r.status !== 0 || !r.stdout) return null;
+  const out = r.stdout.toString('utf8');
+  const parts = out.split(/\n(?=(?:changed in both|added in [^\n]+|removed in [^\n]+|merged)\n)/);
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'pinn-merge-test-'));
   const files = new Set();
-  out.split(/\n(?=changed in both|added in |removed in |merged|\s)/).forEach(par => {
-    if (par.indexOf('<<<<<<<') < 0) return;
-    const m = par.match(/^\s+(?:our|their)\s+\d+\s+[0-9a-f]+\s+(.+)$/m);
-    if (m) files.add(m[1].trim());
-  });
+  try {
+    for (const p of parts) {
+      if (!p.trim()) continue;
+      const lines = p.split('\n');
+      const hdr = lines[0];
+      const meta = {};
+      for (let i = 1; i < lines.length; i++) {
+        const l = lines[i];
+        if (l.indexOf('@@') === 0 || l.indexOf('diff ') === 0) break;
+        const m = l.match(/^\s+(base|our|their)\s+(\d+)\s+([0-9a-f]{7,40})\s+(.+)$/);
+        if (m) meta[m[1]] = [m[2], m[3], m[4]];
+      }
+      if (!meta.our && !meta.their) continue;
+      if (!triviallyResolved(meta)) {
+        if (!meta.our && meta.their) {
+          // removed locally: conflict when the other side changed the file from base
+          if (meta.base && (meta.their[1] !== meta.base[1] || meta.their[0] !== meta.base[0])) files.add(meta.their[2]);
+        } else if (!meta.their && meta.our) {
+          if (meta.base && (meta.our[1] !== meta.base[1] || meta.our[0] !== meta.base[0])) files.add(meta.our[2]);
+        } else {
+          const paths = ['base', 'our', 'their'].filter(k => meta[k]).map(k => meta[k][2]);
+          if (hdr.indexOf('changed in both') === 0 && new Set(paths).size > 1) {
+            files.add(meta.our[2]);
+            continue;
+          }
+          const blobs = {};
+          for (const k of ['base', 'our', 'their']) {
+            if (!meta[k]) { blobs[k] = Buffer.alloc(0); continue; }
+            const b = git(['cat-file', 'blob', meta[k][1]], { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024 });
+            if (b.status !== 0 || !b.stdout) return null;
+            blobs[k] = b.stdout;
+          }
+          const fOur = path.join(tmp, 'our'), fBase = path.join(tmp, 'base'), fTheir = path.join(tmp, 'their');
+          fs.writeFileSync(fOur, blobs.our);
+          fs.writeFileSync(fBase, blobs.base);
+          fs.writeFileSync(fTheir, blobs.their);
+          const mf = spawnSync('git', ['merge-file', '-p', '-q', '--marker-size=7', fOur, fBase, fTheir], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+          if (mf.error || mf.status === null || mf.status === undefined) return null;
+          const err = (mf.stderr || '') + (typeof mf.stdout === 'string' ? mf.stdout : '');
+          if (mf.status !== 0 || err.indexOf('Cannot merge binary files') >= 0 || err.indexOf('CONFLICT') >= 0) {
+            files.add(meta.our[2]);
+          }
+        }
+      }
+    }
+  } finally {
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* temp dir cleanup best effort */ }
+  }
   return Array.from(files).sort();
+}
+
+function conflictFiles() {
+  // git >= 2.38: exact built-in merge engine, exit 0 clean, exit 1 conflicted, 129 unsupported
+  const nw = git(['-c', 'core.quotepath=false', 'merge-tree', '--write-tree', '--name-only', 'HEAD', targetCommit]);
+  if (nw.status === 0) return [];
+  if (nw.status === 1) {
+    const lines = (nw.stdout || '').split('\n');
+    const blank = lines.indexOf('');
+    const list = (blank >= 0 ? lines.slice(blank + 1) : lines.slice(1)).map(s => s.trim()).filter(Boolean);
+    if (list.length) return list;
+  }
+  if (nw.status !== 129 && nw.status !== 128) return null;
+  return conflictFilesLegacy();
 }
 
 if (!APPLY) {
   const conflicts = conflictFiles();
   if (conflicts === null) {
-    console.log('sync-upstream: this git cannot run the three-argument merge-tree – run with --apply and let git merge decide');
+    console.log('sync-upstream: this git cannot run an in-memory merge test – run with --apply and let git merge decide');
     process.exit(3);
   }
   if (!conflicts.length) {

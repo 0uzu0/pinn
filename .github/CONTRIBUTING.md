@@ -254,7 +254,7 @@ GitHub 上 `china-dev` 分支的 `addons/catalog.json` 是否与本地一致（*
 
 **同步上游（方向：`main` → `china-dev`）。** 上游是 `https://github.com/pinn-shost/pinn.git` 的 `main` 分支（上游没有 `china-dev`）。`.github/workflows/sync-upstream.yml`（名称 `Sync upstream main`）每天 03:17 CST（UTC 19:17）或手动运行时依次做两件事：
 1. `mirror`：把本仓库 `main` 从 `pinn-shost/pinn` `main` **快进**（如果 `main` 出现了非上游提交导致分叉，拒绝强推并报错，保护镜像纯净）；
-2. `check`：拉 `origin/main` 到本地，在 `china-dev` 上跑 `src/sync-upstream.js --dry-run --against origin/main` 做内存试合并——**绝不自动合并或推送 `china-dev`**；只要 `main` 还有提交没进 `china-dev`，就创建或追加评论到唯一一个标题为 `[Upstream] pinn-shost/pinn sync report` 的 issue。
+2. `check`：拉 `origin/main` 到本地，在 `china-dev` 上跑 `src/sync-upstream.js --dry-run --against origin/main` 做内存试合并（准确列出全部冲突文件，兼容 git ≥ 2.30）——**绝不自动合并或推送 `china-dev`**；`china-dev` 已包含 `main` 时直接结束、不建 issue；有未合入提交时才创建或追加评论到唯一一个标题为 `[Upstream] pinn-shost/pinn sync report` 的 issue；若 ref 解析失败等环境错误（退出码 2 或 3）则直接报错退出，不会把环境问题误报成合并冲突。
 
 本地直接合并 `main` 进 `china-dev`（保留合并提交，下次 `git merge origin/main` 不会重复冲突）：
 
