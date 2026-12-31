@@ -78,14 +78,14 @@ if (!WRITE) {
   if (dirty) fail('working tree is not clean:\n' + dirty);
   ok('working tree is clean');
 } else {
+  const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], true).trim();
+  if (branch === 'main') fail('do not release from main – main only mirrors upstream pinn-shost/pinn; switch to china-dev');
   // a missing git identity only fails at the very end otherwise – check it before anything is written
   for (const k of ['user.name', 'user.email']) {
     let have = '';
     try { have = execFileSync('git', ['config', '--get', k], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch (e) { have = ''; }
     if (!have) fail('git ' + k + ' is not set – run: git config ' + k + ' "..."');
   }
-  const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], true).trim();
-  if (branch === 'main') fail('do not release from main – main only mirrors upstream pinn-shost/pinn; switch to china-dev');
   console.log('   branch: ' + branch + '  (release branch; tags point to commits on china-dev)');
 }
 

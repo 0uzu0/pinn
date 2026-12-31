@@ -94,10 +94,10 @@ jobs:
           flavor: |
             latest=false
           tags: |
-            type=match,pattern=v(.*),group=1,enable=${{ github.event_name == 'release' }}
-            type=match,pattern=v(\d+\.\d+).*,group=1,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=match,pattern=v(.*),group=1,enable=${{ github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v') }}
+            type=match,pattern=v(\d+\.\d+).*,group=1,enable=${{ github.event_name == 'release' && !github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v') }}
             type=ref,event=tag
-            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v') }}
             type=raw,value=manual,enable=${{ github.event_name == 'workflow_dispatch' }}
             type=ref,event=branch,enable=${{ github.event_name == 'workflow_dispatch' }}
             type=sha,prefix=sha-,format=short
