@@ -166,33 +166,69 @@ const RP_DIETS = [
   { id: 'nf', icon: '🥜', no: ['nuts', 'peanut'] },
 ];
 const RP_ALG_SHOWN = ['gluten', 'milk', 'egg', 'nuts', 'peanut', 'fish', 'soy'];
-// Pre-lowercased allergen tables and compiled boundary regexes: avoiding tens of thousands of new RegExp calls.
+// Pre-lowercased allergen tables and one compiled matcher per allergen.
+// Before, every word was run through kbLow() again on every call: 418 words for each ingredient line of
+// every recipe (about 740,000 normalizations for 140 recipes), which blocked the first opening of the
+// recipes page for hundreds of milliseconds. Now each word is lowered once and one regex tests a whole allergen.
 const RP_ALG_LOW = {};
 Object.keys(RP_ALG).forEach(a => { RP_ALG_LOW[a] = RP_ALG[a].map(rpLow); });
 const RP_ALG_NOT_LOW = {};
 Object.keys(RP_ALG_NOT).forEach(a => { RP_ALG_NOT_LOW[a] = RP_ALG_NOT[a].map(rpLow); });
-const rpWordReCache = new Map();
-function rpHasWord(low, w) {
-  const k = rpLow(w);
-  if (KB_CJK.test(k) || Array.from(k).length > 3) return low.includes(k);
-  let re = rpWordReCache.get(k);
-  if (!re) {
-    re = new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u');
-    if (rpWordReCache.size < 2000) rpWordReCache.set(k, re);
+const rpWordCache = new Map();
+// CJK words and words longer than 3 characters match anywhere, shorter Latin words only as whole words.
+function rpWordInfo(k) {
+  let info = rpWordCache.get(k);
+  if (info) return info;
+  const plain = KB_CJK.test(k) || Array.from(k).length > 3;
+  info = { k, plain, re: plain ? null : new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u') };
+  if (rpWordCache.size < 4000) rpWordCache.set(k, info);
+  return info;
+}
+function rpWordHit(low, info) {
+  return info.plain ? low.includes(info.k) : info.re.test(low);
+}
+const rpLowWordCache = new Map();
+function rpLowWord(w) {
+  const s = String(w);
+  let k = rpLowWordCache.get(s);
+  if (k === undefined) {
+    k = rpLow(s);
+    if (rpLowWordCache.size < 4000) rpLowWordCache.set(s, k);
   }
-  return re.test(low);
+  return k;
+}
+function rpHasWord(low, w) {
+  return rpWordHit(low, rpWordInfo(rpLowWord(w)));
+}
+// All words of one allergen in a single regex: one test per ingredient line instead of one test per word.
+const rpAlgReCache = new Map();
+function rpAlgRe(alg) {
+  let re = rpAlgReCache.get(alg);
+  if (re !== undefined) return re;
+  const plain = [], bounded = [];
+  (RP_ALG_LOW[alg] || []).forEach(w => {
+    const info = rpWordInfo(rpLowWord(w));
+    (info.plain ? plain : bounded).push(kbEsc(info.k));
+  });
+  const parts = [];
+  if (plain.length) parts.push('(?:' + plain.join('|') + ')');
+  if (bounded.length) parts.push('(?:^|[^\\p{L}])(?:' + bounded.join('|') + ')(?![\\p{L}])');
+  re = parts.length ? new RegExp(parts.join('|'), 'u') : null;
+  rpAlgReCache.set(alg, re);
+  return re;
 }
 function rpTextHas(low, alg, extraWords) {
   const base = RP_ALG_LOW[alg] || [];
   const hasExtra = !!(extraWords && extraWords.length);
   if (!base.length && !hasExtra) return false;
-  if (!base.some(w => rpHasWord(low, w)) && !(hasExtra && extraWords.some(w => rpHasWord(low, w)))) return false;
+  const re = rpAlgRe(alg);
+  if (!((re !== null && re.test(low)) || (hasExtra && extraWords.some(w => rpHasWord(low, w))))) return false;
   const not = RP_ALG_NOT_LOW[alg] || [];
   if (!not.length) return true;
   // the allergen counts if it still shows up once the harmless phrases are taken out
   let rest = low;
   not.forEach(n => { if (rest.indexOf(n) !== -1) rest = rest.split(n).join(' '); });
-  return base.some(w => rpHasWord(rest, w)) || (hasExtra && extraWords.some(w => rpHasWord(rest, w)));
+  return (re !== null && re.test(rest)) || (hasExtra && extraWords.some(w => rpHasWord(rest, w)));
 }
 const rpAlgCache = new Map();
 function rpDetected(r) {
@@ -368,27 +404,62 @@ function rpLearnPrices(items, store, date) {
   });
   list.sort((a, b) => (b.at || 0) - (a.at || 0));
   shoppingPrices = list.slice(0, RP_PRICES_MAX);
+  rpPriceIdx = null;
+  rpFindPriceCache = new Map();
 }
-let rpPriceIdx = null; // { stamp, rows: [{ e, flat }] }
+let rpPriceIdx = null; // { stamp, rows: [{ e, toks, rt, flat }], index: Map piece -> [row numbers] }
+let rpFindPriceCache = new Map();
 function rpPriceRows() {
   const stamp = (shoppingPrices || []).length + '|' + ((shoppingPrices || [])[0] || {}).at;
   if (rpPriceIdx && rpPriceIdx.stamp === stamp) return rpPriceIdx.rows;
-  rpPriceIdx = { stamp, rows: (shoppingPrices || []).map(e => ({ e, flat: kbTokens(e.n).join(' ') })) };
-  return rpPriceIdx.rows;
+  const rows = (shoppingPrices || []).map(e => {
+    const toks = kbTokens(e.n);
+    return { e, toks, rt: toks.concat(toks.map(t => KB_SYN[t]).filter(Boolean)), flat: toks.join(' ') };
+  });
+  // Inverted index of 1-3 character pieces: a price lookup only scores rows that can contain the name at all.
+  const index = new Map();
+  rows.forEach((row, i) => {
+    const seen = new Set();
+    row.toks.forEach(t => {
+      const ch = Array.from(t);
+      for (let len = 1; len <= 3; len++) for (let j = 0; j + len <= ch.length; j++) seen.add(ch.slice(j, j + len).join(''));
+    });
+    seen.forEach(g => { const arr = index.get(g); if (arr) arr.push(i); else index.set(g, [i]); });
+  });
+  rpPriceIdx = { stamp, rows, index };
+  rpFindPriceCache = new Map();
+  return rows;
+}
+// Same as kbScore(receiptName, name) but with the tokens of both sides already at hand.
+function rpScoreTokens(rt, ct) {
+  if (!rt.length || !ct.length) return 0;
+  const best = ct.map(c => Math.max(...rt.map(r => kbSim(r, c))));
+  const top = Math.max(...best);
+  if (top < 0.7) return 0;
+  return kbRound(0.7 * top + 0.3 * (best.reduce((a, b) => a + b, 0) / best.length));
 }
 function rpFindPrice(name) {
+  if (rpFindPriceCache.has(name)) return rpFindPriceCache.get(name);
   const toks = kbTokens(name);
-  if (!toks.length) return null;
-  // cheap pre-check: a piece of 3 letters (or a CJK pair) of a word must appear in the receipt name
-  const grams = [];
-  toks.forEach(t => { const ch = Array.from(t); if (ch.length <= 3) grams.push(t); else for (let i = 0; i + 3 <= ch.length; i++) grams.push(ch.slice(i, i + 3).join('')); });
-  let best = null, bestS = 0;
-  rpPriceRows().forEach(row => {
-    if (!grams.some(g => row.flat.includes(g))) return;
-    const s = kbScore(row.e.n, name);
-    if (s > bestS || (s === bestS && best && row.e.at > best.at)) { bestS = s; best = row.e; }
-  });
-  return bestS >= KB_SURE ? best : null;
+  let res = null;
+  if (toks.length) {
+    // cheap pre-check: a piece of 3 letters (or a CJK pair) of a word must appear in the receipt name
+    const grams = new Set();
+    toks.forEach(t => { const ch = Array.from(t); if (ch.length <= 3) grams.add(t); else for (let i = 0; i + 3 <= ch.length; i++) grams.add(ch.slice(i, i + 3).join('')); });
+    const rows = rpPriceRows();
+    const cand = new Set();
+    grams.forEach(g => { const arr = rpPriceIdx.index.get(g); if (arr) arr.forEach(i => cand.add(i)); });
+    let best = null, bestS = 0;
+    [...cand].sort((a, b) => a - b).forEach(i => {
+      const row = rows[i];
+      const s = rpScoreTokens(row.rt, toks);
+      if (s > bestS || (s === bestS && best && row.e.at > best.at)) { bestS = s; best = row.e; }
+    });
+    if (bestS >= KB_SURE) res = best;
+  }
+  if (rpFindPriceCache.size >= 4000) rpFindPriceCache.clear();
+  rpFindPriceCache.set(name, res);
+  return res;
 }
 const RP_BASICS = /^(salz|pfeffer|wasser|salt|pepper|water|sel|poivre|eau|sal|pimienta|agua|sale|pepe|acqua|zout|peper|sól|pieprz|woda|соль|перец|вода|tuz|biber|su|сіль|перець|sůl|pepř|voda|vatten|vand|vann|suola|pippuri|vesi|só|bors|víz|盐|水|塩|소금|물)\b/iu;
 const rpCostCache = new Map();

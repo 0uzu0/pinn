@@ -4661,32 +4661,68 @@ const RP_DIETS = [
 ];
 const RP_ALG_SHOWN = ['gluten', 'milk', 'egg', 'nuts', 'peanut', 'fish', 'soy'];
 
+
+
+
 const RP_ALG_LOW = {};
 Object.keys(RP_ALG).forEach(a => { RP_ALG_LOW[a] = RP_ALG[a].map(rpLow); });
 const RP_ALG_NOT_LOW = {};
 Object.keys(RP_ALG_NOT).forEach(a => { RP_ALG_NOT_LOW[a] = RP_ALG_NOT[a].map(rpLow); });
-const rpWordReCache = new Map();
-function rpHasWord(low, w) {
-const k = rpLow(w);
-if (KB_CJK.test(k) || Array.from(k).length > 3) return low.includes(k);
-let re = rpWordReCache.get(k);
-if (!re) {
-re = new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u');
-if (rpWordReCache.size < 2000) rpWordReCache.set(k, re);
+const rpWordCache = new Map();
+
+function rpWordInfo(k) {
+let info = rpWordCache.get(k);
+if (info) return info;
+const plain = KB_CJK.test(k) || Array.from(k).length > 3;
+info = { k, plain, re: plain ? null : new RegExp('(?:^|[^\\p{L}])' + kbEsc(k) + '(?![\\p{L}])', 'u') };
+if (rpWordCache.size < 4000) rpWordCache.set(k, info);
+return info;
 }
-return re.test(low);
+function rpWordHit(low, info) {
+return info.plain ? low.includes(info.k) : info.re.test(low);
+}
+const rpLowWordCache = new Map();
+function rpLowWord(w) {
+const s = String(w);
+let k = rpLowWordCache.get(s);
+if (k === undefined) {
+k = rpLow(s);
+if (rpLowWordCache.size < 4000) rpLowWordCache.set(s, k);
+}
+return k;
+}
+function rpHasWord(low, w) {
+return rpWordHit(low, rpWordInfo(rpLowWord(w)));
+}
+
+const rpAlgReCache = new Map();
+function rpAlgRe(alg) {
+let re = rpAlgReCache.get(alg);
+if (re !== undefined) return re;
+const plain = [], bounded = [];
+(RP_ALG_LOW[alg] || []).forEach(w => {
+const info = rpWordInfo(rpLowWord(w));
+(info.plain ? plain : bounded).push(kbEsc(info.k));
+});
+const parts = [];
+if (plain.length) parts.push('(?:' + plain.join('|') + ')');
+if (bounded.length) parts.push('(?:^|[^\\p{L}])(?:' + bounded.join('|') + ')(?![\\p{L}])');
+re = parts.length ? new RegExp(parts.join('|'), 'u') : null;
+rpAlgReCache.set(alg, re);
+return re;
 }
 function rpTextHas(low, alg, extraWords) {
 const base = RP_ALG_LOW[alg] || [];
 const hasExtra = !!(extraWords && extraWords.length);
 if (!base.length && !hasExtra) return false;
-if (!base.some(w => rpHasWord(low, w)) && !(hasExtra && extraWords.some(w => rpHasWord(low, w)))) return false;
+const re = rpAlgRe(alg);
+if (!((re !== null && re.test(low)) || (hasExtra && extraWords.some(w => rpHasWord(low, w))))) return false;
 const not = RP_ALG_NOT_LOW[alg] || [];
 if (!not.length) return true;
 
 let rest = low;
 not.forEach(n => { if (rest.indexOf(n) !== -1) rest = rest.split(n).join(' '); });
-return base.some(w => rpHasWord(rest, w)) || (hasExtra && extraWords.some(w => rpHasWord(rest, w)));
+return (re !== null && re.test(rest)) || (hasExtra && extraWords.some(w => rpHasWord(rest, w)));
 }
 const rpAlgCache = new Map();
 function rpDetected(r) {
@@ -4860,27 +4896,62 @@ list.push({ k, n: String(x.name || x.raw).slice(0, 80), p: Math.round(p * 1000) 
 });
 list.sort((a, b) => (b.at || 0) - (a.at || 0));
 shoppingPrices = list.slice(0, RP_PRICES_MAX);
+rpPriceIdx = null;
+rpFindPriceCache = new Map();
 }
 let rpPriceIdx = null; 
+let rpFindPriceCache = new Map();
 function rpPriceRows() {
 const stamp = (shoppingPrices || []).length + '|' + ((shoppingPrices || [])[0] || {}).at;
 if (rpPriceIdx && rpPriceIdx.stamp === stamp) return rpPriceIdx.rows;
-rpPriceIdx = { stamp, rows: (shoppingPrices || []).map(e => ({ e, flat: kbTokens(e.n).join(' ') })) };
-return rpPriceIdx.rows;
+const rows = (shoppingPrices || []).map(e => {
+const toks = kbTokens(e.n);
+return { e, toks, rt: toks.concat(toks.map(t => KB_SYN[t]).filter(Boolean)), flat: toks.join(' ') };
+});
+
+const index = new Map();
+rows.forEach((row, i) => {
+const seen = new Set();
+row.toks.forEach(t => {
+const ch = Array.from(t);
+for (let len = 1; len <= 3; len++) for (let j = 0; j + len <= ch.length; j++) seen.add(ch.slice(j, j + len).join(''));
+});
+seen.forEach(g => { const arr = index.get(g); if (arr) arr.push(i); else index.set(g, [i]); });
+});
+rpPriceIdx = { stamp, rows, index };
+rpFindPriceCache = new Map();
+return rows;
+}
+
+function rpScoreTokens(rt, ct) {
+if (!rt.length || !ct.length) return 0;
+const best = ct.map(c => Math.max(...rt.map(r => kbSim(r, c))));
+const top = Math.max(...best);
+if (top < 0.7) return 0;
+return kbRound(0.7 * top + 0.3 * (best.reduce((a, b) => a + b, 0) / best.length));
 }
 function rpFindPrice(name) {
+if (rpFindPriceCache.has(name)) return rpFindPriceCache.get(name);
 const toks = kbTokens(name);
-if (!toks.length) return null;
+let res = null;
+if (toks.length) {
 
-const grams = [];
-toks.forEach(t => { const ch = Array.from(t); if (ch.length <= 3) grams.push(t); else for (let i = 0; i + 3 <= ch.length; i++) grams.push(ch.slice(i, i + 3).join('')); });
+const grams = new Set();
+toks.forEach(t => { const ch = Array.from(t); if (ch.length <= 3) grams.add(t); else for (let i = 0; i + 3 <= ch.length; i++) grams.add(ch.slice(i, i + 3).join('')); });
+const rows = rpPriceRows();
+const cand = new Set();
+grams.forEach(g => { const arr = rpPriceIdx.index.get(g); if (arr) arr.forEach(i => cand.add(i)); });
 let best = null, bestS = 0;
-rpPriceRows().forEach(row => {
-if (!grams.some(g => row.flat.includes(g))) return;
-const s = kbScore(row.e.n, name);
+[...cand].sort((a, b) => a - b).forEach(i => {
+const row = rows[i];
+const s = rpScoreTokens(row.rt, toks);
 if (s > bestS || (s === bestS && best && row.e.at > best.at)) { bestS = s; best = row.e; }
 });
-return bestS >= KB_SURE ? best : null;
+if (bestS >= KB_SURE) res = best;
+}
+if (rpFindPriceCache.size >= 4000) rpFindPriceCache.clear();
+rpFindPriceCache.set(name, res);
+return res;
 }
 const RP_BASICS = /^(salz|pfeffer|wasser|salt|pepper|water|sel|poivre|eau|sal|pimienta|agua|sale|pepe|acqua|zout|peper|sól|pieprz|woda|соль|перец|вода|tuz|biber|su|сіль|перець|sůl|pepř|voda|vatten|vand|vann|suola|pippuri|vesi|só|bors|víz|盐|水|塩|소금|물)\b/iu;
 const rpCostCache = new Map();
@@ -6700,6 +6771,7 @@ renderRecipeTrashButton();
 
 function renderPublicRecipeList() {
 const list = document.getElementById('recipeList');
+lastRecipeListHtml = null;
 const empty = document.getElementById('emptyRecipes');
 const count = document.getElementById('recipeCount');
 document.getElementById('recipeWeekSliderWrap').classList.add('hidden');
@@ -6772,6 +6844,9 @@ renderRecipesForCurrentView();
 list.appendChild(card);
 });
 }
+
+
+let lastRecipeListHtml = null;
 function renderFullRecipeList() {
 const list = document.getElementById('recipeList');
 const empty = document.getElementById('emptyRecipes');
@@ -6794,7 +6869,7 @@ const plannedBadgeHtml = '<span class="inline-block mt-1 mr-1 px-1.5 py-0.5 roun
 const publicBadgeHtml = '<span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-pine/10 text-pine">' + escapeHtml(tk('recipe.public')) + '</span>';
 const planTitle = escapeHtml(tk('recipe.planForDay'));
 const planLabel = escapeHtml(tk('recipe.planShort'));
-list.innerHTML = visible.map(r => {
+const html = visible.map(r => {
 const timeLabel = totalTime(r) ? '\u23f1 ' + escapeHtml(formatRecipeDuration(totalTime(r))) : escapeHtml(tk('recipe.ingredientsN', { n: r.ingredients.length }) + ' \u00b7 ' + tk('recipe.stepsN', { n: r.steps.length }));
 const plannedBadge = (plannedIds.has(String(r.id)) ? plannedBadgeHtml : '') + (r.public ? publicBadgeHtml : '');
 const badges = showBadges ? rpCardBadgesHtml(r) : '';
@@ -6815,7 +6890,11 @@ return '<div role="button" tabindex="0" class="recipe-card rp-list-card w-full c
 + '</div>'
 + '</div>';
 }).join('');
+if (html !== lastRecipeListHtml || !list.firstElementChild) {
+list.innerHTML = html;
+lastRecipeListHtml = html;
 wireRecipeFavButtons(list);
+}
 
 renderRecipeWeekSlider();
 renderRecipeCookSlider();
@@ -7222,6 +7301,7 @@ mainGrid.style.gridTemplateColumns = overviewGridColumns;
 }
 function renderOverviewMealList() {
 const list = document.getElementById('recipeList');
+lastRecipeListHtml = null;
 const empty = document.getElementById('emptyRecipes');
 const count = document.getElementById('recipeCount');
 list.innerHTML = '';

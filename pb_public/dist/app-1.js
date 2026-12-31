@@ -735,11 +735,12 @@ list.forEach(symText);
 
 
 var symTintQ = [], symTintTimer = 0;
-function symTintOne(svg) {
-if (svg.hasAttribute('data-t')) return;
+function symTintOn(svg) {
 var c = getComputedStyle(svg).color.match(/[\d.]+/g) || [];
 var lum = c.length > 2 ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 0;
-var on = lum < 0.6 && (c.length < 4 || Number(c[3]) > 0.4);
+return lum < 0.6 && (c.length < 4 || Number(c[3]) > 0.4);
+}
+function symTintApply(svg, on) {
 if (on && !svg.hasAttribute('data-w')) {
 svg.setAttribute('data-w', '1');
 Array.prototype.forEach.call(svg.children, function (el) {
@@ -755,11 +756,18 @@ function symTintRun() {
 symTintTimer = 0;
 var list = symTintQ; symTintQ = [];
 if (document.documentElement.classList.contains('dark')) return;
+var targets = [], seen = new Set();
+function add(svg) { if (!seen.has(svg)) { seen.add(svg); targets.push(svg); } }
 list.forEach(function (n) {
 if (n.nodeType !== 1) return;
-if (n.matches('svg.wi')) symTintOne(n);
-else n.querySelectorAll('svg.wi:not([data-t])').forEach(symTintOne);
+if (n.matches('svg.wi')) { if (!n.hasAttribute('data-t')) add(n); }
+else n.querySelectorAll('svg.wi:not([data-t])').forEach(add);
 });
+if (!targets.length) return;
+
+
+var decisions = targets.map(symTintOn);
+targets.forEach(function (svg, i) { symTintApply(svg, decisions[i]); });
 }
 function symTintQueue(n) {
 symTintQ.push(n);

@@ -361,6 +361,7 @@ function renderRecipesForCurrentView() {
 // the own recipe; other families' recipes can be viewed and taken over.
 function renderPublicRecipeList() {
   const list = document.getElementById('recipeList');
+  lastRecipeListHtml = null;
   const empty = document.getElementById('emptyRecipes');
   const count = document.getElementById('recipeCount');
   document.getElementById('recipeWeekSliderWrap').classList.add('hidden');
@@ -435,6 +436,9 @@ function renderPublicRecipeList() {
   });
 }
 
+// Last HTML written to #recipeList by the own list: switching back to the recipes tab with unchanged data
+// reuses the existing cards instead of rebuilding (and re-tinting) all of them.
+let lastRecipeListHtml = null;
 function renderFullRecipeList() {
   const list = document.getElementById('recipeList');
   const empty = document.getElementById('emptyRecipes');
@@ -458,7 +462,7 @@ function renderFullRecipeList() {
   const publicBadgeHtml = '<span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-pine/10 text-pine">' + escapeHtml(tk('recipe.public')) + '</span>';
   const planTitle = escapeHtml(tk('recipe.planForDay'));
   const planLabel = escapeHtml(tk('recipe.planShort'));
-  list.innerHTML = visible.map(r => {
+  const html = visible.map(r => {
     const timeLabel = totalTime(r) ? '\u23f1 ' + escapeHtml(formatRecipeDuration(totalTime(r))) : escapeHtml(tk('recipe.ingredientsN', { n: r.ingredients.length }) + ' \u00b7 ' + tk('recipe.stepsN', { n: r.steps.length }));
     const plannedBadge = (plannedIds.has(String(r.id)) ? plannedBadgeHtml : '') + (r.public ? publicBadgeHtml : '');
     const badges = showBadges ? rpCardBadgesHtml(r) : '';
@@ -479,7 +483,11 @@ function renderFullRecipeList() {
       + '</div>'
     + '</div>';
   }).join('');
-  wireRecipeFavButtons(list);
+  if (html !== lastRecipeListHtml || !list.firstElementChild) {
+    list.innerHTML = html;
+    lastRecipeListHtml = html;
+    wireRecipeFavButtons(list);
+  }
 
   // When searching or filtering only the result list counts - sliders are left out then.
   renderRecipeWeekSlider();
@@ -922,6 +930,7 @@ function applyMealCardLayout() {
 
 function renderOverviewMealList() {
   const list = document.getElementById('recipeList');
+  lastRecipeListHtml = null;
   const empty = document.getElementById('emptyRecipes');
   const count = document.getElementById('recipeCount');
   list.innerHTML = '';
