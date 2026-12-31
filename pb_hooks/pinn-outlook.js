@@ -18,7 +18,7 @@
 // Since 1.142.2 the server also keeps a small counter of completed tasks per family and year (completed tasks are
 // deleted after a few days, so they cannot be counted afterwards): counters[familyId][YYYY] = { a: all, h: household }.
 //
-// Time: since 1.150.3 every profile is on its own clock (pinn-time.js: time zone of the device; Europe/Berlin without a stored zone).
+// Time: since 1.150.3 every profile is on its own clock (pinn-time.js: time zone of the device; Asia/Shanghai (server default) without a stored zone).
 // "Already sent" is remembered per profile (delivered.week / .month / .year: profile ID -> key).
 
 // English message for the app, translated there (since 2.0.0, pinn-messages.js)
@@ -32,7 +32,7 @@ const SEND_UNTIL_HOUR = 22; // after 10 p.m. (e.g. server was off) no more push 
 // Time of day (clock of the profile, pinn-time.js)
 // ---------------------------------------------------------------------------------------------
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
-// Wall clock: { y, m (1-12), d, wd (0 = Sunday), hour, iso }; clock = clockOfUser(...) (without one: Europe/Berlin)
+// Wall clock: { y, m (1-12), d, wd (0 = Sunday), hour, iso }; clock = clockOfUser(...) (without one: server default zone, Asia/Shanghai)
 function wallNow(clock) { return require(`${__hooks}/pinn-time.js`).wallOf(clock); }
 function isoAddDays(iso, n) {
     const p = iso.split("-").map(Number);

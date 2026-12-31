@@ -36,7 +36,7 @@ const MHD_DAYS = [1, 2, 3, 5, 7, 14];
 const UA = "pinn/1.30.1 (self-hosted family organizer; https://github.com/pinn-shost/pinn)";
 
 // ---------------------------------------------------------------------------------------------
-// Time (clock of the family, pinn-time.js: time zone of a family admin; Europe/Berlin without a stored zone)
+// Time (clock of the family, pinn-time.js: time zone of a family admin; Asia/Shanghai (server default) without a stored zone)
 // ---------------------------------------------------------------------------------------------
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function wallNow(familyId) {

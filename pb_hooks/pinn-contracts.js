@@ -248,7 +248,7 @@ function vtReminder(c) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Time (clock of the family, pinn-time.js: time zone of a family admin; Europe/Berlin without a stored zone)
+// Time (clock of the family, pinn-time.js: time zone of a family admin; Asia/Shanghai (server default) without a stored zone)
 // ---------------------------------------------------------------------------------------------
 function wallNow(familyId) {
     const Z = require(`${__hooks}/pinn-time.js`);

@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 🔒 Security issue / Sicherheitslücke
-    url: https://github.com/pinn-shost/pinn/security/advisories/new
-    about: Please report security issues privately. / Bitte vertraulich melden.
-  - name: 📖 Installation guide / Anleitung
-    url: https://github.com/pinn-shost/pinn#installation
-    about: Most setup questions are answered here. / Die meisten Fragen zur Einrichtung beantwortet die Anleitung.
+  - name: 🔒 安全漏洞私密报告
+    url: https://github.com/0uzu0/pinn/security/advisories/new
+    about: 安全漏洞请不要公开提 Issue，请通过此链接私下报告。
+  - name: 📖 安装与部署说明
+    url: https://github.com/0uzu0/pinn/blob/china-dev/README.md
+    about: 大部分安装、Docker 部署和备份更新问题可以先在这里找到说明。

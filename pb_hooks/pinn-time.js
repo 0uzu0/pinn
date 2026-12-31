@@ -17,10 +17,10 @@
 //   2. clockOfFamily(familyId)           - for messages that belong to the whole family (birthdays, pets ...).
 //   3. berlinClock()                     - fallback only (the default zone of the server).
 //
-// Default zone of the server (since 2.0.5): Europe/Berlin as before, but a server that runs in another country
-// can set it with the environment variable PINN_ZONE (e.g. "Asia/Shanghai") or TZ. Without a table of a profile
-// (e.g. a profile that never opened the app on a phone) the reminders then follow the country of the server
-// and not Germany. The zone name is only used for the display; the offset comes from the small table below,
+// Default zone of the server: Asia/Shanghai (China Standard Time, UTC+8) in this fork. Another country
+// can override it with PINN_ZONE (e.g. "Europe/Berlin") or TZ. Without a table of a profile
+// (e.g. a profile that never opened the app on a phone) reminders then follow the time zone of the server
+// and not UTC. The zone name is only used for the display; the offset comes from the small table below,
 // because the JavaScript engine of PocketBase has no time zone database.
 //
 // A clock object: { zone, offsetMs(utcMs), wall(utcMs?) -> { y, m (0-11), d, wd (0 = Sunday), min, iso },
@@ -63,6 +63,12 @@ const ZONES = {
     "Europe/Lisbon": { off: 0, dst: 60, rule: "eu" },
     "Europe/Moscow": { off: 180, dst: 0, rule: "none" },
     "Asia/Shanghai": { off: 480, dst: 0, rule: "none" },
+    // China Standard Time aliases reported by some browsers, operating systems and TZ settings (all UTC+8, no DST)
+    "Asia/Chongqing": { off: 480, dst: 0, rule: "none" },
+    "Asia/Harbin": { off: 480, dst: 0, rule: "none" },
+    "Asia/Urumqi": { off: 480, dst: 0, rule: "none" },
+    "Asia/Kashgar": { off: 480, dst: 0, rule: "none" },
+    "Asia/Beijing": { off: 480, dst: 0, rule: "none" },
     "Asia/Hong_Kong": { off: 480, dst: 0, rule: "none" },
     "Asia/Macau": { off: 480, dst: 0, rule: "none" },
     "Asia/Taipei": { off: 480, dst: 0, rule: "none" },
@@ -80,11 +86,11 @@ const ZONES = {
     "America/Los_Angeles": { off: -480, dst: 60, rule: "us" },
     "America/Sao_Paulo": { off: -180, dst: 0, rule: "none" },
 };
-const DEFAULT_ZONE = "Europe/Berlin";
+const DEFAULT_ZONE = "Asia/Shanghai";
 const zoneCache = { at: 0, name: "" };
 
 // The zone of the server: PINN_ZONE (e.g. "Asia/Shanghai"), then TZ (only if it names a known zone and is not
-// the "UTC" of a container), then Europe/Berlin as before.
+// the "UTC" of a container), then Asia/Shanghai.
 function defaultZone() {
     const now = Date.now();
     if (zoneCache.at && now - zoneCache.at < 60000) return zoneCache.name;
@@ -135,15 +141,11 @@ function zoneOffsetMs(zone, utcMs) {
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
 // ---------------------------------------------------------------------------------------------
-// Fallback: Europe/Berlin with its own summer time rule (last Sunday of March / October, 01:00 UTC)
+// Last Sunday at 01:00 UTC of a month (used by the European daylight-saving rule in zoneOffsetMs)
 // ---------------------------------------------------------------------------------------------
 function lastSundayUtc(year, month) {
     const last = new Date(Date.UTC(year, month + 1, 0));
     return Date.UTC(year, month, last.getUTCDate() - last.getUTCDay(), 1, 0, 0);
-}
-function berlinOffsetMs(utcMs) {
-    const y = new Date(utcMs).getUTCFullYear();
-    return (utcMs >= lastSundayUtc(y, 2) && utcMs < lastSundayUtc(y, 9)) ? 7200000 : 3600000;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -197,7 +199,8 @@ function makeClock(table) {
     return { zone: defZone, offsetMs, wall, toUtc, until: has ? until : 0, standard: !has };
 }
 
-// Fallback clock of the server (without a table of a profile): the zone of the server (PINN_ZONE / TZ / Europe/Berlin)
+// Fallback clock of the server (without a table of a profile): the zone of the server (PINN_ZONE / TZ / Asia/Shanghai)
+// Historical name kept for add-on compatibility: returns the default server clock (Asia/Shanghai by default here).
 function berlinClock() { return makeClock(null); }
 
 // ---------------------------------------------------------------------------------------------
@@ -265,7 +268,7 @@ function clockOfFamily(familyId) {
 }
 
 // Wall clock in the shape the reminder modules use: { y, m (1-12), d, wd (0 = Sunday), hour, min, minutes (of the day), iso }
-// clock = result of clockOfUser / clockOfFamily (without one: Europe/Berlin)
+// clock = result of clockOfUser / clockOfFamily (without one: default server zone, Asia/Shanghai in this fork)
 function wallOf(clock, utcMs) {
     const w = (clock || makeClock(null)).wall(utcMs);
     return { y: w.y, m: w.m + 1, d: w.d, wd: w.wd, hour: Math.floor(w.min / 60), min: w.min % 60, minutes: w.min, iso: w.iso };

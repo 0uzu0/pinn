@@ -34,7 +34,7 @@ const FIN_IMPORT_FIELDS = [
 let finImport = null;
 
 function finImportNum(v) {
-  let s = String(v == null ? '' : v).replace(/[€$£\s\u00a0']/g, '').replace(/[−–—]/g, '-').replace(/[A-Za-z]/g, '');
+  let s = String(v == null ? '' : v).replace(/，/g, ',').replace(/．/g, '.').replace(/[€$£¥￥元\s\u00a0\u3000]/g, '').replace(/[−–—]/g, '-').replace(/[A-Za-z]/g, '');
   if (!s || s === '-') return NaN;
   const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
   if (lc >= 0 && ld >= 0) s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
@@ -45,8 +45,8 @@ function finImportNum(v) {
 }
 function finImportDate(v) {
   const s = String(v || '').trim();
-  let m = /(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  let m = /(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})/.exec(s) || /(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?/.exec(s);
+  if (m) { const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]); if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return `${y}-${pad2(mo)}-${pad2(d)}`; }
   m = /(\d{1,2})[./](\d{1,2})[./](\d{2,4})/.exec(s);
   if (m) {
     let y = Number(m[3]); if (y < 100) y += 2000;

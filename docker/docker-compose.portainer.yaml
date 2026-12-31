@@ -1,325 +1,71 @@
 # ─────────────────────────────────────────────────────────────
-#  pinn. – stack for Portainer (Stack UI / Web editor) and plain "docker compose" – NO set-up script, NO project folder.
-#  (since 1.151.0)
+#  pinn. 精简版 Portainer 堆栈（0uzu0/pinn 中文分支）
+#  只包含两个容器：
+#    pinn     – 本体（PocketBase + 网页应用，镜像开箱即用）
+#    wartung  – 备份与恢复后台（每晚定时备份 + App 内「立即备份 / 恢复」按钮执行器）
 #
-#  How to use:
-#   Portainer → Stacks → Add stack → Web editor → paste this file → (optional) set the variables
-#   under "Environment variables" → Deploy the stack.
-#   Then open  http://<NAS-IP>:8090  → "Sign in as main admin" → the set-up wizard starts (DuckDNS, Google, AI …).
-#   Update: Stacks → your stack → Editor → "Update the stack" with "Re-pull image and redeploy" switched on.
-#   Guide: https://github.com/pinn-shost/pinn#portainer-stack-no-script
+#  已精简掉：caddy、duckdns、tailscale、traccar、ha-netz（不需要这些服务，需要 HTTPS 时在 NAS 上自配反代）。
+#  用法：Portainer → Stacks → Add stack → Web editor → 粘贴本文件 → Deploy the stack。
 #
-#  Everything is stored in volumes (no folders needed). No fixed container names – the stack does not clash
-#  with containers you already have (e.g. your own Tailscale).
-#  Backups: the service "wartung" (below) makes a backup every night (03:30, 7 days + 4 weeks kept) and does the buttons
-#  "Back up now" / "Restore" in pinn. → Settings → System. Backups land in the volume "backups" – or in a folder of the NAS,
-#  if you set the variable PINN_BACKUP_DIR (e.g. /volume1/docker/pinn-backups). Updates are NOT done by button here:
-#  Portainer → your stack → "Update the stack" with "Re-pull image and redeploy".
-#  Optional (commented out at the end, remove the "#" to switch on): Traccar (GPS trackers with a SIM card) and the
-#  Home Assistant detour (only if Home Assistant runs as a VM on the NAS). Phones need neither of them.
+#  可选环境变量（在 Portainer 的 Environment variables 里填，不填用默认值）：
+#    PINN_PORT        访问端口，默认 8090（浏览器打开 http://<NAS-IP>:8090）
+#    PINN_IMAGE_TAG   镜像版本，默认 latest（也可写固定版本如 2.9.9.3）
+#    PINN_BACKUP_DIR  备份存放位置：不填用 Docker 卷 backups；填 NAS 路径（如 /volume1/docker/pinn-backups）则存到文件夹
+#    BACKUP_UHRZEIT   每晚备份时间，默认 03:30
+#    BACKUP_TAGE      最近 N 天的备份每天保留一份，默认 7
+#    BACKUP_WOCHEN    更早的备份每周保留一份共 N 周，默认 4
+#    PUID / PGID      pinn 运行用户，留空 = root
+#    TZ               时区，默认 Asia/Shanghai（北京时间）
 #
-#  Own reverse proxy (Nginx Proxy Manager, Traefik, Cloudflare Tunnel …) instead of Tailscale: point it to
-#  http://<NAS-IP>:8090 – see the guide "Access from the internet with your own reverse proxy" on GitHub.
-#
-#  All variables are optional: whatever you save in the set-up wizard in pinn. takes precedence.
+#  更新方式：Portainer → Stacks → 你的堆栈 → Editor → 勾选「Re-pull image and redeploy」→ Update the stack。
+#  （镜像运行模式下，App 内的「立即备份」和「恢复」可用；更新统一在 Portainer 拉取新镜像完成。）
 # ─────────────────────────────────────────────────────────────
 
-x-pinn-config: &pinn-config
-  DUCKDNS_SUBDOMAIN: ""                     # default – comes from the set-up in pinn.
-  DUCKDNS_TOKEN: "${DUCKDNS_TOKEN:-}"       # optional default (better: enter it in the set-up)
-  NAS_IP: ""                                # default – local IP of the NAS (empty = the set-up detects it)
-
 services:
-
   pinn:
     image: ghcr.io/0uzu0/pinn:${PINN_IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
-      <<: *pinn-config
-      TZ: "${TZ:-Europe/Berlin}"
-      PUID: "${PUID:-}"                             # user and group pinn. runs as and its files belong to, e.g. 1000
-      PGID: "${PGID:-}"                             # (empty = root, as before; since 2.1.0)
-      PINN_SCHLUESSEL: "${PINN_SCHLUESSEL:-}"
-      PINN_ADRESSE: "${PINN_ADRESSE:-}"
-      PINN_GOOGLE_CLIENT_ID: "${PINN_GOOGLE_CLIENT_ID:-}"
-      PINN_GOOGLE_CLIENT_SECRET: "${PINN_GOOGLE_CLIENT_SECRET:-}"
-      PINN_GEMINI_KEY: "${PINN_GEMINI_KEY:-}"
-      PINN_GEMINI_MODELL: "${PINN_GEMINI_MODELL:-}"
-      PINN_PUSH_KONTAKT: "${PINN_PUSH_KONTAKT:-}"
-      PINN_CALDAV_HOSTS: "${PINN_CALDAV_HOSTS:-}"   # own CalDAV servers (since 1.182.0), e.g. dav.example.org http://192.168.1.20:5232
-      PINN_PROXY_NETZE: "${PINN_PROXY_NETZE:-}"   # own reverse proxy: which proxies may name the visitor (empty = home/Docker networks)
-      PINN_EINBETTEN: "${PINN_EINBETTEN:-}"       # pages that may show pinn. in a frame, e.g. Home Assistant (empty = none)
+      TZ: "${TZ:-Asia/Shanghai}"
+      PUID: "${PUID:-}"
+      PGID: "${PGID:-}"
+      PINN_REPO: "${PINN_REPO:-0uzu0/pinn}"
     ports:
-      - "${PINN_PORT:-8090}:80"     # first set-up and access in the home network: http://<NAS-IP>:8090
+      - "${PINN_PORT:-8090}:80"
     volumes:
-      - data:/pb_data               # database and uploaded files – back this volume up
-      - konfig:/pinn_konfig         # values from the set-up wizard
-      - wartung:/pinn_wartung       # exchange with the backup service "wartung" (jobs, list of backups)
+      - data:/pb_data
+      - konfig:/pinn_konfig
+      - wartung:/pinn_wartung
+    networks:
+      - pinn-net
 
-  # HTTPS with an address like <subdomain>.duckdns.org (certificate via DNS challenge, no port forwarding needed).
-  # Starts working as soon as DuckDNS is set up in pinn. Skip this and "duckdns" if you use your own reverse proxy or Tailscale.
-  caddy:
-    image: serfriz/caddy-duckdns:latest
-    restart: unless-stopped
-    environment: *pinn-config
-    ports:
-      - "${PINN_HTTPS_PORT:-8443}:443"
-      - "${PINN_HTTPS_PORT:-8443}:443/udp"
-    volumes:
-      - caddy_data:/data            # certificates – do not delete
-      - caddy_config:/config
-      - konfig:/pinn_konfig:ro
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        K=/pinn_konfig/pinn.env
-        lade() { if [ -f "$$K" ] && ( . "$$K" ) >/dev/null 2>&1; then set -a; . "$$K"; set +a; fi; }
-        stand() { grep -E '^export (DUCKDNS_SUBDOMAIN|DUCKDNS_TOKEN)=' "$$K" 2>/dev/null | md5sum | cut -d' ' -f1; }
-        # The Caddyfile is written here, so no file has to be put next to the stack
-        cat > /tmp/Caddyfile <<'CADDYFILE'
-        {
-        	auto_https disable_redirects
-        }
-        {$$DUCKDNS_SUBDOMAIN}.duckdns.org {
-        	tls {
-        		dns duckdns {$$DUCKDNS_TOKEN}
-        		resolvers 1.1.1.1 9.9.9.9
-        	}
-        	encode zstd gzip
-        	reverse_proxy pinn:80
-        }
-        CADDYFILE
-        PID=""; ALT="-"
-        trap '[ -n "$$PID" ] && kill "$$PID" 2>/dev/null; exit 0' TERM INT
-        while true; do
-          NEU=$$(stand)
-          if [ "$$NEU" != "$$ALT" ]; then
-            ALT=$$NEU
-            if [ -n "$$PID" ]; then kill "$$PID" 2>/dev/null; wait "$$PID" 2>/dev/null; PID=""; fi
-            if ( lade; [ -n "$$DUCKDNS_SUBDOMAIN" ] && [ -n "$$DUCKDNS_TOKEN" ] ); then
-              ( lade; exec caddy run --config /tmp/Caddyfile --adapter caddyfile ) &
-              PID=$$!
-              echo "$$(date '+%d.%m.%Y %H:%M') Caddy started for $$(lade; echo "$$DUCKDNS_SUBDOMAIN").duckdns.org"
-            else
-              echo "$$(date '+%d.%m.%Y %H:%M') Caddy is waiting for the set-up in pinn. (DuckDNS missing)"
-            fi
-          elif [ -n "$$PID" ] && ! kill -0 "$$PID" 2>/dev/null; then
-            echo "$$(date '+%d.%m.%Y %H:%M') Caddy ended – container restarts"
-            exit 1
-          fi
-          sleep 15 &
-          wait $$!
-        done
-    depends_on:
-      - pinn
-
-  # Keeps the DuckDNS address current (reports hourly and immediately after every change).
-  duckdns:
-    image: curlimages/curl:latest
-    restart: unless-stopped
-    user: "0:0"            # may read the values of the set-up (readable by root only, contains the token)
-    environment: *pinn-config
-    volumes:
-      - konfig:/pinn_konfig:ro
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        K=/pinn_konfig/pinn.env
-        lade() { if [ -f "$$K" ] && ( . "$$K" ) >/dev/null 2>&1; then set -a; . "$$K"; set +a; fi; }
-        stand() { grep -E '^export (DUCKDNS_SUBDOMAIN|DUCKDNS_TOKEN|NAS_IP)=' "$$K" 2>/dev/null | md5sum | cut -d' ' -f1; }
-        ALT="-"; LETZTES=0
-        while true; do
-          NEU=$$(stand); JETZT=$$(date +%s)
-          if [ "$$NEU" != "$$ALT" ] || [ $$((JETZT - LETZTES)) -ge 3600 ]; then
-            ALT=$$NEU; LETZTES=$$JETZT
-            (
-              lade
-              if [ -n "$$DUCKDNS_SUBDOMAIN" ] && [ -n "$$DUCKDNS_TOKEN" ] && [ -n "$$NAS_IP" ]; then
-                echo "$$(date) DuckDNS: $$(curl -fsS "https://www.duckdns.org/update?domains=$${DUCKDNS_SUBDOMAIN}&token=$${DUCKDNS_TOKEN}&ip=$${NAS_IP}")"
-              else
-                echo "$$(date) DuckDNS is waiting for the set-up in pinn."
-              fi
-            )
-          fi
-          sleep 30
-        done
-
-  # Optional: Tailscale (reach pinn. on the go). Stays off until a Tailscale key is entered in pinn. under
-  # Set-up → "Use on the go". Delete this whole block if Tailscale already runs on your NAS – then simply use
-  # http://<Tailscale address of the NAS>:8090.
-  tailscale:
-    image: tailscale/tailscale:latest
-    restart: unless-stopped
-    environment:
-      <<: *pinn-config
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_USERSPACE: "true"
-      TS_HOSTNAME: "${TS_HOSTNAME:-pinn}"
-    volumes:
-      - tailscale:/var/lib/tailscale
-      - konfig:/pinn_konfig:ro
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        K=/pinn_konfig/pinn.env
-        lade() { if [ -f "$$K" ] && ( . "$$K" ) >/dev/null 2>&1; then set -a; . "$$K"; set +a; fi; }
-        stand() { grep -E '^export (TS_AUTHKEY|NAS_IP)=' "$$K" 2>/dev/null | md5sum | cut -d' ' -f1; }
-        ALT=$$(stand)
-        lade
-        if [ -z "$$TS_AUTHKEY" ]; then
-          echo "$$(date '+%d.%m.%Y %H:%M') Tailscale is off - waiting for a key from the set-up in pinn."
-          while [ "$$(stand)" = "$$ALT" ]; do sleep 30; done
-          exit 0
-        fi
-        export TS_ROUTES="$${NAS_IP}/32"
-        echo "$$(date '+%d.%m.%Y %H:%M') Tailscale starts (route $${TS_ROUTES})"
-        /usr/local/bin/containerboot &
-        PID=$$!
-        trap 'kill "$$PID" 2>/dev/null; exit 0' TERM INT
-        while kill -0 "$$PID" 2>/dev/null; do
-          sleep 30
-          if [ "$$(stand)" != "$$ALT" ]; then
-            echo "Set-up changed - Tailscale restarts"
-            kill "$$PID" 2>/dev/null; wait "$$PID" 2>/dev/null
-            exit 0
-          fi
-        done
-        exit 1
-
-  # Backups and restore (nightly + by button in pinn.). Runs the backup script that is part of the pinn. image.
-  # Needs the Docker socket to stop/start pinn. briefly for a restore. It only takes jobs from pinn. (folder "wartung")
-  # and never downloads or runs anything else. Remove this block if you back up the volumes yourself in another way –
-  # then pinn. shows a hint instead of the backup list.
   wartung:
     image: ghcr.io/0uzu0/pinn:${PINN_IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
-      TZ: "${TZ:-Europe/Berlin}"
-      BACKUP_UHRZEIT: "${BACKUP_UHRZEIT:-03:30}"   # time of the nightly backup
-      BACKUP_TAGE: "${BACKUP_TAGE:-7}"             # keep every backup of the last N days ...
-      BACKUP_WOCHEN: "${BACKUP_WOCHEN:-4}"         # ... then one per week for N weeks
+      TZ: "${TZ:-Asia/Shanghai}"
+      BACKUP_UHRZEIT: "${BACKUP_UHRZEIT:-03:30}"
+      BACKUP_TAGE: "${BACKUP_TAGE:-7}"
+      BACKUP_WOCHEN: "${BACKUP_WOCHEN:-4}"
+      PINN_REPO: "${PINN_REPO:-0uzu0/pinn}"
     volumes:
       - data:/projekt/pb_data
       - konfig:/projekt/konfig
       - wartung:/projekt/wartung
-      - "${PINN_BACKUP_DIR:-backups}:/projekt/backups"   # volume "backups", or a folder of your NAS if PINN_BACKUP_DIR is set
-      # With Traccar switched on, also add:  - traccar_data:/projekt/traccar/data
+      - "${PINN_BACKUP_DIR:-backups}:/projekt/backups"
       - /var/run/docker.sock:/var/run/docker.sock
     entrypoint: ["/bin/sh", "/usr/local/bin/pinn-maintenance.sh"]
     depends_on:
       - pinn
-
-  # Optional: Traccar – GPS trackers with a SIM card (dog/car trackers, children's watches). Phones do NOT need it.
-  # To switch on: remove the "#" in front of the lines of this block (and of "traccar_data"/"traccar_logs" under volumes at
-  # the end) and update the stack. pinn. finds it by itself under the name "traccar". The web interface and the phone
-  # port are reachable only on the NAS itself; the trackers send to the NAS-IP and the ports below (forward them in
-  # the router/FRITZ!Box if the trackers are not in your home network).
-  #traccar:
-  #  image: traccar/traccar:latest
-  #  restart: unless-stopped
-  #  ports:
-  #    - "127.0.0.1:8082:8082"   # web interface / API (only on the NAS)
-  #    - "127.0.0.1:5055:5055"   # OsmAnd (phones send via pinn.)
-  #    - "5023:5023"             # GT06 (many dog/car GPS trackers)
-  #    - "5013:5013"             # H02
-  #    - "5093:5093"             # Watch (children's/pet watches, 3G/4G trackers)
-  #    - "5027:5027"             # Teltonika
-  #  volumes:
-  #    - traccar_data:/opt/traccar/data
-  #    - traccar_logs:/opt/traccar/logs
-
-  # Optional: detour to the Home Assistant VM – only if Home Assistant runs as a VM on the NAS (e.g. in the Ugreen
-  # virtual machine app). Such a VM is attached directly to the network card; Linux then blocks the traffic between the NAS
-  # (and so every container) and the VM. This container creates a second virtual network card (ha-shim, macvlan) with a
-  # helper IP and routes the traffic to the VM over it; when it ends, everything is removed again. The values (HA_IP,
-  # HILFS_IP, network card) come from the set-up in pinn. (Smart home: Home Assistant). Without them it only waits.
-  # To switch on: remove the "#" in front of the lines of this block and update the stack.
-  #ha-netz:
-  #  image: alpine:3.20
-  #  restart: unless-stopped
-  #  network_mode: host
-  #  cap_add:
-  #    - NET_ADMIN
-  #  volumes:
-  #    - konfig:/pinn_konfig
-  #  entrypoint: ["/bin/sh", "-c"]
-  #  command:
-  #    - |
-  #      K=/pinn_konfig/pinn.env
-  #      S=/pinn_konfig/ha-netz.status
-  #      lade() { if [ -f "$$K" ] && ( . "$$K" ) >/dev/null 2>&1; then set -a; . "$$K"; set +a; fi; }
-  #      stand() { grep -E '^export (HA_IP|HILFS_IP|NAS_NETZWERKKARTE|NAS_IP)=' "$$K" 2>/dev/null | md5sum | cut -d' ' -f1; }
-  #      status() { echo "$$1|$$2|$${HA_IP}|$${HILFS_IP}|$$(date '+%d.%m.%Y %H:%M')" > "$$S" 2>/dev/null; }
-  #      ALT=$$(stand)
-  #      lade
-  #      if [ -z "$$HA_IP" ] || [ -z "$$HILFS_IP" ]; then
-  #        status wartet ""
-  #        echo "$$(date '+%d.%m.%Y %H:%M') Kein Home Assistant als VM eingerichtet – Umweg aus"
-  #        while [ "$$(stand)" = "$$ALT" ]; do sleep 30; done
-  #        exit 0
-  #      fi
-  #      until apk add --no-cache iproute2 >/dev/null; do
-  #        echo "Pakete nicht ladbar – neuer Versuch in 60 s"; sleep 60
-  #      done
-  #      KARTE="$$NAS_NETZWERKKARTE"
-  #      if [ -z "$$KARTE" ] || [ "$$KARTE" = "auto" ]; then
-  #        [ -n "$$NAS_IP" ] && KARTE=$$(ip -o -4 addr show | awk -v ip="$$NAS_IP" '{split($$4,a,"/"); if (a[1]==ip) {print $$2; exit}}')
-  #        [ -z "$$KARTE" ] && KARTE=$$(ip route show default | awk '{for(i=1;i<=NF;i++) if($$i=="dev"){print $$(i+1); exit}}')
-  #        echo "Netzwerkkarte erkannt: $${KARTE:-keine}"
-  #      fi
-  #      N=0
-  #      until ip link show "$$KARTE" >/dev/null 2>&1; do
-  #        N=$$((N + 1)); status fehler "$$KARTE"
-  #        echo "Warte auf Netzwerkkarte $$KARTE …"; sleep 10
-  #        if [ "$$(stand)" != "$$ALT" ]; then exit 0; fi
-  #      done
-  #      aufraeumen() {
-  #        ip route del "$${HA_IP}/32" dev ha-shim 2>/dev/null
-  #        ip link del ha-shim 2>/dev/null
-  #        echo "$$(date '+%d.%m.%Y %H:%M') Umweg zu $${HA_IP} entfernt"
-  #        exit 0
-  #      }
-  #      trap aufraeumen TERM INT
-  #      einrichten() {
-  #        ip link show ha-shim >/dev/null 2>&1 || ip link add ha-shim link "$$KARTE" type macvlan mode bridge
-  #        ip addr flush dev ha-shim 2>/dev/null
-  #        ip addr replace "$${HILFS_IP}/32" dev ha-shim
-  #        ip link set ha-shim up
-  #        ip route replace "$${HA_IP}/32" dev ha-shim
-  #      }
-  #      if einrichten; then
-  #        status aktiv "$$KARTE"
-  #        echo "$$(date '+%d.%m.%Y %H:%M') Umweg aktiv: NAS -> ha-shim ($${HILFS_IP}) -> Home Assistant $${HA_IP}"
-  #      else
-  #        status fehler "$$KARTE"
-  #      fi
-  #      # Keeps running: checks every 30 s whether the set-up has changed (then restarts the
-  #      # container with the new values), and every 5 minutes whether the detour is still in place.
-  #      T=0
-  #      while true; do
-  #        sleep 30 &
-  #        wait $$!
-  #        if [ "$$(stand)" != "$$ALT" ]; then
-  #          echo "$$(date '+%d.%m.%Y %H:%M') Einrichtung geändert – Umweg wird neu aufgebaut"
-  #          aufraeumen
-  #        fi
-  #        T=$$((T + 30))
-  #        if [ "$$T" -ge 300 ]; then
-  #          T=0
-  #          if ! ip route show "$${HA_IP}/32" | grep -q ha-shim; then
-  #            einrichten && status aktiv "$$KARTE"
-  #            echo "$$(date '+%d.%m.%Y %H:%M') Umweg wiederhergestellt"
-  #          fi
-  #        fi
-  #      done
+    networks:
+      - pinn-net
 
 volumes:
   data:
   konfig:
   wartung:
-  backups:                          # only used when PINN_BACKUP_DIR is not set
-  caddy_data:
-  caddy_config:
-  tailscale:
-  #traccar_data:                    # switch on together with the traccar block
-  #traccar_logs:
+  backups:
+
+networks:
+  pinn-net:
+    driver: bridge

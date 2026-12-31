@@ -5489,7 +5489,7 @@ let date = '';
 try { date = u.date ? new Date(u.date).toLocaleDateString(sysLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { date = ''; }
 document.getElementById('sysUpdRelDate').textContent = date;
 document.getElementById('sysUpdRelNotes').innerHTML = sysMarkdown(u.notes || '');
-document.getElementById('sysUpdRelLink').href = u.url || ('https://github.com/' + (info.repo || 'pinn-shost/pinn') + '/releases');
+document.getElementById('sysUpdRelLink').href = u.url || ('https://github.com/' + (info.repo || '0uzu0/pinn') + '/releases');
 } else {
 rel.classList.add('hidden');
 }
@@ -5578,7 +5578,7 @@ else if (result === 'waiting') text = tk('maint.auto.lastBusy', { when });
 }
 document.getElementById('sysAutoLast').textContent = text;
 
-const zone = a.zone || 'Europe/Berlin';
+const zone = a.zone || 'Asia/Shanghai';
 document.getElementById('sysAutoZone').textContent = a.on ? tk('maint.auto.zone', { zone: sysZoneLabel(zone) }) : '';
 sysRenewZone(a, canAct);
 }
@@ -5586,7 +5586,7 @@ sysRenewZone(a, canAct);
 
 
 function sysDeviceZone() {
-try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai'; } catch (e) { return ''; }
 }
 function sysZoneTable(zone) {
 if (!zone) return null;
@@ -5673,7 +5673,7 @@ if (sysInfo) sysRenderAuto(sysInfo, !!(sysInfo.allowed && sysInfo.maintenance &&
 
 function sysRepo(info) {
 const r = String(((info || sysInfo || {}).repo) || '');
-return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r) ? r : 'pinn-shost/pinn';
+return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r) ? r : '0uzu0/pinn';
 }
 
 function sysIssueUrl(info, version) {

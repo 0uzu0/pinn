@@ -26,4 +26,6 @@ for c in tesseract-core-relaxedsimd tesseract-core-relaxedsimd-lstm; do   # newe
   fetch_lib "$CDN/tesseract.js-core@$TESSERACT_CORE_VERSION/$c.wasm.js" "$V/tesseract/core/$c.wasm.js" optional
 done
 fetch_lib "$CDN/@tesseract.js-data/deu@$TESSERACT_DEU_VERSION/4.0.0_best_int/deu.traineddata.gz" "$V/tesseract/lang/deu.traineddata.gz"
+# Simplified Chinese model uses the same @tesseract.js-data package version as deu (1.0.0)
+fetch_lib "$CDN/@tesseract.js-data/chi_sim@$TESSERACT_DEU_VERSION/4.0.0_best_int/chi_sim.traineddata.gz" "$V/tesseract/lang/chi_sim.traineddata.gz"
 echo "Libraries downloaded to $V"

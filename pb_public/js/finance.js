@@ -93,9 +93,9 @@ const FIN_SAVINGS_CATEGORY = 'savings';   // category IDs English since 2.0.0 (s
 const FIN_KIDS_CATEGORY = 'children';
 // Amounts are entered in the currency of the family (Settings → Language & region); the sign and the
 // separators come from the region. Fallback for a missing region module: euro with the page locale.
-function finLocale() { return (window.PINN_REGION && window.PINN_REGION.locale) || 'en-GB'; }
-function finEurFmt() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'EUR' }); }
-function finEurFmt0() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'EUR', maximumFractionDigits: 0 }); }
+function finLocale() { return (window.PINN_REGION && window.PINN_REGION.locale) || 'zh-CN'; }
+function finEurFmt() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'CNY' }); }
+function finEurFmt0() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'CNY', maximumFractionDigits: 0 }); }
 function fmtEur(v) { const x = Math.round((v || 0) * 100) / 100; return (window.PINN_REGION && PINN_REGION.money) ? PINN_REGION.money(x, 2) : finEurFmt().format(x); }
 function fmtEur0(v) { const x = Math.round(v || 0); return (window.PINN_REGION && PINN_REGION.money) ? PINN_REGION.money(x, 0) : finEurFmt0().format(x); }
 
@@ -111,13 +111,13 @@ function euroInputValue(v) {
   return window.PINN_REGION ? PINN_REGION.input(v, nk) : Number(v).toFixed(2).replace('.', ',');
 }
 // Currency sign of the selected currency (e.g. €, $, CHF)
-function curSym() { return (window.PINN_REGION && PINN_REGION.symbol) || '€'; }
+function curSym() { return (window.PINN_REGION && PINN_REGION.symbol) || '¥'; }
 // Placeholder for amount fields, e.g. "0,00" or "0.00"
-function curZero() { return window.PINN_REGION ? PINN_REGION.zero() : '0,00'; }
+function curZero() { return window.PINN_REGION ? PINN_REGION.zero() : '0.00'; }
 // Whole-number amount without currency sign (chart labels)
 function curPlain0(v) { return window.PINN_REGION ? PINN_REGION.num(Math.round(v || 0), 0, 0) : String(Math.round(v || 0)); }
 // Decimal number in the selected format ("1.5" → "1,5")
-function numDec(x) { return window.PINN_REGION ? PINN_REGION.dec(x) : String(x).replace('.', ','); }
+function numDec(x) { return window.PINN_REGION ? PINN_REGION.dec(x) : String(x); }
 // Adapt fixed currency signs and amount placeholders in the HTML to the selected currency
 function applyCurrencyMarkup(root) {
   (root || document).querySelectorAll('.cur-sym').forEach(el => { el.textContent = curSym(); });

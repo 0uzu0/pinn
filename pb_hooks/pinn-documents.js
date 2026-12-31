@@ -196,7 +196,7 @@ function pushText(key, vals) { return require(`${__hooks}/pinn-pushtext.js`).tex
 function fmtDate(iso) { return isIso(iso) ? pushText("push.date.full", { d: iso.slice(8, 10), m: iso.slice(5, 7), y: iso.slice(0, 4) }) : ""; }
 function inDays(n) { return n <= 0 ? pushText("push.word.today") : n === 1 ? pushText("push.word.tomorrow") : pushText("push.inDays", { n: n }); }
 
-// Time (clock of the family, pinn-time.js: time zone of a family admin; Europe/Berlin without a stored zone)
+// Time (clock of the family, pinn-time.js: time zone of a family admin; Asia/Shanghai (server default) without a stored zone)
 function wallNow(familyId) {
     const Z = require(`${__hooks}/pinn-time.js`);
     const w = Z.wallOf(familyId ? Z.clockOfFamily(familyId) : Z.berlinClock());

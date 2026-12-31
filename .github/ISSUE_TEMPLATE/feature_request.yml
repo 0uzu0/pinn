@@ -1,43 +1,42 @@
-name: 💡 Idea / Idee
-description: Suggest a new feature or an improvement. / Neue Funktion oder Verbesserung vorschlagen.
-labels: ["idea"]
+name: 💡 功能建议
+description: 提出新功能想法或现有功能的改进建议
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Ideas from everyday family life are the best ones. English or German – both are fine.
-        Die besten Ideen kommen aus dem Familienalltag. Gerne auf Deutsch oder Englisch.
+        欢迎从日常家庭生活与本土化使用的角度提出建议，请用中文描述。
   - type: textarea
     id: situation
     attributes:
-      label: Which situation is it about? / Um welche Situation geht es?
-      placeholder: Every Sunday we … and today that means … / Jeden Sonntag planen wir … und dafür müssen wir bisher …
+      label: 日常使用中是什么场景遇到的？
+      placeholder: 例如家里每周固定……，目前需要手动……
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: How could pinn. help? / Wie könnte pinn. helfen?
+      label: 希望 pinn. 怎样帮你解决？
     validations:
       required: true
   - type: dropdown
     id: area
     attributes:
-      label: Area / Bereich
+      label: 所属模块
       options:
-        - Calendar / Kalender
-        - Meals & recipes / Essen & Rezepte
-        - Lists / Listen
-        - Tasks & household / Aufgaben & Haushalt
-        - Finance / Finanzen
-        - Documents & vehicles / Dokumente & Fahrzeuge
-        - Family & location / Familie & Ortung
-        - Smart home / Smarthome
-        - Notifications / Benachrichtigungen
-        - Setup & installation / Einrichtung
-        - Other / Sonstiges
+        - 日历与日程
+        - 饮食与食谱
+        - 清单与购物
+        - 任务与家务
+        - 记账与财务
+        - 文档与车辆
+        - 家庭成员与定位
+        - 智能家居
+        - 提醒与推送通知
+        - 安装部署与备份更新
+        - 其他
   - type: textarea
     id: extra
     attributes:
-      label: Anything else? / Sonst noch etwas?
-      description: Sketches, screenshots or examples from other apps. / Skizzen, Bilder oder Beispiele aus anderen Apps.
+      label: 补充说明（可选）
+      description: 可以附上手绘示意图、参考截图或其他 App 的做法。

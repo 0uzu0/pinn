@@ -19,7 +19,7 @@
 //   - After 9 p.m. (e.g. server was off) no more message for the day.
 //
 // Time: since 1.150.3 the day, the hour and the send time follow the time zone of the receiving profile
-// (pinn-time.js; Europe/Berlin without a stored zone). The markers contain the local date, so profiles of one
+// (pinn-time.js; Asia/Shanghai (server default) without a stored zone). The markers contain the local date, so profiles of one
 // family in different time zones never block each other.
 
 // English message for the app, translated there (since 2.0.0, pinn-messages.js)

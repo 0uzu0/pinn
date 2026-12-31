@@ -58,7 +58,12 @@ if (m[4].length === 2) y += y > 60 ? 1900 : 2000;
 const iso = pdfIsoOk(y, Number(m[3]), Number(m[2]));
 if (iso) out.push({ iso, at: m.index });
 }
-const reIso = /(^|[^\d])((?:19|20)\d{2})-(\d{2})-(\d{2})(?!\d)/g;
+const reIso = /(^|[^\d])((?:19|20)\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/g;
+const reCnDate = /(^|[^\d])((?:19|20)\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?/g;
+while ((m = reCnDate.exec(s))) {
+const iso = pdfIsoOk(Number(m[2]), Number(m[3]), Number(m[4]));
+if (iso) out.push({ iso, at: m.index });
+}
 while ((m = reIso.exec(s))) {
 const iso = pdfIsoOk(Number(m[2]), Number(m[3]), Number(m[4]));
 if (iso) out.push({ iso, at: m.index });
@@ -70,22 +75,42 @@ if (iso) out.push({ iso, at: m.index });
 }
 return out.sort((a, b) => a.at - b.at).map(x => x.iso);
 }
+function pdfAmountValue(raw) {
+let s = String(raw || '').replace(/[\s\u00a0\u3000€$£¥￥元]/g, '');
+s = s.replace(/^(CNY|RMB|EUR|USD)/i, '').replace(/(CNY|RMB|EUR|USD)$/i, '').replace(/\u2212/g, '-');
+const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+if (lc >= 0 && ld >= 0) {
+s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+} else if (lc >= 0) {
+s = /^[+-]?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+}
+const n = Number(s);
+if (!Number.isFinite(n) || Math.abs(n) >= 1e10) return NaN;
+return Math.round(n * 100) / 100;
+}
+
 
 function pdfAmountsIn(text) {
-const out = [];
+const claims = [];
 const s = String(text || '');
+const NUM = '[+-]?\\d{1,3}(?:[.,]\\d{3})+[.,]\\d{1,2}|[+-]?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}|[+-]?\\d+\\.\\d{1,2}|[+-]?\\d+,\\d{1,2}|[+-]?\\d+';
+const claim = (start, end, raw) => {
+for (let i = 0; i < claims.length; i++) {
+if (start < claims[i].end && end > claims[i].start) return;
+}
+const v = pdfAmountValue(raw);
+if (Number.isFinite(v)) claims.push({ start, end, v });
+};
+const rePre = new RegExp('(?:¥|￥|€|\\$|£|CNY|RMB|EUR|USD|人民币)\\s*(' + NUM + ')(?!\\d)(?![.,]\\d)', 'gi');
 let m;
-const reDe = /(^|[^\d.,])(-?\d{1,3}(?:\.\d{3})+,\d{2}|-?\d+,\d{2})(?![\d,])(?!\s*%)/g;
-while ((m = reDe.exec(s))) {
-const v = parseEuro(m[2]);
-if (isFinite(v)) out.push(v);
-}
-const reEn = /(?:€|EUR)\s*(\d{1,6}\.\d{2})(?!\d)|(^|[^\d.,])(\d{1,6}\.\d{2})\s*(?:€|EUR)/gi;
-while ((m = reEn.exec(s))) {
-const v = Number(m[1] || m[3]);
-if (isFinite(v)) out.push(v);
-}
-return out;
+while ((m = rePre.exec(s))) claim(m.index, m.index + m[0].length, m[1]);
+const rePost = new RegExp('(' + NUM + ')\\s*(?:¥|￥|€|元|人民币|CNY|RMB|EUR)(?![A-Za-z])', 'gi');
+while ((m = rePost.exec(s))) claim(m.index, m.index + m[0].length, m[1]);
+const reDe = /(^|[^\d.,])(-?\d{1,3}(?:\.\d{3})+,\d{2}|-?\d+,\d{1,2})(?![\d,])(?!\s*%)/g;
+while ((m = reDe.exec(s))) claim(m.index + m[1].length, m.index + m[0].length, m[2]);
+const reEnBare = /(^|[^\d.,])(-?\d{1,3}(?:,\d{3})+\.\d{2}|-?\d+\.\d{2})(?![\d,])(?![.,]\d)(?!\s*%)/g;
+while ((m = reEnBare.exec(s))) claim(m.index + m[1].length, m.index + m[0].length, m[2]);
+return claims.sort((a, b) => a.start - b.start).map(c => c.v);
 }
 function pdfCleanName(s) {
 return String(s || '')
@@ -104,6 +129,11 @@ const PDF_KNOWN_SHOPS = [
 ['conrad', 'Conrad'], ['thomann', 'Thomann'], ['tchibo', 'Tchibo'], ['decathlon', 'Decathlon'], ['euronics', 'Euronics'], ['expert', 'expert'],
 ['galeria', 'Galeria'], ['xxxlutz', 'XXXLutz'], ['poco', 'POCO'], ['h&m', 'H&M'], ['douglas', 'Douglas'], ['fressnapf', 'Fressnapf'],
 ['ebay', 'eBay'], ['check24', 'Check24'], ['telekom', 'Telekom'], ['vodafone', 'Vodafone'], ['1&1', '1&1'], ['bosch', 'Bosch'],
+
+['山姆', '山姆会员店'], ['盒马', '盒马'], ['永辉', '永辉超市'], ['沃尔玛', '沃尔玛'], ['大润发', '大润发'], ['华润万家', '华润万家'],
+['京东', '京东'], ['天猫', '天猫'], ['淘宝', '淘宝'], ['拼多多', '拼多多'], ['苏宁易购', '苏宁易购'],
+['美团', '美团'], ['饿了么', '饿了么'], ['肯德基', '肯德基'], ['麦当劳', '麦当劳'], ['星巴克', '星巴克'], ['瑞幸', '瑞幸咖啡'],
+['中国移动', '中国移动'], ['中国联通', '中国联通'], ['中国电信', '中国电信'], ['国家电网', '国家电网'],
 ];
 const PDF_DOC_TYPES = [
 ['order confirmation', 'Order confirmation'], ['bestellbest', 'Order confirmation'], ['insurance policy', 'Insurance policy'],
@@ -112,6 +142,13 @@ const PDF_DOC_TYPES = [
 ['doctor letter', 'Doctor letter'], ['findings report', 'Findings'], ['medical report', 'Findings'], ['official notice', 'Notice'], ['bank statement', 'Bank statement'],
 ['report card', 'Report card'], ['delivery note', 'Delivery note'], ['credit note', 'Credit note'], ['reminder', 'Reminder'], ['receipt slip', 'Receipt'],
 ['invoice', 'Invoice'], ['offer', 'Offer'], ['policy', 'Policy'], ['contract', 'Contract'],
+
+['增值税发票', '发票'], ['电子发票', '发票'], ['普通发票', '发票'], ['专用发票', '发票'], ['发票', '发票'],
+['购物小票', '收据'], ['小票', '收据'], ['收据', '收据'], ['订单确认', '订单确认'], ['订单详情', '订单确认'],
+['电子账单', '账单'], ['银行流水', '账单'], ['对账单', '账单'], ['账单', '账单'], ['保单', '保单'], ['保险合同', '保险合同'],
+['保修卡', '保修卡'], ['质保卡', '保修卡'], ['体检报告', '体检报告'], ['检验报告', '报告'], ['诊断证明', '证明'], ['处方', '处方'],
+['劳动合同', '合同'], ['租房合同', '租赁合同'], ['租赁合同', '租赁合同'], ['合同', '合同'], ['成绩单', '成绩单'],
+['工资条', '工资单'], ['薪资单', '工资单'], ['报价单', '报价单'], ['送货单', '送货单'], ['催款通知', '催款通知'],
 ];
 
 const PDF_CATEGORY_HINTS = [
@@ -127,6 +164,19 @@ const PDF_CATEGORY_HINTS = [
 ['pets', /\b(vet|veterinary|animal clinic|dog|cat|pet|pet passport|chip number)/g, 2],
 ['ids', /\b(id card|passport|birth certificate|marriage certificate|certificate|driving licence|residence permit)/g, 2],
 ['manuals', /\b(user manual|operating instructions|assembly instructions|safety instructions)/g, 2.5],
+
+['health', /医院|门诊|急诊|诊所|药店|药房|体检|诊断|处方|挂号|口腔|牙科|病历|疫苗/g, 2],
+['purchases', /发票|收据|小票|购物|商品名称|订单编号|送货单|保修|质保|价税合计/g, 1],
+['insurance', /保险费|保费|保单|投保人|理赔|交强险|商业险/g, 2],
+['taxes', /税务局|纳税|个人所得税|完税证明|印花税|缴税|社保费/g, 2],
+['housing', /房租|租金|物业|物业费|水费|电费|燃气|供暖|暖气|房东|水电费/g, 1.5],
+['work', /工资|薪资|薪酬|工资条|年终奖|劳动合同|社保公积金/g, 2],
+['bank', /银行|信用卡|贷款|流水|对账单|借记卡|还款/g, 1.5],
+['school', /学校|学费|幼儿园|成绩单|班主任|开学|培训费/g, 2],
+['vehicles', /车牌|车辆年检|年检|4S店|汽车保养|维修费|加油站|行驶证|驾驶证/g, 1.5],
+['pets', /宠物医院|宠物|兽医|猫砂|猫粮|狗粮|犬粮/g, 2],
+['ids', /身份证|护照|结婚证|出生医学证明|户口本|居住证/g, 2],
+['manuals', /使用说明书|产品说明书|安装指南|操作手册|安全须知/g, 2.5],
 ];
 function pdfFindIssuer(lines) {
 const head = lines.slice(0, 40).map(l => l.text);
@@ -142,7 +192,9 @@ if (best) return best.name;
 
 const company = head.find(t => /\b(GmbH|AG|KG|UG|SE|OHG|Inc\.?|Ltd\.?|LLC|B\.V\.|S\.A\.)($|\s|,)/.test(t) && !/(register court|commercial register|vat-?id|managing director|registered office)/i.test(t));
 if (company) return pdfCleanName(company);
-const inst = head.find(t => /^(practice|dr\.|pharmacy|clinic|hospital|utility|tax office|city |municipality|vet|veterinary|dentist)/i.test(t));
+const companyCn = head.find(x => /[\u4e00-\u9fff]{2,26}(?:有限责任公司|股份有限公司|有限公司)/.test(x) && x.length <= 40 && !/(发票|收据|账单|日期|合计|纳税人识别号)/.test(x));
+if (companyCn) return pdfCleanName(companyCn.replace(/^(?:名称|销售方|单位名称|开票方)\s*[:：]\s*/, ''));
+const inst = head.find(t => /^(practice|dr\.|pharmacy|clinic|hospital|utility|tax office|city |municipality|vet|veterinary|dentist)/i.test(t)) || head.find(t => /[\u4e00-\u9fff]{2,22}(?:医院|卫生院|诊所|大药房|药房|药店|供电公司|水务集团|燃气公司|税务局|物业|幼儿园|学校)/.test(t) && t.length <= 30);
 if (inst) return pdfCleanName(inst);
 return '';
 }
@@ -150,16 +202,16 @@ function pdfFindDate(lines) {
 const texts = lines.map(l => l.text);
 const today = finTodayIso();
 const ok = iso => iso && iso <= vtAddDays(today, 1) && iso >= '1990-01-01';
-const labels = [/(invoice date|billing date|receipt date)/i, /(purchase date|delivery date|service date|order date|issue date|issued on|date of issue)/i, /\bdate\b/i];
+const labels = [/(开票日期|开票时间|交易日期|消费日期|发票日期|出票日期)\s*[:：]?/, /(invoice date|billing date|receipt date)/i, /(purchase date|delivery date|service date|order date|issue date|issued on|date of issue)/i, /\bdate\b/i, /(?:开票|交易|消费)?日期\s*[:：]/];
 for (const re of labels) {
 for (let i = 0; i < texts.length; i++) {
-if (!re.test(texts[i]) || /(birth|due date|payable by|valid until)/i.test(texts[i])) continue;
+if (!re.test(texts[i]) || /(birth|due date|payable by|valid until|到期|有效期至|截止|还款日期)/i.test(texts[i])) continue;
 const d = [...pdfDatesIn(texts[i]), ...(texts[i + 1] ? pdfDatesIn(texts[i + 1]) : [])].find(ok);
 if (d) return d;
 }
 }
 for (const t of texts.slice(0, 50)) {
-if (/(birth|due date|payable by|valid until|since)/i.test(t)) continue;
+if (/(birth|due date|payable by|valid until|since|到期|有效期至|截止|还款日期)/i.test(t)) continue;
 const d = pdfDatesIn(t).find(ok);
 if (d) return d;
 }
@@ -167,9 +219,9 @@ return '';
 }
 function pdfFindTotal(lines) {
 const texts = lines.map(l => l.text);
-const strong = /(grand total|invoice total|final total|amount payable|total payable|payment amount|total amount|gross amount|total gross|total price|invoice sum|end total|total)/i;
-const weak = /\b(sum|total|amount|cash|card payment)\b/i;
-const bad = /(subtotal|net amount|vat|sales tax|tax|discount|shipping|down payment|already paid|tendered|change|deposit)/i;
+const strong = /(grand total|invoice total|final total|amount payable|total payable|payment amount|total amount|gross amount|total gross|total price|invoice sum|end total|total)|价税合计|应付金额|实付金额|合计金额|应收金额|合计|总计|实付|应付/i;
+const weak = /\b(sum|total|amount|cash|card payment)\b|消费金额|收款金额|总金额|总额|金额/i;
+const bad = /(subtotal|net amount|vat|sales tax|tax|discount|shipping|down payment|already paid|tendered|change|deposit)|不含税|未税|税额|增值税额|小计|优惠|折扣|立减|押金|定金|找零/i;
 const pick = (re, avoidBad) => {
 let found = [];
 texts.forEach((t, i) => {
@@ -182,24 +234,25 @@ return found.length ? Math.max(...found) : 0;
 };
 const v = pick(strong, false) || pick(weak, true);
 if (v) return Math.round(v * 100) / 100;
-const euro = texts.filter(t => /€|EUR/.test(t)).flatMap(pdfAmountsIn).filter(x => x > 0);
+const euro = texts.filter(t => /€|EUR|¥|￥|元|CNY/i.test(t)).flatMap(pdfAmountsIn).filter(x => x > 0);
 return euro.length ? Math.max(...euro) : 0;
 }
 function pdfFindProduct(lines) {
 const texts = lines.map(l => l.text);
-const hi = texts.findIndex(t => /\b(item|description|product|position|service)\b/i.test(t) && /(qty|quantity|price|amount|each|unit|€|eur|sum|total)/i.test(t));
+const hi = texts.findIndex(t => (/\b(item|description|product|position|service)\b/i.test(t) && /(qty|quantity|price|amount|each|unit|€|eur|sum|total)/i.test(t)) || (/(商品|项目名称|货物名称|品名)/.test(t) && /(数量|单价|金额|规格)/.test(t) && t.length < 60));
 if (hi < 0) return '';
 for (const raw of texts.slice(hi + 1, hi + 6)) {
-if (/(sum|total|shipping|vat|tax|subtotal|discount|page)/i.test(raw)) break;
+if (/(sum|total|shipping|vat|tax|subtotal|discount|page)/i.test(raw) || /(合计|小计|价税|税额|总计|优惠|页码)/.test(raw)) break;
 const t = raw
 .replace(/-?\d{1,3}(?:\.\d{3})*,\d{2}\s*(€|eur)?/gi, ' ')
 .replace(/\b\d+(?:[.,]\d+)?\s*(x|pcs?\.?|pieces?|st\.)(?=\s|$)/gi, ' ')
 .replace(/(^|\s)(pos\.?\s*)?\d{1,3}(?=\s)/gi, ' ')
 .replace(/\b[A-Z0-9-]*\d[A-Z0-9-]{4,}\b/g, ' ')
-.replace(/[€|]/g, ' ')
+.replace(/(?:[¥￥]\s*)?\d{1,3}(?:,\d{3})*\.\d{2}\s*(?:元)?/g, ' ')
+.replace(/[€¥￥|]/g, ' ').replace(/元(?=$|\s)/g, ' ')
 .replace(/\s+/g, ' ')
 .trim();
-if (t.length >= 3 && /[a-z]{3}/i.test(t)) return t.slice(0, 70);
+if (t.length >= 2 && (/[a-z]{3}/i.test(t) || /[\u4e00-\u9fff]{2}/.test(t))) return t.slice(0, 70);
 }
 return '';
 }
@@ -228,11 +281,13 @@ r.date = pdfFindDate(lines);
 r.total = pdfFindTotal(lines);
 const no = /(?:invoice\s*(?:no|number)|receipt\s*(?:no|number)|order\s*(?:no|number))\.?\s*:?\s*#?\s*([A-Z0-9][A-Z0-9\-\/.]{2,30})/i.exec(all);
 if (no && /\d/.test(no[1])) r.invoiceNo = no[1].replace(/[.\-/]+$/, '');
+if (!r.invoiceNo) { const cnNo = /(?:发票号码|发票编号|收据编号|单据编号)\s*[:：]?\s*([0-9A-Z]{6,30})/i.exec(all); if (cnNo && /\d/.test(cnNo[1])) r.invoiceNo = cnNo[1]; }
 const g = /(\d{1,2})\s*(?:years?|yrs?\.?)\s*(?:manufacturer-?)?warranty/i.exec(all) || /warranty(?: period| duration)?\s*:?\s*(\d{1,2})\s*year/i.exec(all);
 if (g) { const y = Number(g[1]); if (y >= 1 && y <= 10) r.guaranteeYears = y; }
+if (!r.guaranteeYears) { const gn = /(?:保修|质保)(?:期)?\s*[:：]?\s*(\d{1,2})\s*年|(\d{1,2})\s*年(?:免费)?(?:保修|质保)/.exec(all); if (gn) { const y = Number(gn[1] || gn[2]); if (y >= 1 && y <= 10) r.guaranteeYears = y; } }
 const gd = /garantie\s*bis\s*:?\s*([0-9.\-]+\s*\w*\s*\d{0,4})/i.exec(all);
 if (gd) r.guaranteeDate = pdfDatesIn(gd[1])[0] || '';
-const vu = /(valid\s*until|expiry date|expires on|validity until|next (?:roadworthiness|inspection) test)\s*:?\s*([^\n]{0,30})/i.exec(all);
+const vu = /(valid\s*until|expiry date|expires on|validity until|next (?:roadworthiness|inspection) test)\s*:?\s*([^\n]{0,30})/i.exec(all) || /(有效期至|保修期至|保修至|质保至)\s*[:：]?\s*([^\n]{0,30})/.exec(all);
 if (vu) r.validUntil = pdfDatesIn(vu[2])[0] || '';
 r.product = pdfFindProduct(lines);
 return r;
@@ -246,7 +301,7 @@ let lines = [];
 try { lines = await pinnPdfLines(file, 4); }
 catch (err) { if (docDraft) show(pinnPdfErrorText(err), true); return; }
 if (!docDraft) return;
-if (lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) { show(tk('pdf.noText'), true); return; }
+if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { show(tk('pdf.noText'), true); return; }
 const r = pdfParseInvoice(lines);
 const filled = [];
 const set = (id, val) => { const el = document.getElementById(id); if (el && !el.value.trim() && val) { el.value = val; return true; } return false; };
@@ -310,7 +365,7 @@ document.getElementById('docExpiryBlock').open = true;
 filled.push(tk('pdf.field.validUntil'));
 }
 if (r.invoiceNo) {
-const noLine = /(bestell|auftrag)/i.test(r.type) ? tk('pdf.orderNo', { no: r.invoiceNo }) : tk('pdf.invoiceNo', { no: r.invoiceNo });
+const noLine = /(bestell|auftrag|订单)/i.test(r.type) ? tk('pdf.orderNo', { no: r.invoiceNo }) : tk('pdf.invoiceNo', { no: r.invoiceNo });
 const noteEl = document.getElementById('docNoteInput');
 if (!noteEl.value.trim()) { noteEl.value = noLine; filled.push(tk('pdf.field.invoiceNo')); }
 else if (docDraft.vehicleDocType && !noteEl.value.includes(r.invoiceNo)) { noteEl.value = (noLine + '\n' + noteEl.value).slice(0, 4000); filled.push(tk('pdf.field.invoiceNo')); }
@@ -329,7 +384,7 @@ try { lines = await pinnPdfLines(file, 3); }
 catch (err) { finShowToast(pinnPdfErrorText(err), true); return; }
 const modal = document.getElementById('expenseModal');
 if (!modal || modal.classList.contains('hidden') || amountEl.value.trim()) return;
-if (lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) { finShowToast(tk('pdf.noTextReceipt'), true); return; }
+if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { finShowToast(tk('pdf.noTextReceipt'), true); return; }
 const r = pdfParseInvoice(lines);
 const filled = [];
 if (r.total > 0) {
@@ -338,7 +393,7 @@ amountEl.dispatchEvent(new Event('input', { bubbles: true }));
 filled.push(fmtEur(r.total));
 }
 const titleEl = document.getElementById('expenseTitleInput');
-const title = r.product || (r.issuer ? (r.type && r.type !== 'Invoice' && r.type !== 'Receipt' ? r.type + ' ' : '') + r.issuer : '');
+const title = r.product || (r.issuer ? (r.type && !['Invoice', 'Receipt', '发票', '收据'].includes(r.type) ? r.type + ' ' : '') + r.issuer : '');
 if (title && !titleEl.value.trim()) { titleEl.value = title.slice(0, 200); filled.push(tk('pdf.field.description')); }
 if (r.date) { document.getElementById('expenseDateInput').value = r.date; filled.push(tk('pdf.field.date')); }
 const storeEl = document.getElementById('expenseStoreInput');
@@ -348,23 +403,24 @@ if (r.invoiceNo && noteEl && !noteEl.value.trim()) noteEl.value = tk('pdf.invoic
 finShowToast(filled.length ? tk('pdf.takenFromReceipt', { fields: filled.join(', ') }) : tk('pdf.nothingInReceipt'), !filled.length);
 }
  
-const RECIPE_PDF_TIME = /(\d+(?:[.,]\d+)?)\s*(min(?:\.|utes?)?|hours?|hrs?\.?|h)\b/i;
+const RECIPE_PDF_TIME = /(\d+(?:[.,]\d+)?)\s*(?:(?:min(?:\.|utes?)?|hours?|hrs?\.?|h)\b|分钟|小时|分)/i;
 function recipePdfMinutes(text) {
-const m = RECIPE_PDF_TIME.exec(text || '');
+const s = String(text || '');
+const m = RECIPE_PDF_TIME.exec(s);
 if (!m) return 0;
 const v = parseFloat(m[1].replace(',', '.')) || 0;
-return Math.round(/^(h|hr)/i.test(m[2]) ? v * 60 : v);
+return Math.round(/^(h|hr|小时)/i.test(m[2]) ? v * 60 : v);
 }
 function recipeFromPdfLines(rawLines) {
 const noise = /(https?:\/\/|www\.|©|copyright|all rights|^page\s+\d+|^\d+\s*(\/|of)\s*\d+$|^\d+$|print recipe|^print$|^share$|rate now|comments?\b|^\s*$)/i;
 const lines = rawLines.filter(l => !noise.test(l.text) && !/^\d{1,2}\.\d{1,2}\.\d{2,4}(,?\s*\d{1,2}:\d{2})?$/.test(l.text));
 if (!lines.length) return null;
-const ingHead = t => /^ingredients\b/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t);
-const stepHead = t => /^(preparation|instructions|method|steps|directions)\b\s*:?/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t);
-const metaLine = t => /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
-|| (/(prep time|cooking time|baking time|total time|rest time|cook time)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
+const ingHead = t => (/^ingredients\b/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t)) || (/^(食材|配料|原料|用料|食材清单|所需食材)\s*[:：]?\s*$/.test(t) || /^(食材|配料|原料|用料)\s*[:：]/.test(t));
+const stepHead = t => (/^(preparation|instructions|method|steps|directions)\b\s*:?/i.test(t) && t.length < 50 && !RECIPE_PDF_TIME.test(t)) || (/^(做法|步骤|烹饪步骤|制作过程|制作方法|制作步骤|操作步骤)\s*[:：]?\s*$/.test(t));
+const metaLine = t => /^(份量|分量|几人份|准备时间|预备时间|烹饪时间|制作时间|总时间|难度|热量|卡路里)\s*[:：]?/.test(t) || /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
+|| (/((prep time|cooking time|baking time|total time|rest time|cook time)|准备时间|烹饪时间|制作时间|总时间)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
 
-const top = lines.filter(l => l.page === 1).slice(0, 12).filter(l => /[a-z]{3}/i.test(l.text) && !ingHead(l.text) && !stepHead(l.text) && !metaLine(l.text));
+const top = lines.filter(l => l.page === 1).slice(0, 12).filter(l => (/[a-z]{3}/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text)) && !ingHead(l.text) && !stepHead(l.text) && !metaLine(l.text));
 let titleLine = top[0] || lines[0];
 top.forEach(l => { if (l.size > titleLine.size + 0.5) titleLine = l; });
 const title = titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch).*$/i, '').slice(0, 120);
@@ -374,17 +430,19 @@ const allText = all.join('\n');
 let servings = 0;
 const sv = /(?:serves|makes|enough for|ingredients for)\s*(\d{1,2})\s*(?:people|persons|servings|pieces)/i.exec(allText)
 || /(\d{1,2})\s*(?:servings|serving|people|persons)\b/i.exec(allText)
-|| /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText);
+|| /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText)
+|| /(\d{1,2})(?:\s*[-~至]\s*\d{1,2})?\s*人份/.exec(allText)
+|| /(?:份量|分量)\s*[:：]?\s*(\d{1,2})/.exec(allText);
 if (sv) servings = Math.max(1, Math.min(40, Number(sv[1]) || 0));
 let prep = 0, cook = 0;
 all.forEach(t => {
-const parts = t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time)/i);
+const parts = t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time|准备时间|预备时间|烹饪时间|制作时间)/i);
 parts.forEach(p => {
-if (!prep && /^(prep time|preparation time|work time|active time)/i.test(p)) prep = recipePdfMinutes(p);
-else if (!cook && /^(cooking time|cook time|baking time)/i.test(p)) cook = recipePdfMinutes(p);
+if (!prep && /^(prep time|preparation time|work time|active time|准备时间|预备时间)/i.test(p)) prep = recipePdfMinutes(p);
+else if (!cook && /^(cooking time|cook time|baking time|烹饪时间|制作时间)/i.test(p)) cook = recipePdfMinutes(p);
 });
 });
-const clean = t => t.replace(/^[-*•·▪►✓☐□]\s*/, '').replace(/^(step\s*)?\d+\s*[.):]\s*/i, '').trim();
+const clean = t => t.replace(/^[-*•·▪►✓☐□]\s*/, '').replace(/^(?:step\s*)?\d+\s*[.):]\s*/i, '').replace(/^(?:step\s*)?\d+[、)]\s*/i, '').replace(/^第[一二三四五六七八九十百\d]+步\s*[:：.]?\s*/, '').trim();
 const iIdx = all.findIndex(ingHead);
 const sIdx = all.findIndex(stepHead);
 let ingLines = [];
@@ -411,7 +469,7 @@ const ingredients = ingLines
 
 const steps = [];
 stepLines.filter(t => !metaLine(t)).forEach(raw => {
-const isNew = /^([-*•·▪►]|(step\s*)?\d+\s*[.):])/i.test(raw);
+const isNew = /^([-*•·▪►]|(step\s*)?\d+(?:\s*[.):](?!\d)|[、]))/i.test(raw) || /^第[一二三四五六七八九十百\d]+步/.test(raw);
 const t = clean(raw);
 if (!t) return;
 const prev = steps[steps.length - 1];
@@ -669,7 +727,7 @@ catch (err) { show(pinnPdfErrorText(err), true); return; }
 let r = null;
 let allText = '';
 let scanned = false;
-if (lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) {
+if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) {
 
 scanned = true;
 let pages;
@@ -678,7 +736,7 @@ catch (err) { show(err && (err.code === 'noocr' || err.code === 'noocrdata') ? t
 const res = recipeFromOcrPages(pages, { keepOrder: true });
 r = res.recipe;
 allText = res.lines.map(l => l.text).join('\n');
-if (res.lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) { show(tk('recipe.import.noReadableTextWas'), true); return; }
+if (res.lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) { show(tk('recipe.import.noReadableTextWas'), true); return; }
 } else {
 
 
@@ -758,20 +816,24 @@ if (recipeOcrWorkerPromise) return recipeOcrWorkerPromise;
 recipeOcrWorkerPromise = (async () => {
 const T = await recipeOcrLoadLib();
 const abs = (rel) => new URL(rel, location.href).href;
-try {
-return await T.createWorker('deu', 1, {
+const opts = {
 workerPath: abs(RECIPE_OCR_BASE + 'worker.min.js'),
 corePath: abs(RECIPE_OCR_BASE + 'core'),
 langPath: abs(RECIPE_OCR_BASE + 'lang'),
 workerBlobURL: false,
 gzip: true,
 logger: (m) => { if (recipeOcrProgress) recipeOcrProgress(m); },
-});
-} catch (e) {
-const err = new Error('Tesseract-Worker: ' + (e && e.message ? e.message : e));
+};
+
+
+let lastErr = null;
+for (const langs of ['chi_sim+deu', 'chi_sim', 'deu']) {
+try { return await T.createWorker(langs, 1, opts); }
+catch (e) { lastErr = e; }
+}
+const err = new Error('Tesseract-Worker: ' + (lastErr && lastErr.message ? lastErr.message : lastErr));
 err.code = 'noocrdata';
 throw err;
-}
 })();
 recipeOcrWorkerPromise.catch(() => { recipeOcrWorkerPromise = null; });
 return recipeOcrWorkerPromise;
@@ -863,13 +925,13 @@ return String(t)
 .replace(/\s{2,}/g, ' ')
 .trim();
 }
-const RECIPE_OCR_ING_HEAD = /^(ingredients|ingredient list|shopping list|you need|what you need)\b[\s:]*(for\b.*)?$/i;
-const RECIPE_OCR_STEP_HEAD = /^(preparation|instructions|directions|method|steps|preparation steps)\b[\s:]*$/i;
+const RECIPE_OCR_ING_HEAD = /^(ingredients|ingredient list|shopping list|you need|what you need)\b[\s:]*(for\b.*)?$|^(食材|配料|原料|用料|食材清单|所需食材|材料)\s*[:：]?\s*$/i;
+const RECIPE_OCR_STEP_HEAD = /^(preparation|instructions|directions|method|steps|preparation steps)\b[\s:]*$|^(做法|步骤|烹饪步骤|制作过程|制作方法|制作步骤|操作步骤|烹饪方法)\s*[:：]?\s*$/i;
 const RECIPE_OCR_FOOTER = /^(like this|save it|favorites|favorites list|save\b|.*\bstars\b.*:\)|keywords?\b|tags|comment|print recipe|print$|share$|rate now|you might also like|related recipes|newsletter|advertising|ad\b)/i;
 const RECIPE_OCR_NOISE = /^(smaller|normal|larger)(\s+(smaller|normal|larger))*$/i;
 
 function recipeOcrKey(t) {
-return String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+return String(t).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '');
 }
 function recipeOcrSimilar(a, b) {
 const x = recipeOcrKey(a), y = recipeOcrKey(b);
@@ -893,12 +955,12 @@ const limit = bar.y1 + 4;
 ls = ls.filter(l => l === bar ? false : (l.y0 === null || l.y0 > limit));
 }
 
-const firstStep = ls.findIndex(l => /^(step\s*)?\d{1,2}\s*[.):]\s+[A-Z]/.test(l.text) || RECIPE_OCR_STEP_HEAD.test(recipeOcrFixText(l.text)));
+const firstStep = ls.findIndex(l => /^(step\s*)?\d{1,2}\s*[.):]\s+[A-Z]/.test(l.text) || /^\d{1,2}[、.)]\s*[\u4e00-\u9fff]/.test(l.text) || RECIPE_OCR_STEP_HEAD.test(recipeOcrFixText(l.text)));
 const footIdx = ls.findIndex((l, i) => (i > ls.length * 0.4 || (firstStep >= 0 && i > firstStep)) && RECIPE_OCR_FOOTER.test(recipeOcrFixText(l.text)));
 if (footIdx >= 0) ls = ls.slice(0, footIdx);
 return ls
 .map(l => ({ ...l, text: recipeOcrFixText(l.text) }))
-.filter(l => l.text && /[a-z]{2}|\d/i.test(l.text)
+.filter(l => l.text && (/[a-z]{2}|\d/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text))
 && !RECIPE_OCR_NOISE.test(l.text)
 && !(l.conf !== null && l.conf < 45)
 && !(l.conf !== null && l.conf < 70 && l.text.length < 12));
@@ -959,14 +1021,14 @@ const texts = lines.map(l => l.text);
 const allText = texts.join('\n');
 const isIngHead = t => RECIPE_OCR_ING_HEAD.test(t);
 const isStepHead = t => RECIPE_OCR_STEP_HEAD.test(t);
-const metaLine = t => /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
-|| (/(prep time|cooking time|baking time|total time|rest time|cook time)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
+const metaLine = t => /^(份量|分量|几人份|准备时间|预备时间|烹饪时间|制作时间|总时间|难度|热量|卡路里)\s*[:：]?/.test(t) || /^(servings|serves|difficulty|calories|kcal|nutrition|per serving|energy|protein|fat|carbohydrates|total time|work time|prep time|preparation time|cooking time|baking time|cook time|rest time|waiting time)\b/i.test(t)
+|| (/((prep time|cooking time|baking time|total time|rest time|cook time)|准备时间|烹饪时间|制作时间|总时间)/i.test(t) && RECIPE_PDF_TIME.test(t) && t.length < 90);
 const iIdx = texts.findIndex(isIngHead);
 let sIdx = texts.findIndex((t, i) => isStepHead(t) && i > iIdx);
 if (sIdx < 0) sIdx = texts.findIndex(isStepHead);
 
 const headEnd = iIdx > 0 ? iIdx : Math.min(lines.length, 8);
-const titleCands = lines.slice(0, headEnd).filter(l => /[a-z]{3}/i.test(l.text) && !metaLine(l.text) && !/^\d+\s*[.)]/.test(l.text));
+const titleCands = lines.slice(0, headEnd).filter(l => (/[a-z]{3}/i.test(l.text) || /[\u4e00-\u9fff]{2}/.test(l.text)) && !metaLine(l.text) && !isIngHead(l.text) && !isStepHead(l.text) && !/^\d+\s*[.)、]/.test(l.text));
 let titleLine = titleCands[0] || null;
 titleCands.forEach(l => { if (l.size > titleLine.size * 1.15) titleLine = l; });
 const title = titleLine ? titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch).*$/i, '').slice(0, 120) : '';
@@ -974,13 +1036,15 @@ const title = titleLine ? titleLine.text.replace(/\s*[-–|]\s*(recipe|chefkoch)
 let servings = 0;
 const sv = /(?:serves|makes|enough for|ingredients for)\s*(\d{1,2})\s*(?:people|persons|servings|pieces)/i.exec(allText)
 || /(\d{1,2})\s*(?:servings|serving|people|persons)\b/i.exec(allText)
-|| /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText);
+|| /(?:servings|serves|yield)\s*:?\s*(\d{1,2})\b/i.exec(allText)
+|| /(\d{1,2})(?:\s*[-~至]\s*\d{1,2})?\s*人份/.exec(allText)
+|| /(?:份量|分量)\s*[:：]?\s*(\d{1,2})/.exec(allText);
 if (sv) servings = Math.max(1, Math.min(40, Number(sv[1]) || 0));
 let prep = 0, cook = 0;
 texts.forEach(t => {
-t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time)/i).forEach(p => {
-if (!prep && /^(prep time|preparation time|work time|active time)/i.test(p)) prep = recipePdfMinutes(p);
-else if (!cook && /^(cooking time|cook time|baking time)/i.test(p)) cook = recipePdfMinutes(p);
+t.split(/(?=prep time|preparation time|cooking time|cook time|baking time|rest time|total time|准备时间|预备时间|烹饪时间|制作时间)/i).forEach(p => {
+if (!prep && /^(prep time|preparation time|work time|active time|准备时间|预备时间)/i.test(p)) prep = recipePdfMinutes(p);
+else if (!cook && /^(cooking time|cook time|baking time|烹饪时间|制作时间)/i.test(p)) cook = recipePdfMinutes(p);
 });
 });
 
@@ -992,7 +1056,7 @@ else { stepPart = lines.slice(sIdx + 1, iIdx); ingPart = after(iIdx); }
 } else if (iIdx >= 0) {
 
 const r = after(iIdx);
-const cut = r.findIndex(l => /^\d{1,2}\s*[.)]\s+[A-Z]/.test(l.text) || (l.text.length > 60 && /[.!]$/.test(l.text)));
+const cut = r.findIndex(l => /^\d{1,2}\s*[.)]\s+[A-Z]/.test(l.text) || /^\d{1,2}[、.)]\s*[\u4e00-\u9fff]/.test(l.text) || (l.text.length > 60 && /[.!。！]$/.test(l.text)));
 ingPart = cut >= 0 ? r.slice(0, cut) : r;
 stepPart = cut >= 0 ? r.slice(cut) : [];
 } else if (sIdx >= 0) {
@@ -1023,7 +1087,7 @@ if (t.length <= 110) ingredients.push(t);
 });
 
 
-const numRe = /^(step\s*)?(\d{1,2})\s*[.):]\s+(?=\S)/i;
+const numRe = /^(step\s*)?(\d{1,2})\s*(?:[.):](?:\s+|(?!\d))|、\s*)(?=\S)/i;
 const numbered = stepPart.filter(l => numRe.test(l.text));
 const numX = numbered.filter(l => l.x0 !== null).map(l => l.x0);
 const minNumX = numX.length ? Math.min(...numX) : null;
@@ -1102,7 +1166,7 @@ return;
 recipeOcrProgress = null;
 recipeOcrScheduleIdle();
 const { lines, recipe: r } = recipeFromOcrPages(pages);
-if (lines.filter(l => /[a-z]{3}/i.test(l.text)).length < 3) {
+if (lines.filter(l => (/[\u4e00-\u9fff]{3}|[a-z]{3}/i.test(l.text))).length < 3) {
 show(tk('recipe.import.hardlyAnyTextCould'), true);
 return;
 }
@@ -4623,7 +4687,7 @@ return phone ? `<a class="fz-mini-btn primary" href="${famAttr(famTel(phone))}">
 
 
 function regionEmergencyCall() {
-return (window.PINN_REGION && PINN_REGION.emergency) || { police: '110', rescue: '112', fire: '112', general: '112' };
+return (window.PINN_REGION && PINN_REGION.emergency) || { police: '110', rescue: '120', fire: '119', general: '110' };
 }
 
 function sosEmergencyCalls(policeLabel) {
@@ -4639,7 +4703,7 @@ return out;
 function regionEmergencyCallText() {
 const n = regionEmergencyCall();
 const nrs = [n.police, n.rescue, n.fire].filter((x, i, a) => x && a.indexOf(x) === i);
-return nrs.join('/') || '112';
+return nrs.join('/') || '110';
 }
 function famDetailHtml(m) {
 const p = famPass(m.id) || {};

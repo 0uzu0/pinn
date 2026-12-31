@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-XYmAQ8gf0P4tdkIvUrR6rQz4r4Ons9jE9p2antbfXcg=' 'sha256-tk/UbO1bOzIrWTsT2I5uTQJ7h2yFu0+ZDxIVAQz1hVQ=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-xC/zyNmjD8HrZcFkiB9LUW/wiQ7iDFYLSC6HXcjQn5c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OHpe9lLxBZkgDdvh7bwqa8jLMN+5Ij2xIWs+BjrIIlM=' 'sha256-tk/UbO1bOzIrWTsT2I5uTQJ7h2yFu0+ZDxIVAQz1hVQ=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-/n3MqUC4RNoQ+xw5nWMLnqKcS/kFBDNaYAUF7YyAiCQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4665,7 +4665,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '2.9.9.2';
+var FILE_VERSION = '2.9.9.3';
 
 
 
@@ -7599,8 +7599,8 @@ return v === null ? '' : v;
         <p data-tk="settings.github.intro" class="text-sm text-ink/70 leading-relaxed">pinn. 是开源且免费的——没有广告，没有订阅。你的数据保存在你自己的 NAS 上。</p>
         <p class="text-xs text-ink/40 mt-1.5"><span data-tk="settings.github.version">版本</span> <span id="githubVersionDisplay" class="font-mono text-ink/60"></span> · <span data-tk="settings.github.license">MIT 许可证</span></p>
         <div class="flex flex-wrap items-center gap-2 mt-3">
-          <a id="githubRepoLink" href="https://github.com/pinn-shost/pinn" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span data-tk="settings.github.project">GitHub 上的项目</span><span class="gh-ext" aria-hidden="true">↗</span></a>
-          <a id="githubIssuesLink" href="https://github.com/pinn-shost/pinn/issues" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span data-tk="settings.github.issues">报告错误或提出想法</span><span class="gh-ext" aria-hidden="true">↗</span></a>
+          <a id="githubRepoLink" href="https://github.com/0uzu0/pinn" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span data-tk="settings.github.project">GitHub 上的项目</span><span class="gh-ext" aria-hidden="true">↗</span></a>
+          <a id="githubIssuesLink" href="https://github.com/0uzu0/pinn/issues" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span data-tk="settings.github.issues">报告错误或提出想法</span><span class="gh-ext" aria-hidden="true">↗</span></a>
         </div>
         <p data-tk="settings.github.star" class="text-[11px] text-ink/45 mt-2">喜欢 pinn. 吗？在 GitHub 上点个 ⭐ 可以帮助别人找到它。</p>
 
@@ -7638,12 +7638,12 @@ return v === null ? '' : v;
         <div id="sysMaintMain">
           <section class="sm-sec">
             <div class="sm-sec-head"><span data-tk="settings.system.updates" class="sm-sec-title">更新</span><span class="sm-mono" data-no-i18n>v<span id="sysMaintVersion"></span></span></div>
-            <div id="sysPreReleaseActive" class="set-hint sm-pre hidden"><span>🧪</span><span class="flex-1 min-w-0"><span id="sysPreReleaseActiveText" data-no-i18n></span> <span data-tk="maint.preReleaseReport">发现了什么？请在 GitHub 上作为错误报告。</span></span><a data-tk="maint.reportBug" id="sysPreReleaseActiveIssue" href="https://github.com/pinn-shost/pinn/issues/new" target="_blank" rel="noopener" class="set-hint-btn">报告错误 ↗</a></div>
+            <div id="sysPreReleaseActive" class="set-hint sm-pre hidden"><span>🧪</span><span class="flex-1 min-w-0"><span id="sysPreReleaseActiveText" data-no-i18n></span> <span data-tk="maint.preReleaseReport">发现了什么？请在 GitHub 上作为错误报告。</span></span><a data-tk="maint.reportBug" id="sysPreReleaseActiveIssue" href="https://github.com/0uzu0/pinn/issues/new" target="_blank" rel="noopener" class="set-hint-btn">报告错误 ↗</a></div>
             <p id="sysUpdState" class="text-sm text-ink/70 leading-snug" data-no-i18n></p>
             <div id="sysUpdRelease" class="sm-release hidden">
               <div class="sm-rel-head"><span id="sysUpdRelTitle" class="font-medium text-sm" data-no-i18n></span><span id="sysUpdRelDate" class="text-[11px] text-ink/45" data-no-i18n></span></div>
               <div id="sysUpdRelNotes" class="sm-notes" data-no-i18n></div>
-              <a data-tk="maint.viewOnGithub" id="sysUpdRelLink" href="https://github.com/pinn-shost/pinn/releases" target="_blank" rel="noopener" class="text-xs text-pine">在 GitHub 上查看 ↗</a>
+              <a data-tk="maint.viewOnGithub" id="sysUpdRelLink" href="https://github.com/0uzu0/pinn/releases" target="_blank" rel="noopener" class="text-xs text-pine">在 GitHub 上查看 ↗</a>
             </div>
             <div class="flex flex-wrap gap-2 mt-3">
               <button data-tk="maint.checkUpdates" id="sysUpdCheckBtn" type="button" class="sm-btn">检查更新</button>
@@ -7683,12 +7683,12 @@ return v === null ? '' : v;
                 <li data-tk="maint.dev.warnOffline">安装期间，pinn. 会有几分钟不可用。</li>
               </ul></div>
               <div class="set-hint ok"><span>🛟</span><span data-tk="maint.dev.safe">你的数据不会丢失：安装前 pinn. 会自动创建一份备份（“更新前”）。通过“恢复”→“全部”，你可以随时回到之前的状态。正式版发布后，它会作为普通更新提供。</span></div>
-              <div class="set-hint ok"><span>🐞</span><span data-tk="maint.dev.report" class="flex-1 min-w-0">如果发现问题，请在 GitHub 上报告——附上版本、设备以及你当时在做什么。错误日志中的记录对此有帮助。</span><a data-tk="maint.reportBug" id="sysDevIssueLink" href="https://github.com/pinn-shost/pinn/issues/new" target="_blank" rel="noopener" class="set-hint-btn">报告错误 ↗</a></div>
+              <div class="set-hint ok"><span>🐞</span><span data-tk="maint.dev.report" class="flex-1 min-w-0">如果发现问题，请在 GitHub 上报告——附上版本、设备以及你当时在做什么。错误日志中的记录对此有帮助。</span><a data-tk="maint.reportBug" id="sysDevIssueLink" href="https://github.com/0uzu0/pinn/issues/new" target="_blank" rel="noopener" class="set-hint-btn">报告错误 ↗</a></div>
               <p id="sysDevState" class="text-sm text-ink/70 leading-snug mt-1" data-no-i18n></p>
               <div id="sysDevRelease" class="sm-release hidden">
                 <div class="sm-rel-head"><span id="sysDevRelTitle" class="font-medium text-sm" data-no-i18n></span><span id="sysDevRelDate" class="text-[11px] text-ink/45" data-no-i18n></span></div>
                 <div id="sysDevRelNotes" class="sm-notes" data-no-i18n></div>
-                <a data-tk="maint.viewOnGithub" id="sysDevRelLink" href="https://github.com/pinn-shost/pinn/releases" target="_blank" rel="noopener" class="text-xs text-pine">在 GitHub 上查看 ↗</a>
+                <a data-tk="maint.viewOnGithub" id="sysDevRelLink" href="https://github.com/0uzu0/pinn/releases" target="_blank" rel="noopener" class="text-xs text-pine">在 GitHub 上查看 ↗</a>
               </div>
               <label id="sysDevConfirmRow" class="sm-check hidden"><input type="checkbox" id="sysDevConfirm"><span data-tk="maint.dev.confirm">我已阅读这些说明，并想在这台服务器上测试预发布版。</span></label>
               <div class="flex flex-wrap gap-2 mt-3">
@@ -10382,18 +10382,18 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '2.9.9.2';
+const APP_VERSION = '2.9.9.3';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js -->
 <script defer src="dist/app-1.js?v=3d74bcca07"></script>
 <script defer src="dist/app-2.js?v=b3aa44547a"></script>
 <script defer src="dist/app-3.js?v=c1e6e2a77c"></script>
-<script defer src="dist/app-4.js?v=1a271f2df5"></script>
-<script defer src="dist/app-5.js?v=86f8852e97"></script>
-<script defer src="dist/app-6.js?v=ef4f7ef37e"></script>
-<script defer src="dist/app-7.js?v=da2ed5ffd0"></script>
-<script defer src="dist/app-8.js?v=49ca6becac"></script>
+<script defer src="dist/app-4.js?v=5acc3ddf41"></script>
+<script defer src="dist/app-5.js?v=0dc3d171e3"></script>
+<script defer src="dist/app-6.js?v=b0a933495d"></script>
+<script defer src="dist/app-7.js?v=c8c326164d"></script>
+<script defer src="dist/app-8.js?v=5090bee8ec"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
      in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->

@@ -110,7 +110,7 @@ window.PINN_LANGUAGES = [
 
   // Raise with every change to a text file in i18n/, otherwise devices keep using the old file.
   // .github/scripts/check-keys.js makes sure it matches src/version.txt.
-  var FILE_VERSION = '2.9.9.2';
+  var FILE_VERSION = '2.9.9.3';
 
   // Invisible until the texts are in place (no short flash of placeholder texts).
   // The markup of index.html already carries the Chinese texts, so only a page that is shown in another

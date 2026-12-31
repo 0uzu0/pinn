@@ -11,7 +11,7 @@
 #  The values below and in the .env are only defaults now: whatever is saved in the wizard applies.
 #  First installation: sudo sh pinn-setup.sh (sorts all files and starts pinn.)
 #  Updates afterwards by button in pinn. (Settings → System) or, as before, with pinn-setup.sh.
-#  Project & guide: https://github.com/pinn-shost/pinn
+#  Project & guide (this fork): https://github.com/0uzu0/pinn
 # ─────────────────────────────────────────────────────────────
 x-pinn-config: &pinn-config
   DUCKDNS_SUBDOMAIN: ""                     # default – comes from the set-up in pinn.
@@ -33,7 +33,7 @@ x-backup-config: &backup-config
   BACKUP_UHRZEIT: "03:30"                   # daily backup at this time
   BACKUP_TAGE: "7"                          # all backups of the last 7 days are kept …
   BACKUP_WOCHEN: "4"                        # … then one per week, for 4 weeks
-  TZ: "Europe/Berlin"
+  TZ: "Asia/Shanghai"
 # ─────────────────────────────────────────────────────────────
 #  Backups end up as pinn_YYYY-MM-DD_HHMM.tar.gz in the folder ./backups
 #  (contains database, uploaded files, pb_public, pb_hooks, Caddy, Traccar, konfig, Tailscale,
@@ -58,7 +58,7 @@ services:
             apk add --no-cache ca-certificates tzdata wget curl su-exec; \
             case "$$(uname -m)" in \
               x86_64) A=amd64 ;; aarch64) A=arm64 ;; armv7l) A=armv7 ;; \
-              *) echo "Unbekannte Architektur: $$(uname -m)"; exit 1 ;; \
+              *) echo "Unsupported CPU architecture: $(uname -m)"; exit 1 ;; \
             esac; \
             Z="pocketbase_$${PB_VERSION}_linux_$${A}.zip"; \
             U="https://github.com/pocketbase/pocketbase/releases/download/v$${PB_VERSION}"; \
@@ -86,7 +86,7 @@ services:
         K=/pinn_konfig/pinn.env
         if [ -f "$$K" ]; then
           if ( . "$$K" ) >/dev/null 2>&1; then set -a; . "$$K"; set +a
-          else echo "Einrichtung: $$K ist fehlerhaft und wird ignoriert"; fi
+          else echo "Config warning: $K cannot be parsed, ignored"; fi
         fi
         # PUID/PGID from the .env (since 2.1.0): run as this user instead of root, see env.txt. Files that still belong to
         # root (first start with PUID, restored backup, update) are handed over before the start.
@@ -110,6 +110,7 @@ services:
     environment:
       <<: [*pinn-config, *ha-netz-config]   # defaults, so that the wizard can show them
       PINN_REPO: "0uzu0/pinn"                 # update check and add-on downloads: this fork, not upstream
+      TZ: "${TZ:-Asia/Shanghai}"               # container timezone (China Standard Time by default)
     ports:
       - "8090:80"          # only in the home network: http://<NAS-IP>:8090 (first set-up, emergency access)
     volumes:
@@ -236,7 +237,7 @@ services:
   # helper IP and routes the traffic to the VM over it. When it ends, everything is removed again.
   # Values from the set-up in pinn. (Smart home: Home Assistant), otherwise from "x-ha-netz-config" above.
   # Without HA_IP the container only waits. The state is in konfig/ha-netz.status for pinn.
-  # Log ansehen: docker logs ha-netz
+  # View log: docker logs ha-netz
   # Test: docker exec pocketbase wget -qO- http://<HA_IP>:8123/api/   -> "401 Unauthorized" = reachable
   ha-netz:
     image: alpine:3.20

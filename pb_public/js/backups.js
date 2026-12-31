@@ -210,7 +210,7 @@ function sysRender() {
     try { date = u.date ? new Date(u.date).toLocaleDateString(sysLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { date = ''; }
     document.getElementById('sysUpdRelDate').textContent = date;
     document.getElementById('sysUpdRelNotes').innerHTML = sysMarkdown(u.notes || '');
-    document.getElementById('sysUpdRelLink').href = u.url || ('https://github.com/' + (info.repo || 'pinn-shost/pinn') + '/releases');
+    document.getElementById('sysUpdRelLink').href = u.url || ('https://github.com/' + (info.repo || '0uzu0/pinn') + '/releases');
   } else {
     rel.classList.add('hidden');
   }
@@ -302,7 +302,7 @@ function sysRenderAuto(info, canAct) {
   }
   document.getElementById('sysAutoLast').textContent = text;
   // Which clock the time belongs to (the region of the admin who saved the plan; Europe/Berlin for older plans)
-  const zone = a.zone || 'Europe/Berlin';
+  const zone = a.zone || 'Asia/Shanghai';
   document.getElementById('sysAutoZone').textContent = a.on ? tk('maint.auto.zone', { zone: sysZoneLabel(zone) }) : '';
   sysRenewZone(a, canAct);
 }
@@ -310,7 +310,7 @@ function sysRenderAuto(info, canAct) {
 // The server has no time zone database, so the app tells it when summer and winter time change in this region:
 // [[utc seconds, offset minutes], …] – first row = offset from now on, then one row per change.
 function sysDeviceZone() {
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai'; } catch (e) { return ''; }
 }
 function sysZoneTable(zone) {
   if (!zone) return null;
@@ -400,7 +400,7 @@ async function sysSaveAuto() {
    before every update, so nothing is lost. */
 function sysRepo(info) {
   const r = String(((info || sysInfo || {}).repo) || '');
-  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r) ? r : 'pinn-shost/pinn';
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r) ? r : '0uzu0/pinn';
 }
 // "New issue" on GitHub, pre-filled with version and device so a report is useful right away
 function sysIssueUrl(info, version) {

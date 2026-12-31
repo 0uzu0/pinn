@@ -1,43 +1,40 @@
-# Form of the category "Add-ons" in the discussions (since 2.6.0). GitHub finds it by its file name: it has to be the name of the
-# category in its address (…/discussions/categories/add-ons).
-title: "<Name> by <your name> <version>"
+# Add-on discussion category form. GitHub matches this file name to the category slug (add-ons).
+# Category: Add-ons (discussion category slug: add-ons).
+title: "<插件名称> <版本号>"
 body:
   - type: markdown
     attributes:
       value: |
-        One discussion per add-on. Build, check and pack it with the tool [pinn-addon.js](https://github.com/pinn-shost/pinn/blob/main/addons/pinn-addon.js) – it also writes the title and the text for this form.
-        New version: change the title, the text and the ZIP here and add a short comment, so everybody who follows the discussion gets a message.
-
-        Eine Diskussion je Add-on. Bauen, prüfen und packen mit dem Werkzeug pinn-addon.js – es schreibt auch Titel und Text für dieses Formular. [Anleitung](https://github.com/pinn-shost/pinn/blob/main/addons/README.md#deutsch)
-        Neue Version: Titel, Text und ZIP hier ändern und kurz kommentieren, damit alle, die der Diskussion folgen, eine Nachricht bekommen.
+        每个插件请单独开一个讨论帖。可用 [pinn-addon.js](https://github.com/0uzu0/pinn/blob/china-dev/addons/pinn-addon.js) 构建、检查并打包插件 ZIP。
+        发布新版本时，请在本帖更新标题、正文和 ZIP 附件，并留一条简短评论说明更新内容。
   - type: textarea
     id: description
     attributes:
-      label: Add-on
-      description: The text from <id>-<version>.md, English first. / Der Text aus <id>-<version>.md, Englisch zuerst.
+      label: 插件介绍
+      description: 粘贴插件的说明文字（来自 <id>-<version>.md）。
     validations:
       required: true
   - type: textarea
     id: zip
     attributes:
-      label: ZIP
-      description: Drop <id>-<version>.zip here. / <id>-<version>.zip hier hineinziehen.
+      label: ZIP 安装包
+      description: 将 <id>-<version>.zip 拖到这里上传。
       placeholder: garden-1.0.0.zip
     validations:
       required: true
   - type: textarea
     id: pictures
     attributes:
-      label: Pictures / Bilder
-      description: Without private data. / Ohne private Daten.
+      label: 截图预览（可选）
+      description: 请不要包含任何家庭成员隐私数据。
   - type: checkboxes
     id: rules
     attributes:
-      label: Checked / Geprüft
+      label: 自检确认
       options:
-        - label: "`node pinn-addon.js check` finds no problems, and I tried the ZIP in my own pinn. / Die Prüfung meldet keine Fehler, und ich habe die ZIP in meinem pinn. ausprobiert."
+        - label: "运行 node pinn-addon.js check 无报错，并已在我自己的 pinn. 中实测安装该 ZIP。"
           required: true
-        - label: "The texts are complete in English. / Die Texte sind vollständig auf Englisch da."
+        - label: "插件界面文案完整，不依赖外部不可信脚本。"
           required: true
-        - label: "I made it myself or may share it, and it holds no private data. / Es ist von mir oder ich darf es teilen, und es enthält keine privaten Daten."
+        - label: "代码由我本人编写或已获授权分享，且不包含隐私数据或密钥。"
           required: true

@@ -1,25 +1,21 @@
-# Security policy
+# 安全策略（Security policy）
 
-pinn. stores sensitive family data – finances, documents, locations. Security reports are taken seriously and handled first.
+pinn. 保存家庭敏感数据（记账、证件文档、成员位置等），安全报告会优先处理。
 
-## Report a vulnerability
+## 报告安全漏洞
 
-Please **don't** open a public issue. Report it privately instead:
+请不要公开提交 Issue，请通过 GitHub 私密安全通告报告：
 
-**[Report a vulnerability](https://github.com/pinn-shost/pinn/security/advisories/new)**
+**[私密报告安全漏洞](https://github.com/0uzu0/pinn/security/advisories/new)**
 
-Include the pinn. version, what an attacker could do and the steps to reproduce. You'll get an answer within a few days. Once a fix is released, you'll be credited in the release notes if you like.
+请注明 pinn. 版本号、可能造成的影响以及复现步骤。修复发布后，经你同意会在更新说明中致谢。
 
-## Supported versions
+## 支持版本
 
-Only the [latest release](https://github.com/pinn-shost/pinn/releases/latest) receives security fixes. Updating takes one command and keeps all data.
+只有[最新正式版本](https://github.com/0uzu0/pinn/releases/latest)会接收安全修复。更新只需在 App 内点击更新或使用备份更新容器即可，所有数据都会保留。
 
-## Recommended setup
+## 推荐部署方式
 
-- Keep pinn. inside your home network and reach it from outside only through a VPN (WireGuard or Tailscale) – never via port forwarding.
-- Change the main admin password on first login and give every profile its own password.
-- Keep the nightly backups in `./backups`; they are readable by root only and contain keys – never share them.
-
----
-
-*Deutsch: Sicherheitslücken bitte nicht öffentlich als Issue melden, sondern vertraulich über den Link oben. Sicherheitsupdates gibt es nur für die neueste Version.*
+- 将 pinn. 部署在家庭内网中，外网访问仅通过 VPN（如 WireGuard、Tailscale）或受信任的反向代理，**不要直接把端口映射到公网**。
+- 首次登录后立即修改主管理员密码，并为每位家庭成员设置独立密码。
+- 每日自动备份保存在 `./backups`（备份内包含加密密钥等敏感信息，权限仅限 root 读取，切勿外传）。

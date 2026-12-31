@@ -7,17 +7,16 @@
 </p>
 
 <p align="center">
-  到虚构的 Müller 一家看看：真正的应用，直接在浏览器中运行，无需安装。你的改动只保留在当前标签页。<br>
+  下面是上游官方维护的在线演示网站（pinn-app.com，非本 NAS 本地实例）：到虚构的 Müller 一家看看，直接在浏览器中运行，你的改动只保留在当前标签页。<br>
   <a href="https://pinn-app.com/zh/demo/?als=thomas">Thomas</a> · <a href="https://pinn-app.com/zh/demo/?als=lisa">Lisa</a> · <a href="https://pinn-app.com/zh/demo/?als=maria">Maria</a> · <a href="https://pinn-app.com/zh/demo/?als=max">Max</a> · <a href="https://pinn-app.com/zh/demo/?als=pad">厨房 iPad</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/pinn-shost/pinn/releases/latest"><img src="https://img.shields.io/github/v/release/pinn-shost/pinn?style=flat-square&color=2F4B41&label=release" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/pinn-shost/pinn?style=flat-square&color=2F4B41" alt="MIT license"></a>
+  <a href="https://github.com/0uzu0/pinn/releases/latest"><img src="https://img.shields.io/github/v/release/0uzu0/pinn?style=flat-square&color=2F4B41&label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/0uzu0/pinn?style=flat-square&color=2F4B41" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/runs%20on-Docker-2F4B41?style=flat-square&logo=docker&logoColor=white" alt="Runs on Docker">
   <img src="https://img.shields.io/badge/backend-PocketBase-2F4B41?style=flat-square" alt="PocketBase">
   <img src="https://img.shields.io/badge/iPhone%20%7C%20iPad%20%7C%20Android-installable%20web%20app-2F4B41?style=flat-square" alt="iPhone, iPad and Android">
-  <a href="https://ko-fi.com/pinnapp"><img src="https://img.shields.io/badge/Ko--fi-support-C28A33?style=flat-square&logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
 <p align="center">
@@ -130,7 +129,7 @@ pinn. 是一个管理家庭日常的应用：共享日历、本周餐食、购�
 
 ### 🔌 扩展
 
-- **官方扩展和社区扩展：**[pinn-app.com](https://pinn-app.com/zh/addons)
+- **上游官方扩展展示页：**[pinn-app.com](https://pinn-app.com/zh/addons)（上游网站，插件是否适用于本分支请以应用内「插件」列表为准）
 - **自己开发：**[分步说明](https://pinn-app.com/zh/entwickler) · [浏览器里的制作工具](https://pinn-app.com/zh/bauen) · [addons/README.md](addons/README.md)
 
 <details>
@@ -342,7 +341,7 @@ flowchart LR
 
 ## 安装
 
-1. 下载[最新版本](https://github.com/pinn-shost/pinn/releases/latest)的 ZIP 并解压。
+1. 下载本分支仓库的[最新 Release](https://github.com/0uzu0/pinn/releases/latest)（`0uzu0/pinn`）的 ZIP 并解压。
 2. 在 NAS 上创建一个文件夹，例如 `/volume1/docker/Pocketbase`，把解压后的文件夹（例如 `pinn-1.161.0` 或 `pinn-main`）原样放进去。
 3. 通过 SSH 登录并运行：
    ```sh
@@ -374,9 +373,9 @@ flowchart LR
 
 镜像由 `ghcr.io/0uzu0/pinn` 现成提供（amd64 和 arm64）。
 
-**本 fork（`0uzu0/pinn`）：** 更新检查、插件下载与 Release 都读本仓库的 tag（`vX.Y.Z.N` 与 `addon-<id>-<version>`），不再指向上游。版本号是“上游三段 + 本 fork 发布序号”（当前 `2.9.9.1`）；发版一条命令 `node src/release.js 2.9.9.2 --write`，分支模型与上游同步步骤见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。数据保存在卷中，无需文件夹。堆栈不使用固定的容器名称，因此不会与你已有的容器冲突。如果 NAS 上已有 Tailscale，请删除 `tailscale` 块；如果使用自己的 HTTPS 地址或反向代理，也请删除 `caddy` 和 `duckdns`。
+**本 fork（`0uzu0/pinn`，开发分支 `china-dev`）：** 默认时区为北京时间（`Asia/Shanghai`），默认货币人民币（¥ / CNY），紧急呼叫号码默认 `110 / 120 / 119`，拍照文字识别（OCR）内置简体中文与德语双模型（自托管在本地 NAS，不上传外部服务器），文档/费用 PDF 回填支持中文发票、小票和 `年月日` / `YYYY/M/D` 日期。更新检查、插件目录和 Release 都读取本仓库 `0uzu0/pinn` 的 tag（`vX.Y.Z.N` 与 `addon-<id>-<version>`），不再指向上游 `pinn-shost/pinn`。分支模型与上游同步步骤见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。数据保存在卷中，无需宿主机文件夹。堆栈不使用固定的容器名称，因此不会与你已有的容器冲突。
 
-**更新：** Stack → Editor → *Update the stack*，并打开 *Re-pull image and redeploy*。**备份：** 堆栈中的 `wartung` 块每晚自动备份（保留 7 天 + 4 周），也是 pinn. → 设置 → 系统 中“立即备份”和“恢复”按钮的后台。备份保存在卷 `backups` 中；如果设置了 `PINN_BACKUP_DIR`（例如 `/volume1/docker/pinn-backups`），则保存在 NAS 文件夹中。恢复时它需要 Docker 访问权限来短暂停止 pinn.；如果你自己备份卷，可删除该块。更新在 Portainer 中进行，而不是通过按钮。可选，已在文件末尾注释（去掉 `#` 即可启用）：Traccar（带 SIM 卡的 GPS 追踪器）和通往 Home Assistant 的绕行——手机不需要它们。
+**更新：** 精简堆栈是**镜像运行模式**（`PINN_BETRIEB=image`），程序代码随 Docker 镜像一起发布。更新时在 Portainer 打开 Stack → Editor → 勾选 *Re-pull image and redeploy* → **Update the stack** 即可拉取 `0uzu0/pinn` 最新镜像，数据卷不受影响。**备份与恢复：** 堆栈中的 `wartung` 容器负责每晚定时备份（默认 `03:30`，保留最近 7 天 + 4 周），同时也是 App 内「设置 → 系统 → 备份与更新」中**“立即备份”**和**“恢复”**按钮的后台执行器。备份默认保存在卷 `backups` 中；如果设置了 `PINN_BACKUP_DIR`（例如 `/volume1/docker/pinn-backups`），则保存在 NAS 文件夹中。恢复时它需要挂载的 `/var/run/docker.sock` 短暂停止并重启 pinn 容器。如果你完全用外部方式自行备份，也可以删除 `wartung` 服务（App 内会改为显示提示文字代替备份列表）。
 
 **不以 root 运行（可选）：** 设置 `PUID` 和 `PGID`（如 `1000`）后，pinn. 以该用户运行，文件也归其所有。留空 = root。`wartung` 服务仍为 root。
 
@@ -481,9 +480,9 @@ pinn/
 │   └── katalog.json            pinn. 2.0.2 之前的冻结清单
 ├── src/                        index.html 的源文件（build.js、frame.html、parts/）——不随安装复制
 ├── caddy/Caddyfile             HTTPS 反向代理
-├── docker/                     现成镜像与 Portainer 堆栈
+├── docker/                     现成镜像构建文件与精简版 Portainer 堆栈（docker-compose.portainer.yaml，仅本体 + 备份恢复）
 ├── .github/                    GitHub Actions、检查脚本（scripts/）、CONTRIBUTING.md、SECURITY.md、图片——不随安装复制
-├── docker-compose.yaml         全部容器
+├── docker-compose.yaml         脚本安装用的完整编排（CI 冒烟测试也读取它；只用两个容器的 Portainer 精简堆栈见 docker/）
 ├── env.txt                     .env 的模板
 ├── pinn-setup.sh               安装与更新
 ├── pinn-maintenance.sh         备份与更新（容器 "wartung"）
@@ -499,16 +498,11 @@ pinn/
 
 非常欢迎错误报告、想法和翻译——请参阅 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。请按 [SECURITY.md](.github/SECURITY.md) 中的说明私下报告安全问题。提交 Pull Request 前，请运行 `node .github/scripts/check-all.js`——相同的检查也会在 GitHub 上自动运行。
 
-## 支持 pinn.
+## 关于本分支与上游
 
-pinn. 是免费的，并将一直免费——完全免费，面向所有人。它是我在业余时间做的。如果它让你的日常生活轻松了一点，非常欢迎你给予一点小小的支持，但完全出于自愿：
-
-<p>
-  <a href="https://ko-fi.com/pinnapp"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-C28A33?style=for-the-badge&logo=kofi&logoColor=white" alt="Ko-fi"></a>
-  <a href="https://buymeacoffee.com/pinn"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-2F4B41?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy Me a Coffee"></a>
-</p>
-
-一个 ⭐ 也有帮助——让其他家庭更容易找到 pinn.。
+- 本项目是 [pinn-shost/pinn](https://github.com/pinn-shost/pinn) 的独立维护分支（fork：`0uzu0/pinn`），遵循 MIT 许可证（原版权声明保留在 `LICENSE` 中）。
+- `main` 分支只镜像上游 `pinn-shost/pinn`；所有中文适配、精简部署与修复都在 `china-dev` 分支开发并发布 Release。
+- 本仓库已移除上游非中文语言的宣传截图和外部打赏配置，只保留中文截图与简体中文界面。
 
 ## 使用的开源项目
 

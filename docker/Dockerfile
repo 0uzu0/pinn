@@ -48,8 +48,10 @@ COPY pinn-wartung.sh /usr/local/bin/pinn-wartung.sh
 RUN chmod +x /usr/local/bin/pinn-start /usr/local/bin/pinn-maintenance.sh /usr/local/bin/pinn-wartung.sh
 
 # Tells the app (and pinn-maintenance.sh) that it runs as an image: updates are done in Portainer, backups by the service "wartung"
+# Repository this fork uses for updates, releases and add-ons (can be overridden by compose)
+ENV PINN_REPO=0uzu0/pinn
 ENV PINN_BETRIEB=image
-ENV TZ=Europe/Berlin
+ENV TZ=Asia/Shanghai
 # Optional (since 2.1.0): PUID/PGID = user and group pinn. runs as and its files belong to (empty or 0 = root, as before)
 
 VOLUME ["/pb_data", "/pinn_konfig"]

@@ -1,16 +1,17 @@
-<!-- English or German – both are fine. / Gerne auf Deutsch oder Englisch. -->
+<!-- 请用中文简要说明改动内容；提交前请确保本地门禁通过。 -->
 
-**What does this change? / Was ändert sich?**
+**这次改了什么？**
 
 
-**How did you test it? / Wie getestet?**
-- [ ] iPhone / iPad
-- [ ] Android
-- [ ] Desktop browser
-- [ ] Offline mode / Offline-Modus
+**怎么测试的？**
+- [ ] iPhone / iPad（含主屏幕 PWA）
+- [ ] Android 手机 / 平板
+- [ ] 桌面浏览器（Edge / Chrome / Safari）
+- [ ] 弱网或离线模式
 
-**Checklist / Checkliste**
-- [ ] New texts use keys and exist in every file of `pb_public/i18n/` / Neue Texte nutzen Schlüssel und stehen in jeder Datei in `pb_public/i18n/`
-- [ ] Input fields stay visible when the keyboard opens / Eingabefelder bleiben bei geöffneter Tastatur sichtbar
-- [ ] No scripts or libraries from external servers / Keine Skripte oder Bibliotheken von fremden Servern
-- [ ] Version log updated / Versions-Log ergänzt
+**自检清单**
+- [ ] 新界面文案使用 i18n 键，并已在 `pb_public/i18n/zh.i18n.js` 中存在
+- [ ] 手机软键盘弹出时输入框仍保持可见
+- [ ] 未从外部服务器加载脚本或第三方库（OCR/模型/PDF 库均自托管）
+- [ ] 已运行 `node src/build.js` 重建产物，且 `node .github/scripts/check-all.js` 通过
+- [ ] 已同步更新 `pb_public/i18n/versionlog.zh.js`

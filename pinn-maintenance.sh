@@ -32,7 +32,7 @@
 #
 #  The app only writes wartung/job.json – this script checks everything else again itself
 #  (file name of the backup, version number). Updates come exclusively from the repository
-#  PINN_REPO (default: pinn-shost/pinn) via https://github.com.
+#  PINN_REPO (default: 0uzu0/pinn, this fork) via https://github.com.
 #
 #  By hand (via SSH):
 #     docker exec wartung sh /projekt/pinn-maintenance.sh backup       back up now ("sichern" still works)
@@ -51,7 +51,7 @@
 P=${PINN_PROJEKT:-/projekt}
 B="$P/backups"
 W="$P/wartung"
-REPO=${PINN_REPO:-pinn-shost/pinn}
+REPO=${PINN_REPO:-0uzu0/pinn}
 BACKUP_TIME=${BACKUP_UHRZEIT:-03:30}
 KEEP_DAYS=${BACKUP_TAGE:-7}
 KEEP_WEEKS=${BACKUP_WOCHEN:-4}
@@ -434,8 +434,8 @@ job_update() {
   docker rm -f pinn-update >/dev/null 2>&1
   if ! docker run -d --rm --name pinn-update \
         -v /var/run/docker.sock:/var/run/docker.sock -v "$HOST:$HOST" -w "$HOST" \
-        -e COMPOSE_PROJECT_NAME="$PN" -e TZ="${TZ:-Europe/Berlin}" \
-        --entrypoint sh "$IMG" -c "sh '$FOLDER/pinn-setup.sh' --lang de > wartung/update.log 2>&1; echo \$? > wartung/update.exit" \
+        -e COMPOSE_PROJECT_NAME="$PN" -e TZ="${TZ:-Asia/Shanghai}" \
+        --entrypoint sh "$IMG" -c "sh '$FOLDER/pinn-setup.sh' --lang zh > wartung/update.log 2>&1; echo \$? > wartung/update.exit" \
         >/dev/null 2>&1; then
     rm -f "$W/update.running"; status error install docker; return
   fi

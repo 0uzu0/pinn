@@ -275,6 +275,14 @@ node src/sync-upstream.js --apply      # 从 china-dev 切出 sync/upstream-<日
 
 `main` → `china-dev` 合并时常见的冲突与正确解法：`src/version.txt` 与 `pb_public/js/languages.js`（`FILE_VERSION`）→ **取 china-dev（fork）的版本号**，不要降成上游版本；`pb_public/index.html` 和 `pb_public/dist/*` → 不手改，解完 `src/` 后跑 `node src/build.js` 重建；`pb_public/js/versionlog.js` → **保留 china-dev 的中文懒加载版**（上游德文大数组不要拿回来）；`pb_public/i18n/versionlog.en.js` → fork 已改为纯中文并在 `7828dbd` 删了此文件，冲突时执行 `git rm pb_public/i18n/versionlog.en.js` 保持删除；上游新修复的中文日志补进 `pb_public/i18n/versionlog.zh.js`。收尾固定跑 `node src/build.js --check` 与 `node .github/scripts/check-all.js`。
 
+**本 fork 本土化与清理规则（合并 `main` → `china-dev` 时必须保持，2.9.9.3 起）：**
+
+- **已删除的文件/目录保持删除**：`.github/FUNDING.yml`（上游打赏配置）以及 `.github/assets/{addons,screenshots,banners}` 下除 `zh` 以外的全部语言图片（仅保留 `addons/zh/`、`screenshots/zh/` 和 `banners/zh.webp`）。上游若更新了被删图片产生 `modify/delete` 冲突，一律 `git rm` 保持删除。
+- **时区默认中国**：`pb_hooks/pinn-time.js` 的 `DEFAULT_ZONE` 为 `Asia/Shanghai`（`berlinClock()` 只是保留给老插件/钩子的函数名，内部已返回默认服务器时钟，不要改名）；`docker/Dockerfile`、根 `docker-compose.yaml`（含 `pocketbase` 与 `x-backup-config`）、`docker/docker-compose.portainer.yaml`、`pinn-maintenance.sh` 的默认 `TZ` 均为 `Asia/Shanghai`。改默认时区时同步跑 `.github/scripts/check-hooks.js` 的时区单测。
+- **更新与安装脚本中文、指向本仓库**：`pinn-maintenance.sh` 的 `REPO` 默认 `0uzu0/pinn`（不要改回上游），调 `pinn-setup.sh` 用 `--lang zh`；`pinn-setup.sh` 的 `m()` 表必须保留全部 `zh:` 词条，新增消息键时要同步补 `zh:`（同时保留 `de/en/fr/es` 以防兼容测试）；`docker/Dockerfile` 的 `ENV PINN_REPO=0uzu0/pinn` 保留。
+- **OCR 中文模型与下载清单同步**：`docker/fetch-libs.sh` 与 `pinn-setup.sh` 的库下载块必须同时下载 `deu.traineddata.gz` 和 `chi_sim.traineddata.gz`（版本共用 `$TESSERACT_DEU_VERSION`）；`pdfreader.js` 的 `recipeOcrGetWorker()` 语言回退链 `chi_sim+deu → chi_sim → deu` 保留。`image.yml` 容器内 `ls` 校验包含中文模型文件。
+- **前端仓库链接与 PDF 中文规则**：`src/parts/pages/settings.html`、`src/parts/popups/system.html`、`pb_public/js/backups.js` 中的仓库链接与回退 `repo` 指向 `0uzu0/pinn`（`src/release.js`、`src/sync-upstream.js`、同步工作流里的 `pinn-shost/pinn` 是上游地址，**不要**替换）；`pdfreader.js` 与 `financeimport.js` 的中文发票/金额/日期/食谱规则合并冲突时保留，且所有 `< 3` 文本层门槛同时接受汉字行。推送文案兼容（`pinn-pushtext.js`、`oldnames.js`、`NT_WORDS` 等）严禁随意改名或改匹配模式。
+
 **换行符。** `.gitattributes` 已是 `* text=auto eol=lf` 且逐类型列全，`check-addons.js` 与服务端 `pinn-addons.js` 在算哈希前把 CRLF 归一，Windows 上不要再手工改行尾；新增文件类型不必再单独加规则，除非它是二进制（那时标 `binary`）。
 
 **新增/拆分一个 `pb_public/js` 文件（四步，缺一步 `check-all` 会拦）。**

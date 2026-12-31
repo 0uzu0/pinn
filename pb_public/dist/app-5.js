@@ -3793,9 +3793,9 @@ const FIN_SAVINGS_CATEGORY = 'savings';
 const FIN_KIDS_CATEGORY = 'children';
 
 
-function finLocale() { return (window.PINN_REGION && window.PINN_REGION.locale) || 'en-GB'; }
-function finEurFmt() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'EUR' }); }
-function finEurFmt0() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'EUR', maximumFractionDigits: 0 }); }
+function finLocale() { return (window.PINN_REGION && window.PINN_REGION.locale) || 'zh-CN'; }
+function finEurFmt() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'CNY' }); }
+function finEurFmt0() { return new Intl.NumberFormat(finLocale(), { style: 'currency', currency: (window.PINN_REGION && PINN_REGION.currency) || 'CNY', maximumFractionDigits: 0 }); }
 function fmtEur(v) { const x = Math.round((v || 0) * 100) / 100; return (window.PINN_REGION && PINN_REGION.money) ? PINN_REGION.money(x, 2) : finEurFmt().format(x); }
 function fmtEur0(v) { const x = Math.round(v || 0); return (window.PINN_REGION && PINN_REGION.money) ? PINN_REGION.money(x, 0) : finEurFmt0().format(x); }
 
@@ -3810,13 +3810,13 @@ const nk = window.PINN_REGION ? Math.min(2, PINN_REGION.digits) : 2;
 return window.PINN_REGION ? PINN_REGION.input(v, nk) : Number(v).toFixed(2).replace('.', ',');
 }
 
-function curSym() { return (window.PINN_REGION && PINN_REGION.symbol) || '€'; }
+function curSym() { return (window.PINN_REGION && PINN_REGION.symbol) || '¥'; }
 
-function curZero() { return window.PINN_REGION ? PINN_REGION.zero() : '0,00'; }
+function curZero() { return window.PINN_REGION ? PINN_REGION.zero() : '0.00'; }
 
 function curPlain0(v) { return window.PINN_REGION ? PINN_REGION.num(Math.round(v || 0), 0, 0) : String(Math.round(v || 0)); }
 
-function numDec(x) { return window.PINN_REGION ? PINN_REGION.dec(x) : String(x).replace('.', ','); }
+function numDec(x) { return window.PINN_REGION ? PINN_REGION.dec(x) : String(x); }
 
 function applyCurrencyMarkup(root) {
 (root || document).querySelectorAll('.cur-sym').forEach(el => { el.textContent = curSym(); });

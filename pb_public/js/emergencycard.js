@@ -39,7 +39,7 @@ function famCallBtn(phone) {
 // Emergency numbers of the selected country (Settings → Language & region)
 // { police, rescue, fire, general } (English keys since 2.0.3; PINN_REGION keeps the former keys polizei/rettung/feuer/allgemein readable)
 function regionEmergencyCall() {
-  return (window.PINN_REGION && PINN_REGION.emergency) || { police: '110', rescue: '112', fire: '112', general: '112' };
+  return (window.PINN_REGION && PINN_REGION.emergency) || { police: '110', rescue: '120', fire: '119', general: '110' };
 }
 // Emergency buttons for the SOS popup: police and ambulance/fire brigade – or one number for everything (e.g. 911)
 function sosEmergencyCalls(policeLabel) {
@@ -51,11 +51,11 @@ function sosEmergencyCalls(policeLabel) {
   else { out.push(btn('rescue', '🚑', n.rescue, tk('emergency.ambulance'))); out.push(btn('fire', '🚒', n.fire, tk('emergency.fire'))); }
   return out;
 }
-// "110/112" or "911" – for hint texts
+// "110/120/119" or "911" – for hint texts
 function regionEmergencyCallText() {
   const n = regionEmergencyCall();
   const nrs = [n.police, n.rescue, n.fire].filter((x, i, a) => x && a.indexOf(x) === i);
-  return nrs.join('/') || '112';
+  return nrs.join('/') || '110';
 }
 function famDetailHtml(m) {
   const p = famPass(m.id) || {};

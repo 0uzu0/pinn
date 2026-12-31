@@ -46,7 +46,7 @@
 // Answers have English keys since stage E2b; smarthome.pb.js adds the former ones for former addresses and requests
 // without "X-Pinn-Api: 2" (FORMER_KEYS for "location", which the key table maps to "city" elsewhere).
 // The server calculates times itself on the clock of the family (since 1.150.3, pinn-time.js: time zone of a family admin;
-// Europe/Berlin without a stored zone). The family is set at the start of each entry point (clockFamily).
+// Asia/Shanghai (server default) without a stored zone). The family is set at the start of each entry point (clockFamily).
 
 // English message for the app, translated there (since 2.0.0, pinn-messages.js)
 function srvMsg(key, vals) { return require(`${__hooks}/pinn-messages.js`).msg(key, vals); }
@@ -84,7 +84,7 @@ function hasField(col, name) {
     try { return !!col.fields.getByName(name); } catch (e) { return false; }
 }
 function pad(n) { return (n < 10 ? "0" : "") + n; }
-// Family whose clock berlin() uses; set at the start of processFamily / automatik / haExecute ("" = Europe/Berlin)
+// Family whose clock berlin() uses; set at the start of processFamily / automatik / haExecute ("" = server default, Asia/Shanghai)
 let clockFamily = "";
 // Local date and time of the family from a point in time (name kept from the time before 1.150.3), without relying on the time zone of the container
 function berlin(ms) {

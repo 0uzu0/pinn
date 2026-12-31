@@ -51,9 +51,9 @@ const FAMILY_CACHE_KEY = "pinnTasksFamily:"; // + family ID
 const LOCK_KEY = "pinnTasksLock";
 const HISTORY = "household_history";
 
-// --- Time (clock of the family, pinn-time.js: time zone of a family admin; Europe/Berlin without a stored zone) ---
+// --- Time (clock of the family, pinn-time.js: time zone of a family admin; Asia/Shanghai (server default) without a stored zone) ---
 // "Wall time" = UTC milliseconds shifted by the offset of the family's zone, so getUTC...() gives the local date and time.
-// Without a family ID (server-wide upkeep) Europe/Berlin.
+// Without a family ID (server-wide upkeep) the server default zone (Asia/Shanghai).
 function famClock(familyId) {
     const Z = require(`${__hooks}/pinn-time.js`);
     return familyId ? Z.clockOfFamily(familyId) : Z.berlinClock();

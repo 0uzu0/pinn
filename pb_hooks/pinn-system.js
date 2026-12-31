@@ -24,7 +24,7 @@
 // server, and for every family admin the main admin gave the right to (hidden profile field „system_rights“;
 // main admin → families → „🛟 may update & restore“).
 //
-// New versions: GitHub API (releases/latest) of the repository pinn-shost/pinn, at most every 6 hours
+// New versions: GitHub API (releases/latest) of the repository 0uzu0/pinn (STANDARD_REPO), at most every 6 hours
 // (or on request), result kept in PocketBase's memory – no schedule, no load. releases/latest never
 // returns pre-releases, so normal updates only ever offer finished versions.
 // Automatic updates (since 1.138.0): optional, set in the app (Settings → System → Backups & updates). At a chosen time,
@@ -554,7 +554,7 @@ function update(prerelease) {
 //   change between summer and winter time), until: utc seconds (end of the table)
 // because the JavaScript engine of PocketBase has no time zone database. Past the end of the table the same date one
 // year earlier is used (the app renews the table whenever an admin opens the settings). Plans without a table (saved
-// before 1.146.0) keep Europe/Berlin.
+// before 1.146.0) use the default zone of the server (Asia/Shanghai in this fork).
 //   last.result "waiting" (since 1.146.0): due, but a backup or another update was running – tried again every 5 minutes.
 const F_AUTO = "/pb_data/pinn_autoupdate.json";
 const AUTO_WINDOW_MIN = 180;
@@ -563,7 +563,7 @@ function autoStandard() {
     return { on: false, rhythm: "daily", day: 1, time: "04:30", saved: 0, last: null };
 }
 const AUTO_ZONE_RE = /^[A-Za-z][A-Za-z0-9_+\-]*(\/[A-Za-z0-9_+\-]+){0,3}$/;
-// Time zone table from the app – checked strictly; anything odd is dropped (then Europe/Berlin applies)
+// Time zone table from the app – checked strictly; anything odd is dropped (then the default zone of the server applies)
 function autoZone(r) {
     const zone = String(r.zone || "");
     const t = r.transitions || r.wechsel;   // English since 2.0.0, former in a file stored before
@@ -625,22 +625,13 @@ function autoWrite(cfg) {
     }
 }
 function twoDigit(n) { return (n < 10 ? "0" : "") + n; }
-// Wall clock of Europe/Berlin, independent of the time zone of the container (plans without a time zone table)
-function lastSundayUtc(year, month) {
-    const last = new Date(Date.UTC(year, month + 1, 0));
-    return Date.UTC(year, month, last.getUTCDate() - last.getUTCDay(), 1, 0, 0);
-}
-function berlinOffsetMs(utcMs) {
-    const y = new Date(utcMs).getUTCFullYear();
-    return (utcMs >= lastSundayUtc(y, 2) && utcMs < lastSundayUtc(y, 9)) ? 7200000 : 3600000;
-}
-// Offset of the plan's time zone at this moment (ms); table from the app, otherwise the default zone of the server
+// Offset of the plan's time zone at this moment (ms); table from the app, otherwise the default zone of the server (Asia/Shanghai)
 const YEAR_S = 31556952;   // average year in seconds (365.2425 days)
 function offsetMs(cfg, utcMs) {
     const t = cfg && cfg.transitions;
     if (!Array.isArray(t) || !t.length) {
         try { return require(`${__hooks}/pinn-time.js`).zoneOffsetMs(require(`${__hooks}/pinn-time.js`).defaultZone(), utcMs); }
-        catch (e) { return berlinOffsetMs(utcMs); }
+        catch (e) { return 480 * 60000; }   // Asia/Shanghai fallback: UTC+8, no daylight saving time
     }
     let s = Math.floor(utcMs / 1000);
     const until = Math.max(Number(cfg.until) || 0, t[t.length - 1][0]);

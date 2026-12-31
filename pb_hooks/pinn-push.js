@@ -136,9 +136,9 @@ function ecdsaSign(hashHex, d, randHex) {
 }
 
 // --- Time & calendar ---
-// --- Time (since 1.150.3 on the clock of the person, pinn-time.js; Europe/Berlin without a stored time zone) ---
+// --- Time (since 1.150.3 on the clock of the person, pinn-time.js; default server zone (Asia/Shanghai) without a stored time zone) ---
 // "Wall time" = UTC milliseconds shifted by the offset of the zone, so getUTC...() gives the local date and time.
-// clock = clockOfUser(userId, familyId) / clockOfFamily(familyId); without one: Europe/Berlin.
+// clock = clockOfUser(userId, familyId) / clockOfFamily(familyId); without one: server default zone (Asia/Shanghai).
 const MIN_MS = 60000, HOUR_MS = 3600000, DAY_MS = 86400000;
 function timeModule() { return require(`${__hooks}/pinn-time.js`); }
 function utcToWall(utcMs, clock) { return utcMs + (clock || timeModule().berlinClock()).offsetMs(utcMs); }

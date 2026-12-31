@@ -429,11 +429,11 @@ if (!exists(path.join(HOOKS, 'pinn-system.js'))) {
       .filter(Boolean).join('; '));
 
     // Automatic updates (since 1.138.0): when is a run due, next planned run, clean-up of a stored setting
-    // Times are wall clock in Europe/Berlin (since 1.144.1 – the container runs in UTC): November = UTC+1, July = UTC+2
-    const berlin = (y, mo, d, h, m) => new Date(Date.UTC(y, mo, d, h, m) - (mo >= 3 && mo <= 9 ? 7200000 : 3600000));
-    const mon = (h, m) => berlin(2026, 10, 9, h, m);   // Monday 9 Nov 2026
+    // Without a zone table from a profile, times use the server default zone Asia/Shanghai (UTC+8, no DST all year)
+    const cst = (y, mo, d, h, m) => new Date(Date.UTC(y, mo, d, h, m) - 8 * 3600000);
+    const mon = (h, m) => cst(2026, 10, 9, h, m);   // Monday 9 Nov 2026, 04:00 CST = previous day 20:00 UTC
     const plan = (o) => Object.assign({ on: true, rhythm: 'daily', day: 1, time: '04:30', last: null }, o || {});
-    test('autoDue() – due from the chosen time for three hours, once a day', () => [
+    test('autoDue() – due from the chosen time for three hours, once a day (default Asia/Shanghai)', () => [
       ['before the time', sys.autoDue(plan(), mon(4, 29)), false],
       ['at the time', sys.autoDue(plan(), mon(4, 30)), true],
       ['end of the window', sys.autoDue(plan(), mon(7, 29)), true],
@@ -444,22 +444,23 @@ if (!exists(path.join(HOOKS, 'pinn-system.js'))) {
       ['weekly, right day', sys.autoDue(plan({ rhythm: 'weekly', day: 1 }), mon(5, 0)), true],
       ['weekly, other day', sys.autoDue(plan({ rhythm: 'weekly', day: 3 }), mon(5, 0)), false],
       ['window ends at midnight', sys.autoDue(plan({ time: '23:30' }), mon(23, 59)), true],
-      ['summer time, at the time', sys.autoDue(plan(), berlin(2026, 6, 6, 4, 30)), true],
-      ['summer time, before the time', sys.autoDue(plan(), berlin(2026, 6, 6, 4, 29)), false],
-      ['UTC 03:40 is 04:40 in Berlin', sys.autoDue(plan(), new Date(Date.UTC(2026, 10, 9, 3, 40))), true],
+      ['summer (no DST in China), at the time', sys.autoDue(plan(), cst(2026, 6, 6, 4, 30)), true],
+      ['summer (no DST in China), before the time', sys.autoDue(plan(), cst(2026, 6, 6, 4, 29)), false],
+      ['UTC 20:40 on Nov 8 is 04:40 on Nov 9 in Shanghai', sys.autoDue(plan(), new Date(Date.UTC(2026, 10, 8, 20, 40))), true],
+      ['UTC 03:40 is 11:40 in Shanghai (outside window)', sys.autoDue(plan(), new Date(Date.UTC(2026, 10, 9, 3, 40))), false],
       ['saved before the time, same day', sys.autoDue(plan({ time: '14:00', saved: mon(13, 50).getTime() }), mon(14, 0)), true],
       ['saved after the time, same day', sys.autoDue(plan({ time: '14:00', saved: mon(14, 10).getTime() }), mon(14, 15)), false],
-      ['saved after the time, next day', sys.autoDue(plan({ time: '14:00', saved: mon(14, 10).getTime() }), berlin(2026, 10, 10, 14, 0)), true],
+      ['saved after the time, next day', sys.autoDue(plan({ time: '14:00', saved: mon(14, 10).getTime() }), cst(2026, 10, 10, 14, 0)), true],
     ].map(([label, got, want]) => (got === want ? '' : label + ': expected ' + want + ', got ' + got)).filter(Boolean).join('; '));
     test('autoNext() – next planned run', () => {
       const d = sys.autoNext(plan(), mon(5, 0));
       const w = sys.autoNext(plan({ rhythm: 'weekly', day: 3 }), mon(5, 0));
-      const s = sys.autoNext(plan(), berlin(2026, 6, 6, 5, 0));
+      const s = sys.autoNext(plan(), cst(2026, 6, 6, 5, 0));
       const t = sys.autoNext(plan({ time: '14:00' }), mon(13, 0));
       const u = sys.autoNext(plan({ time: '14:00', last: { date: '2026-11-09', result: 'none' } }), mon(13, 0));
       return eq([d && d.getTime(), w && w.getTime(), s && s.getTime(), t && t.getTime(), u && u.getTime(), sys.autoNext(plan({ on: false }), mon(5, 0))],
-        [berlin(2026, 10, 10, 4, 30).getTime(), berlin(2026, 10, 11, 4, 30).getTime(), berlin(2026, 6, 7, 4, 30).getTime(),
-          berlin(2026, 10, 9, 14, 0).getTime(), berlin(2026, 10, 10, 14, 0).getTime(), null]);
+        [cst(2026, 10, 10, 4, 30).getTime(), cst(2026, 10, 11, 4, 30).getTime(), cst(2026, 6, 7, 4, 30).getTime(),
+          cst(2026, 10, 9, 14, 0).getTime(), cst(2026, 10, 10, 14, 0).getTime(), null]);
     });
     // Since 1.146.0: time zone table from the app (here New York: EST -300 until 14 Mar 2027 07:00 UTC, then EDT -240)
     const nyZone = { zone: 'America/New_York', transitions: [[Math.floor(Date.UTC(2026, 10, 1, 6) / 1000), -300], [Math.floor(Date.UTC(2027, 2, 14, 7) / 1000), -240]], until: Math.floor(Date.UTC(2029, 10, 1) / 1000) };
@@ -468,6 +469,13 @@ if (!exists(path.join(HOOKS, 'pinn-system.js'))) {
       ['04:30 Berlin is not due', sys.autoDue(sys.autoClean(plan(nyZone)), new Date(Date.UTC(2026, 10, 9, 3, 30))), false],
       ['04:30 New York in summer = 08:30 UTC', sys.autoDue(sys.autoClean(plan(nyZone)), new Date(Date.UTC(2027, 5, 1, 8, 30))), true],
       ['broken table is dropped', !!sys.autoClean(plan({ zone: 'a b', transitions: [[1, 5000]] })).zone, false],
+    ].map(([label, got, want]) => (got === want ? '' : label + ': expected ' + want + ', got ' + got)).filter(Boolean).join('; '));
+    // Profiles with an explicit zone table (e.g. a family member abroad) still follow DST of that table
+    const deZone = { zone: 'Europe/Berlin', transitions: [[Math.floor(Date.UTC(2026, 9, 25, 1) / 1000), 60], [Math.floor(Date.UTC(2027, 2, 28, 1) / 1000), 120]], until: Math.floor(Date.UTC(2029, 9, 28, 1) / 1000) };
+    test('autoDue() – explicit time zone table with DST (Europe/Berlin)', () => [
+      ['04:30 Berlin in winter = 03:30 UTC', sys.autoDue(sys.autoClean(plan(deZone)), new Date(Date.UTC(2026, 10, 9, 3, 30))), true],
+      ['03:29 UTC is 04:29 in Berlin (one minute before window)', sys.autoDue(sys.autoClean(plan(deZone)), new Date(Date.UTC(2026, 10, 9, 3, 29))), false],
+      ['04:30 Berlin in summer = 02:30 UTC', sys.autoDue(sys.autoClean(plan(deZone)), new Date(Date.UTC(2027, 5, 1, 2, 30))), true],
     ].map(([label, got, want]) => (got === want ? '' : label + ': expected ' + want + ', got ' + got)).filter(Boolean).join('; '));
     test('autoClean() – broken values fall back to the defaults', () => eq(
       sys.autoClean({ on: 'yes', rhythm: 'x', day: 9, time: '25:99', last: { result: 'boom' } }),

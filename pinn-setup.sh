@@ -25,8 +25,8 @@
 #  Releases up to 2.7.0 also had an index.html at the top: only a placeholder for the update button of
 #  pinn. 1.38 and older. One that is still lying around is recognised and never installed.
 #
-#  Output language: automatic (German, English, French, Spanish), can be fixed with e.g.
-#  sudo sh pinn-setup.sh --lang en
+#  Output language: Chinese by default (also German, English, French, Spanish), can be fixed with e.g.
+#  sudo sh pinn-setup.sh --lang zh
 #  Replaced files are kept in _alt/<date>/ just in case. Your data (pb_data, konfig, backups,
 #  caddy/data …) is never touched. Files that an earlier version installed and the app no longer
 #  uses (list OBSOLETE below, since 1.102.1) are moved to _alt/<date>/ as well – nothing else is removed.
@@ -49,11 +49,41 @@ PROJECT=$(pwd)
 # ── Language ────────────────────────────────────────────────
 L=""
 if [ "$1" = "--lang" ] && [ -n "$2" ]; then L=$(echo "$2" | cut -c1-2); fi
-[ -z "$L" ] && L=$(echo "${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}" | cut -c1-2)
-case "$L" in de|en|fr|es) ;; *) L=en ;; esac
+[ -z "$L" ] && L=$(echo "${LC_ALL:-${LC_MESSAGES:-${LANG:-zh}}}" | cut -c1-2)
+case "$L" in zh|de|en|fr|es) ;; *) L=zh ;; esac
 
 m() {
   case "$L:$1" in
+    zh:root) echo "请使用 sudo 运行：sudo sh pinn-setup.sh" ;;
+    zh:docker) echo "未检测到 Docker。请在 NAS 应用中心安装“Docker”后重新运行本脚本。" ;;
+    zh:compose) echo "Docker Compose 版本过旧（需要 2.17 或更高版本）。请在 NAS 应用中心更新 Docker。" ;;
+    zh:nocompose) echo "在 $PROJECT 中找不到 docker-compose.yaml – 请把所有 pinn. 文件放到同一个文件夹。" ;;
+    zh:sort) echo "正在归类文件 …" ;;
+    zh:sorted) echo "个文件已归类" ;;
+    zh:nothing) echo "没有需要归类的新文件" ;;
+    zh:addon) echo "已接管插件（此前属于 pinn. 内置功能）：" ;;
+    zh:cleaned) echo "个旧的无用文件已整理" ;;
+    zh:dirs) echo "文件夹已创建或已存在" ;;
+    zh:env) echo ".env 已创建（无需手工填写 – 后续都在 pinn. 设置里完成）" ;;
+    zh:hooks) echo "以下服务端文件仍缺失于 pb_hooks：" ;;
+    zh:start) echo "正在启动 pinn.（首次运行 NAS 会下载 PocketBase 和容器，可能需要几分钟）…" ;;
+    zh:startfail) echo "启动失败。请检查 NAS 能否访问外网（github.com、Docker Hub），并查看上方输出。" ;;
+    zh:wait) echo "正在等待 pinn. 就绪 …" ;;
+    zh:noresp) echo "pinn. 暂未响应。请查看日志：docker logs pocketbase --tail 80" ;;
+    zh:running) echo "pinn. 已运行" ;;
+    zh:next1) echo "请继续在浏览器中操作（与 NAS 同一 Wi-Fi 下的电脑或手机）：" ;;
+    zh:next2) echo "→ 点击“以主管理员身份登录” – 初始密码：Admin" ;;
+    zh:next3) echo "→ 设置你自己的密码 – 随后设置向导会一步步引导你完成配置。" ;;
+    zh:done) echo "pinn. 已安装并运行在：" ;;
+    zh:local) echo "家庭局域网也可访问：" ;;
+    zh:libs) echo "正在下载 PDF 导入与照片文字识别库 …" ;;
+    zh:libsok) echo "所需库已就绪（PDF 导入、照片文字识别）" ;;
+    zh:libsfail) echo "并非所有库都能下载 – PDF 导入或“识别照片文字”将不可用。pinn. 主体仍可正常使用；下次运行脚本时会自动重试。" ;;
+    zh:sumsneu) echo "已保存库文件校验值（pb_public/vendor/SHA256SUMS）" ;;
+    zh:sumsok) echo "库文件未变更（校验值一致）" ;;
+    zh:sumsfail) echo "警告：以下库文件自安装以来发生过变化。如果不是你自己修改的，请删除列出的文件后重新运行本脚本 – 会按锁定版本重新下载：" ;;
+    zh:backup) echo "被替换的旧文件已备份到" ;;
+    zh:placeholder) echo "pb_public/index.html 只是仓库里的占位文件 – 更新包不完整。请把解压后的完整发行版文件夹（如 pinn-2.9.9.3）放进项目目录，然后运行 sudo sh pinn-*/pinn-setup.sh" ;;
     de:root) echo "Bitte mit sudo starten:  sudo sh pinn-setup.sh" ;;
     en:root) echo "Please run with sudo:  sudo sh pinn-setup.sh" ;;
     fr:root) echo "Veuillez lancer avec sudo :  sudo sh pinn-setup.sh" ;;
@@ -448,7 +478,8 @@ fetch_lib() {  # fetch_lib <URL> <target>
 V=pb_public/vendor
 CDN=https://cdn.jsdelivr.net/npm
 if [ ! -s "$V/pdfjs/pdf.min.mjs" ] || [ ! -s "$V/pdfjs/pdf.worker.min.mjs" ] || [ ! -s "$V/tesseract/tesseract.min.js" ] \
-   || [ ! -s "$V/tesseract/worker.min.js" ] || [ ! -s "$V/tesseract/lang/deu.traineddata.gz" ]; then
+   || [ ! -s "$V/tesseract/worker.min.js" ] || [ ! -s "$V/tesseract/lang/deu.traineddata.gz" ] \
+   || [ ! -s "$V/tesseract/lang/chi_sim.traineddata.gz" ]; then
   echo "  $(m libs)"
   LF=0
   fetch_lib "$CDN/pdfjs-dist@$PDFJS_VERSION/build/pdf.min.mjs"        "$V/pdfjs/pdf.min.mjs"        || LF=1
@@ -462,6 +493,7 @@ if [ ! -s "$V/pdfjs/pdf.min.mjs" ] || [ ! -s "$V/pdfjs/pdf.worker.min.mjs" ] || 
     fetch_lib "$CDN/tesseract.js-core@$TESSERACT_CORE_VERSION/$c.wasm.js" "$V/tesseract/core/$c.wasm.js" || true
   done
   fetch_lib "$CDN/@tesseract.js-data/deu@$TESSERACT_DEU_VERSION/4.0.0_best_int/deu.traineddata.gz" "$V/tesseract/lang/deu.traineddata.gz" || LF=1
+  fetch_lib "$CDN/@tesseract.js-data/chi_sim@$TESSERACT_DEU_VERSION/4.0.0_best_int/chi_sim.traineddata.gz" "$V/tesseract/lang/chi_sim.traineddata.gz" || LF=1
   if [ "$LF" -eq 0 ]; then ok "$(m libsok)"; else warn "$(m libsfail)"; fi
 else
   ok "$(m libsok)"
