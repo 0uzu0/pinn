@@ -1,6 +1,6 @@
 {
   "id": "vehicles",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "minCore": "2.0.4",
   "former": {
     "id": "fahrzeuge"
@@ -59,7 +59,7 @@
     },
     {
       "path": "pb_public/js/vehicles.js",
-      "sha256": "4e9f5ac74619b7b4ee73739459d0bca291f3b71bb55dff0d41959ba10fe759b5"
+      "sha256": "3b79036bd1ff7041b810c48e7e11c030891745e8b806d0b4a784d1d82d426aaa"
     }
   ]
 }

@@ -3131,7 +3131,7 @@ const HS_PAGE = `
         </div>
       </div>
       <div id="hsScroll" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
-        <div id="hsPane" class="max-w-3xl mx-auto flex flex-col gap-4"></div>
+        <div id="hsPane" class="flex flex-col gap-4"></div>
       </div>
 `;
 // The container is declared by pinn. (client.view.section in addon.json); without it (should not happen) one of our own

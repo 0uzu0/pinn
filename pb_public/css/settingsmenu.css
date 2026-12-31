@@ -22,10 +22,10 @@ html.dark .setm-search { background: #2E2C28; border-color: rgba(255,255,255,0.1
 #settingsView.setm-on .setm-nav > * { flex: none; }
 #settingsView.setm-on #settingsScroll, #settingsView.setm-on.setm-open .setm-nav { display: none; }
 #settingsView.setm-on.setm-open #settingsScroll { display: block; }
-#settingsView.setm-on .setm-list { display: flex; flex-direction: column; gap: 0.6rem; max-width: 48rem; margin: 0 auto 0.6rem; }
+#settingsView.setm-on .setm-list { display: flex; flex-direction: column; gap: 0.6rem; max-width: 80rem; margin: 0 auto 0.6rem; }
 
 /* the cards of pinn.: only the chosen one, in one column */
-#settingsView.setm-on .set-pane { display: flex !important; flex-direction: column; height: auto !important; max-width: 48rem !important; margin: 0 auto; }
+#settingsView.setm-on .set-pane { display: flex !important; flex-direction: column; height: auto !important; max-width: 80rem !important; margin: 0 auto; }
 #settingsView.setm-on .set-pane > * { position: static !important; width: 100% !important; }
 #settingsView.setm-on .set-pane > :not(.setm-show):not(.setm-path),
 #settingsView.setm-on .set-pane .setm-path > :not(.setm-show):not(.setm-path) { display: none !important; }

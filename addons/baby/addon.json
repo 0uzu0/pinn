@@ -1,6 +1,6 @@
 {
   "id": "baby",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "minCore": "2.0.3",
   "former": {
     "collections": [
@@ -80,7 +80,7 @@
     },
     {
       "path": "pb_public/css/sleep.css",
-      "sha256": "bd8d0ab1c7475ec04c38b7bf5f486c1284d4c701ea038207a830784b1c02f30b"
+      "sha256": "3c95164746b516c7c246ca35a281e06a3c37d46de7daec9f7994b93c13b400e0"
     },
     {
       "path": "pb_public/i18n/sleep.zh.js",

@@ -2839,7 +2839,7 @@ const FZ_PAGE = `
         </div>
       </div>
       <div id="fzScroll" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
-        <div id="fzPane" class="max-w-3xl mx-auto flex flex-col gap-4"></div>
+        <div id="fzPane" class="flex flex-col gap-4"></div>
       </div>`;
 // The container is declared by pinn. (client.view.section in addon.json); without it (should not happen) one of our own
 function fzEnsurePage() {

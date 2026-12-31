@@ -2938,24 +2938,24 @@ const filter = shoppingFilter;
 const filterChoices = SHOPPING_FILTERS.filter(f => counts[f] > 0 || f === filter);
 const impOpen = counts.important;
 const hintHtml = impOpen && filter !== 'important' ? `
-    <button type="button" id="shoppingImportantHint" class="shop-imp-hint mx-auto w-full max-w-xl mb-2.5">
+    <button type="button" id="shoppingImportantHint" class="shop-imp-hint mx-auto w-full mb-2.5">
       <span class="shop-imp-hint-ico">${wxIcon('alert')}</span>
       <span class="flex-1 min-w-0 text-left">${escapeHtml(tk('shop.importantHint'))}</span>
       <span class="shop-imp-hint-n">${impOpen}</span>
       <span class="shop-imp-hint-go">${escapeHtml(tk('shop.importantShow'))}</span>
     </button>` : '';
 const toolbarHtml = filterChoices.length ? `
-    <div class="mx-auto w-full max-w-xl flex justify-end items-center gap-2 mb-2">
+    <div class="mx-auto w-full flex justify-end items-center gap-2 mb-2">
       <button type="button" id="shoppingFilterBtn" class="shop-filter-btn ${filter ? 'is-active' : ''}" aria-expanded="${shoppingFilterOpen ? 'true' : 'false'}">${wxIcon('filter')}<span>${escapeHtml(filter ? tk('shop.filter.' + filter) : tk('shop.filter.button'))}</span></button>
     </div>
     ${shoppingFilterOpen || filter ? `
-    <div class="mx-auto w-full max-w-xl flex justify-end mb-3">
+    <div class="mx-auto w-full flex justify-end mb-3">
       <div class="ls-tabs shop-filter-chips">
         <button type="button" class="ls-tab ${filter ? '' : 'active'}" data-shop-filter="">${escapeHtml(tk('lists.filterAll'))}</button>
         ${filterChoices.map(f => `<button type="button" class="ls-tab ${f === filter ? 'active' : ''} ${f === 'important' ? 'is-imp' : ''}" data-shop-filter="${f}">${escapeHtml(tk('shop.filter.' + f))}<b>${counts[f]}</b></button>`).join('')}
       </div>
     </div>
-    ${impOpen ? `<div class="mx-auto w-full max-w-xl flex justify-end mb-3 -mt-1"><button type="button" class="ls-imp-top${lsImpTop() ? ' is-on' : ''}" data-shop-imptop="1" aria-pressed="${lsImpTop() ? 'true' : 'false'}">⬆ ${escapeHtml(tk('lists.importantTop'))}</button></div>` : ''}` : ''}` : '';
+    ${impOpen ? `<div class="mx-auto w-full flex justify-end mb-3 -mt-1"><button type="button" class="ls-imp-top${lsImpTop() ? ' is-on' : ''}" data-shop-imptop="1" aria-pressed="${lsImpTop() ? 'true' : 'false'}">⬆ ${escapeHtml(tk('lists.importantTop'))}</button></div>` : ''}` : ''}` : '';
 const sectionsHtml = perList.map(({ list, isMeal, manual: allManual, items: allItems }) => {
 const manual = allManual.filter(it => shoppingManualMatchesFilter(it, filter));
 const items = shoppingRecipeMatchesFilter(filter) ? allItems : [];
@@ -2968,7 +2968,7 @@ const body = (manual.length || items.length)
 ? shoppingGroupedBodyHtml(manual, items, showRoute, list.id)
 : `<p class="text-sm text-ink/35 italic text-center py-2">${isMeal ? tk('shop.nothingPlannedPeriod') : tk('shop.listEmpty')}</p>`;
 return `
-      <section class="shopping-combined-section mx-auto w-full max-w-xl" style="--list-color:${color}">
+      <section class="shopping-combined-section mx-auto w-full" style="--list-color:${color}">
         <div class="shopping-combined-head">
           ${shoppingListLogoHtml(list, 30)}
           <div class="flex-1 min-w-0">
@@ -3124,7 +3124,7 @@ const shownItems = shoppingRecipeMatchesFilter(filter) ? items : [];
 const filterChoices = SHOPPING_FILTERS.filter(f => counts[f] > 0 || f === filter);
 const impOpen = counts.important;
 const hintHtml = impOpen && filter !== 'important' ? `
-    <button type="button" id="shoppingImportantHint" class="shop-imp-hint mx-auto w-full max-w-xl mb-2.5">
+    <button type="button" id="shoppingImportantHint" class="shop-imp-hint mx-auto w-full mb-2.5">
       <span class="shop-imp-hint-ico">${wxIcon('alert')}</span>
       <span class="flex-1 min-w-0 text-left">${escapeHtml(tk('shop.importantHint'))}</span>
       <span class="shop-imp-hint-n">${impOpen}</span>
@@ -3134,23 +3134,23 @@ const allShownDone = shownManual.length > 0 && shownManual.every(it => it.done);
 const filterBtnLabel = filter ? tk('shop.filter.' + filter) : tk('shop.filter.button');
 const showFilterBtn = filterChoices.length > 0;
 const toolbarHtml = (shownManual.length || showFilterBtn) ? `
-    <div class="mx-auto w-full max-w-xl flex justify-end items-center gap-2 mb-2">
+    <div class="mx-auto w-full flex justify-end items-center gap-2 mb-2">
       ${showFilterBtn ? `<button type="button" id="shoppingFilterBtn" class="shop-filter-btn ${filter ? 'is-active' : ''}" aria-expanded="${shoppingFilterOpen ? 'true' : 'false'}">${wxIcon('filter')}<span>${escapeHtml(filterBtnLabel)}</span></button>` : ''}
       ${shownManual.length ? `<button type="button" id="shoppingSelectAllBtn" class="px-3 py-1.5 rounded-lg border border-ink/15 bg-white text-xs text-ink/60 hover:text-pine hover:border-pine transition">${allShownDone ? tk('shop.checkNone') : tk('shop.checkAll')}</button>` : ''}
     </div>
     ${showFilterBtn && (shoppingFilterOpen || filter) ? `
-    <div class="mx-auto w-full max-w-xl flex justify-end mb-3">
+    <div class="mx-auto w-full flex justify-end mb-3">
       <div class="ls-tabs shop-filter-chips">
         <button type="button" class="ls-tab ${filter ? '' : 'active'}" data-shop-filter="">${escapeHtml(tk('lists.filterAll'))}</button>
         ${filterChoices.map(f => `<button type="button" class="ls-tab ${f === filter ? 'active' : ''} ${f === 'important' ? 'is-imp' : ''}" data-shop-filter="${f}">${escapeHtml(tk('shop.filter.' + f))}<b>${counts[f]}</b></button>`).join('')}
       </div>
     </div>
-    ${impOpen ? `<div class="mx-auto w-full max-w-xl flex justify-end mb-3 -mt-1"><button type="button" class="ls-imp-top${lsImpTop() ? ' is-on' : ''}" data-shop-imptop="1" aria-pressed="${lsImpTop() ? 'true' : 'false'}">⬆ ${escapeHtml(tk('lists.importantTop'))}</button></div>` : ''}` : ''}` : '';
+    ${impOpen ? `<div class="mx-auto w-full flex justify-end mb-3 -mt-1"><button type="button" class="ls-imp-top${lsImpTop() ? ' is-on' : ''}" data-shop-imptop="1" aria-pressed="${lsImpTop() ? 'true' : 'false'}">⬆ ${escapeHtml(tk('lists.importantTop'))}</button></div>` : ''}` : ''}` : '';
 const bodyHtml = (shownManual.length || shownItems.length)
 ? shoppingGroupedBodyHtml(shownManual, shownItems, isMeal, listId)
 : `<div class="text-center py-6"><p class="text-sm text-ink/45 mb-2">${escapeHtml(tk('shop.filter.empty'))}</p><button type="button" class="shop-filter-reset text-sm text-pine underline">${escapeHtml(tk('shop.filter.reset'))}</button></div>`;
 contentEl.innerHTML = hintHtml + toolbarHtml + `
-    <div id="shoppingListPaper" class="shop-list-body mx-auto w-full max-w-xl">
+    <div id="shoppingListPaper" class="shop-list-body mx-auto w-full">
       ${bodyHtml}
     </div>
   `;

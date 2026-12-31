@@ -4324,7 +4324,7 @@ if (!lockEl && finLocked) {
 const first = document.getElementById('finPaneExpenses');
 lockEl = document.createElement('div');
 lockEl.id = 'finPaneLocked';
-lockEl.className = 'max-w-3xl mx-auto';
+lockEl.className = '';
 first.parentNode.insertBefore(lockEl, first);
 }
 if (lockEl) lockEl.classList.toggle('hidden', !finLocked);

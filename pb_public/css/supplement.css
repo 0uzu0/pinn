@@ -85,3 +85,12 @@
   .sm\:w-56 { width: 14rem; }
   .sm\:order-last { order: 9999; }
 }
+
+/* Unified page width on PC: every page area (main pages, settings, add-on pages) is centred and at most
+   80rem (1280px) wide. On phones the limit is wider than the screen and has no effect. */
+#mainGrid, #settingsView, .pinn-addon-page {
+  width: 100%;
+  max-width: 80rem;
+  margin-left: auto;
+  margin-right: auto;
+}

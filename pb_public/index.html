@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ULnUDLrgcIhO4mP/FsvKH6O2DGudBuy69nNcJlUf0xc=' 'sha256-1CQbAYdn8j2gMc046yatUi9ThDNIwV0Sq+zLUrPtv1s=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-GeuHhG9jfi3nNjge0q7fqq2BQgR5Ole983LBdbcq3lI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-FNe3NW5jDDXh5Fttv0CpFA75ibCGkamc1flEgpZcEeE=' 'sha256-1CQbAYdn8j2gMc046yatUi9ThDNIwV0Sq+zLUrPtv1s=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-r5cR3l/hNpCZ7iTJncjO6DKdrEMuPgGDahUzZ1Ml2z0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -118,6 +118,14 @@
 .sm\:w-auto { width: auto; }
 .sm\:w-56 { width: 14rem; }
 .sm\:order-last { order: 9999; }
+}
+
+
+#mainGrid, #settingsView, .pinn-addon-page {
+width: 100%;
+max-width: 80rem;
+margin-left: auto;
+margin-right: auto;
 }
 
 
@@ -1521,7 +1529,7 @@ border-bottom: 1px solid rgba(37,35,31,0.08); cursor: pointer;
 }
 .rp-detail-back:hover { color: var(--c-pine); }
 .rp-detail-back-arrow { font-size: 20px; line-height: 1; }
-.rp-detail-wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 14px 18px 40px; box-sizing: border-box; }
+.rp-detail-wrap { width: 100%; max-width: 80rem; margin: 0 auto; padding: 14px 18px 40px; box-sizing: border-box; }
 .rp-detail-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 16px; }
 .rp-detail-hero { position: relative; width: 100%; height: 168px; border-radius: 12px; overflow: hidden; background: rgba(37,35,31,0.06); }
 .rp-detail-hero-ph { width: 100%; height: 100%; display: grid; place-items: center; font-size: 40px; opacity: 0.22; }
@@ -3623,9 +3631,9 @@ html.dark .setm-search { background: #2E2C28; border-color: rgba(255,255,255,0.1
 #settingsView.setm-on .setm-nav > * { flex: none; }
 #settingsView.setm-on #settingsScroll, #settingsView.setm-on.setm-open .setm-nav { display: none; }
 #settingsView.setm-on.setm-open #settingsScroll { display: block; }
-#settingsView.setm-on .setm-list { display: flex; flex-direction: column; gap: 0.6rem; max-width: 48rem; margin: 0 auto 0.6rem; }
+#settingsView.setm-on .setm-list { display: flex; flex-direction: column; gap: 0.6rem; max-width: 80rem; margin: 0 auto 0.6rem; }
  
-#settingsView.setm-on .set-pane { display: flex !important; flex-direction: column; height: auto !important; max-width: 48rem !important; margin: 0 auto; }
+#settingsView.setm-on .set-pane { display: flex !important; flex-direction: column; height: auto !important; max-width: 80rem !important; margin: 0 auto; }
 #settingsView.setm-on .set-pane > * { position: static !important; width: 100% !important; }
 #settingsView.setm-on .set-pane > :not(.setm-show):not(.setm-path),
 #settingsView.setm-on .set-pane .setm-path > :not(.setm-show):not(.setm-path) { display: none !important; }
@@ -4935,7 +4943,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '2.9.9.7';
+var FILE_VERSION = '2.9.9.8';
 
 
 
@@ -6562,9 +6570,9 @@ return v === null ? '' : v;
           <div id="listsDetailChips" class="pw-chips mt-3" style="display:none"></div>
         </div>
         <div id="listsDetailScroll" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-3">
-          <div id="listsDetailContent" class="max-w-2xl mx-auto"></div>
+          <div id="listsDetailContent"></div>
           <p id="listsDetailEmpty" class="hidden text-sm text-ink/40 italic mt-4 text-center"></p>
-          <div id="listsDetailActions" class="max-w-2xl mx-auto flex flex-wrap justify-center gap-2 mt-4 pt-4 border-t border-ink/10"></div>
+          <div id="listsDetailActions" class="flex flex-wrap justify-center gap-2 mt-4 pt-4 border-t border-ink/10"></div>
         </div>
         <div class="nb-dock shrink-0 bg-transparent px-4 pt-2" style="padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);">
           <div class="flex items-stretch max-w-md mx-auto rounded-xl border border-ink/15 bg-white shadow-lg overflow-hidden">
@@ -6608,12 +6616,12 @@ return v === null ? '' : v;
         </div>
       </div>
       <div class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
-        <div id="pantryExpInfo" class="hidden max-w-3xl mx-auto mb-3 rounded-xl border px-3 py-2 text-xs flex items-center gap-2 pantry-exp-info">
+        <div id="pantryExpInfo" class="hidden mb-3 rounded-xl border px-3 py-2 text-xs flex items-center gap-2 pantry-exp-info">
           <span id="pantryExpInfoText" class="flex-1 min-w-0"></span>
           <button data-tk="pantry.whatToCook" id="pantryExpCookBtn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-white/70 border border-current text-[11px] font-medium whitespace-nowrap">🍳 做什么菜？</button>
         </div>
-        <div id="pantryLowInfo" class="hidden max-w-3xl mx-auto mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"></div>
-        <div id="pantryList" class="max-w-3xl mx-auto flex flex-col gap-4"></div>
+        <div id="pantryLowInfo" class="hidden mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"></div>
+        <div id="pantryList" class="flex flex-col gap-4"></div>
         <p id="pantryEmpty" class="hidden text-sm text-ink/40 italic mt-6 text-center"></p>
       </div>
     </section>
@@ -6679,15 +6687,15 @@ return v === null ? '' : v;
         </div>
       </div>
       <div id="financeScroll" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
-        <div id="finPaneExpenses" class="max-w-3xl mx-auto flex flex-col gap-4">
+        <div id="finPaneExpenses" class="flex flex-col gap-4">
           <div id="finBudgetCard"></div>
           <div id="finSplitCard"></div>
           <div id="finTrendCard"></div>
           <div id="finExpenseListCard" class="scroll-mt-4"></div>
         </div>
-        <div id="finPaneSavings" class="hidden max-w-3xl mx-auto flex flex-col gap-4"></div>
-        <div id="finPaneAllowance" class="hidden max-w-3xl mx-auto flex flex-col gap-4"></div>
-        <div id="finPaneContracts" class="hidden max-w-3xl mx-auto flex flex-col gap-4"></div>
+        <div id="finPaneSavings" class="hidden flex flex-col gap-4"></div>
+        <div id="finPaneAllowance" class="hidden flex flex-col gap-4"></div>
+        <div id="finPaneContracts" class="hidden flex flex-col gap-4"></div>
       </div>
     </section>
 
@@ -6719,10 +6727,10 @@ return v === null ? '' : v;
         </div>
       </div>
       <div class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
-        <div id="docStatusInfo" class="hidden max-w-3xl mx-auto mb-3"></div>
-        <div id="docDueBox" class="max-w-3xl mx-auto"></div>
-        <div id="docList" class="max-w-3xl mx-auto flex flex-col gap-4"></div>
-        <div id="docEmpty" class="hidden max-w-3xl mx-auto"></div>
+        <div id="docStatusInfo" class="hidden mb-3"></div>
+        <div id="docDueBox"></div>
+        <div id="docList" class="flex flex-col gap-4"></div>
+        <div id="docEmpty" class="hidden"></div>
       </div>
     </section>
 
@@ -6747,7 +6755,7 @@ return v === null ? '' : v;
         </div>
       </div>
       <div id="famScroll" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
-        <div id="famPane" class="max-w-3xl mx-auto flex flex-col gap-4"></div>
+        <div id="famPane" class="flex flex-col gap-4"></div>
       </div>
     </section>
 
@@ -7012,7 +7020,7 @@ return v === null ? '' : v;
     <nav id="setmNav" class="setm-nav overflow-y-auto" data-tk-attr="aria-label:settings.title" aria-label="Settings"></nav>
     <div id="settingsScroll" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
       <div id="setmList" class="setm-list"></div>
-      <div class="set-pane max-w-3xl mx-auto">
+      <div class="set-pane">
     <!-- Signed-in profile: always open, full width on top – the only card guests see (js/account.js) -->
     <div id="accountCard" class="set-card set-wide">
       <div data-set-part="account" class="acc-hero-row">
@@ -10865,15 +10873,15 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '2.9.9.7';
+const APP_VERSION = '2.9.9.8';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js -->
 <script defer src="dist/app-1.js?v=ed74b4cd87"></script>
 <script defer src="dist/app-2.js?v=e5190f6151"></script>
-<script defer src="dist/app-3.js?v=4a2e8b378f"></script>
+<script defer src="dist/app-3.js?v=5454bfed63"></script>
 <script defer src="dist/app-4.js?v=e9dfbc63f4"></script>
-<script defer src="dist/app-5.js?v=84b11f2cdd"></script>
+<script defer src="dist/app-5.js?v=660d0303e9"></script>
 <script defer src="dist/app-6.js?v=41a7fa7e8c"></script>
 <script defer src="dist/app-7.js?v=64b71a4933"></script>
 <script defer src="dist/app-8.js?v=5090bee8ec"></script>
