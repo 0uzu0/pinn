@@ -22,3 +22,15 @@ html.dark .fam-quick { background-color: #2E2C28; border-color: rgba(255,255,255
 html.dark .fam-quick-s, html.dark .sk-k, html.dark .sk-s, html.dark .sk-dayname, html.dark .sk-slot, html.dark .sk-tt th { color: rgba(237,234,226,0.55); }
 html.dark .fam-pass-row + .fam-pass-row, html.dark .sk-today-row + .sk-today-row, html.dark .sk-row + .sk-row, html.dark .sk-dayrow + .sk-dayrow, html.dark .sk-dayedit { border-color: rgba(255,255,255,0.1); }
 html.dark .fm-tile { filter: brightness(0.82) contrast(1.05); }
+
+/* Unified type scale of the Family tabs (overview, school & daycare, health): the same kind of content
+   uses the same size on every tab. ID-scoped so it also wins over add-on stylesheets that load later. */
+#famPane .font-head.text-xl { font-size: 1.125rem; line-height: 1.25; }
+#famPane .fz-act-btn, #famPane .fam-sos-btn { font-size: 0.75rem; }
+#famPane .sk-daygrid > div, #famPane .sk-dayrow, #famPane .sk-alert { font-size: 0.875rem; }
+#famPane .sk-badge, #famPane .sk-k, #famPane .sk-slot, #famPane .sk-cell small { font-size: 11px; }
+#famPane .sk-daywho, #famPane .sk-time-n { font-size: 11px; }
+#familySection #famPane .sk-today-row .text-sm { font-size: 0.875rem; line-height: 1.35; }
+#familySection #famPane .sk-today-row .text-\[11px\] { font-size: 11px; line-height: 1.4; }
+#famPane .fam-card > p.text-sm { font-size: 0.75rem; line-height: 1.5; }
+#famPane .fam-card.text-center > button.text-sm { font-size: 0.75rem; }

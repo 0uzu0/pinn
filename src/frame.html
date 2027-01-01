@@ -188,14 +188,19 @@
   // and the styles in css/supplement.css; this control stays inline so the loading UI exists before any
   // app chunk has run.
   var lazyViewBusyTimer = null;
-  window.pinnLazyBusy = function (on) {
-    if (!on) {
+  var lazyViewBusyOwners = {};
+  window.pinnLazyBusy = function (on, owner) {
+    owner = owner || 'lazy';
+    if (on) lazyViewBusyOwners[owner] = 1; else delete lazyViewBusyOwners[owner];
+    var any = false;
+    for (var key in lazyViewBusyOwners) { if (lazyViewBusyOwners[key]) { any = true; break; } }
+    var el = document.getElementById('lazyViewLoading');
+    if (!any) {
       if (lazyViewBusyTimer) { clearTimeout(lazyViewBusyTimer); lazyViewBusyTimer = null; }
-      var el = document.getElementById('lazyViewLoading');
       if (el) { el.classList.remove('is-on'); el.setAttribute('aria-hidden', 'true'); }
       return;
     }
-    if (lazyViewBusyTimer) return;
+    if (lazyViewBusyTimer || (el && el.classList.contains('is-on'))) return;
     lazyViewBusyTimer = setTimeout(function () {
       lazyViewBusyTimer = null;
       var el = document.getElementById('lazyViewLoading');
@@ -718,5 +723,45 @@ const APP_VERSION = '{{VERSION}}';
 
 <!-- @include versionlog.html -->
 <link rel="stylesheet" href="css/bell.css?v={{VERSION}}">
+<!-- Recipes: close the drawer first and let the loading card paint before the long list is rebuilt, so
+     switching to Recipes never freezes in the middle of the drawer transition. The scheduler lives inline
+     to keep the startup chunks inside the performance budget; the busy card itself is window.pinnLazyBusy. -->
+<script>
+(function () {
+  function install() {
+    if (typeof window.setView !== 'function' || window.setView.__pinnDeferredRecipes) return;
+    var original = window.setView;
+    var timer = null;
+    function busy(on) { if (typeof window.pinnLazyBusy === 'function') window.pinnLazyBusy(on, 'recipes'); }
+    function cancel() {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      busy(false);
+    }
+    function wrapped(view) {
+      var controls = document.getElementById('recipeControls');
+      var onRecipes = controls && !controls.classList.contains('hidden');
+      if (timer) {
+        if (view === 'recipes') return;
+        cancel();
+      }
+      if (view !== 'recipes' || onRecipes) return original.apply(this, arguments);
+      var drawerOpen = document.body.classList.contains('sidebar-open');
+      if (typeof setSidebar === 'function') setSidebar(false);
+      busy(true);
+      timer = setTimeout(function () {
+        timer = null;
+        try { original.call(window, 'recipes'); }
+        finally { busy(false); }
+      }, drawerOpen ? 320 : 170);
+    }
+    wrapped.__pinnDeferredRecipes = true;
+    window.setView = wrapped;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
+  else install();
+})();
+</script>
 </body>
 </html>

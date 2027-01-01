@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-E5mtRjfcfd2HX5OKD80X3lIp+aL8181+C9cdlGKajn0=' 'sha256-M+oFBi13uy/7M4JIzM+HHRQXVUvtbJLAAiLhP/6JsGM=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-OXmUdRBYpUOBn0344UamwCJKWp4gNPFDzM8FnJ19Bx0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-E5mtRjfcfd2HX5OKD80X3lIp+aL8181+C9cdlGKajn0=' 'sha256-zwbXKZY7g1LZGUpwk5tEs2SMclv5tSHR+WhwWZAQON4=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-OXmUdRBYpUOBn0344UamwCJKWp4gNPFDzM8FnJ19Bx0=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2220,6 +2220,17 @@ html.dark .fam-quick { background-color: #2E2C28; border-color: rgba(255,255,255
 html.dark .fam-quick-s, html.dark .sk-k, html.dark .sk-s, html.dark .sk-dayname, html.dark .sk-slot, html.dark .sk-tt th { color: rgba(237,234,226,0.55); }
 html.dark .fam-pass-row + .fam-pass-row, html.dark .sk-today-row + .sk-today-row, html.dark .sk-row + .sk-row, html.dark .sk-dayrow + .sk-dayrow, html.dark .sk-dayedit { border-color: rgba(255,255,255,0.1); }
 html.dark .fm-tile { filter: brightness(0.82) contrast(1.05); }
+
+
+#famPane .font-head.text-xl { font-size: 1.125rem; line-height: 1.25; }
+#famPane .fz-act-btn, #famPane .fam-sos-btn { font-size: 0.75rem; }
+#famPane .sk-daygrid > div, #famPane .sk-dayrow, #famPane .sk-alert { font-size: 0.875rem; }
+#famPane .sk-badge, #famPane .sk-k, #famPane .sk-slot, #famPane .sk-cell small { font-size: 11px; }
+#famPane .sk-daywho, #famPane .sk-time-n { font-size: 11px; }
+#familySection #famPane .sk-today-row .text-sm { font-size: 0.875rem; line-height: 1.35; }
+#familySection #famPane .sk-today-row .text-\[11px\] { font-size: 11px; line-height: 1.4; }
+#famPane .fam-card > p.text-sm { font-size: 0.75rem; line-height: 1.5; }
+#famPane .fam-card.text-center > button.text-sm { font-size: 0.75rem; }
  
 .kz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 14px 8px; }
 .kz-app { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 2px; cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
@@ -5693,14 +5704,19 @@ return v === null ? '' : v;
   // and the styles in css/supplement.css; this control stays inline so the loading UI exists before any
   // app chunk has run.
   var lazyViewBusyTimer = null;
-  window.pinnLazyBusy = function (on) {
-    if (!on) {
+  var lazyViewBusyOwners = {};
+  window.pinnLazyBusy = function (on, owner) {
+    owner = owner || 'lazy';
+    if (on) lazyViewBusyOwners[owner] = 1; else delete lazyViewBusyOwners[owner];
+    var any = false;
+    for (var key in lazyViewBusyOwners) { if (lazyViewBusyOwners[key]) { any = true; break; } }
+    var el = document.getElementById('lazyViewLoading');
+    if (!any) {
       if (lazyViewBusyTimer) { clearTimeout(lazyViewBusyTimer); lazyViewBusyTimer = null; }
-      var el = document.getElementById('lazyViewLoading');
       if (el) { el.classList.remove('is-on'); el.setAttribute('aria-hidden', 'true'); }
       return;
     }
-    if (lazyViewBusyTimer) return;
+    if (lazyViewBusyTimer || (el && el.classList.contains('is-on'))) return;
     lazyViewBusyTimer = setTimeout(function () {
       lazyViewBusyTimer = null;
       var el = document.getElementById('lazyViewLoading');
@@ -11285,5 +11301,45 @@ html.dark .nt-pts li, html.dark .nt-empty { color: rgba(255,255,255,0.75); }
     </div>
   </div>
 </div>
+<!-- Recipes: close the drawer first and let the loading card paint before the long list is rebuilt, so
+     switching to Recipes never freezes in the middle of the drawer transition. The scheduler lives inline
+     to keep the startup chunks inside the performance budget; the busy card itself is window.pinnLazyBusy. -->
+<script>
+(function () {
+  function install() {
+    if (typeof window.setView !== 'function' || window.setView.__pinnDeferredRecipes) return;
+    var original = window.setView;
+    var timer = null;
+    function busy(on) { if (typeof window.pinnLazyBusy === 'function') window.pinnLazyBusy(on, 'recipes'); }
+    function cancel() {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      busy(false);
+    }
+    function wrapped(view) {
+      var controls = document.getElementById('recipeControls');
+      var onRecipes = controls && !controls.classList.contains('hidden');
+      if (timer) {
+        if (view === 'recipes') return;
+        cancel();
+      }
+      if (view !== 'recipes' || onRecipes) return original.apply(this, arguments);
+      var drawerOpen = document.body.classList.contains('sidebar-open');
+      if (typeof setSidebar === 'function') setSidebar(false);
+      busy(true);
+      timer = setTimeout(function () {
+        timer = null;
+        try { original.call(window, 'recipes'); }
+        finally { busy(false); }
+      }, drawerOpen ? 320 : 170);
+    }
+    wrapped.__pinnDeferredRecipes = true;
+    window.setView = wrapped;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
+  else install();
+})();
+</script>
 </body>
 </html>
