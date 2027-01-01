@@ -217,6 +217,26 @@ function cssIsolationIssues(css) {
 // ---------- lifecycle (2.9.10.4) ----------
 // A page add-on has to register view.hide: pinn. calls it when the page is left. Timers are checked per file:
 // every setInterval() has to be stored in a variable and cleared with clearInterval(<name>) in the same file.
+// Global listeners (window/document/…) registered once at script load are app-level delegated handlers that stay
+// for the lifetime of the page on purpose. Everything else has to pair them with removeEventListener or an
+// AbortController signal in the same file. New files must do so; older files are exempted explicitly here.
+const PERSISTENT_GLOBAL_LISTENERS = [
+  'baby/js/sleep-night.js', 'baby/js/sleep.js', 'board/js/board.js', 'chat/js/chat.js', 'chat/js/chatgroups.js',
+  'contacts/js/contacts.js', 'contacts/js/contactslinks.js', 'health/js/health.js', 'home/js/home.js',
+  'homeassistant/js/homeassistant.js', 'homeassistant/js/homeassistantwall.js', 'kids/js/kidspage.js',
+  'location/js/location.js', 'location/js/locationuse.js', 'location/js/wayhome.js', 'pets/js/pets.js',
+  'polls/js/polls.js', 'security/js/security.js', 'shifts/js/shifts.js', 'vehicles/js/vehicles.js'
+];
+function globalListenerIssues(id, file, code) {
+  const re = /\b(window|document|globalThis|screen|visualViewport|navigator|location|history)\.addEventListener\s*\(/g;
+  const hits = [];
+  let m;
+  while ((m = re.exec(code))) hits.push('line ' + code.slice(0, m.index).split('\n').length + ': ' + m[1] + '.addEventListener()');
+  if (!hits.length) return [];
+  if (/\bremoveEventListener\s*\(|AbortController|signal\s*:/.test(code)) return [];
+  if (PERSISTENT_GLOBAL_LISTENERS.includes(id + '/' + file)) return [];
+  return hits.map(h => h + ' has no removeEventListener/AbortController in this file (or add the file to PERSISTENT_GLOBAL_LISTENERS when the listener is registered once at load)');
+}
 function timerLifecycleIssues(code) {
   const hits = [];
   const re = /\bsetInterval\s*\(/g;
@@ -405,7 +425,10 @@ ids.forEach(id => {
     else if (!viewHasHide(fs.readFileSync(path.join(base, regFile.path), 'utf8'))) r.error(where + ': client.view has no hide() (required: stop the page timers and listeners in view.hide, see addons/README.md, lifecycle)');
   }
   jsFiles.forEach(f => {
-    timerLifecycleIssues(fs.readFileSync(path.join(base, f.path), 'utf8')).forEach(msg => r.error(where + ': ' + f.path + ' ' + msg + ' (see addons/README.md, lifecycle)'));
+    const code = fs.readFileSync(path.join(base, f.path), 'utf8');
+    const rel = f.path.replace(/^pb_public\//, '');
+    timerLifecycleIssues(code).forEach(msg => r.error(where + ': ' + f.path + ' ' + msg + ' (see addons/README.md, lifecycle)'));
+    globalListenerIssues(id, rel, code).forEach(msg => r.error(where + ': ' + f.path + ' ' + msg + ' (see addons/README.md, lifecycle)'));
   });
   if (WRITE) fs.writeFileSync(manFile, JSON.stringify(man, null, 2) + '\n');
   if (!man.privat && !man.private) {

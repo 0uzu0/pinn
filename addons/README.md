@@ -174,6 +174,9 @@ addons/<id>/
 应用级常驻轮询可以保留，但请在 `window` 的 `pagehide` 中清理，并在 `pageshow`（`event.persisted` 为真）时重新启动。
 每个 `setInterval()` 的返回值都必须存进变量，并在同一个文件里用 `clearInterval(变量)` 清理——
 `node .github/scripts/check-addons.js` 会拒绝没有 `hide()` 的自有页面，以及没有对应清理的定时器。
+`window` / `document` 等全局目标上的 `addEventListener` 同样必须与 `removeEventListener` 或 `AbortController`
+的 `signal` 成对；只有脚本加载时注册一次、随页面存活的委托监听可以例外（旧文件列在检查脚本的
+`PERSISTENT_GLOBAL_LISTENERS` 中，新文件不再加入）。
 
 注册对象还可以提供 `destroy()`：当插件被运行时卸载时调用，用来停掉不属于单个页面的应用级定时器、解绑 `window`/`document`
 上的监听并释放缓存。`window.pinnAddon.unload('<id>')`（自 2.9.10.4 起）会先调用 `destroy()` 和 `view.hide(el)`，再移除
