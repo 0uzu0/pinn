@@ -126,8 +126,8 @@ function gsCollect(q) {
 
   // Settings: every entry of the menu of the settings page with its way, its search words and the text of its card
   // (js/settingsmenu.js, since 1.184.0)
-  if (settingsFullAccess() && typeof setmSearchItems === 'function') safe(() => {
-    setmSearchItems().forEach(it => {
+  if (settingsFullAccess()) safe(() => {
+    (typeof setmSearchItems === 'function' ? setmSearchItems() : []).forEach(it => {
       add('settings', {
         icon: '⚙️', typeLabel: tk('search.settings'), sub: it.path,
         run: it.open,

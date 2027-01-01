@@ -6968,7 +6968,7 @@ function renderSettings() {
 if (typeof setmRefreshHold === 'number') setmRefreshHold++;
 try { renderSettingsInner(); } finally {
 if (typeof setmRefreshHold === 'number') setmRefreshHold--;
-if (!setmRefreshHold && typeof setmRefresh === 'function') setmRefresh();
+if (typeof setmRefresh === 'function' && (typeof setmRefreshHold !== 'number' || !setmRefreshHold)) setmRefresh();
 }
 }
 function renderSettingsInner() {

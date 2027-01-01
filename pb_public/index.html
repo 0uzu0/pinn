@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-C1lHAi/bbtS5U1mzsaLf3gR8mO1riYF7JuNv3zMQJ3w=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5643,14 +5643,14 @@ return v === null ? '' : v;
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
   // Parts of the app under pb_public/js/ – every file registers itself in window.PINN_PARTS at its end
-  var PINN_APP_PARTS = ['storagemove', 'idlemode', 'textcore', 'languages', 'region', 'weathericons', 'symbols', 'symbols2', 'symbols3', 'scenes', 'banner', 'bannerpicker', 'symbolpicker', 'basics', 'lazyload', 'popups', 'timewheel', 'connection', 'user', 'alerts', 'apikeys', 'vocab', 'servermessages', 'serveraccess', 'keyboard', 'tabarrows', 'loginscreen', 'dashboard', 'dashboardbackground', 'profilepicker', 'pinentry', 'dashboardsession', 'dashboardaccount', 'familyadmin', 'setupstart', 'export', 'mainadmin', 'login', 'account', 'profiles', 'state', 'uistate', 'recipeimages', 'merge', 'persist', 'design', 'langsettings', 'standardnames', 'overview', 'familytile', 'birthdayparty', 'weathertile', 'birthdays', 'overviewsettings', 'familysync', 'areas', 'undo', 'calendarsources', 'icsparser', 'timelayout', 'eventdetails', 'calendarfile', 'weather', 'residence', 'holidays', 'members', 'profilepicture', 'member', 'kidsdata', 'calendarview', 'calendarlanes', 'calendartouch', 'mealplan', 'recipeparser', 'recipedialog', 'recipeframe', 'recipeamounts', 'shopping', 'shoppinglists', 'shoppinginput', 'recipes', 'recipeactions', 'trash', 'offline', 'taskextras', 'appbadge', 'trips', 'taskdata', 'household', 'rotation', 'tasksteps', 'tasks', 'smarthome', 'events', 'clashes', 'quickentry', 'views', 'versioncheck', 'backups', 'devices', 'unlock', 'menulock', 'errorlog', 'versionlog', 'settings', 'qrcode', 'invites', 'autodark', 'winterlook', 'calsync', 'calendaraccount', 'calendarservice', 'financeexpense', 'finrec', 'finance', 'funds', 'pantry', 'barcodescan', 'pantry2', 'savings', 'savingsetf', 'allowance', 'financeimport', 'contractdocs', 'contractdialogs', 'contractform', 'contracts', 'formwindow', 'docoutbox', 'documents', 'pdfreader', 'resume', 'appstart', 'listpopups', 'lists', 'globalsearch', 'familymap', 'familysos', 'emergencycard', 'family', 'timezone', 'shortcuts', 'quickwindows', 'menubar', 'streaks', 'returnkey', 'settingsmenu', 'notices', 'help', 'extensions', 'extensionapi', 'extensioncard', 'oldnames', 'outlook', 'pullrefresh'];
+  var PINN_APP_PARTS = ['storagemove', 'idlemode', 'textcore', 'languages', 'region', 'weathericons', 'symbols', 'symbols2', 'symbols3', 'scenes', 'banner', 'bannerpicker', 'symbolpicker', 'basics', 'lazyload', 'popups', 'timewheel', 'connection', 'user', 'alerts', 'apikeys', 'vocab', 'servermessages', 'serveraccess', 'keyboard', 'tabarrows', 'loginscreen', 'dashboard', 'dashboardbackground', 'profilepicker', 'pinentry', 'dashboardsession', 'dashboardaccount', 'familyadmin', 'setupstart', 'export', 'mainadmin', 'login', 'account', 'profiles', 'state', 'uistate', 'recipeimages', 'merge', 'persist', 'design', 'langsettings', 'standardnames', 'overview', 'familytile', 'birthdayparty', 'weathertile', 'birthdays', 'overviewsettings', 'familysync', 'areas', 'undo', 'calendarsources', 'icsparser', 'timelayout', 'eventdetails', 'calendarfile', 'weather', 'residence', 'holidays', 'members', 'profilepicture', 'member', 'kidsdata', 'calendarview', 'calendarlanes', 'calendartouch', 'mealplan', 'recipeparser', 'recipedialog', 'recipeframe', 'recipeamounts', 'shopping', 'shoppinglists', 'shoppinginput', 'recipes', 'recipeactions', 'trash', 'offline', 'taskextras', 'appbadge', 'trips', 'taskdata', 'household', 'rotation', 'tasksteps', 'tasks', 'smarthome', 'events', 'clashes', 'quickentry', 'views', 'versioncheck', 'backups', 'devices', 'unlock', 'menulock', 'errorlog', 'versionlog', 'settings', 'qrcode', 'invites', 'autodark', 'winterlook', 'calsync', 'calendaraccount', 'calendarservice', 'financeexpense', 'finrec', 'finance', 'funds', 'pantry', 'barcodescan', 'pantry2', 'savings', 'savingsetf', 'allowance', 'financeimport', 'contractdocs', 'contractdialogs', 'contractform', 'contracts', 'formwindow', 'docoutbox', 'documents', 'pdfreader', 'resume', 'appstart', 'listpopups', 'lists', 'globalsearch', 'familymap', 'familysos', 'emergencycard', 'family', 'timezone', 'shortcuts', 'quickwindows', 'menubar', 'streaks', 'returnkey', 'notices', 'help', 'extensions', 'extensionapi', 'extensioncard', 'oldnames', 'outlook', 'pullrefresh'];
   // Styles of the app under pb_public/css/ (since 1.96) – since the bundles they are inline: one
   // <style data-pinn-app="…"> in the head of index.html and one at the end of the page (terminal, glocke).
   // Inline because a render-blocking <link> costs a round trip before the first paint.
   var PINN_APP_STYLES = ["app","app-tail"];
   // Lazy script groups (since 2.9.10.0): { group: { src, files, views, deps } }, filled in by src/bundle.js from
   // the @lazy markers at the script list and loaded on demand by js/lazyload.js.
-  var PINN_LAZY = {"receipts":{"src":"dist/lazy-receipts.js?v=0c803fac00","files":["receipts"],"views":["lists"],"deps":[]},"cooking":{"src":"dist/lazy-cooking.js?v=2df8938e72","files":["recipeplus","cookmode"],"views":["recipes"],"deps":["receipts"]},"bankimport":{"src":"dist/lazy-bankimport.js?v=0b2d740d94","files":["bankimport"],"views":["finance"],"deps":[]}};
+  var PINN_LAZY = {"receipts":{"src":"dist/lazy-receipts.js?v=0c803fac00","files":["receipts"],"views":["lists"],"deps":[]},"cooking":{"src":"dist/lazy-cooking.js?v=2df8938e72","files":["recipeplus","cookmode"],"views":["recipes"],"deps":["receipts"]},"bankimport":{"src":"dist/lazy-bankimport.js?v=0b2d740d94","files":["bankimport"],"views":["finance"],"deps":[]},"settingsmenu":{"src":"dist/lazy-settingsmenu.js?v=a69c35113d","files":["settingsmenu"],"views":["settings"],"deps":[]}};
   // Boot splash: covers the static HTML shell until scripts, lock check and auth decide what to show.
   // Invariants kept in sync on DOM changes and page lifecycle events:
   // - When a full-screen surface (sign-in, family picker, invite, forced password, main admin, app lock,
@@ -11072,15 +11072,15 @@ let lastIcsSync = null;
 const APP_VERSION = '2.9.10.3';
 
 </script>
-<!-- 150 app scripts in 8 ordered chunks, bundled by src/build.js; 3 lazy group(s) in dist/lazy-*.js -->
-<script defer src="dist/app-1.js?v=f8ae7cbf5a"></script>
-<script defer src="dist/app-2.js?v=c645b08305"></script>
+<!-- 149 app scripts in 8 ordered chunks, bundled by src/build.js; 4 lazy group(s) in dist/lazy-*.js -->
+<script defer src="dist/app-1.js?v=e768cd9a32"></script>
+<script defer src="dist/app-2.js?v=87b0852d15"></script>
 <script defer src="dist/app-3.js?v=0041c8db02"></script>
-<script defer src="dist/app-4.js?v=1839e5632f"></script>
+<script defer src="dist/app-4.js?v=7118103b1b"></script>
 <script defer src="dist/app-5.js?v=110cfb0b5c"></script>
 <script defer src="dist/app-6.js?v=b905d136c9"></script>
-<script defer src="dist/app-7.js?v=59b2260783"></script>
-<script defer src="dist/app-8.js?v=9eb07c9026"></script>
+<script defer src="dist/app-7.js?v=fc8f441a1f"></script>
+<script defer src="dist/app-8.js?v=ac6540a03e"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
      in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->
@@ -11091,6 +11091,7 @@ const APP_VERSION = '2.9.10.3';
 <!-- @lazy receipts: receipts.js views=lists -->
 <!-- @lazy cooking: recipeplus.js cookmode.js views=recipes deps=receipts -->
 <!-- @lazy bankimport: bankimport.js views=finance -->
+<!-- @lazy settingsmenu: settingsmenu.js views=settings -->
 
 <!-- ==========================================================
      Changelog as a terminal (Settings → System → Versions-Log)

@@ -2265,8 +2265,8 @@ add('menu', { icon: '💡', typeLabel: tk('search.type.menu'), sub: tk('help.sub
 });
 
 
-if (settingsFullAccess() && typeof setmSearchItems === 'function') safe(() => {
-setmSearchItems().forEach(it => {
+if (settingsFullAccess()) safe(() => {
+(typeof setmSearchItems === 'function' ? setmSearchItems() : []).forEach(it => {
 add('settings', {
 icon: '⚙️', typeLabel: tk('search.settings'), sub: it.path,
 run: it.open,
@@ -6458,645 +6458,1337 @@ if (document.body) watch(); else document.addEventListener('DOMContentLoaded', w
 (window.PINN_PARTS = window.PINN_PARTS || []).push('returnkey');
 
 ;
-/* js/settingsmenu.js */
-
-
-
-
-const SETM_GROUP_IDS = ['profile', 'appearance', 'start', 'notifications', 'family', 'everyday', 'tech', 'admin', 'help'];
-
-const SETM_ADDON_HOME = { sprache: 'tech' };
-function setmGroupId(g) { g = String(g || ''); try { return PINN_VOCAB.value('settingsGroup', g); } catch (e) { return g; } }
-const SETM_NARROW = '(max-width: 719.98px)'; 
+/* js/notices.js */
 
 
 
 
 
-const SETM_DISPLAY = '[data-tk="settings.display.title"]', SETM_MEMBERS = '[data-tk="settings.members.title"]';
-const SETM_TASKS = '[data-tk="settings.tasks.title"]', SETM_PUSH = '#pushSection', SETM_CAL = '#settingsCalendarAccordion';
-const SETM_LANG = '#settingsLanguageAccordion', SETM_SHORT = '#settingsShortcutsAccordion', SETM_SHOP = '#settingsShoppingAccordion';
-const SETM_LOCK = '#settingsLockAccordion', SETM_SYS = '#settingsSystemAccordion';
-const SETM_PUSH_OPT = { stop: '#pushSettingsBox', device: true };
-const SETM_GROUPS = [
-['profile', '👤', 'setm.g.profile', [
-['setm.s.account', [
-['account.changePassword', '#accountCard', { part: 'account', click: '#openChangePasswordBtn' }],
-['devices.title', '#devicesSection'],
-['common.logOut', '#accountCard', { part: 'account' }],
-]],
-['recipe.trash.title', [
-['recipe.trash.title', '#settingsTrashAccordion'],
-]],
-['setm.s.lock', [
-['setm.e.pin', SETM_LOCK, { part: 'pin' }],
-['lockc.appTitle', SETM_LOCK, { part: 'applock' }],
-['mlock.title', SETM_LOCK, { part: 'menulock' }],
-]],
-]],
-['appearance', '🎨', 'settings.display.title', [
-['setm.s.dark', [
-['settings.display.darkMode', SETM_DISPLAY, { part: 'dark', own: 'dark' }],
-]],
-['setm.s.colors', [
-['settings.display.customColors', SETM_DISPLAY, { part: 'colors' }],
-['setm.e.seasons', '#seasonDetails'],
-['settings.tasks.animation', SETM_TASKS, { part: 'animation' }],
-['sr.title', '#settingsStreakAccordion'],
-]],
-['setm.s.view', [
-['navbar.title', '#settingsNavBarAccordion'],
-]],
-['settings.region.title', [
-['settings.region.language', SETM_LANG, { part: 'language' }],
-['setm.e.region', SETM_LANG, { part: 'region' }],
-]],
-]],
-['start', '🏠', 'setm.g.start', [
-['settings.overview.title', [
-['settings.overview.subtitle', '[data-tk="settings.overview.title"]'],
-]],
-['settings.shortcuts.title', [
-['setm.e.kzApps', SETM_SHORT, { part: 'shortcutapps' }],
-['setm.e.kzLayout', SETM_SHORT, { part: 'shortcutrows' }],
-]],
-]],
-['notifications', '🔔', 'account.push.title', [
-['setm.s.device', [
-['setm.e.pushDevice', SETM_PUSH, { part: 'device' }],
-['quiet.title', SETM_PUSH, Object.assign({ part: 'quiet' }, SETM_PUSH_OPT)],
-]],
-['setm.s.eventsTasks', [
-['setm.e.pushEvents', SETM_PUSH, Object.assign({ part: 'events' }, SETM_PUSH_OPT)],
-['setm.e.pushAssign', SETM_PUSH, Object.assign({ part: 'assignments' }, SETM_PUSH_OPT)],
-['account.push.completedTitle', SETM_PUSH, Object.assign({ part: 'tasks' }, SETM_PUSH_OPT)],
-]],
-['setm.s.messages', [
-['nav.board', SETM_PUSH, Object.assign({ part: 'board' }, SETM_PUSH_OPT)],
-['nav.chat', SETM_PUSH, Object.assign({ part: 'chat' }, SETM_PUSH_OPT)],
-]],
-['setm.s.household', [
-['setm.e.pushPantry', SETM_PUSH, Object.assign({ part: 'pantry' }, SETM_PUSH_OPT)],
-]],
-['setm.s.outlook', [
-['settings.outlook.title', '#settingsOutlookAccordion'],
-['setm.e.pushUpdates', SETM_PUSH, Object.assign({ part: 'updates' }, SETM_PUSH_OPT)],
-]],
-]],
-['family', '👨‍👩‍👧', 'setm.g.family', [
-['setm.s.people', [
-['settings.members.title', SETM_MEMBERS, { part: 'members' }],
-['setm.e.household', SETM_MEMBERS, { part: 'housing' }],
-]],
-['settings.home.title', [
-['setm.e.address', '#homeSettingsAccordion'],
-]],
-]],
-['everyday', '📅', 'setm.g.daily', [
-['settings.calendar.title', [
-['setm.e.calAccounts', SETM_CAL, { part: 'calendars' }],
-['settings.holidays.title', SETM_CAL, { part: 'holidays' }],
-]],
-['settings.shopping.title', [
-['settings.shopping.mainShop', SETM_SHOP, { part: 'mainshop' }],
-['settings.shopping.specialLists', SETM_SHOP, { part: 'speciallists' }],
-['settings.shopping.categories', SETM_SHOP, { part: 'categories' }],
-]],
-['settings.tasks.title', [
-['settings.tasks.householdTasks', SETM_TASKS, { part: 'household' }],
-['settings.tasks.cleanup', SETM_TASKS, { part: 'cleanup' }],
-]],
-]],
-['tech', '💡', 'setm.g.tech', [
-['settings.smartHome.title', [
-['setm.e.smartDevices', '#settingsSmartHomeAccordion'],
-['security.title', '#settingsSecurityAccordion', { admin: true }],
-]],
-]],
-['admin', '🛠️', 'setm.g.admin', [
-['setm.s.people', [
-['account.profiles.title', '#settingsProfilesNest', { admin: true }],
-['guests.title', '#guestMenuWrap', { admin: true }],
-]],
-['dashc.title', [
-['account.dashDevices.title', '#dashDevicesNest', { admin: true }],
-['account.dashBg.title', '#dashBgWrap', { admin: true }],
-['account.dashCount.title', '#dashCountWrap', { admin: true }],
-]],
-['setm.s.extensions', [
-['addon.card.title', '#settingsAddonsAccordion'],
-]],
-['settings.system.title', [
-['settings.system.sync', SETM_SYS, { admin: true, part: 'sync' }],
-['setm.e.updates', SETM_SYS, { admin: true, part: 'version' }],
-['settings.system.backups', SETM_SYS, { admin: true, part: 'backups' }],
-['settings.system.errorLog', SETM_SYS, { admin: true, part: 'errorlog' }],
-['sys.access.title', SETM_SYS, { admin: true, part: 'network' }],
-['settings.system.data', SETM_SYS, { admin: true, part: 'data' }],
-]],
-]],
-['help', '❓', 'setm.g.help', [
-['help.title', [
-['help.settings.title', '#settingsHelpAccordion'],
-]],
-['setm.s.about', [
-['', '#settingsGithubAccordion', { name: 'GitHub' }],
-]],
-]],
-];
-let setmSelected = ''; 
-let setmDetail = null; 
-let setmQuery = '';
-let setmLastView = '';
-let setmReturn = ''; 
-
-
-let setmGroupsCache = null;
-let setmNavDrawn = null; 
-let setmMarked = []; 
-const setmById = (id) => document.getElementById(id);
-const setmView = () => setmById('settingsView');
-const setmIn = (sel) => { const r = setmView(); try { return r ? r.querySelector(sel) : null; } catch (e) { return null; } };
-function setmFull() { try { return settingsFullAccess(); } catch (e) { return false; } }
-function setmActive() { const v = setmView(); return !!v && v.classList.contains('setm-on'); }
-function setmNarrow() { try { return window.matchMedia(SETM_NARROW).matches; } catch (e) { return true; } }
-function setmChildLocked() { try { return childLockActive(); } catch (e) { return false; } }
-function setmMake(tag, cls, text) {
-const el = document.createElement(tag);
-if (cls) el.className = cls;
-if (text) el.textContent = text;
-return el;
-}
-function setmButton(cls, run) {
-const b = setmMake('button', cls);
-b.type = 'button';
-b.addEventListener('click', run);
-return b;
+function hwLayout() {
+const header = document.querySelector('#appShell > header');
+const top = Math.round((header ? header.getBoundingClientRect().bottom : 60) + 8);
+const b = document.getElementById('hwBanner');
+let next = top;
+if (b && !b.classList.contains('hidden')) {
+b.style.top = top + 'px';
+next = top + b.offsetHeight + 8;
 }
 
-function setmFold(s) {
-return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const lp = document.getElementById('lpBanner');
+if (lp && !lp.classList.contains('hidden')) {
+lp.style.top = next + 'px';
+next = next + lp.offsetHeight + 8;
 }
+
+const ab = document.getElementById('abBanner');
+if (ab && !ab.classList.contains('hidden')) {
+ab.style.top = next + 'px';
+next = next + ab.offsetHeight + 8;
+}
+const hint = document.getElementById('ntHint');
+if (hint && !hint.classList.contains('hidden')) hint.style.top = next + 'px';
+}
+function hwBannerOffset() {
+const b = document.getElementById('hwBanner');
+const hw = b && !b.classList.contains('hidden') ? b.offsetHeight + 8 : 0;
+const lpb = document.getElementById('lpBanner');
+const lp = lpb && !lpb.classList.contains('hidden') ? lpb.offsetHeight + 8 : 0;
+let ab = 0;
+try { ab = abBannerOffset(); } catch (e) { ab = 0; }
+return hw + lp + ab;
+}
+function hwSosVibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {   } }
+
+async function hwSosBrowserPos() {
+try {
+if (!navigator.geolocation || !navigator.permissions || !navigator.permissions.query) return null;
+const st = await navigator.permissions.query({ name: 'geolocation' });
+if (!st || st.state !== 'granted') return null;
+return await new Promise((resolve) => {
+const t = setTimeout(() => resolve(null), 2500);
+navigator.geolocation.getCurrentPosition(
+(p) => { clearTimeout(t); resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: Math.round(p.coords.accuracy || 0) || null }); },
+() => { clearTimeout(t); resolve(null); },
+{ enableHighAccuracy: true, timeout: 2500, maximumAge: 60000 }
+);
+});
+} catch (e) { return null; }
+}
+
+
+var LS_NT_SEEN = 'pinn.notices.seen';
+var LS_NT_HIDDEN_NEWS = 'pinn.notices.hidden'; 
+var LS_NT_HIDDEN_HW = 'pinn.notices.waysHomeHidden'; 
+var LS_NT_ACT = 'pinn.notices.family'; 
+var ntSwipe = null; 
+var ntSwipeEndedAt = 0; 
+var ntClearing = false; 
+var ntRenderDeferred = false; 
+var ntActMem = null; 
+var ntActBusy = false;
+var ntActLastFetch = 0;
+var ntPanelSeenBefore = 0; 
+var ntUrlParams = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
+var ntStarted = false;
+var ntPanelOpen = false;
+var ntKnownPending = null; 
+var ntAutoAsked = new Set(); 
+var ntHiddenAt = 0;
  
-function setmPartNodes(card, part) {
-if (!card || !part) return [];
-const hits = Array.from(card.querySelectorAll('[data-set-part]'))
-.filter(n => n.getAttribute('data-set-part').split(/\s+/).includes(part));
-return hits.filter(n => !hits.some(o => o !== n && o.contains(n))); 
+function ntFamily() { return (currentUser() && currentUser().family) || ''; }
+function ntReadLs(key) {
+try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v && v.family === ntFamily() ? v : null; } catch (e) { return null; }
 }
-function setmNodesOf(t) {
-let nodes = setmPartNodes(t.card, t.part);
-
-if (t.device) {
-const box = t.card.querySelector('#pushSettingsBox');
-if (box && box.classList.contains('hidden')) nodes = setmPartNodes(t.card, 'device').concat(nodes);
+function ntWriteLs(key, obj) {
+try { localStorage.setItem(key, JSON.stringify({ ...obj, family: ntFamily() })); } catch (e) {   }
 }
-return nodes;
+function ntCmpVer(a, b) {
+const pa = String(a || '0').split('.').map(Number), pb = String(b || '0').split('.').map(Number);
+for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+const x = pa[i] || 0, y = pb[i] || 0;
+if (x !== y) return x > y ? 1 : -1;
 }
- 
-const setmCardOf = (el) => el.closest('#accountCard, details');
-
-function setmHidden(el, stop) {
-for (let d = el; d && d !== stop && d.id !== 'settingsView'; d = d.parentElement) {
-if (d.classList.contains('hidden') || d.classList.contains('pa-off') || getComputedStyle(d).display === 'none') return true;
-}
-return false;
-}
-function setmTarget(sel, o) {
-const el = setmIn(sel);
-const card = el && setmCardOf(el);
-if (!card || setmHidden(card)) return null;
-const t = { el: el, card: card, click: o.click, part: o.part, device: !!o.device };
-if (o.part) {
-const nodes = setmPartNodes(card, o.part);
-const stop = o.stop ? card.querySelector(o.stop) : null;
-if (!nodes.length || nodes.every(n => setmHidden(n, stop || card))) return null;
-}
-return t;
-}
-function setmNameOf(key, o) {
-if (o && o.name) return o.name;
-try { return tk(key); } catch (e) { return key; }
-}
-function setmCardTitle(card) {
-const t = card.querySelector(':scope > summary .sa-title') || card.querySelector('.sa-title');
-return t ? t.textContent.trim() : '';
-}
-function setmGroupIcon(id, icon) {
-if (id === 'family') { try { return PINN_I18N.famIcon(); } catch (e) {   } }
-return icon;
+return 0;
 }
 
-function setmBuildMenu() {
-const v = setmView();
-if (!v) return [];
-const on = v.classList.contains('setm-on');
-v.classList.remove('setm-on');
-try { return setmCollect(); } finally { if (on) v.classList.add('setm-on'); }
+function ntShortAddr(name) {
+const parts = String(name || '').split(',').map(x => x.trim()).filter(Boolean)
+.filter(x => !/^(Deutschland|Germany|\u00d6sterreich|Schweiz)$/i.test(x))
+.filter(x => !/^(Landkreis|Kreis|Regierungsbezirk|Verwaltungsgemeinschaft)\b/i.test(x))
+.filter(x => !/^(Baden-W\u00fcrttemberg|Bayern|Berlin|Brandenburg|Bremen|Hamburg|Hessen|Mecklenburg-Vorpommern|Niedersachsen|Nordrhein-Westfalen|Rheinland-Pfalz|Saarland|Sachsen|Sachsen-Anhalt|Schleswig-Holstein|Th\u00fcringen)$/i.test(x));
+return parts.slice(0, 5).join(', ').slice(0, 200);
 }
-function setmCollect() {
-const used = [];
-const groups = SETM_GROUPS.map(([id, icon, key, sections]) => ({
-id: id, icon: setmGroupIcon(id, icon), label: setmNameOf(key),
-sections: sections.map(([title, entries]) => ({
-title: setmNameOf(title),
-entries: entries.map(([name, sel, opts]) => {
-const o = opts || {}, t = setmTarget(sel, o);
-if (!t) return null;
-used.push(t.card);
-return { name: setmNameOf(name, o), admin: !!o.admin, own: o.own, keywords: '', target: t };
-}).filter(Boolean),
-})),
+function ntWhen(iso) {
+const t = typeof iso === 'number' ? iso : Date.parse(iso || '');
+if (!t) return '';
+const d = new Date(t);
+const today = new Date();
+const yest = new Date(); yest.setDate(yest.getDate() - 1);
+const hm = d.toLocaleTimeString(sysLocale(), { hour: '2-digit', minute: '2-digit' });
+if (d.toDateString() === today.toDateString()) return tk('bell.todayAt', { time: hm });
+if (d.toDateString() === yest.toDateString()) return tk('bell.yesterdayAt', { time: hm });
+return tk('bell.dateAt', { date: d.toLocaleDateString(sysLocale(), { weekday: 'short', day: 'numeric', month: 'short' }), time: hm });
+}
+
+
+function ntK(key, vals) {
+const marks = {}, html = [];
+Object.keys(vals || {}).forEach(k => {
+if (k === 'n') { marks.n = vals.n; return; }
+marks[k] = '\u0001' + html.length + '\u0002';
+html.push(vals[k]);
+});
+return escapeHtml(tk(key, marks)).replace(/\u0001(\d+)\u0002/g, (m, i) => (html[+i] != null ? String(html[+i]) : ''));
+}
+
+var NT_WORDS = {
+Jemand: 'lists.someone', Foto: 'bell.word.photo', Zettel: 'bell.word.note', Liste: 'bell.word.list', Umfrage: 'bell.word.poll',
+Countdown: 'bell.word.countdown', Dokument: 'bell.word.document', Vertrag: 'bell.word.contract', Fahrzeug: 'bell.word.vehicle',
+Buchung: 'bell.word.transaction', Einkaufsliste: 'bell.word.shoppingList', Kasse: 'bell.word.fund', Einkauf: 'bell.word.shopping',
+};
+function ntW(s) {
+s = String(s || '');
+return Object.prototype.hasOwnProperty.call(NT_WORDS, s) ? tk(NT_WORDS[s]) : s;
+}
+
+function ntClock(ms) {
+if (!ms) return '';
+const d = new Date(ms);
+const t = tk('bell.clock', { time: d.toLocaleTimeString(sysLocale(), { hour: '2-digit', minute: '2-digit' }) });
+return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString(sysLocale(), { day: '2-digit', month: '2-digit' }) + ', ' + t;
+}
+function ntDur(min) {
+const n = Math.max(1, Math.round(Number(min) || 0));
+return n >= 60 ? tk('bell.durHM', { h: Math.floor(n / 60), m: n % 60 }) : tk('loc.durMin', { n });
+}
+
+function ntEventZ(e) {
+const z = String((e && e.z) || '');
+if (!z) return z;
+const m = String((e && e.d) || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+if (!m) return z;
+const day = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(sysLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' });
+const tm = z.match(/(\d\d:\d\d) Uhr/);
+return tm ? tk('bell.dateAt', { date: day, time: tm[1] }) : day;
+}
+
+function ntApplyAuto(list) {
+let changed = false;
+shoppingPlans = shoppingPlans.map(p => {
+if (p.auto) return p;
+const x = list.find(e => e && (e.task || e.aufgabe) === p.id); 
+if (!x) return p;
+changed = true;
+const lists = x.lists || x.listen;
+return { ...p, auto: { time: Number(x.time || x.zeit) || Date.now(), memberId: x.memberId || '', who: x.who || x.wer || '', minutes: Number(x.minutes || x.minuten) || 0, lists: Array.isArray(lists) ? lists : [] } };
+});
+if (changed) { persistState(); ntRefresh(); }
+}
+
+
+function ntPurchases() {
+if (isCurrentUserGuest() || !isViewAllowed('finance')) return [];
+return shoppingPlans
+.filter(p => !p.bookedAt)
+.map(p => {
+const task = taskRecords.find(a => a.id === p.id);
+if (!task || !task.done) return null;
+const lists = p.listIds.map(id => getShoppingList(id)).filter(Boolean);
+return lists.length ? { plan: p, task, lists } : null;
+})
+.filter(Boolean)
+.sort((a, b) => String(b.task.doneAt || '').localeCompare(String(a.task.doneAt || '')));
+}
+function ntSeenVersion() {
+let v = '';
+try { v = localStorage.getItem(LS_NT_SEEN) || ''; } catch (e) { v = ''; }
+if (!v) {
+
+const all = changelogData();
+if (all.length < 2) return '';
+v = all[1].v;
+try { localStorage.setItem(LS_NT_SEEN, v); } catch (e) {   }
+}
+return v;
+}
+function ntHiddenRead(key) {
+try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; }
+}
+function ntHiddenAdd(key, id, max) {
+const list = ntHiddenRead(key).filter(x => x !== id);
+list.push(String(id));
+try { localStorage.setItem(key, JSON.stringify(list.slice(-(max || 60)))); } catch (e) {   }
+}
+
+
+let ntNewsAsked = false;
+function ntNewsEnsure() {
+if (changelogData().length || ntNewsAsked) return;
+ntNewsAsked = true;
+changelogLoadTexts().then(ok => { ntNewsAsked = false; if (ok) ntRefresh(); });
+}
+function ntNews() {
+const all = changelogData();
+if (!all.length) { ntNewsEnsure(); return []; }
+const seen = ntSeenVersion();
+if (!seen) return [];
+const hidden = new Set(ntHiddenRead(LS_NT_HIDDEN_NEWS));
+return all.map(changelogEntry).filter(e => ntCmpVer(e.v, seen) > 0 && !hidden.has(e.v));
+}
+function ntMarkNewsRead() {
+try { localStorage.setItem(LS_NT_SEEN, APP_VERSION); localStorage.removeItem(LS_NT_HIDDEN_NEWS); } catch (e) {   }
+ntRefresh();
+}
+
+
+var NT_ACT_MAX_AGE = 3 * 24 * 60 * 60 * 1000;
+function ntActKey() {
+const u = currentUser();
+return { family: ntFamily(), user: (u && u.id) || '' };
+}
+function ntActState() {
+const k = ntActKey();
+if (ntActMem && ntActMem.family === k.family && ntActMem.user === k.user) return ntActMem;
+let st = null;
+try { st = JSON.parse(localStorage.getItem(LS_NT_ACT) || 'null'); } catch (e) { st = null; }
+if (!st || st.family !== k.family || st.user !== k.user || !Array.isArray(st.list)) {
+
+st = { family: k.family, user: k.user, list: [], seenAt: Date.now(), hidden: {} };
+}
+if (!st.hidden || typeof st.hidden !== 'object') st.hidden = {};
+if (!Number(st.seenAt)) st.seenAt = Date.now();
+
+st.list = st.list.map(x => (x && x.kind && x.kind !== 'push' && PINN_VOCAB.changed('noticeKind', x.kind)) ? ntActNormalize(x) : x).filter(Boolean);
+ntActMem = st;
+return st;
+}
+function ntActSave() {
+if (!ntActMem) return;
+try { localStorage.setItem(LS_NT_ACT, JSON.stringify(ntActMem)); } catch (e) {   }
+}
+
+
+
+function ntActNormalize(raw) {
+const x = PINN_API_KEYS.toNew(raw || {});
+if (!x || !x.id || !x.kind) return null;
+return {
+
+id: String(x.id), kind: PINN_VOCAB.value('noticeKind', String(x.kind)),
+target: x.kind === 'push' ? String(x.target || '') : PINN_VOCAB.value('noticeTarget', String(x.target || '')),
+type: x.kind === 'push' ? String(x.type || '') : PINN_VOCAB.value('noticeType', PINN_VOCAB.value('listType', String(x.type || ''))),
+who: String(x.who || ''), member: String(x.member || ''), name: String(x.name || ''),
+title: String(x.title || ''), count: Math.max(1, Number(x.count) || 1),
+text: String(x.text || ''), link: String(x.link || ''),
+entries: Array.isArray(x.entries) ? x.entries.filter(e => e && e.t).slice(0, 12) : [],
+time: Number(x.time) || Date.now(),
+};
+}
+
+
+
+const NT_LOCK_KEYS = {
+'shopping': 'lists', 'shopping-list': 'lists', 'shopping-done': 'lists', 'shopping-removed': 'lists', 'shopping-list-renamed': 'lists', 'shopping-list-removed': 'lists',
+'list': 'lists', 'list-new': 'lists', 'list-done': 'lists', 'list-renamed': 'lists', 'list-removed': 'lists',
+'meal': 'recipes', 'recipe': 'recipes', 'task': 'tasks', 'task-done': 'tasks', 'event': 'calendar', 'pantry': 'pantry',
+'emergency-pass': ['family', 'family:gesundheit'],
+'expense': ['finance', 'finance:expenses'], 'settlement': ['finance', 'finance:expenses'], 'contract': ['finance', 'finance:contracts'],
+'vehicle': 'vehicles', 'vehicle-log': 'vehicles', 'document': 'documents',
+};
+function ntActAllowed(a) {
+if (NT_LOCK_KEYS[a.kind] && typeof mlsHidden === 'function' && mlsHidden(NT_LOCK_KEYS[a.kind])) return false;
+switch (a.kind) {
+case 'push': return true; 
+case 'shopping': case 'shopping-list': case 'shopping-done': case 'shopping-removed':
+case 'shopping-list-renamed': case 'shopping-list-removed':
+return isViewAllowed('lists');
+case 'list': case 'list-new': case 'list-done': case 'list-renamed': case 'list-removed': {
+if (!isViewAllowed('lists')) return false;
+const l = familyLists.find(x => x.id === a.target);
+return !l || lsVisible(l); 
+}
+case 'meal': return isViewAllowed('recipes') || isViewAllowed('overview');
+case 'recipe': return isViewAllowed('recipes');
+case 'task': case 'task-done': {
+if (!isViewAllowed('tasks')) return false;
+if (!childLockActive()) return true;
+return a.entries.some(e => e && taskRecords.some(x => x.id === e.id)); 
+}
+case 'event': return isViewAllowed('calendar') || isViewAllowed('overview');
+case 'pantry': return isViewAllowed('pantry');
+case 'member': return true;
+case 'emergency-pass': return isViewAllowed('family');
+case 'expense': case 'settlement': case 'contract':
+return !isCurrentUserGuest() && isViewAllowed('finance');
+case 'vehicle': case 'vehicle-log':
+return !isCurrentUserGuest() && (isViewAllowed('vehicles') || isViewAllowed('finance'));
+case 'document': return !isCurrentUserGuest() && isViewAllowed('documents');
+
+default: return typeof paBellAllowed === 'function' && paBellAllowed(a);
+}
+}
+function ntActivities() {
+if (!ntStarted || !ntFamily()) return [];
+const st = ntActState();
+const me = st.user;
+const min = Date.now() - NT_ACT_MAX_AGE;
+const single = st.list
+.filter(a => a && a.time >= min && a.who !== me && !(st.hidden[a.id] && st.hidden[a.id] >= a.time))
+.filter(a => { try { return ntActAllowed(a); } catch (e) { return false; } })
+.map(a => {
+
+if ((a.kind !== 'task' && a.kind !== 'task-done') || !childLockActive()) return a;
+const entries = a.entries.filter(e => e && taskRecords.some(x => x.id === e.id));
+return { ...a, entries: entries, count: Math.max(1, entries.length) };
+})
+.sort((a, b) => b.time - a.time);
+return ntActMergeDay(single);
+}
+
+
+function ntActMergeDay(list) {
+const groups = new Map();
+list.forEach(a => {
+
+const k = a.kind === 'push' ? 'push|' + a.id : [a.kind, a.target, a.who, new Date(a.time).toDateString()].join('|');
+if (!groups.has(k)) groups.set(k, []);
+groups.get(k).push(a);
+});
+return Array.from(groups.values()).map(g => {
+if (g.length === 1) return { ...g[0], ids: [g[0].id] };
+const seen = new Set();
+const entries = [];
+g.forEach(a => a.entries.forEach(e => {
+const k = e.id ? 'i:' + e.id : 't:' + e.t;
+if (seen.has(k)) return;
+seen.add(k);
+entries.push(e);
 }));
-
-const more = { id: 'more', icon: '🧩', label: setmNameOf('setm.g.more'), sections: [] };
-Array.from(document.querySelectorAll('#settingsView details.pa-set-card')).forEach(card => {
-if (used.includes(card) || setmHidden(card)) return;
-const name = setmCardTitle(card);
-if (!name) return;
-const want = setmGroupId(card.dataset.setGroup) || SETM_ADDON_HOME[card.dataset.addon] || '';
-const g = SETM_GROUP_IDS.includes(want) ? groups.find(x => x.id === want) : more;
-const title = (card.dataset.setSection || '').trim() || (g === more ? (setmNameOf('addon.card.title')) : name);
-let s = g.sections.find(x => x.title === title);
-if (!s) { s = { title: title, entries: [] }; g.sections.push(s); }
-const small = card.querySelector(':scope > summary .set-head small');
-s.entries.push({
-name: name, admin: card.dataset.setAdmin === '1', keywords: (card.dataset.setKeywords || '') + ' ' + (small ? small.textContent : ''),
-target: { el: card, card: card },
-});
-});
-groups.push(more);
-return groups.map(g => Object.assign(g, { sections: g.sections.filter(x => x.entries.length) })).filter(g => g.sections.length);
-}
- 
-function setmDarkRow(e, hint) {
-const box = setmMake('div', 'setm-own set-card');
-const top = setmMake('label', 'setm-line');
-const head = setmMake('span', 'setm-text');
-head.appendChild(setmMake('span', 'setm-name', e.name));
-if (hint) head.appendChild(setmMake('small', '', hint));
-top.appendChild(head);
-const sw = setmMake('span', 'relative inline-block w-11 h-6');
-const input = setmMake('input', 'setm-dark-on peer sr-only');
-input.type = 'checkbox';
-sw.appendChild(input);
-sw.appendChild(setmMake('span', 'absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition'));
-sw.appendChild(setmMake('span', 'absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5'));
-top.appendChild(sw);
-box.appendChild(top);
-const auto = setmMake('label', 'setm-line');
-auto.appendChild(setmMake('span', 'setm-text', tk('settings.display.darkAuto')));
-const select = setmMake('select', 'setm-dark-auto rounded-lg border border-ink/15 bg-white px-3 py-2 text-sm');
-
-Array.from(setmIn('#darkAutoSelect').options).forEach(o => select.appendChild(new Option(o.textContent, o.value)));
-auto.appendChild(select);
-box.appendChild(auto);
-const times = setmMake('div', 'setm-dark-times setm-line setm-times');
-[['settings.display.darkFrom', 'setm-dark-from'], ['settings.display.darkTo', 'setm-dark-to']].forEach(([key, cls]) => {
-const l = setmMake('label', 'setm-time');
-l.appendChild(setmMake('span', '', tk(key)));
-const i = setmMake('input', cls + ' rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm');
-i.type = 'time';
-l.appendChild(i);
-times.appendChild(l);
-});
-box.appendChild(times);
-box.appendChild(setmMake('p', 'setm-dark-hint setm-note'));
-if (setmChildLocked()) box.appendChild(setmMake('p', 'setm-note', tk('setm.viewOnly')));
-input.addEventListener('change', (ev) => { if (!setmChildLocked()) setDarkMode(ev.target.checked); setmDarkSync(box); });
-
-const changed = () => {
-if (!setmChildLocked()) {
-setmIn('#darkAutoSelect').value = select.value;
-setmIn('#darkFromInput').value = box.querySelector('.setm-dark-from').value;
-setmIn('#darkToInput').value = box.querySelector('.setm-dark-to').value;
-darkAutoChanged();
-}
-setmDarkSync(box);
+const head = g[0]; 
+return {
+...head,
+ids: g.map(a => a.id),
+count: Math.max(entries.length, g.reduce((s, a) => s + (Number(a.count) || 1), 0) - (g.reduce((s, a) => s + a.entries.length, 0) - entries.length)),
+entries: entries.slice(0, 12),
+time: Math.max(...g.map(a => a.time)),
 };
-box.querySelectorAll('select, input[type=time]').forEach(el => el.addEventListener('change', changed));
-setmDarkSync(box);
-return box;
+}).sort((a, b) => b.time - a.time);
 }
 
-function setmDarkSync(box) {
-darkAutoSyncInputs();
-box.querySelector('.setm-dark-on').checked = document.documentElement.classList.contains('dark');
-const card = setmIn('#darkModeToggle');
-if (card) card.checked = document.documentElement.classList.contains('dark');
-box.querySelector('.setm-dark-auto').value = darkAuto;
-box.querySelector('.setm-dark-from').value = darkFrom;
-box.querySelector('.setm-dark-to').value = darkTo;
-box.querySelector('.setm-dark-times').hidden = setmIn('#darkAutoTimes').classList.contains('hidden');
-const hint = setmIn('#darkAutoHint'), mine = box.querySelector('.setm-dark-hint');
-mine.textContent = hint.textContent;
-mine.hidden = hint.classList.contains('hidden');
-box.querySelectorAll('input, select').forEach(el => { el.disabled = setmChildLocked(); });
+function ntActHide(a) {
+const st = ntActState();
+(a.ids && a.ids.length ? a.ids : [a.id]).forEach(id => {
+const x = st.list.find(y => y.id === id);
+st.hidden[id] = Math.max(x ? x.time : 0, a.time || 0) || Date.now();
+});
+ntActSave();
+}
+function ntActUnseen() {
+if (!ntStarted) return [];
+const seen = ntActState().seenAt;
+return ntActivities().filter(a => a.time > seen);
+}
+function ntActMarkSeen() {
+const st = ntActState();
+const newest = ntActivities().reduce((m, a) => Math.max(m, a.time), 0);
+st.seenAt = Math.max(Date.now(), newest);
+ntActSave();
+}
+async function ntActFetch(force) {
+if (!ntStarted || ntActBusy || !ntFamily() || !familyRecordId) return;
+if (!force && Date.now() - ntActLastFetch < 20000) return;
+if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+ntActBusy = true;
+ntActLastFetch = Date.now();
+try {
+const res = await apiFetch('/api/pinn/notices', { cache: 'no-store' });
+if (!res.ok) return; 
+const body = await res.json().catch(() => null);
+if (!body || !Array.isArray(body.notices)) return;
+const st = ntActState();
+const before = new Set(ntActUnseen().map(a => a.id + ':' + a.time));
+st.list = body.notices.map(ntActNormalize).filter(Boolean);
+Object.keys(st.hidden).forEach(id => { if (!st.list.some(a => a.id === id)) delete st.hidden[id]; });
+ntActSave();
+const fresh = ntActUnseen().filter(a => !before.has(a.id + ':' + a.time));
+if (fresh.length && !ntPanelOpen) ntRing();
+ntRefresh();
+} catch (e) {
+ 
+} finally {
+ntActBusy = false;
+}
+}
+function ntActWho(a) {
+const m = a.member && typeof memberById === 'function' ? memberById(a.member) : null;
+return { m, name: m ? memberLabelRaw(m) : (a.name || tk('lists.someone')) };
+}
+function ntActDate(ymd) {
+const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+if (!m) return '';
+const d = new Date(+m[1], +m[2] - 1, +m[3]);
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const diff = Math.round((d - today) / 86400000);
+if (diff === 0) return tk('bell.today');
+if (diff === 1) return tk('bell.tomorrow');
+return d.toLocaleDateString(sysLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' });
 }
 
-const SETM_OWN = {
-dark: {
-ok: () => typeof setDarkMode === 'function' && typeof darkAutoChanged === 'function' && typeof darkAutoSyncInputs === 'function'
-&& !!(setmIn('#darkAutoSelect') && setmIn('#darkFromInput') && setmIn('#darkToInput') && setmIn('#darkAutoTimes') && setmIn('#darkAutoHint')),
-row: setmDarkRow,
-},
+function ntActQuote(t) {
+const q = tk('bell.quote', { text: '\u0001' }).split('\u0001');
+return escapeHtml(q[0]) + escapeHtml(ntW(t)) + escapeHtml(q[1] || '');
+}
+
+
+var NT_PUSH_ICONS = {
+event: '⏰', daily: '☀️', assignment: '📌', child: '⭐', all: '🎉', document: '📄',
+contract: '📝', fund: '💶', settlement: '💸', shopping: '🛒', task: '✅', birthday: '🎂', update: '🆕', sos: '🆘',
+board: '🧷', health: '💧', security: '🛡️', poll: '📊', loan: '🤝', shop: '🛒', location: '📍', whereareyou: '📍', vehicle: '🚗', pets: '🐾', feeder: '🍽️',
+pinnwand: '🧷', laden: '🛒', ortung: '📍', gesundheit: '💧', fahrzeug: '🚗',
 };
- 
-function setmUnmark() {
-setmMarked.forEach(el => el.classList.remove('setm-show', 'setm-path', 'setm-cut', 'setm-keep'));
-setmMarked = [];
+function ntEuro(v) { return typeof fmtEur === 'function' ? fmtEur(v) : (Math.round((v || 0) * 100) / 100).toFixed(2) + ' ' + (typeof curSym === 'function' ? curSym() : '¥'); }
+function ntFundName(a) {
+const k = typeof fundById === 'function' ? fundById(a.target) : null;
+return k ? i18nT(fundDisplayName(k)) : (a.title ? ntW(a.title) : tk('bell.word.fund'));
 }
 
-function setmMark(t) {
-setmUnmark();
-const card = t.card;
-const mark = (el, cls) => { el.classList.add(cls); setmMarked.push(el); };
-mark(card, 'setm-show');
-if (card.tagName === 'DETAILS') card.open = true;
-for (let d = card.parentElement; d && !d.classList.contains('set-pane'); d = d.parentElement) {
-mark(d, 'setm-path');
-if (d.tagName === 'DETAILS') d.open = true;
-}
-setmNodesOf(t).forEach(n => {
-mark(n, 'setm-keep');
-for (let d = n.parentElement; d && card.contains(d); d = d.parentElement) mark(d, 'setm-cut');
-});
-}
-function setmCloseCards() { const v = setmView(); if (v) v.querySelectorAll('details[open]').forEach(d => { d.open = false; }); }
-function setmScrollTop() { const s = setmById('settingsScroll'); if (s) s.scrollTop = 0; }
-function setmOpenDetail(name, t) {
-setmScrollTop(); 
-setmCloseCards();
-const el = t.part ? t.card : t.el; 
-setmDetail = { name: name, card: t.card, el: el, part: t.part, device: t.device };
-setmClearSearch();
-setmRender();
 
-setTimeout(() => {
-if (!setmDetail || setmDetail.el !== el) return;
-if (el !== t.card && el.getClientRects().length) el.scrollIntoView({ block: 'start' });
-else setmScrollTop();
-}, 350);
-if (t.click) { const b = setmIn(t.click); if (b) b.click(); }
-}
-function setmBack() {
-if (setmDetail && setmReturn) {
-const v = setmReturn;
-setmReturn = '';
-setmDetail = null; setmCloseCards();
-setView(v);
-return;
-}
-if (setmDetail) { setmDetail = null; setmCloseCards(); }
-else if (setmQuery.trim()) {   }
-else setmSelected = '';
-setmClearSearch();
-setmRender();
-}
-function setmHome() {
-setmDetail = null; setmSelected = ''; setmClearSearch(); setmReturn = '';
-if (setmActive()) { setmScrollTop(); setmCloseCards(); setmRender(); }
-}
-function setmEntryRow(e, hint) {
-const own = e.own && SETM_OWN[e.own];
-if (own) { try { if (own.ok()) return own.row(e, hint); } catch (err) {   } }
-const row = setmButton('setm-row set-card', () => setmOpenDetail(e.name, e.target));
-const head = setmMake('span', 'setm-text');
-const name = setmMake('span', 'setm-name', e.name);
-if (e.admin) {
-const lock = setmMake('span', 'setm-admin', '🔒');
-lock.title = tk('setm.adminOnly');
-name.appendChild(lock);
-}
-head.appendChild(name);
-if (hint) head.appendChild(setmMake('small', '', hint));
-row.appendChild(head);
-row.appendChild(setmMake('span', 'setm-arrow', '›'));
-return row;
-}
-function setmTextOf(t) {
-const n = t.part ? setmNodesOf(t) : [];
-return (n.length ? n : [t.card]).map(x => x.textContent).join(' ').replace(/\s+/g, ' ');
-}
-
-function setmAll(groups) {
-const all = [];
-groups.forEach(g => g.sections.forEach(x => x.entries.forEach(e => all.push({ gid: g.id, path: g.label + ' › ' + x.title, e: e }))));
-return all;
-}
-
-function setmSearch(groups, q) {
-const words = setmFold(q).split(/\s+/).filter(Boolean);
-if (!words.length) return [];
-const has = (text) => { const f = setmFold(text); return words.every(w => f.includes(w)); };
-const all = setmAll(groups);
-const byName = all.filter(a => has(a.path + ' ' + a.e.name + ' ' + (a.e.keywords || '')));
-return byName.length ? byName : all.filter(a => has(setmTextOf(a.e.target)));
-}
-function setmRender() {
-const v = setmView();
-if (!v) return;
-const full = setmFull();
-v.classList.toggle('setm-on', full);
-if (!full) { setmUnmark(); v.classList.remove('setm-open'); return; }
-const nav = setmById('setmNav'), list = setmById('setmList');
-if (!nav || !list) return;
-if (setmDetail && !setmDetail.card.isConnected) setmDetail = null; 
-setmRenderWho();
-const groups = setmMenuGroups();
-const current = groups.find(g => g.id === setmSelected) || null;
-const q = setmQuery.trim();
-const shown = current || groups[0];
-
-const wantOpen = !!(current || q || setmDetail);
-if (setmNarrow()) v.classList.toggle('setm-open', wantOpen);
-else v.classList.remove('setm-open');
-if (setmNavDrawn !== groups) {
-nav.textContent = '';
-groups.forEach(g => {
-const b = setmButton('setm-row set-card setm-group', () => {
-setmScrollTop();
-setmSelected = g.id; setmDetail = null; setmCloseCards(); setmClearSearch(); setmRender();
-});
-b.appendChild(setmMake('span', 'set-ico', g.icon));
-const text = setmMake('span', 'setm-text');
-text.appendChild(setmMake('span', 'setm-name', g.label));
-text.appendChild(setmMake('small', '', g.sections.map(x => x.title).join(' · ')));
-b.appendChild(text);
-b.appendChild(setmMake('span', 'setm-arrow', '›'));
-nav.appendChild(b);
-});
-setmNavDrawn = groups;
-}
-Array.from(nav.children).forEach((b, i) => b.classList.toggle('setm-active', !q && shown === groups[i]));
-list.textContent = '';
-list.classList.toggle('setm-detail', !!setmDetail && !q); 
-const backBtn = (cls, label) => { const b = setmButton(cls, setmBack); b.textContent = '‹ ' + label; return b; };
-if (q) {
-setmUnmark();
-list.appendChild(backBtn('setm-back', tk('setm.back')));
-list.appendChild(setmMake('h3', 'setm-title', tk('setm.results')));
-const hits = setmSearch(groups, q);
-if (!hits.length) list.appendChild(setmMake('p', 'setm-empty', tk('setm.none')));
-hits.forEach(a => list.appendChild(setmEntryRow(a.e, a.path)));
-} else if (setmDetail) {
-setmMark(setmDetail);
-list.appendChild(backBtn('setm-back setm-always', setmReturn ? setmReturnLabel() : (shown ? shown.label : tk('setm.back'))));
-list.appendChild(setmMake('h3', 'setm-title', setmDetail.name));
-} else {
-setmUnmark();
-list.appendChild(backBtn('setm-back', tk('setm.back')));
-if (shown) {
-const title = setmMake('h3', 'setm-title');
-title.appendChild(setmMake('span', 'setm-title-ico', shown.icon));
-title.appendChild(document.createTextNode(shown.label));
-list.appendChild(title);
-shown.sections.forEach(x => {
-list.appendChild(setmMake('h4', 'setm-sub', x.title));
-x.entries.forEach(e => list.appendChild(setmEntryRow(e)));
-});
-}
-}
-if (typeof ztRefresh === 'function') ztRefresh();
-}
-function setmClearSearch() {
-setmQuery = '';
-const i = setmById('setmSearch');
-if (i) i.value = '';
-}
-
-function setmMenuGroups() {
-if (!setmGroupsCache) setmGroupsCache = setmBuildMenu();
-return setmGroupsCache;
-}
-function setmRenderWho() {
-const box = setmById('setmWho'), avatar = setmById('accountAvatar'), name = setmById('accountName');
-if (!box || !avatar || !name) return;
-const a = avatar.cloneNode(true);
-a.removeAttribute('id');
-a.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-box.textContent = '';
-box.appendChild(a);
-box.appendChild(setmMake('span', '', name.textContent));
-}
- 
-
-function setmReturnTo(view) { setmReturn = /^[a-z][a-z0-9_-]{0,40}$/.test(String(view || '')) ? view : ''; }
-function setmReturnLabel() {
-const n = document.querySelector('#sidebarScroll .nav-item[data-view="' + setmReturn + '"]');
-const t = n ? n.textContent.replace(/\s+/g, ' ').trim() : '';
-return t || tk('setm.back');
-}
-function setmDepth() {
-if (!setmActive() || currentView !== 'settings') return 0;
-
-return (setmDetail ? 1 : 0) + (setmQuery.trim() || (setmSelected && setmNarrow()) ? 1 : 0);
-}
-if (typeof ztAddLevels === 'function') ztAddLevels({ depth: setmDepth, step: () => { if (setmDepth()) setmBack(); } });
- 
-
-function setmOnView(view) {
+function ntFundBalanceHtml(fundId) {
 try {
-if (view !== 'settings' && view !== 'account') {
-setmReturn = '';
-if (setmLastView === 'settings') { setmDetail = null; setmSelected = ''; setmClearSearch(); setmUnmark(); setmCloseCards(); }
-} else if (setmLastView !== 'settings') {
-setmDetail = null; setmSelected = ''; setmClearSearch(); setmUnmark(); setmCloseCards();
-}
-setmLastView = view === 'account' ? 'settings' : view;
-} catch (e) { console.warn('[settings]', e); }
+if (!fundId || fundId !== activeFundId) return '';
+const k = fundById(fundId);
+if (!k || !fundIsShared(k)) return '';
+if (!expensesLoaded && !finServerList.length) return '';
+const me = currentMember() ? currentMember().id : '';
+const { bal, transfers } = fundBalances(k);
+if (!me || !(me in bal)) return '';
+const nm = id => { const m = fundPartById(id); return escapeHtml(m ? memberLabel(m) : '?'); };
+const mine = transfers.filter(t => t.from === me || t.to === me).map(t => t.from === me
+? ntK('bell.youOwe', { name: nm(t.to), amount: `<b>${escapeHtml(ntEuro(t.amount))}</b>` })
+: ntK('bell.owesYou', { name: nm(t.from), amount: `<b>${escapeHtml(ntEuro(t.amount))}</b>` }));
+if (mine.length) return '⚖️ ' + mine.join(' · ');
+return Math.abs(bal[me] || 0) < 0.005 ? '⚖️ ' + escapeHtml(tk('bell.settled')) : '';
+} catch (e) { return ''; }
 }
 
-let setmRefreshHold = 0; 
-function setmRefresh() {
-setmDrawnOnce = true;
-if (setmRefreshHold > 0) return;
-setmGroupsCache = null;
+function ntActText(a) {
+const who = ntActWho(a);
+const nm = `<b>${escapeHtml(who.name)}</b>`;
+const n = a.count;
+const first = a.entries[0] || { t: '' };
+const names = a.entries.map(e => ntW(e.t));
+const listNames = () => {
+const shown = escapeHtml(names.slice(0, 6).join(', '));
+return shown + (n > Math.min(6, names.length) ? ` … (${n})` : '');
+};
+const q = ntActQuote;
+const t = lsTypeSafe(a.type);
+const shopList = () => {
+const l = getShoppingList(a.target);
+return { l, name: `<b>${escapeHtml((l && l.name) || (a.title ? ntW(a.title) : tk('bell.word.shoppingList')))}</b>` };
+};
+const items = z => {
+const m = String(z || '').match(/^(\d+) Artikel$/);
+return m ? tk('bell.act.items', { n: Number(m[1]) }) : String(z || '');
+};
+switch (a.kind) {
+case 'push': {
+const text = String(a.text || '').trim();
+return {
+ico: NT_PUSH_ICONS[a.type] || '🔔',
+main: `<b>${escapeHtml(a.title || 'pinn.')}</b>`,
+sub: escapeHtml(text).replace(/\n/g, '<br>'),
+long: true,
+};
+}
+case 'shopping': {
+const { l, name } = shopList();
+return {
+ico: l ? shoppingListLogoHtml(l, 30) : '🛒',
+main: n === 1 ? ntK('bell.act.shopAdded', { name: nm, item: q(first.t), list: name }) : ntK('bell.act.shopAddedN', { name: nm, n, list: name }),
+sub: n === 1 ? '' : listNames(),
+};
+}
+case 'shopping-done': {
+const { l, name } = shopList();
+return {
+ico: l ? shoppingListLogoHtml(l, 30) : '🛒',
+main: n === 1 ? ntK('bell.act.shopChecked', { name: nm, item: q(first.t), list: name }) : ntK('bell.act.shopCheckedN', { name: nm, n, list: name }),
+sub: n === 1 ? '' : listNames(),
+};
+}
+case 'shopping-removed': {
+const { l, name } = shopList();
+return {
+ico: l ? shoppingListLogoHtml(l, 30) : '🛒',
+main: n === 1 ? ntK('bell.act.shopRemoved', { name: nm, item: q(first.t), list: name }) : ntK('bell.act.shopRemovedN', { name: nm, n, list: name }),
+sub: n === 1 ? '' : listNames(),
+};
+}
+case 'shopping-list':
+return { ico: '🛒', main: ntK('bell.act.shopListCreated', { name: nm, title: q(a.title || first.t) }), sub: '' };
+case 'shopping-list-renamed':
+return { ico: '🛒', main: ntK('bell.act.shopListRenamed', { name: nm, old: q(first.z || '…'), title: q(first.t) }), sub: '' };
+case 'shopping-list-removed':
+return { ico: '🗑️', main: ntK('bell.act.shopListDeleted', { name: nm, title: q(a.title || first.t) }), sub: '' };
+case 'list-new':
+return { ico: t.icon, main: ntK('bell.act.listCreated', { name: nm, title: q(a.title || first.t), type: escapeHtml(t.withArticle) }), sub: '' };
+case 'list-renamed':
+return { ico: t.icon, main: ntK('bell.act.listRenamed', { name: nm, old: q(first.z || '…'), type: escapeHtml(t.withArticle), title: q(first.t) }), sub: '' };
+case 'list-removed':
+return { ico: '🗑️', main: ntK('bell.act.listDeleted', { name: nm, title: q(a.title || first.t), type: escapeHtml(t.withArticle) }), sub: '' };
+case 'list': {
+if (a.type === 'wish') {
+return { ico: t.icon, main: n === 1 ? ntK('bell.act.wish', { name: nm, item: q(first.t) }) : ntK('bell.act.wishN', { name: nm, n }), sub: n === 1 ? escapeHtml(ntW(a.title)) : listNames() };
+}
+return {
+ico: t.icon,
+main: n === 1 ? ntK('bell.act.listAdded', { name: nm, item: q(first.t), list: q(a.title) }) : ntK('bell.act.listAddedN', { name: nm, n, list: q(a.title) }),
+sub: n === 1 ? escapeHtml(i18nT(t.label)) : listNames(),
+};
+}
+case 'list-done':
+return {
+ico: t.icon,
+main: n === 1 ? ntK('bell.act.listChecked', { name: nm, item: q(first.t), list: q(a.title) }) : ntK('bell.act.listCheckedN', { name: nm, n, list: q(a.title) }),
+sub: n === 1 ? escapeHtml(i18nT(t.label)) : listNames(),
+};
+case 'meal':
+return {
+ico: '🍽️',
+main: n === 1 ? ntK('bell.act.meal', { name: nm, meal: q(first.t), when: escapeHtml(ntActDate(first.d) || tk('bell.act.theWeek')) }) : ntK('bell.act.mealN', { name: nm, n }),
+sub: n === 1 ? '' : a.entries.slice(0, 6).map(e => escapeHtml(e.t) + (e.d ? ' (' + escapeHtml(ntActDate(e.d)) + ')' : '')).join(', '),
+};
+case 'recipe':
+return { ico: '📖', main: n === 1 ? ntK('bell.act.recipe', { name: nm, title: q(first.t) }) : ntK('bell.act.recipeN', { name: nm, n }), sub: n === 1 ? '' : listNames() };
+case 'task':
+return {
+ico: '✅',
+main: n === 1 ? ntK('bell.act.task', { name: nm, title: q(first.t) }) : ntK('bell.act.taskN', { name: nm, n }),
+sub: n === 1 ? (first.d ? escapeHtml(tk('bell.act.due', { when: ntActDate(first.d) })) : '') : listNames(),
+};
+case 'task-done':
+return {
+ico: '✔️',
+main: n === 1 ? ntK('bell.act.taskDone', { name: nm, title: q(first.t) }) : ntK('bell.act.taskDoneN', { name: nm, n }),
+sub: n === 1 ? (a.type === 'household' ? escapeHtml(tk('bell.act.household')) : '') : listNames(),
+};
+case 'event':
+return {
+ico: '📅',
+main: n === 1 ? ntK('bell.act.event', { name: nm, title: q(first.t) }) : ntK('bell.act.eventN', { name: nm, n }),
+sub: n === 1 ? escapeHtml(ntEventZ(first)) : a.entries.slice(0, 4).map(e => escapeHtml(e.t) + (e.z ? ' (' + escapeHtml(ntEventZ(e)) + ')' : '')).join(', '),
+};
+case 'pantry':
+return { ico: '🥫', main: n === 1 ? ntK('bell.act.pantry', { name: nm, item: q(first.t) }) : ntK('bell.act.pantryN', { name: nm, n }), sub: n === 1 ? '' : listNames() };
+case 'member': {
+const m = first.id && typeof memberById === 'function' ? memberById(first.id) : null;
+return {
+ico: m ? `<span class="nt-act-ico nt-ava" style="border-color:${escapeHtml(memberBorderColor(m))}">${memberAvatarInnerHTML(m)}</span>` : '👋',
+main: n === 1 ? ntK('bell.act.member', { name: nm, member: `<b>${escapeHtml(first.t)}</b>` }) : ntK('bell.act.memberN', { name: nm, n }),
+sub: n === 1 ? escapeHtml(first.z ? i18nT(first.z) : '') : listNames(),
+};
+}
+case 'emergency-pass':
+return { ico: '🩺', main: ntK('bell.act.emergencyCard', { name: nm, member: `<b>${escapeHtml(a.title || first.t)}</b>` }), sub: '' };
+case 'expense': {
+const sum = a.entries.reduce((x, e) => x + (Number(e.b) || 0), 0);
+const bal = ntFundBalanceHtml(a.target);
+const cname = escapeHtml(ntFundName(a));
+const isKind = z => /^\d+ Artikel$/.test(String(z || ''));
+let main;
+if (n === 1 && Number(first.b) < 0) main = ntK('bell.act.income', { name: nm, title: q(first.t), amount: `<b>${escapeHtml(ntEuro(-first.b))}</b>` });
+else if (n === 1 && first.z && !isKind(first.z)) main = ntK('bell.act.wentShopping', { name: nm, shop: `<b>${escapeHtml(first.z)}</b>`, amount: `<b>${escapeHtml(ntEuro(first.b))}</b>` });
+else if (n === 1) main = ntK('bell.act.booked', { name: nm, title: q(first.t), amount: `<b>${escapeHtml(ntEuro(first.b))}</b>` });
+else main = ntK('bell.act.expensesN', { name: nm, n, amount: `<b>${escapeHtml(ntEuro(sum))}</b>` });
+const details = n === 1 ? (isKind(first.z) ? escapeHtml(items(first.z)) : '') : a.entries.slice(0, 4).map(e => escapeHtml(isKind(e.z) ? ntW(e.t) : (e.z || ntW(e.t))) + ' ' + escapeHtml(ntEuro(e.b))).join(', ');
+return { ico: '💶', main, sub: [details, cname].filter(Boolean).join(' · '), extra: bal };
+}
+case 'settlement': {
+return { ico: '💸', main: ntK('bell.act.settlement', { name: nm, amount: `<b>${escapeHtml(ntEuro(first.b))}</b>` }), sub: escapeHtml(ntFundName(a)), extra: ntFundBalanceHtml(a.target) };
+}
+case 'vehicle-log': {
+const v = first.f ? paCall('vehicles.get', first.f) : null; 
+return {
+ico: '⛽',
+main: n === 1 ? ntK('bell.act.vehicleLog', { name: nm, title: q(first.t), amount: `<b>${escapeHtml(ntEuro(first.b))}</b>` }) : ntK('bell.act.vehicleLogN', { name: nm, n }),
+sub: [v ? escapeHtml(ntW(paCall('vehicles.name', v) || '')) : '', escapeHtml(ntFundName(a))].filter(Boolean).join(' · '),
+extra: ntFundBalanceHtml(a.target),
+};
+}
+case 'contract':
+return { ico: '📝', main: n === 1 ? ntK('bell.act.contract', { name: nm, title: q(first.t) }) : ntK('bell.act.contractN', { name: nm, n }), sub: [n === 1 ? escapeHtml(first.z || '') : listNames(), escapeHtml(ntFundName(a))].filter(Boolean).join(' · ') };
+case 'vehicle':
+return { ico: '🚗', main: n === 1 ? ntK('bell.act.vehicle', { name: nm, title: q(first.t) }) : ntK('bell.act.vehicleN', { name: nm, n }), sub: n === 1 ? escapeHtml(first.z || '') : listNames() };
+case 'document': {
+const cat = first.z && typeof docCategory === 'function' ? docCategory(first.z) : null;
+return {
+ico: (cat && cat.icon) || '📄',
+main: n === 1 ? ntK('bell.act.document', { name: nm, title: q(first.t) }) : ntK('bell.act.documentN', { name: nm, n }),
+sub: n === 1 ? escapeHtml(cat && i18nT(cat.label) ? i18nT(cat.label) : '') : listNames(),
+};
+}
+default: {
+
+const own = typeof paBellText === 'function' ? paBellText(a, { nm, n, first, listNames, q, k: ntK }) : null;
+if (own && own.main) return { ico: own.ico || '🔔', main: own.main, sub: own.sub || '' };
+return { ico: '🔔', main: nm, sub: '' };
+}
+}
+}
+
+
+var NT_LIST_TYPES = { einkauf: 'bell.listType.shop', pack: 'bell.listType.pack', gift: 'bell.listType.gift', wish: 'bell.listType.wish', check: 'bell.listType.check', idea: 'bell.listType.idea' };
+function lsTypeSafe(id) {
+const t = (typeof lsType === 'function' && id) ? lsType(id) : null;
+const label = (t && t.one) || tk('bell.word.list');
+const withArticle = tk((t && NT_LIST_TYPES[t.id]) || 'bell.listType.list');
+return { icon: (t && t.icon) || '📋', label, withArticle };
+}
+function ntActCardHtml(a) {
+const x = ntActText(a);
+const isNew = a.time > ntPanelSeenBefore;
+const ico = /^</.test(String(x.ico)) ? x.ico : `<span class="nt-act-ico">${x.ico}</span>`;
+return `<div class="nt-card act${a.kind === 'push' ? ' push' : ''}" data-ntact="act" data-actid="${escapeHtml(a.id)}" data-ntkey="act:${escapeHtml(a.id)}" role="button" tabindex="0">
+    <button type="button" class="nt-del" data-ntact="del" aria-label="${escapeHtml(tk('bell.removeNotice'))}" title="${escapeHtml(tk('common.remove'))}">×</button>
+    <div class="nt-act-row">
+      ${ico}
+      <div class="min-w-0 flex-1"${a.kind === 'push' ? '' : ' data-no-i18n'}>
+        <div class="nt-act-main">${isNew ? `<span class="nt-dot" aria-label="${escapeHtml(tk('bell.new'))}"></span>` : ''}${x.main}</div>
+        ${x.sub ? `<div class="nt-act-sub${x.long ? ' long' : ''}">${x.sub}</div>` : ''}
+        ${x.extra ? `<div class="nt-act-bal">${x.extra}</div>` : ''}
+        <div class="nt-act-time">${escapeHtml(ntWhen(a.time))}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function ntActLink(a) {
+const first = a.entries[0] || {};
+const one = a.count === 1 && first.id;
+const q = (k, v) => '/?' + k + '=' + encodeURIComponent(v || '1');
+switch (a.kind) {
+case 'push': return a.link || '/';
+case 'shopping': case 'shopping-list': case 'shopping-done': case 'shopping-removed': case 'shopping-list-renamed':
+return getShoppingList(a.target) ? q('list', a.target) : q('shopping');
+case 'shopping-list-removed': case 'list-removed': return q('shopping');
+case 'list': case 'list-new': case 'list-done': case 'list-renamed':
+return lsGetList(a.target) ? q('lists', a.target) : q('shopping');
+case 'meal': return q('meals', first.d);
+case 'recipe': return q('recipe', one ? first.id : '1');
+case 'task': case 'task-done': return q('task', one ? first.id : '1');
+case 'event': return q('event', first.d);
+case 'pantry': return q('pantry', one ? first.id : '1');
+case 'member': return q('member', first.id);
+case 'emergency-pass': return q('member', a.target);
+case 'expense': case 'settlement':
+return one ? q('expense', first.id) + '&fund=' + encodeURIComponent(a.target) : q('fund', a.target);
+case 'vehicle-log':
+return one && first.f ? q('vehicle', first.f) + '&fund=' + encodeURIComponent(a.target) : q('fund', a.target);
+case 'contract': return (one ? q('contract', first.id) + '&' : '/?') + 'fund=' + encodeURIComponent(a.target);
+case 'vehicle': return q('vehicle', one ? first.id : '1') + '&fund=' + encodeURIComponent(a.target);
+case 'document': return q('document', one ? first.id : '1');
+default: return (typeof paBellLink === 'function' && paBellLink(a, q)) || '/';
+}
+}
+
+function ntActOpen(id) {
+const a = ntActivities().find(x => x.id === id);
+if (!a) return;
+ntActHide(a);
+ntClosePanel();
+ntRefresh();
+ntOpenLink(ntActLink(a));
+}
+
+
+
+
+
+function ntUseQuery(k, v) {
+try { history.replaceState(null, '', location.pathname + '?' + k + '=' + encodeURIComponent(v) + location.hash); } catch (e) {   }
+}
+function ntSwitchFund(id) {
+if (!id || typeof fundById !== 'function' || !fundById(id)) return;
+if (activeFundId !== id) fundsSetActive(id);
+}
+function ntOpenLink(url) {
+let p;
+
+try { p = new URL(PINN_VOCAB.linkBoth(String(url || '/')), location.origin).searchParams; } catch (e) { return false; }
+const g = k => p.get(k) || '';
+const real = v => v && v !== '1';
 try {
-const a = document.activeElement;
-if (a && a.closest && a.closest('#settingsView .setm-own')) return;
-setmRender();
-} catch (e) { console.warn('[settings]', e); }
-}
-
-function setmOpenTarget(el) {
-if (!el || !setmFull()) return false;
-const v = setmView();
-if (!v || !v.contains(el)) return false;
-if (!setmActive()) setmRender();
-const groups = setmMenuGroups();
-const card = setmCardOf(el) || el;
-const all = setmAll(groups).map(a => a.e).filter(e => e.target.card === card || card.contains(e.target.card));
-const inPart = all.find(e => e.target.part && setmNodesOf(e.target).some(n => n === el || n.contains(el)));
-const whole = all.find(e => !e.target.part && e.target.card === card);
-const pick = inPart || whole || all.find(e => e.target.card !== card && (e.target.card === el || e.target.card.contains(el)));
-const group = pick && groups.find(g => g.sections.some(x => x.entries.includes(pick)));
-if (group) setmSelected = group.id;
-if (pick) setmOpenDetail(pick.name, Object.assign({}, pick.target, { el: el === card ? pick.target.el : el }));
-else setmOpenDetail(setmCardTitle(card) || tk('settings.title'), { el: el, card: card });
+if (typeof paOpenLink === 'function' && paOpenLink(p)) return true; 
+if (g('outlook')) { abOpen(/^[a-z]{2,20}$/.test(g('outlook')) ? g('outlook') : 'week'); return true; } 
+if (g('birthday')) {
+setView('overview');
+if (memberById(g('birthday'))) setTimeout(() => ofsOpen(g('birthday')), 120);
 return true;
 }
-
-
-
-let setmDrawnOnce = false;
-function setmSearchItems() {
-if (!setmFull()) return [];
-if (!setmDrawnOnce && typeof renderSettings === 'function') { try { renderSettings(); } catch (e) {   } }
-return setmAll(setmMenuGroups()).map(a => ({
-name: a.e.name, path: a.path, keywords: a.e.keywords || '', text: setmTextOf(a.e.target),
-open: () => {
-setView('settings');
-setmSelected = a.gid;
-setmOpenDetail(a.e.name, a.e.target);
-},
-}));
+if (g('sos')) {
+if (sosEnabled()) { sosStarted = true; sosForceId = g('sos'); sosCheck(); }
+return true;
 }
-(function setmStart() {
-const input = setmById('setmSearch');
-if (input) input.addEventListener('input', (ev) => { setmQuery = String(ev.target.value || '').slice(0, 80); setmDetail = null; setmRender(); });
+if (g('notices')) {
+const buys = ntPurchases();
+if (buys.length === 1) openShoppingPlanDone(buys[0].plan.id, buys[0].task.title);
+else ntOpenPanel();
+return true;
+}
+if (g('expense')) {
+if (isCurrentUserGuest() || !isViewAllowed('finance')) return true;
+const id = g('expense');
+const open = () => {
+const x = finServerList.find(e => e.id === id) || expenses.find(e => e.id === id);
+ntSwitchFund((x && x.kasse) || g('fund'));
+const log = paCall('vehicles.logById', id);
+if (log && isViewAllowed('vehicles')) { paCall('vehicles.open', log.vehicle); return; }
+setView('finance');
+finSetTab('expenses');
+const y = expenses.find(e => e.id === id);
+if (y) openExpenseModal({ expense: y });
+};
+if (!expensesLoaded) loadExpenses().then(open, open); else open();
+return true;
+}
+if (g('vehicle')) {
+if (isCurrentUserGuest()) return true;
+ntSwitchFund(g('fund'));
 
-document.addEventListener('click', (ev) => {
-const gear = ev.target && ev.target.closest ? ev.target.closest('.nav-item[data-view="settings"]') : null;
-if (gear && currentView === 'settings') setTimeout(setmHome, 0);
-}, true);
+if (typeof paEntry === 'function' && paEntry('vehicles')) return true;
+if (isViewAllowed('finance')) setView('finance');
+return true;
+}
+if (g('account')) { if (isViewAllowed('account')) setView('account'); return true; }
+if (g('contract')) {
+if (isCurrentUserGuest()) return true;
+ntSwitchFund(g('fund'));
+if (vtContract(g('contract'))) { ntUseQuery('contract', g('contract')); vtOpenFromUrl(); }
+else { setView('finance'); finSetTab('contracts'); }
+return true;
+}
+if (g('fund')) {
+if (isCurrentUserGuest() || !isViewAllowed('finance')) return true;
+if (fundById(g('fund'))) { ntSwitchFund(g('fund')); setView('finance'); }
+else { ntUseQuery('fund', g('fund')); fundOpenFromUrl(); }
+return true;
+}
+if (g('system')) { ntUseQuery('system', g('system')); sysOpenFromUrl(); return true; }
+if (g('log')) { ntUseQuery('log', g('log')); errLogOpenFromUrl(); return true; }
+if (g('document')) { ntUseQuery('document', g('document')); docOpenFromUrl(); return true; }
+if (g('family')) { ntUseQuery('family', g('family')); famOpenFromUrl(); return true; }
+if (g('member')) {
+if (isViewAllowed('family')) famOpenPass(g('member'));
+return true;
+}
+if (g('trip')) { setTimeout(() => wxOpen(g('trip')), 120); return true; }
 
-document.addEventListener('toggle', (ev) => {
-const d = ev.target;
-if (!setmActive() || !d || d.tagName !== 'DETAILS' || !d.open || !setmView().contains(d) || !d.closest('.set-pane')) return;
-if (setmDetail && (setmDetail.card.contains(d) || d.contains(setmDetail.card))) return;
-const name = d.querySelector(':scope > summary .sa-title');
-if (!name || setmQuery.trim()) return;
-setmDetail = { name: name.textContent.trim(), card: d, el: d };
-setmRender();
-}, true);
+if (g('packingList')) {
+if (isViewAllowed('lists') && !isCurrentUserGuest()) {
+const pf = { title: g('title'), from: g('from'), until: g('until'), place: g('place'), kind: g('kind'), key: g('key') };
+const have = typeof calPackListForRange === 'function' && pf.from ? calPackListForRange(pf.from, pf.until || pf.from) : null;
+if (have) { setView('lists'); lsOpenList(have.id); } else setTimeout(() => lsStartPackFromEvent(pf), 120);
+}
+return true;
+}
+if (g('weather')) { setTimeout(() => wxOpen('home'), 120); return true; }
+if (g('task')) {
+if (!isViewAllowed('tasks')) return true;
+const id = g('task');
+setView('tasks');
 
-const box = setmById('pushSettingsBox');
-if (box) {
-let off = box.classList.contains('hidden');
-new MutationObserver(() => {
-if (off === box.classList.contains('hidden')) return;
-off = !off;
-setmGroupsCache = null;
-if (setmActive() && setmDetail && setmDetail.card.contains(box) && !setmQuery.trim()) setmMark(setmDetail);
-}).observe(box, { attributes: true, attributeFilter: ['class'] });
+if (real(id) && taskRecords.some(t => t.id === id)) openTaskFromLink(id);
+return true;
+}
+if (g('event')) {
+if (isViewAllowed('calendar') && /^\d{4}-\d{2}-\d{2}$/.test(g('event'))) gsJumpToDay(g('event'));
+else setView(isViewAllowed('calendar') ? 'calendar' : 'overview');
+return true;
+}
+if (g('recipe')) {
+if (!isViewAllowed('recipes')) return true;
+setView('recipes');
+if (real(g('recipe')) && recipes.some(r => r.id === g('recipe'))) openRecipeDetailPage(g('recipe'));
+return true;
+}
+if (g('meals')) { setView(isViewAllowed('recipes') ? 'recipes' : 'overview'); return true; }
+if (g('pantry')) {
+if (!isViewAllowed('pantry')) return true;
+if (g('pantry') === 'expiry') { pantryOnlyExpiring = true; pantryGroupMode = 'expiry'; }
+setView('pantry');
+return true;
+}
+if (g('lists')) {
+if (!isViewAllowed('lists')) return true;
+setView('lists');
+if (lsGetList(g('lists'))) lsOpenList(g('lists'));
+return true;
+}
+if (g('list')) {
+if (!isViewAllowed('lists')) return true;
+setView('lists');
+if (getShoppingList(g('list'))) openShoppingList(g('list'));
+return true;
+}
+if (g('shopping')) { if (isViewAllowed('lists')) setView('lists'); return true; }
+} catch (e) { console.warn('Opening the link failed', url, e); }
+return false;
 }
 
-new MutationObserver(() => {
-if (!setmActive()) return;
-document.querySelectorAll('#settingsView .setm-dark-on').forEach(i => { i.checked = document.documentElement.classList.contains('dark'); });
-}).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-window.addEventListener('resize', () => {
-if (!setmActive()) return;
 
-const v = setmView();
-if (v) {
-const wantOpen = setmNarrow() && !!(setmSelected || setmQuery.trim() || setmDetail);
-if (v.classList.contains('setm-open') !== wantOpen) v.classList.toggle('setm-open', wantOpen);
+var NT_START_LINKS = ['packingList', 'birthday', 'pet', 'trip', 'weather', 'outlook', 'expense', 'vehicle', 'member', 'task', 'event', 'recipe', 'meals', 'pantry', 'lists', 'shopping', 'account'];
+
+function ntUpdateBadge() {
+const btn = document.getElementById('ntBellBtn');
+if (!btn) return { buys: [] };
+const buys = ntPurchases();
+const news = ntNews();
+const hwN = Number(paCall('location.bellActive')) || 0; 
+const actN = ntActUnseen().length;
+const addN = typeof paNotices === 'function' ? paNotices().length : 0;
+const n = buys.length + news.length + hwN + actN + addN;
+const badge = document.getElementById('ntBellBadge');
+badge.textContent = n > 9 ? '9+' : String(n);
+badge.classList.toggle('hidden', !n);
+badge.classList.toggle('soft', !buys.length && !hwN);
+btn.classList.toggle('has', !!buys.length || !!hwN);
+btn.setAttribute('aria-label', n ? tk('bell.ariaN', { n }) : tk('app.notifications'));
+return { buys };
 }
-if (typeof ztRefresh === 'function') ztRefresh();
+function ntRefresh() {
+const btn = document.getElementById('ntBellBtn');
+if (!btn) return;
+if (!familyRecordId || !ntStarted) { btn.classList.add('hidden'); return; }
+btn.classList.remove('hidden');
+const { buys } = ntUpdateBadge();
+
+const ids = buys.map(b => b.plan.id);
+if (ntKnownPending) {
+const fresh = ids.filter(id => !ntKnownPending.has(id) && id !== planDoneTaskId);
+if (fresh.length) { ntRing(); setTimeout(ntShowHint, 450); } 
+}
+ntKnownPending = new Set(ids);
+if (!buys.length) ntHideHint();
+
+const ask = buys.filter(b => !b.plan.auto && !ntAutoAsked.has(b.plan.id));
+if (ask.length) { ask.forEach(b => ntAutoAsked.add(b.plan.id)); paCall('shops.sync', true); }
+if (ntPanelOpen) ntRenderPanel();
+}
+function ntRing() {
+const btn = document.getElementById('ntBellBtn');
+if (!btn) return;
+btn.classList.remove('ring');
+void btn.offsetWidth;
+btn.classList.add('ring');
+}
+ 
+function ntPanelEl() {
+let el = document.getElementById('ntPanel');
+if (!el) {
+el = document.createElement('div');
+el.id = 'ntPanel';
+el.className = 'nt-panel hidden';
+el.setAttribute('role', 'dialog');
+el.setAttribute('aria-label', tk('app.notifications'));
+document.body.appendChild(el);
+el.addEventListener('click', ntPanelClick);
+ntWireSwipe(el);
+}
+return el;
+}
+function ntPlacePanel() {
+const el = ntPanelEl();
+const btn = document.getElementById('ntBellBtn');
+const r = btn.getBoundingClientRect();
+el.style.top = Math.round(r.bottom + 8) + 'px';
+if (window.innerWidth < 520) { el.style.left = '8px'; el.style.right = '8px'; el.style.width = 'auto'; }
+else {
+const w = Math.min(400, window.innerWidth - 16);
+el.style.width = w + 'px';
+el.style.right = 'auto';
+el.style.left = Math.round(Math.max(8, Math.min(r.left - 16, window.innerWidth - w - 8))) + 'px';
+}
+}
+function ntOpenPanel() {
+ntHideHint();
+ntPanelOpen = true;
+ntPanelSeenBefore = ntActState().seenAt;
+ntRenderPanel();
+ntPlacePanel();
+ntPanelEl().classList.remove('hidden');
+
+ntActMarkSeen();
+ntUpdateBadge();
+ntActFetch(false);
+}
+function ntClosePanel() {
+ntPanelOpen = false;
+const el = document.getElementById('ntPanel');
+if (el) el.classList.add('hidden');
+}
+function ntBuyCardHtml(b) {
+const a = b.plan.auto;
+const shops = b.lists.map(l => l.name || '').filter(Boolean).join(', ');
+const autoTxt = a ? escapeHtml(a.minutes ? tk('bell.buy.autoAfter', { dur: ntDur(a.minutes) }) : tk('bell.buy.auto')) + (a.who ? ' · ' + escapeHtml(a.who) : '') : '';
+return `<div class="nt-card buy" data-ntplan="${escapeHtml(b.plan.id)}" data-ntkey="buy:${escapeHtml(b.plan.id)}">
+    <button type="button" class="nt-del" data-ntact="del" aria-label="${escapeHtml(tk('bell.removeNotice'))}" title="${escapeHtml(tk('common.remove'))}">×</button>
+    <div class="flex items-center gap-2.5">
+      <div class="nt-logos">${b.lists.slice(0, 3).map(l => shoppingListLogoHtml(l, 30)).join('')}</div>
+      <div class="min-w-0 flex-1">
+        <div class="text-sm font-medium leading-snug truncate">${escapeHtml(b.task.title || tk('lists.type.shop'))}</div>
+        <div class="text-[11px] text-ink/55 leading-snug">${escapeHtml(shops)}${b.task.doneAt || a ? ' · ' + escapeHtml(ntWhen(b.task.doneAt || (a && a.time))) : ''}</div>
+        ${autoTxt ? `<div class="text-[11px] text-ink/55 leading-snug" data-no-i18n>📍 ${autoTxt}</div>` : ''}
+      </div>
+    </div>
+    <div class="flex gap-2 mt-2.5">
+      <button type="button" class="fz-mini-btn primary flex-1" data-ntact="book">💶 ${escapeHtml(tk('bell.buy.enterAmount'))}</button>
+      <button type="button" class="fz-mini-btn" data-ntact="skip">${escapeHtml(tk('bell.buy.withoutAmounts'))}</button>
+    </div>
+  </div>`;
+}
+
+function ntAddonCardHtml(n) {
+return `<div class="nt-card addon" data-ntact="addon" data-ntkey="addon:${escapeHtml(n.key)}" data-addonkey="${escapeHtml(n.key)}" role="button" tabindex="0">
+    <button type="button" class="nt-del" data-ntact="del" aria-label="${escapeHtml(tk('bell.removeNotice'))}" title="${escapeHtml(tk('common.remove'))}">×</button>
+    <div class="flex items-start gap-2.5">
+      <span class="text-lg leading-none">${escapeHtml(n.icon)}</span>
+      <div class="min-w-0 flex-1">
+        <div class="text-sm font-medium leading-snug">${escapeHtml(n.title)}</div>
+        ${n.text ? `<div class="text-[11px] text-ink/55 leading-snug">${escapeHtml(n.text)}</div>` : ''}
+        <div class="text-[11px] text-ink/40 leading-snug">${escapeHtml(paName(n.addon))}${n.when ? ' · ' + escapeHtml(ntWhen(n.when)) : ''}</div>
+      </div>
+    </div>
+  </div>`;
+}
+function ntNewsHtml(e) {
+const sym = { new: '+', info: '~', fix: '*' };
+const L = changelogText(e);
+return `<div class="nt-card news" data-ntact="log" data-ntkey="news:${escapeHtml(e.v)}" role="button" tabindex="0" title="${escapeHtml(tk('bell.viewInLog'))}">
+    <button type="button" class="nt-del" data-ntact="del" aria-label="${escapeHtml(tk('bell.removeNotice'))}" title="${escapeHtml(tk('common.remove'))}">×</button>
+    <div class="flex items-baseline justify-between gap-2">
+      <span class="text-sm font-medium">${escapeHtml(L.title)}</span>
+      <span class="text-[11px] text-ink/40 shrink-0">v${escapeHtml(e.v)} · ${escapeHtml(changelogEntry(e).date)}</span>
+    </div>
+    <ul class="nt-pts">${(L.points || []).map(p => `<li class="t-${escapeHtml(p[0])}"><span>${sym[p[0]] || '·'}</span><span>${escapeHtml(p[1])}</span></li>`).join('')}</ul>
+  </div>`;
+}
+function ntRenderPanel() {
+const el = ntPanelEl();
+
+if (ntClearing || (ntSwipe && ntSwipe.lock === 'x')) { ntRenderDeferred = true; return; }
+ntRenderDeferred = false;
+const buys = ntPurchases();
+const news = ntNews();
+const hws = String(paCall('location.bellHtml') || ''); 
+const acts = ntActivities();
+const adds = typeof paNotices === 'function' ? paNotices() : []; 
+const any = buys.length || news.length || hws || acts.length || adds.length;
+let html = `<div class="nt-head">
+      <span class="font-head text-lg">${escapeHtml(tk('app.notifications'))}</span>
+      <span class="flex items-center gap-1">
+        ${any ? '<button type="button" class="nt-clear" data-ntact="clear">' + escapeHtml(tk('bell.deleteAll')) + '</button>' : ''}
+        <button type="button" class="nt-x" data-ntact="close" aria-label="${escapeHtml(tk('common.close'))}">×</button>
+      </span>
+    </div>`;
+if (hws) html += hws;
+if (buys.length) {
+html += `<div class="nt-sec">${escapeHtml(tk('bell.sec.addExpenses'))}</div>` + buys.map(ntBuyCardHtml).join('');
+}
+const mine = acts.filter(a => a.kind === 'push');
+const family = acts.filter(a => a.kind !== 'push');
+if (mine.length) {
+html += `<div class="nt-sec">${escapeHtml(tk('bell.sec.forYou'))}</div>` + mine.map(ntActCardHtml).join('');
+}
+if (family.length) {
+html += `<div class="nt-sec">${escapeHtml(tk('bell.sec.newFamily'))}</div>` + family.map(ntActCardHtml).join('');
+}
+if (adds.length) {
+html += `<div class="nt-sec">${escapeHtml(tk('addon.bellSection'))}</div>` + adds.map(ntAddonCardHtml).join('');
+}
+if (news.length) {
+html += `<div class="nt-sec flex items-center justify-between"><span>${escapeHtml(tk('bell.sec.newPinn'))}</span><button type="button" class="nt-link" data-ntact="read">${escapeHtml(tk('bell.read'))}</button></div>` + news.map(ntNewsHtml).join('');
+}
+if (!any) {
+html += `<div class="nt-empty"><div class="text-3xl mb-1">✨</div><div class="text-sm">${escapeHtml(tk('bell.allDone'))}</div><div class="text-[11px] text-ink/45 mt-1">${escapeHtml(tk('bell.emptyInfo'))}</div></div>`;
+}
+if (any) html += `<div class="nt-swipe-tip">${escapeHtml(tk('bell.swipeTip'))}</div>`;
+el.innerHTML = html;
+}
+function ntPanelClick(e) {
+if (Date.now() - ntSwipeEndedAt < 450 || ntClearing) { e.preventDefault(); e.stopPropagation(); return; }
+const b = e.target.closest('[data-ntact]');
+if (!b) return;
+const card = b.closest('[data-ntplan]');
+const planId = card ? card.dataset.ntplan : '';
+switch (b.dataset.ntact) {
+case 'close': ntClosePanel(); break;
+case 'del': {
+e.stopPropagation();
+const c = b.closest('[data-ntkey]');
+if (c && ntDismissAllowed(c)) ntAnimateOut(c, 1, () => ntDismissCommit(c.dataset.ntkey));
+break;
+}
+case 'hw': ntClosePanel(); paCall('location.openWayHome', b.dataset.hwid || ''); break;
+case 'act': ntActOpen(b.dataset.actid || ''); break;
+case 'addon': { const k = b.dataset.addonkey || ''; ntClosePanel(); if (typeof paNoticeOpen === 'function') paNoticeOpen(k); break; }
+case 'clear': e.stopPropagation(); ntClearAll(); break;
+case 'read': ntMarkNewsRead(); break;
+case 'log': ntClosePanel(); ntMarkNewsRead(); openChangelogTerminal(); break;
+case 'book': {
+const t = taskRecords.find(a => a.id === planId);
+ntClosePanel();
+openShoppingPlanDone(planId, t ? t.title : tk('lists.type.shop'));
+break;
+}
+case 'skip': {
+if (!confirm(tk('bell.buy.skipConfirm'))) return;
+shoppingPlans = shoppingPlans.map(p => p.id === planId ? { ...p, bookedAt: new Date().toISOString(), skipped: true } : p);
+persistState();
+renderTasks();
+ntRefresh();
+break;
+}
+}
+}
+ 
+
+function ntDismissAllowed(card) {
+const key = String(card.dataset.ntkey || '');
+if (!key.startsWith('buy:')) return true;
+return confirm(tk('bell.buy.skipConfirm'));
+}
+function ntDismissCommit(key, noRefresh) {
+key = String(key || '');
+const i = key.indexOf(':');
+const kind = key.slice(0, i), id = key.slice(i + 1);
+if (!id) return;
+if (kind === 'news') ntHiddenAdd(LS_NT_HIDDEN_NEWS, id, 40);
+else if (kind === 'hw') id.split(',').filter(Boolean).forEach(k => ntHiddenAdd(LS_NT_HIDDEN_HW, k, 60));
+else if (kind === 'act') {
+const a = ntActivities().find(x => x.id === id);
+if (a) ntActHide(a);
+else {
+const st = ntActState();
+const x = st.list.find(y => y.id === id);
+st.hidden[id] = x ? x.time : Date.now();
+ntActSave();
+}
+} else if (kind === 'addon') {
+if (typeof paNoticeDismiss === 'function') paNoticeDismiss(id);
+} else if (kind === 'buy') {
+shoppingPlans = shoppingPlans.map(p => p.id === id ? { ...p, bookedAt: new Date().toISOString(), skipped: true } : p);
+if (!noRefresh) { persistState(); renderTasks(); }
+}
+if (!noRefresh) ntRefresh();
+}
+
+function ntAnimateOut(card, dir, done) {
+if (card._ntOut) return;
+card._ntOut = true;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce) { done(); return; }
+card.style.transition = 'transform .2s ease-in, opacity .2s ease-in';
+card.style.transform = `translateX(${dir < 0 ? '-' : ''}115%)`;
+card.style.opacity = '0';
+setTimeout(() => ntCollapse(card, done), 200);
+}
+function ntSnapBack(card) {
+card.style.transition = 'transform .22s ease, opacity .22s ease';
+card.style.transform = '';
+card.style.opacity = '';
+setTimeout(() => { if (!card._ntOut) card.style.transition = ''; }, 240);
+}
+
+
+function ntWireSwipe(panel) {
+let s = null;
+const finish = () => {
+const cur = s;
+s = null;
+ntSwipe = null;
+if (!cur || cur.lock !== 'x') return;
+ntSwipeEndedAt = Date.now();
+const card = cur.card;
+card.classList.remove('nt-dragging');
+const fast = Math.abs(cur.vx) > 0.35 && Math.abs(cur.dx) > 24 && Math.sign(cur.vx) === Math.sign(cur.dx);
+if (Math.abs(cur.dx) > cur.w * 0.28 || fast) {
+if (!ntDismissAllowed(card)) { ntSnapBack(card); if (ntRenderDeferred) setTimeout(ntRenderPanel, 260); return; }
+const dir = cur.dx < 0 ? -1 : 1;
+
+card.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
+card.style.transform = `translate3d(${dir * (cur.w + 40)}px,0,0)`;
+card.style.opacity = '0';
+card._ntOut = true;
+setTimeout(() => ntCollapse(card, () => ntDismissCommit(card.dataset.ntkey)), 180);
+} else {
+ntSnapBack(card);
+if (ntRenderDeferred) setTimeout(ntRenderPanel, 260);
+}
+};
+panel.addEventListener('touchstart', (e) => {
+if (ntClearing || e.touches.length !== 1) { s = null; return; }
+const card = e.target.closest('.nt-card[data-ntkey]');
+if (!card || card._ntOut) { s = null; return; }
+const t = e.touches[0];
+s = { card, x0: t.clientX, y0: t.clientY, dx: 0, lock: '', vx: 0, lastX: t.clientX, lastT: Date.now(), w: card.offsetWidth || 300 };
+}, { passive: true });
+panel.addEventListener('touchmove', (e) => {
+if (!s) return;
+const t = e.touches[0];
+if (!t) return;
+const dx = t.clientX - s.x0, dy = t.clientY - s.y0;
+if (!s.lock) {
+if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+if (Math.abs(dx) < Math.abs(dy) * 1.1) { s = null; return; } 
+s.lock = 'x';
+ntSwipe = s;
+s.card.classList.add('nt-dragging');
+s.card.style.transition = 'none';
+}
+if (e.cancelable) e.preventDefault();
+const now = Date.now();
+const v = (t.clientX - s.lastX) / Math.max(1, now - s.lastT);
+s.vx = s.vx * 0.3 + v * 0.7;
+s.lastX = t.clientX; s.lastT = now;
+s.dx = dx;
+s.card.style.transform = `translate3d(${dx}px,0,0)`;
+s.card.style.opacity = String(Math.max(0.3, 1 - Math.abs(dx) / (s.w * 1.2)));
+}, { passive: false });
+panel.addEventListener('touchend', finish);
+panel.addEventListener('touchcancel', finish);
+}
+
+function ntCollapse(card, done) {
+const h = card.offsetHeight;
+card.style.height = h + 'px';
+card.style.overflow = 'hidden';
+void card.offsetHeight;
+card.style.transition = 'height .2s ease, margin .2s ease, padding .2s ease, border-width .2s ease';
+card.style.height = '0px';
+card.style.marginBottom = '0px';
+card.style.paddingTop = '0px';
+card.style.paddingBottom = '0px';
+card.style.borderWidth = '0px';
+setTimeout(done, 210);
+}
+
+function ntClearAll() {
+if (ntClearing) return;
+const panel = ntPanelEl();
+const cards = Array.from(panel.querySelectorAll('.nt-card[data-ntkey]'));
+if (!cards.length) return;
+const buyN = cards.filter(c => String(c.dataset.ntkey).startsWith('buy:')).length;
+if (buyN && !confirm(tk('bell.clearConfirmBuys', { n: buyN }))) return;
+const keys = cards.map(c => c.dataset.ntkey);
+const commit = () => {
+keys.forEach(k => ntDismissCommit(k, true));
+if (buyN) { persistState(); renderTasks(); }
+ntClearing = false;
+ntRefresh();
+ntRenderPanel();
+};
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce) { commit(); return; }
+ntClearing = true;
+const btn = panel.querySelector('[data-ntact="clear"]');
+if (btn) btn.disabled = true;
+
+panel.querySelectorAll('.nt-sec, .nt-swipe-tip').forEach(x => {
+x.style.transition = 'opacity .25s ease';
+x.style.opacity = '0';
 });
+const step = Math.max(45, Math.min(110, Math.round(900 / cards.length)));
+cards.forEach((card, i) => {
+card._ntOut = true;
+setTimeout(() => {
+card.style.transition = 'transform .34s cubic-bezier(.45,0,.75,.4), opacity .34s ease-in';
+card.style.transform = 'translate3d(-115%,0,0)';
+card.style.opacity = '0';
+setTimeout(() => ntCollapse(card, () => {}), 300);
+}, i * step);
+});
+setTimeout(() => {
+panel.querySelectorAll('.nt-sec, .nt-swipe-tip').forEach(x => {
+x.style.transition = 'max-height .2s ease, margin .2s ease';
+x.style.maxHeight = x.offsetHeight + 'px';
+x.style.overflow = 'hidden';
+void x.offsetHeight;
+x.style.maxHeight = '0px';
+x.style.margin = '0px';
+});
+setTimeout(commit, 220);
+}, (cards.length - 1) * step + 300 + 220);
+}
+ 
+function ntShowHint() {
+const buys = ntPurchases();
+if (!buys.length || ntPanelOpen) return;
+if (!document.getElementById('shoppingPlanDoneModal').classList.contains('hidden')) return;
+let el = document.getElementById('ntHint');
+if (!el) {
+el = document.createElement('div');
+el.id = 'ntHint';
+el.className = 'nt-hint hidden';
+el.setAttribute('role', 'status');
+document.body.appendChild(el);
+el.addEventListener('click', (e) => {
+const b = e.target.closest('[data-nthint]');
+if (!b) return;
+if (b.dataset.nthint === 'x') { ntHideHint(); return; }
+const list = ntPurchases();
+ntHideHint();
+if (list.length === 1) openShoppingPlanDone(list[0].plan.id, list[0].task.title);
+else ntOpenPanel();
+});
+}
+const one = buys.length === 1 ? buys[0] : null;
+el.innerHTML = `<span class="text-xl leading-none">🛒</span>
+    <span class="min-w-0 flex-1 text-sm leading-snug">${one
+      ? ntK('bell.hint.oneDone', { title: `<b>${escapeHtml(one.task.title || tk('lists.type.shop'))}</b>` })
+      : ntK('bell.hint.many', { n: buys.length })}</span>
+    <button type="button" class="nt-hint-btn" data-nthint="go">${escapeHtml(one ? tk('fund.enter') : tk('common.view'))}</button>
+    <button type="button" class="nt-hint-x" data-nthint="x" aria-label="${escapeHtml(tk('common.close'))}">×</button>`;
+const header = document.querySelector('#appShell > header');
+el.style.top = Math.round((header ? header.getBoundingClientRect().bottom : 60) + 8 + hwBannerOffset()) + 'px';
+el.classList.remove('hidden');
+}
+function ntHideHint() {
+const el = document.getElementById('ntHint');
+if (el) el.classList.add('hidden');
+}
+ 
+function ntStart() {
+ntStarted = true;
+
+try { abStart(); setTimeout(() => { try { abRenderBanner(); } catch (e) {   } }, 5000); } catch (e) {   }
+ntActMem = null; 
+ntRefresh();
+ntActFetch(true);
+if (!isCurrentUserGuest()) {
+paCall('shops.start'); 
+}
+
+const wantPanel = ntUrlParams.get('notices');
+const listId = ntUrlParams.get('list');
+if (wantPanel || listId) {
+try {
+const q = new URLSearchParams(location.search);
+PINN_VOCAB.dropParam(q, 'notices'); PINN_VOCAB.dropParam(q, 'list');
+const rest = q.toString();
+history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+} catch (e) {   }
+}
+if (listId && getShoppingList(listId) && isViewAllowed('lists')) {
+setView('lists');
+openShoppingList(listId);
+}
+
+const linkKey = NT_START_LINKS.find(k => ntUrlParams.get(k));
+if (linkKey) {
+const target = '/?' + ntUrlParams.toString();
+try {
+const q = new URLSearchParams(location.search);
+NT_START_LINKS.concat(['fund', 'title', 'from', 'until', 'place', 'kind', 'key', 'person']).forEach(k => PINN_VOCAB.dropParam(q, k));
+const rest = q.toString();
+history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+} catch (e) {   }
+ntUrlParams = new URLSearchParams('');
+setTimeout(() => ntOpenLink(target), 50);
+}
+if (wantPanel) {
+const buys = ntPurchases();
+if (buys.length === 1) openShoppingPlanDone(buys[0].plan.id, buys[0].task.title);
+else ntOpenPanel();
+} else {
+setTimeout(ntShowHint, 900);
+}
+}
+(function wireBell() {
+const btn = document.getElementById('ntBellBtn');
+if (!btn) return;
+btn.classList.add('hidden');
+btn.addEventListener('click', (e) => {
+e.stopPropagation();
+if (ntPanelOpen) ntClosePanel(); else ntOpenPanel();
+});
+document.addEventListener('click', (e) => {
+if (!ntPanelOpen) return;
+if (!e.target.isConnected) return; 
+if (e.target.closest('#ntPanel') || e.target.closest('#ntBellBtn')) return;
+ntClosePanel();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ntPanelOpen) ntClosePanel(); });
+window.addEventListener('resize', () => { if (ntPanelOpen) ntPlacePanel(); });
+
+
+try {
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (ev) => {
+const d = ev.data || {};
+if (d.type === 'pinn-push') {
+if (ntStarted) setTimeout(() => ntActFetch(true), 1200);
+return;
+}
+if (d.type !== 'pinn-open' || !ntStarted) return;
+let p = null;
+try { p = new URL(PINN_VOCAB.linkBoth(String(d.url || '/')), location.origin).searchParams; } catch (e) { p = null; }
+if (!p || p.get('sos') || p.get('wayHome')) return;
+ntOpenLink(d.url);
+ntActFetch(true);
+});
+} catch (e) {   }
+document.addEventListener('visibilitychange', () => {
+if (document.visibilityState === 'hidden') { ntHiddenAt = Date.now(); return; }
+if (!ntStarted) return;
+paCall('shops.flush');
+ntActFetch(true);
+
+if (ntHiddenAt && Date.now() - ntHiddenAt > 10 * 60 * 1000) setTimeout(ntShowHint, 1500);
+});
+window.addEventListener('online', () => { if (ntStarted) { paCall('shops.flush'); paCall('shops.sync', true); ntActFetch(true); } });
+
+setInterval(() => { if (ntStarted && document.visibilityState === 'visible') ntActFetch(false); }, 90 * 1000);
 })();
 
-(window.PINN_PARTS = window.PINN_PARTS || []).push('settingsmenu');
+(window.PINN_PARTS = window.PINN_PARTS || []).push('notices');
