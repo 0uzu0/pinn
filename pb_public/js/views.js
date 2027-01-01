@@ -97,6 +97,7 @@ function setView(view) {
   // Lazy script groups (js/lazyload.js): if this page still needs its scripts, they are fetched first and the
   // navigation is resumed by setView(view) afterwards; a failed load keeps the current page and shows a notice.
   if (typeof lazyRequestView === 'function' && lazyRequestView(view)) return;
+  const perfStart = (window.PinnPerf && window.performance && performance.now) ? performance.now() : 0;
   try { if (typeof mlsCheck === 'function') mlsCheck(view); } catch (e) { /* menu lock (js/menulock.js): never block navigation by an error */ }
   const isNavigatingToNewView = view !== currentView;
   if (isNavigatingToNewView && (view === 'overview' || view === 'recipes')) {
@@ -152,6 +153,7 @@ function setView(view) {
     famStopPolling();
     paShowPage(view);
     setSidebar(false);
+    if (perfStart) PinnPerf.viewDone(view, perfStart);
     return;
   }
 
@@ -165,6 +167,7 @@ function setView(view) {
     if (settingsTop) { const sc = document.getElementById('settingsScroll'); if (sc) sc.scrollTop = 0; }
     renderSettings();
     setSidebar(false);
+    if (perfStart) PinnPerf.viewDone(view, perfStart);
     return;
   }
 
@@ -360,6 +363,7 @@ function setView(view) {
   if (view === 'overview' || view === 'recipes') renderRecipesForCurrentView();
   if (view === 'overview' || view === 'tasks') renderTasks();
   setSidebar(false);
+  if (perfStart) PinnPerf.viewDone(view, perfStart);
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
 document.querySelectorAll('.task-kind-tabs .ls-tab').forEach(btn => btn.addEventListener('click', () => {

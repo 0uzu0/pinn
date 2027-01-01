@@ -297,6 +297,7 @@ bootRetryTimer = null;
 }
 async function bootApp() {
 try {
+if (window.PinnPerf) PinnPerf.mark('boot:start');
 registerOfflineWorker(); 
 await ensureAuthenticated();
 if (isCurrentUserMainAdmin()) {
@@ -309,6 +310,7 @@ bootStatusCardShow(tk('app.profileDoesntBelongAny'), true, function () { pb.auth
 return;
 }
 if (!(await bootLoadFamilyWithRetry())) return;
+if (window.PinnPerf) PinnPerf.measure('boot:family', 'boot:start');
 await bootAppReady();
 } catch (err) {
 console.error('bootApp failed', err);
@@ -341,6 +343,7 @@ var calBody = document.getElementById('calendarBody');
 if (calBody) attachSwipeNavigation(calBody);
 checkForAppUpdate(false); 
 setView('overview');
+if (window.PinnPerf) PinnPerf.measure('boot:first-view', 'boot:start');
 try { resumeRestore(); resumeStart(); } catch (e) { console.warn('Could not continue at the last page', e); } 
 setTimeout(() => { try { hlpTourMaybeStart(); } catch (e) {   } }, 1800); 
 openDashboardKidPageIfNeeded(); 
@@ -357,6 +360,7 @@ googleReturnFromUrl();
 openPageFromUrl(); 
 hideDashboardScreen();
 if (typeof window !== 'undefined') window.__pinnBootSettled = true;
+if (window.PinnPerf) PinnPerf.measure('boot:settled', 'boot:start');
 if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
 if (dashSession) startDashboardIdleWatch();
 

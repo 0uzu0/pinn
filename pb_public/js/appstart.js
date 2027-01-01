@@ -101,6 +101,7 @@ async function bootLoadFamilyWithRetry() {
 }
 async function bootApp() {
   try {
+    if (window.PinnPerf) PinnPerf.mark('boot:start');
     registerOfflineWorker(); // keep the app on the device so that it also starts offline
     await ensureAuthenticated();
     if (isCurrentUserMainAdmin()) {
@@ -113,6 +114,7 @@ async function bootApp() {
       return;
     }
     if (!(await bootLoadFamilyWithRetry())) return;
+    if (window.PinnPerf) PinnPerf.measure('boot:family', 'boot:start');
     await bootAppReady();
   } catch (err) {
     console.error('bootApp failed', err);
@@ -147,6 +149,7 @@ async function bootAppReady() {
   if (calBody) attachSwipeNavigation(calBody);
   checkForAppUpdate(false); // set the base value for the update detection
   setView('overview');
+  if (window.PinnPerf) PinnPerf.measure('boot:first-view', 'boot:start');
   try { resumeRestore(); resumeStart(); } catch (e) { console.warn('Could not continue at the last page', e); } // back to where this profile left off (js/resume.js)
   setTimeout(() => { try { hlpTourMaybeStart(); } catch (e) { /* ignore */ } }, 1800); // tutorial for a new profile (js/help.js)
   openDashboardKidPageIfNeeded(); // child profile on the dashboard: go straight to the kids page
@@ -163,6 +166,7 @@ async function bootAppReady() {
   openPageFromUrl(); // from a widget tile: open lists, finances or tasks
   hideDashboardScreen();
   if (typeof window !== 'undefined') window.__pinnBootSettled = true;
+  if (window.PinnPerf) PinnPerf.measure('boot:settled', 'boot:start');
   if (typeof window.pinnBootSplashHide === 'function') window.pinnBootSplashHide();
   if (dashSession) startDashboardIdleWatch();
 

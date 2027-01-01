@@ -27,11 +27,13 @@
   function fetchGroup(name) {
     var def = groups[name];
     return new Promise(function (resolve, reject) {
+      if (window.PinnPerf) PinnPerf.mark('lazy:' + name + ':start');
       var el = document.createElement('script');
       el.src = def.src;
       el.async = true;
       el.setAttribute('data-lazy-group', name);
       el.onload = function () {
+        if (window.PinnPerf) PinnPerf.measure('lazy:' + name, 'lazy:' + name + ':start');
         var parts = window.PINN_PARTS || [];
         var missing = (def.files || []).filter(function (f) { return parts.indexOf(f) === -1; });
         if (missing.length) {

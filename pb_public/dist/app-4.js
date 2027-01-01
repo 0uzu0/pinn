@@ -3860,6 +3860,7 @@ if (view === 'account') view = 'settings';
 
 
 if (typeof lazyRequestView === 'function' && lazyRequestView(view)) return;
+const perfStart = (window.PinnPerf && window.performance && performance.now) ? performance.now() : 0;
 try { if (typeof mlsCheck === 'function') mlsCheck(view); } catch (e) {   }
 const isNavigatingToNewView = view !== currentView;
 if (isNavigatingToNewView && (view === 'overview' || view === 'recipes')) {
@@ -3913,6 +3914,7 @@ overviewUndock();
 famStopPolling();
 paShowPage(view);
 setSidebar(false);
+if (perfStart) PinnPerf.viewDone(view, perfStart);
 return;
 }
 if (view === 'settings') {
@@ -3925,6 +3927,7 @@ settingsView.classList.toggle('set-account-only', !settingsFullAccess());
 if (settingsTop) { const sc = document.getElementById('settingsScroll'); if (sc) sc.scrollTop = 0; }
 renderSettings();
 setSidebar(false);
+if (perfStart) PinnPerf.viewDone(view, perfStart);
 return;
 }
 settingsView.classList.add('hidden');
@@ -4115,6 +4118,7 @@ if (view === 'overview' || view === 'calendar' || calHost) renderCalendar();
 if (view === 'overview' || view === 'recipes') renderRecipesForCurrentView();
 if (view === 'overview' || view === 'tasks') renderTasks();
 setSidebar(false);
+if (perfStart) PinnPerf.viewDone(view, perfStart);
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
 document.querySelectorAll('.task-kind-tabs .ls-tab').forEach(btn => btn.addEventListener('click', () => {
