@@ -127,6 +127,7 @@ function paCardRow(x) {
   if (limits && on && !paAnywhere && !paFits(x)) html += '<p class="pa-note pa-warn">' + escapeHtml(tk('addon.hiddenHere', { place: tk('addon.card.title') })) + '</p>';
   if (x.link) html += '<a class="pa-link" href="' + escapeHtml(x.link) + '" target="_blank" rel="noopener">' + escapeHtml(tk('addon.discussion')) + ' ↗</a>';
   if (x.tooOld) html += '<p class="pa-note pa-warn">' + escapeHtml(tk('addon.coreTooOld', { v: x.minCore })) + '</p>';
+  if (x.deprecatedIn) html += '<p class="pa-note pa-warn">' + escapeHtml(tk('addon.deprecated', { v: x.deprecatedIn })) + '</p>';
   if (x.old) html += '<p class="pa-note pa-warn">' + escapeHtml(tk(x.private ? 'addon.oldLocal' : 'addon.old')) + '</p>';
   // since 2.0.2: made for a version of pinn. before 2.0 (public ones are replaced by their English version automatically)
   // a private add-on: its developer finds what became what in the migration table (2.0.3)

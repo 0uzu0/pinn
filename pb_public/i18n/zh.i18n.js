@@ -308,6 +308,7 @@ window.PINN_I18N && window.PINN_I18N.keys("zh", {
   "addon.offText#wg": "该扩展将对所有合租隐藏。它的数据（{count}）要如何处理？",
   "addon.offTitle": "关闭“{name}”",
   "addon.old": "旧版本仍会自行加载。请更新，以便可靠地关闭它。",
+  "addon.deprecated": "此扩展自 pinn. {v} 起已弃用，仍可使用但不再继续维护；建议关闭或改用替代功能。",
   "addon.oldLocal": "旧版本仍会自行加载。请使用其自带的安装脚本安装新版本。",
   "addon.onConfirm": "开启",
   "addon.onTitle": "开启“{name}”？",

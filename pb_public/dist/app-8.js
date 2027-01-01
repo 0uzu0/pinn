@@ -1802,6 +1802,7 @@ if (limits) html += '<p class="pa-note">' + escapeHtml(limits) + '</p>';
 if (limits && on && !paAnywhere && !paFits(x)) html += '<p class="pa-note pa-warn">' + escapeHtml(tk('addon.hiddenHere', { place: tk('addon.card.title') })) + '</p>';
 if (x.link) html += '<a class="pa-link" href="' + escapeHtml(x.link) + '" target="_blank" rel="noopener">' + escapeHtml(tk('addon.discussion')) + ' ↗</a>';
 if (x.tooOld) html += '<p class="pa-note pa-warn">' + escapeHtml(tk('addon.coreTooOld', { v: x.minCore })) + '</p>';
+if (x.deprecatedIn) html += '<p class="pa-note pa-warn">' + escapeHtml(tk('addon.deprecated', { v: x.deprecatedIn })) + '</p>';
 if (x.old) html += '<p class="pa-note pa-warn">' + escapeHtml(tk(x.private ? 'addon.oldLocal' : 'addon.old')) + '</p>';
 
 

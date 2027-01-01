@@ -423,6 +423,12 @@ function cleanManifest(m, id) {
     out.languages = cleanLanguages(m.languages);
     out.regions = cleanRegions(m.regions);
     out.link = cleanLink(m.link);
+    // optional compatibility declarations (since 2.9.10.4)
+    out.testedCore = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(String(m.testedCore || "")) ? String(m.testedCore) : "";
+    out.deprecatedIn = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(String(m.deprecatedIn || "")) ? String(m.deprecatedIn) : "";
+    const budget = m.budget && typeof m.budget === "object" && !Array.isArray(m.budget)
+        ? { jsKiB: Number(m.budget.jsKiB) > 0 ? Number(m.budget.jsKiB) : 0, cssKiB: Number(m.budget.cssKiB) > 0 ? Number(m.budget.cssKiB) : 0 } : null;
+    if (budget && (budget.jsKiB || budget.cssKiB)) out.budget = budget;
     if (Array.isArray(m.legacyFiles)) out.legacyFiles = m.legacyFiles.map(String).filter(allowedPath).slice(0, 200);
     return out;
 }
@@ -539,7 +545,8 @@ function cleanCatalogEntry(x) {
         name: cleanLangMap(x.name, 60), text: cleanLangMap(x.text, 300), sha256: /^[0-9a-f]{64}$/.test(String(x.sha256 || "")) ? String(x.sha256) : "",
         requires: cleanRequires(x.requires, String(x.id)), permissions: cleanPerms(x.permissions),
         languages: cleanLanguages(x.languages), regions: cleanRegions(x.regions),
-        former: ID_RE.test(String(x.former || "")) && String(x.former) !== String(x.id) ? String(x.former) : "" };
+        former: ID_RE.test(String(x.former || "")) && String(x.former) !== String(x.id) ? String(x.former) : "",
+        deprecatedIn: /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(String(x.deprecatedIn || "")) ? String(x.deprecatedIn) : "" };
 }
 // Catalogue of the add-ons (cached in memory): { at, error (code), list [entries], old (the last list, GitHub not reachable) }
 // (keys English since 2.0.0, stage E2b – until then fehler, liste, alt)
@@ -1564,6 +1571,7 @@ function overview(e, force) {
             requires: (m && m.requires) || (k && k.requires) || {}, permissions: (m && m.permissions) || (k && k.permissions) || [],
             // since 2.6.0
             author: (m && m.author) || null, link: (m && m.link) || "",
+            deprecatedIn: (m && m.deprecatedIn) || (k && k.deprecatedIn) || "", testedCore: (m && m.testedCore) || (k && k.testedCore) || "",
             languages: (m ? m.languages : k && k.languages) || [], regions: (m ? m.regions : k && k.regions) || [],
             missing: missingDeps(inst).map(d => d.id), usedBy: installed ? dependents(inst) : [],
             // since 2.0.2: installed, but made for a version of pinn. before 2.0 (the card shows a note; private add-ons too)
