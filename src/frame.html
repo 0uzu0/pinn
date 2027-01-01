@@ -880,13 +880,29 @@ const APP_VERSION = '{{VERSION}}';
   else install();
 })();
 </script>
-<!-- Recipes: memoise the pantry check (pcookCompute) by a cheap data signature so the recipes tab and the
-     "Cook from your pantry" modal share one run instead of matching every recipe twice. The signature covers
-     every input the check reads; any change to pantry, recipes, plan or favourites triggers a fresh run.
-     Inline keeps the startup chunks inside the performance budget. -->
+<!-- Recipes: memoise the pantry check (pcookCompute) and card badges by a cheap data signature; any input change triggers
+     a fresh run. Inline keeps the startup chunks inside the performance budget. -->
 <script>
 (function () {
   function install() {
+    var o = window.renderFullRecipeList;
+    if (typeof o === 'function' && !o.__pinnBadgeMemo) {
+      var c = { s: '', m: new Map() };
+      var w = function () {
+        var b = window.rpCardBadgesHtml;
+        if (typeof b === 'function') window.rpCardBadgesHtml = function (r) {
+          var k = r.id + '|' + (r.servings || '') + '|' + (r.ingredients || []).join('\n');
+          var h = c.m.get(k);
+          if (h === undefined) { h = b(r); c.m.set(k, h); }
+          return h;
+        };
+        var s = JSON.stringify([document.documentElement.lang, sysLocale(), recipeRatings, shoppingPrices, recipeMeta, members, emergencyPasses, typeof mlsHidden === 'function' && mlsHidden(['family', 'family:gesundheit'])]);
+        if (c.s !== s) c = { s: s, m: new Map() };
+        try { return o.apply(this, arguments); } finally { window.rpCardBadgesHtml = b; }
+      };
+      w.__pinnBadgeMemo = true;
+      window.renderFullRecipeList = w;
+    }
     var orig = window.pcookCompute;
     if (typeof orig !== 'function' || orig.__pinnMemo) return;
     var cache = { sig: '', list: null };
@@ -935,7 +951,7 @@ const APP_VERSION = '{{VERSION}}';
     if (o.actionLabel) h += '<button type="button" class="ui-state-action">' + o.actionLabel + '</button>';
     return h + '</div>';
   }
-  window.PinnUI = { state: state, loading: loading };
+window.PinnUI = { state: state, loading: loading };
 })();
 </script>
 </body>

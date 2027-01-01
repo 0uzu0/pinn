@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-bbXUeQcLzS8S8E1aD+6k8f0Eb0mnPS1Ah004UanfBVY=' 'sha256-Ly6KFyhtNMjuArbVM0DmYfqCd+caAL9ibFmO2d3XSfc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11524,13 +11524,29 @@ html.dark .nt-pts li, html.dark .nt-empty { color: rgba(255,255,255,0.75); }
   else install();
 })();
 </script>
-<!-- Recipes: memoise the pantry check (pcookCompute) by a cheap data signature so the recipes tab and the
-     "Cook from your pantry" modal share one run instead of matching every recipe twice. The signature covers
-     every input the check reads; any change to pantry, recipes, plan or favourites triggers a fresh run.
-     Inline keeps the startup chunks inside the performance budget. -->
+<!-- Recipes: memoise the pantry check (pcookCompute) and card badges by a cheap data signature; any input change triggers
+     a fresh run. Inline keeps the startup chunks inside the performance budget. -->
 <script>
 (function () {
   function install() {
+    var o = window.renderFullRecipeList;
+    if (typeof o === 'function' && !o.__pinnBadgeMemo) {
+      var c = { s: '', m: new Map() };
+      var w = function () {
+        var b = window.rpCardBadgesHtml;
+        if (typeof b === 'function') window.rpCardBadgesHtml = function (r) {
+          var k = r.id + '|' + (r.servings || '') + '|' + (r.ingredients || []).join('\n');
+          var h = c.m.get(k);
+          if (h === undefined) { h = b(r); c.m.set(k, h); }
+          return h;
+        };
+        var s = JSON.stringify([document.documentElement.lang, sysLocale(), recipeRatings, shoppingPrices, recipeMeta, members, emergencyPasses, typeof mlsHidden === 'function' && mlsHidden(['family', 'family:gesundheit'])]);
+        if (c.s !== s) c = { s: s, m: new Map() };
+        try { return o.apply(this, arguments); } finally { window.rpCardBadgesHtml = b; }
+      };
+      w.__pinnBadgeMemo = true;
+      window.renderFullRecipeList = w;
+    }
     var orig = window.pcookCompute;
     if (typeof orig !== 'function' || orig.__pinnMemo) return;
     var cache = { sig: '', list: null };
@@ -11579,7 +11595,7 @@ html.dark .nt-pts li, html.dark .nt-empty { color: rgba(255,255,255,0.75); }
     if (o.actionLabel) h += '<button type="button" class="ui-state-action">' + o.actionLabel + '</button>';
     return h + '</div>';
   }
-  window.PinnUI = { state: state, loading: loading };
+window.PinnUI = { state: state, loading: loading };
 })();
 </script>
 </body>
