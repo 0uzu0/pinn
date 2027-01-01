@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11359,6 +11359,63 @@ html.dark .nt-pts li, html.dark .nt-empty { color: rgba(255,255,255,0.75); }
     </div>
   </div>
 </div>
+<!-- Shell policies (since 2.9.10.4), inline so the startup chunks do not grow beyond the performance budget:
+     1. Deferred add-on start: the add-on files (client.js / client.css / client.i18n of every switched-on add-on)
+        are no longer requested while the shell boots. paLoadFiles only queues them; they are fetched after the
+        first screen is painted (paAppReady + two frames) or at once when an add-on page is opened (paShowPage /
+        paCalHostSync call paFlushFiles before paLoadFiles was wrapped once it already ran). A manifest opts out
+        with client.lazy = false.
+     2. Render isolation: the four page renderers are wrapped so that an error in one of them is logged and the
+        rest of the navigation (sidebar, other renderers) still completes. -->
+<script>
+(function () {
+  var queued = Object.create(null), done = false;
+  function release(id) {
+    if (id) { var one = queued[id]; if (!one) return; delete queued[id]; window.paLoadFiles(one); return; }
+    done = true;
+    Object.keys(queued).forEach(function (k) { var e = queued[k]; delete queued[k]; window.paLoadFiles(e); });
+  }
+  function installAddons() {
+    if (typeof window.paLoadFiles !== 'function' || window.paLoadFiles.__pinnDeferred) return;
+    var load = window.paLoadFiles;
+    var queue = function (entry) {
+      if (!entry || entry.old || entry.alt || done || (entry.client && entry.client.lazy === false)) return load(entry);
+      if (!queued[entry.id]) queued[entry.id] = entry;
+    };
+    queue.__pinnDeferred = true;
+    window.paLoadFiles = queue;
+    var ready = window.paAppReady;
+    window.paAppReady = function () {
+      ready.apply(this, arguments);
+      scheduleRelease();
+    };
+    // The boot may already be ready when this script runs (data cached synchronously).
+    if (typeof paIsReady !== 'undefined' && paIsReady) scheduleRelease();
+  }
+  // two painted frames after the first screen, then release the queued add-on files
+  function scheduleRelease() {
+    var go = function () { if (!done) setTimeout(function () { release(); }, 0); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { requestAnimationFrame(go); });
+    else setTimeout(go, 80);
+  }
+  function installRenderers() {
+    ['renderCalendar', 'renderRecipesForCurrentView', 'renderTasks', 'renderFamily'].forEach(function (name) {
+      var fn = window[name];
+      if (typeof fn !== 'function' || fn.__pinnSafe) return;
+      var wrapped = function () {
+        try { return fn.apply(this, arguments); } catch (e) {
+          try { console.error('[pinn.] render failed: ' + name, e); } catch (e2) { /* no console */ }
+        }
+      };
+      wrapped.__pinnSafe = true;
+      window[name] = wrapped;
+    });
+  }
+  function install() { installAddons(); installRenderers(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
+  else install();
+})();
+</script>
 <!-- Recipes: close the drawer first and let the loading card paint before the long list is rebuilt, so
      switching to Recipes never freezes in the middle of the drawer transition. The scheduler lives inline
      to keep the startup chunks inside the performance budget; the busy card itself is window.pinnLazyBusy. -->
