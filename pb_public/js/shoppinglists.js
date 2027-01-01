@@ -822,17 +822,17 @@ function renderShoppingDetail() {
   document.getElementById('openShoppingMoveBtn').classList.toggle('hidden', !hasOpen);
 
   if (showsRecipes) {
-    emptyEl.textContent = transferredCount && !mealCount
+    emptyEl.innerHTML = PinnUI.state({ icon: '🛒', text: escapeHtml(transferredCount && !mealCount
       ? tk('shop.ingredientsElsewhere')
       : (!listShowsRecipes(listId) && mealCount)
         ? tk('shop.noRuleIngredient')
-        : tk('shop.noRecipeMeal');
+        : tk('shop.noRecipeMeal')) });
     emptyEl.classList.toggle('hidden', !rangeValid || items.length > 0 || (!isMeal && manual.length > 0));
   } else if (isMeal && mealMode === 'direct' && mainShopList) {
-    emptyEl.textContent = tk('shop.directOnlyOwn', { name: mainShopList.name || '' });
+    emptyEl.innerHTML = PinnUI.state({ icon: '🛒', text: escapeHtml(tk('shop.directOnlyOwn', { name: mainShopList.name || '' })) });
     emptyEl.classList.toggle('hidden', manual.length > 0);
   } else {
-    emptyEl.textContent = tk('shop.listStillEmpty');
+    emptyEl.innerHTML = PinnUI.state({ icon: '🛒', text: escapeHtml(tk('shop.listStillEmpty')) });
     emptyEl.classList.toggle('hidden', manual.length > 0);
   }
   actionsEl.classList.toggle('hidden', !hasAny);
