@@ -184,6 +184,31 @@
     window.pinnBootSplashEnsure();
   };
   window.pinnBootSplashHide = function () { window.pinnBootSplashSync(); };
+  // Full-screen loading card while a navigation waits for its lazy scripts. The element is in the page
+  // and the styles in css/supplement.css; this control stays inline so the loading UI exists before any
+  // app chunk has run.
+  var lazyViewBusyTimer = null;
+  window.pinnLazyBusy = function (on) {
+    if (!on) {
+      if (lazyViewBusyTimer) { clearTimeout(lazyViewBusyTimer); lazyViewBusyTimer = null; }
+      var el = document.getElementById('lazyViewLoading');
+      if (el) { el.classList.remove('is-on'); el.setAttribute('aria-hidden', 'true'); }
+      return;
+    }
+    if (lazyViewBusyTimer) return;
+    lazyViewBusyTimer = setTimeout(function () {
+      lazyViewBusyTimer = null;
+      var el = document.getElementById('lazyViewLoading');
+      if (!el) return;
+      var label = el.querySelector('.lazy-loading-text');
+      if (label && typeof tk === 'function') {
+        var text = tk('common.loading');
+        if (text) label.textContent = text;
+      }
+      el.classList.add('is-on');
+      el.setAttribute('aria-hidden', 'false');
+    }, 150);
+  };
   window.addEventListener('pagehide', function () {
     var el = document.getElementById('pinnBootSplash');
     if (el && el.dataset.hiding === '1') pinnSplashDetach();
@@ -398,6 +423,15 @@
 <div id="pinnBootSplash" class="fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4" style="position:fixed;inset:0;z-index:2000000;background-color:var(--c-paper,#FFFBFB);color:var(--c-ink,#25231F);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .18s ease">
   <div class="text-3xl font-bold tracking-tight" style="font-size:30px;font-weight:700">pinn.</div>
   <div class="w-8 h-8 rounded-full border-2 border-current animate-spin" style="width:32px;height:32px;border-radius:9999px;border:2px solid currentColor;border-top-color:transparent;opacity:.65;animation:pinn-spin 1s linear infinite"></div>
+</div>
+
+<!-- Lazy view loading indicator: js/lazyload.js reveals it while a page waits for its lazy script group
+     (for example after the boot splash has gone because the last page is restored). -->
+<div id="lazyViewLoading" role="status" aria-live="polite" aria-hidden="true">
+  <div class="lazy-loading-card">
+    <div class="lazy-loading-spin" aria-hidden="true"></div>
+    <div class="lazy-loading-text">正在加载 …</div>
+  </div>
 </div>
 
 <!-- @include login.html -->

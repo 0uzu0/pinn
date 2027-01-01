@@ -88,18 +88,27 @@
     lazyLoadFailed.timer = setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 5000);
   }
 
+  // The loading overlay itself lives in the inline boot script (window.pinnLazyBusy) so its code stays in
+  // the page instead of a startup chunk; here only the two state changes are requested.
+  function lazyBusy(on) {
+    if (typeof window.pinnLazyBusy === 'function') window.pinnLazyBusy(on);
+  }
+
   // Called by setView before anything changes. Returns true when the view has to wait for its scripts:
   // the navigation is then resumed by setView(view) once they are there (only if it is still the latest).
   function lazyRequestView(view) {
     var seq = ++viewSeq;
     var names = lazyGroupsForView(view);
     var pending = names.filter(function (n) { return !lazyIsLoaded(n); });
-    if (!pending.length) return false;
+    if (!pending.length) { lazyBusy(false); return false; }
+    lazyBusy(true);
     Promise.all(names.map(lazyEnsureGroup)).then(function () {
       if (seq !== viewSeq) return; // the user navigated somewhere else in the meantime
+      lazyBusy(false);
       if (typeof setView === 'function') setView(view);
     }, function (err) {
       if (seq !== viewSeq) return;
+      lazyBusy(false);
       try { console.warn('[pinn.] lazy view failed: ' + view, err); } catch (e) { /* no console */ }
       lazyLoadFailed();
     });

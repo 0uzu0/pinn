@@ -84,6 +84,11 @@ html.dark #mainGrid #emptyTasks { color: rgba(237, 234, 226, .6); }
 #mainGrid .zb-tbig { margin: .2rem 0 .15rem; font-size: 1.3125rem !important; font-weight: 700 !important; line-height: 1.3; font-variant-numeric: tabular-nums; }
 #mainGrid .zb-sm { font-size: .8125rem; line-height: 1.55; opacity: .82; }
 
+/* School & daycare tile (addon school): its rows come with Tailwind text-sm/text-[11px]; on the overview they
+   follow the same steps as the other tiles (13px name, 12px second line). */
+#mainGrid .sk-today-row .text-sm { font-size: .8125rem; line-height: 1.35; }
+#mainGrid .sk-today-row .text-\[11px\] { font-size: .75rem; line-height: 1.4; }
+
 /* Home Assistant device chips: name 13px, state 12px with more contrast (dark mode keeps the warm light grey) */
 #mainGrid .hass-mini-name { font-size: .8125rem; font-weight: 600; line-height: 1.35; }
 #mainGrid .hass-mini-st { font-size: .75rem; line-height: 1.4; color: rgba(37, 35, 31, .62); }

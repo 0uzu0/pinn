@@ -70,19 +70,14 @@ html.dark .cal-agenda-num { background: rgba(255,255,255,0.1); }
 .cal-month-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
 .cal-month-dots i { width: 7px; height: 7px; border-radius: 999px; display: block; }
 .cal-month-dots em { font-style: normal; font-size: 9px; opacity: 0.5; line-height: 1; }
-/* School holidays: smaller than normal events and always behind them */
-.cal-minor { font-size: 9px !important; line-height: 1.2 !important; padding-top: 1px !important; padding-bottom: 1px !important; border-radius: 5px !important; }
-.cal-minor-row { font-size: 11px !important; line-height: 1.25 !important; padding: 2px 8px !important; border-radius: 7px !important; }
-.cal-agenda-ev.cal-minor-ag { padding: 0.12rem 0.5rem; font-size: 0.68rem; border-left-width: 2px; border-radius: 7px; }
-.cal-agenda-ev.cal-minor-ag .cal-agenda-time { font-size: 0.6rem; }
-.cal-agenda-ev.cal-minor-ag .cal-agenda-title { font-weight: 400; }
+/* School holidays: same font size as normal events (e.g. duty roster entries), only visually lighter
+   (dimmer fill, no icon) and still sorted behind them */
+.cal-minor { padding-top: 1px !important; padding-bottom: 1px !important; border-radius: 5px !important; }
+.cal-minor-row { padding: 2px 8px !important; border-radius: 7px !important; }
+.cal-agenda-ev.cal-minor-ag { padding: 0.12rem 0.5rem; border-left-width: 2px; border-radius: 7px; }
 .cal-minor-wl { padding-top: 1px !important; padding-bottom: 1px !important; border-radius: 6px !important; }
-.cal-minor-wl > div:first-child { display: none; }
-.cal-minor-wl > div:last-child { font-size: 9px !important; font-family: inherit !important; }
 .cal-minor-card { border-radius: 9px !important; }
 .cal-minor-card > div { padding-top: 0.2rem !important; padding-bottom: 0.2rem !important; }
-.cal-minor-card .text-base { font-size: 0.75rem !important; line-height: 1.2 !important; font-family: inherit !important; }
-.cal-minor-card .text-\[11px\] { font-size: 9px !important; }
 .cal-month-dots i.minor { width: 4px; height: 4px; }
 /* Own calendars (settings → calendar) */
 .pinn-cal-list { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.25rem; }

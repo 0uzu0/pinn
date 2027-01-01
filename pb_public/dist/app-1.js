@@ -1810,16 +1810,24 @@ lazyLoadFailed.timer = setTimeout(function () { if (box.parentNode) box.parentNo
 }
 
 
+function lazyBusy(on) {
+if (typeof window.pinnLazyBusy === 'function') window.pinnLazyBusy(on);
+}
+
+
 function lazyRequestView(view) {
 var seq = ++viewSeq;
 var names = lazyGroupsForView(view);
 var pending = names.filter(function (n) { return !lazyIsLoaded(n); });
-if (!pending.length) return false;
+if (!pending.length) { lazyBusy(false); return false; }
+lazyBusy(true);
 Promise.all(names.map(lazyEnsureGroup)).then(function () {
 if (seq !== viewSeq) return; 
+lazyBusy(false);
 if (typeof setView === 'function') setView(view);
 }, function (err) {
 if (seq !== viewSeq) return;
+lazyBusy(false);
 try { console.warn('[pinn.] lazy view failed: ' + view, err); } catch (e) {   }
 lazyLoadFailed();
 });

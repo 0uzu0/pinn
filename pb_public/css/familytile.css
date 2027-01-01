@@ -16,7 +16,7 @@
 .ov-fam-ava { display: block; width: 3.1rem; height: 3.1rem; border-radius: 9999px; overflow: hidden; border: 2px solid; background: rgba(37,35,31,0.05); }
 .ov-fam-ava > span { font-size: 1.45rem !important; }
 .ov-fam-star { position: absolute; right: -2px; bottom: -2px; font-size: 13px; line-height: 1; pointer-events: none; }
-.ov-fam-name { font-size: 11px; line-height: 1.2; color: rgba(37,35,31,0.6); max-width: 4.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-fam-name { font-size: .8125rem; line-height: 1.25; color: rgba(37,35,31,0.6); max-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.dark .ov-fam-name { color: rgba(255,255,255,0.6); }
 button.ov-fam-item { cursor: pointer; transition: transform .12s; }
 button.ov-fam-item:active { transform: scale(0.94); }
@@ -39,7 +39,7 @@ html.dark .ov-fam-badge { background: #3a3833; }
 .ov-fam-item.is-bday .ov-fam-ava { box-shadow: 0 0 0 3px #F4C430, 0 0 14px 2px rgba(244,196,48,0.55); }
 .ov-fam-item.is-sos .ov-fam-ava { box-shadow: 0 0 0 3px #E0322B; animation: ovFamSos 1s ease-in-out infinite; }
 .ov-fam-item.is-hw .ov-fam-ava { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-pine) 70%, transparent); }
-.ov-fam-sub { font-size: 10px; line-height: 1.15; color: rgba(37,35,31,0.5); max-width: 4.6rem; min-height: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -0.15rem; }
+.ov-fam-sub { font-size: .75rem; line-height: 1.2; color: rgba(37,35,31,0.5); max-width: 5.2rem; min-height: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -0.1rem; }
 html.dark .ov-fam-sub { color: rgba(255,255,255,0.5); }
 .ov-fam-sub.sos { color: #E0322B; font-weight: 600; }
 .ov-fam-sub.bday { color: #B8860B; font-weight: 600; }
