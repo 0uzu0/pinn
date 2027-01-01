@@ -33,22 +33,22 @@ body.nb-replace #menuToggle { display: none !important; }
 .nb-i { width: 25px; height: 25px; display: block; }
 .nb-emo { font-size: 22px; line-height: 1; }
 .nb-badge {
-  position: absolute; top: 4px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
-  background: #D64545; color: #fff; font-size: 10px; font-weight: 600; line-height: 17px; text-align: center;
+  position: absolute; top: 4px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-pill);
+  background: #D64545; color: #fff; font-size: 10px; font-weight: var(--fw-semibold); line-height: 17px; text-align: center;
 }
 .nb-badge.hidden { display: none; }
 .nb-badge.is-dot { min-width: 9px; width: 9px; height: 9px; padding: 0; top: 7px; left: calc(50% + 9px); }
 /* number or dot of an add-on at its entry in the side menu (pinnAddon.badge, since 1.192.0; the same look as the pin board badge) */
 .pa-nav-badge {
   display: inline-flex; align-items: center; justify-content: center; min-width: 1.15rem; height: 1.15rem;
-  margin-left: 0.5rem; padding: 0 0.3rem; border-radius: 999px; font-size: 0.65rem; font-weight: 700;
+  margin-left: 0.5rem; padding: 0 0.3rem; border-radius: var(--r-pill); font-size: 0.65rem; font-weight: var(--fw-bold);
   background: var(--c-mustard); color: #fff; vertical-align: 1px;
 }
 .pa-nav-badge.is-dot { min-width: 0.55rem; width: 0.55rem; height: 0.55rem; padding: 0; }
 .pa-nav-badge.hidden { display: none; }
 .nb-setup {
   flex: 1 1 auto; margin: 8px 10px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 14px;
-  border: 1px dashed color-mix(in srgb, var(--c-pine) 45%, transparent); color: var(--c-pine); font-size: 14px; font-weight: 500;
+  border: 1px dashed color-mix(in srgb, var(--c-pine) 45%, transparent); color: var(--c-pine); font-size: var(--fs-md); font-weight: var(--fw-medium);
 }
 .nb-setup .nb-i { width: 22px; height: 22px; }
 
@@ -70,7 +70,7 @@ body.nb-on:not(.nb-away):not(.kb-open) .chat-composer { margin-bottom: var(--nb-
 #nbMore { z-index: 330; }
 .nb-sheet { max-width: 480px; }
 .nb-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-.nb-sheet-head h3 { font-size: 16px; font-weight: 600; }
+.nb-sheet-head h3 { font-size: 16px; font-weight: var(--fw-semibold); }
 .nb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 360px) { .nb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .nb-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 16px; color: #25231F; background: rgba(37,35,31,0.04); }
@@ -82,11 +82,11 @@ body.nb-on:not(.nb-away):not(.kb-open) .chat-composer { margin-bottom: var(--nb-
 
 /* Settings → Menu bar */
 .nb-set-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 6px; cursor: pointer; }
-.nb-set-main-label { font-size: 14px; font-weight: 500; }
-.nb-set-hint { font-size: 12px; color: rgba(37,35,31,0.5); line-height: 1.4; margin: 2px 0 8px; }
+.nb-set-main-label { font-size: var(--fs-md); font-weight: var(--fw-medium); }
+.nb-set-hint { font-size: var(--fs-sm); color: rgba(37,35,31,0.5); line-height: 1.4; margin: 2px 0 8px; }
 .nb-set-hint.nb-warn { color: #B5543C; }
-.nb-set-h { font-size: 13px; font-weight: 500; margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; }
-.nb-set-count { font-size: 11px; font-weight: 500; color: rgba(37,35,31,0.45); }
+.nb-set-h { font-size: var(--fs-body); font-weight: var(--fw-medium); margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; }
+.nb-set-count { font-size: var(--fs-xs); font-weight: var(--fw-medium); color: rgba(37,35,31,0.45); }
 .nb-set-body.is-off { opacity: .45; pointer-events: none; }
 .nb-set-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-bottom: 1px solid rgba(37,35,31,0.06); }
 .nb-set-row.is-off .nb-set-label { text-decoration: line-through; color: rgba(37,35,31,0.4); }
@@ -94,18 +94,18 @@ body.nb-on:not(.nb-away):not(.kb-open) .chat-composer { margin-bottom: var(--nb-
 .nb-set-ico { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: 9px; background: rgba(37,35,31,0.05); color: var(--c-pine); }
 .nb-set-ico .nb-i { width: 19px; height: 19px; }
 .nb-set-ico .nb-emo { font-size: 17px; }
-.nb-set-label { flex: 1 1 auto; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nb-set-note { font-size: 11px; color: rgba(37,35,31,0.45); }
+.nb-set-label { flex: 1 1 auto; min-width: 0; font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-set-note { font-size: var(--fs-xs); color: rgba(37,35,31,0.45); }
 .nb-set-btn { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; color: rgba(37,35,31,0.6); }
 .nb-set-btn:hover:not(:disabled) { background: rgba(37,35,31,0.06); color: var(--c-pine); }
 .nb-set-btn:disabled { opacity: .25; cursor: default; }
 .nb-set-del:hover:not(:disabled) { color: #c0392b; background: rgba(192,57,43,0.08); }
 .nb-add-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.nb-add { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid rgba(37,35,31,0.14); background: #fff; font-size: 13px; }
-.nb-add .nb-set-ico { width: 26px; height: 26px; flex-basis: 26px; border-radius: 999px; }
+.nb-add { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: var(--r-pill); border: 1px solid rgba(37,35,31,0.14); background: #fff; font-size: var(--fs-body); }
+.nb-add .nb-set-ico { width: 26px; height: 26px; flex-basis: 26px; border-radius: var(--r-pill); }
 .nb-add:hover:not(:disabled) { border-color: var(--c-pine); }
 .nb-add:disabled { opacity: .45; cursor: default; }
-.nb-add-plus { color: var(--c-pine); font-weight: 600; }
+.nb-add-plus { color: var(--c-pine); font-weight: var(--fw-semibold); }
 
 /* Dark mode: gold instead of the dark accent colour for text and lines (as in css/darkcolors.css) */
 html.dark .nb-bar { background: rgba(30,28,26,0.9); border-top-color: rgba(255,255,255,0.08); box-shadow: 0 -6px 20px rgba(0,0,0,0.25); }

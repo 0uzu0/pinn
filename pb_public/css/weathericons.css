@@ -28,9 +28,9 @@ html.dark .wi .wi-a { stroke: var(--wi-accent, #D9A21B); }
 .symp-ov { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.38); display: flex; align-items: flex-end; justify-content: center; }
 .symp-sheet { width: 100%; max-width: 520px; max-height: 72vh; background: #fff; color: #00374A; border-radius: 18px 18px 0 0; padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; box-shadow: 0 -8px 30px rgba(0,0,0,0.18); }
 .symp-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; }
-.symp-x { width: 34px; height: 34px; border-radius: 999px; font-size: 22px; line-height: 1; background: rgba(0,0,0,0.06); color: inherit; }
+.symp-x { width: 34px; height: 34px; border-radius: var(--r-pill); font-size: 22px; line-height: 1; background: rgba(0,0,0,0.06); color: inherit; }
 .symp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.symp-opt { height: 48px; border-radius: 12px; font-size: 24px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.04); color: inherit; border: 2px solid transparent; }
+.symp-opt { height: 48px; border-radius: var(--r-md); font-size: 24px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.04); color: inherit; border: 2px solid transparent; }
 .symp-opt.on { border-color: #A67B01; background: rgba(166,123,1,0.12); }
 html.dark .symp-btn { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18); }
 html.dark .symp-sheet { background: #25282B; color: #F2F2F2; }

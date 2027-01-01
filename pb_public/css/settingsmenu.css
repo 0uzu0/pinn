@@ -2,12 +2,12 @@
 
 /* head: title, own profile, search */
 .setm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
-.setm-who { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; font-size: 0.875rem; min-width: 0; }
+.setm-who { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; font-size: var(--fs-md); min-width: 0; }
 .setm-who > div { width: 2rem; height: 2rem; font-size: 0.85rem; overflow: hidden; flex: none; }
 .setm-who > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .setm-searchbox { position: relative; display: flex; align-items: center; width: 100%; }
 .setm-search-ico { position: absolute; left: 0.7rem; width: 1rem; height: 1rem; opacity: 0.4; pointer-events: none; }
-.setm-search { width: 100%; padding: 0.5rem 0.75rem 0.5rem 2.1rem; border-radius: 0.6rem; border: 1px solid rgba(37,35,31,0.15); background: #fff; font-size: 0.875rem; }
+.setm-search { width: 100%; padding: 0.5rem 0.75rem 0.5rem 2.1rem; border-radius: 0.6rem; border: 1px solid rgba(37,35,31,0.15); background: #fff; font-size: var(--fs-md); }
 .setm-lock { width: 100%; }
 html.dark .setm-search { background: #2E2C28; border-color: rgba(255,255,255,0.15); color: inherit; }
 
@@ -47,15 +47,15 @@ html.dark .setm-search { background: #2E2C28; border-color: rgba(255,255,255,0.1
 html.dark #settingsView.setm-on .setm-row:hover, html.dark #settingsView.setm-on .setm-row.setm-active { background-color: #34322D; }
 html.dark #settingsView.setm-on .setm-row.setm-active::before { background: #6FA8BF; }
 #settingsView.setm-on .setm-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-#settingsView.setm-on .setm-name { font-size: 0.9rem; font-weight: 600; }
+#settingsView.setm-on .setm-name { font-size: 0.9rem; font-weight: var(--fw-semibold); }
 #settingsView.setm-on .setm-text small { font-size: 0.72rem; opacity: 0.55; }
 #settingsView.setm-on .setm-arrow { opacity: 0.35; }
 #settingsView.setm-on .setm-admin { margin-left: 0.35rem; opacity: 0.45; font-size: 0.8em; }
-#settingsView.setm-on .setm-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: 600; }
+#settingsView.setm-on .setm-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: var(--fw-semibold); }
 #settingsView.setm-on .setm-back { align-self: flex-start; font-size: 0.9rem; padding: 0.25rem 0; opacity: 0.7; }
 #settingsView.setm-on .setm-empty { font-size: 0.85rem; opacity: 0.6; }
 #settingsView.setm-on .setm-nav .setm-text small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#settingsView.setm-on .setm-sub { margin: 0.6rem 0 -0.2rem 0.2rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em; text-transform: none; opacity: 0.6; }
+#settingsView.setm-on .setm-sub { margin: 0.6rem 0 -0.2rem 0.2rem; font-size: var(--fs-sm); font-weight: var(--fw-semibold); letter-spacing: 0.01em; text-transform: none; opacity: 0.6; }
 @media (min-width: 720px) {
   #settingsView.setm-on:not(.hidden) { grid-template-columns: 18rem minmax(0, 1fr); width: 100%; }
   #settingsView.setm-on .setm-searchbox { width: 16rem; }
@@ -67,7 +67,7 @@ html.dark #settingsView.setm-on .setm-row.setm-active::before { background: #6FA
 
 /* own rows in the list (dark mode) */
 #settingsView .setm-own { display: flex; flex-direction: column; gap: 0.7rem; padding: 0.75rem 0.9rem; }
-#settingsView .setm-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; }
+#settingsView .setm-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: var(--fs-md); }
 #settingsView label.setm-line { cursor: pointer; }
 #settingsView .setm-times { justify-content: flex-start; gap: 1rem; }
 #settingsView .setm-time { display: flex; align-items: center; gap: 0.5rem; }

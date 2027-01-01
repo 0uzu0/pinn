@@ -9,7 +9,7 @@
 .fin-depot-card { -webkit-tap-highlight-color: transparent; transition: background-color .15s, border-color .15s, opacity .15s; }
 .fin-depot-card:hover { border-color: color-mix(in srgb, var(--c-pine) 40%, transparent); }
 .fin-depot-card.is-out { opacity: .62; }
-.fin-depot-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; line-height: 1; padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--c-mustard) 16%, transparent); white-space: nowrap; }
+.fin-depot-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; line-height: 1; padding: 3px 7px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--c-mustard) 16%, transparent); white-space: nowrap; }
 .fin-depot-tag.out { background: rgba(37,35,31,0.07); color: rgba(37,35,31,0.55); }
 html.dark .fin-depot-tag.out { background: rgba(255,255,255,0.10); color: rgba(255,255,255,0.6); }
 .fin-depot-back, .fin-depot-incl-row { -webkit-tap-highlight-color: transparent; }
@@ -24,6 +24,6 @@ html.dark .fin-depot-tag.out { background: rgba(255,255,255,0.10); color: rgba(2
 }
 .kid-money-pig { font-size: 54px; line-height: 1; flex-shrink: 0; animation: kidBob 3.2s ease-in-out infinite; }
 .kid-money-line { font-size: clamp(19px, 5vw, 24px); font-weight: 800; line-height: 1.15; }
-.kid-money-sub { font-size: clamp(15px, 4vw, 18px); font-weight: 600; opacity: .7; margin-top: 2px; }
-.kid-money-bal { font-size: clamp(17px, 4.6vw, 21px); font-weight: 700; margin-top: 6px; }
+.kid-money-sub { font-size: clamp(15px, 4vw, 18px); font-weight: var(--fw-semibold); opacity: .7; margin-top: 2px; }
+.kid-money-bal { font-size: clamp(17px, 4.6vw, 21px); font-weight: var(--fw-bold); margin-top: 6px; }
 .kid-money-bal b { color: #1F9D55; }

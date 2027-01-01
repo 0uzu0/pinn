@@ -22,9 +22,9 @@
 html { font-family: var(--font-sans); }
 /* Headings (class font-head; the old class font-serif of add-ons looks the same); keep explicit weights working */
 .font-sans { font-family: var(--font-sans); }
-.font-head, .font-serif { font-family: var(--font-head) !important; font-weight: 600; letter-spacing: 0; }
-.font-head.font-bold, .font-serif.font-bold { font-weight: 700; }
-.font-head.font-medium, .font-serif.font-medium { font-weight: 500; }
+.font-head, .font-serif { font-family: var(--font-head) !important; font-weight: var(--fw-semibold); letter-spacing: 0; }
+.font-head.font-bold, .font-serif.font-bold { font-weight: var(--fw-bold); }
+.font-head.font-medium, .font-serif.font-medium { font-weight: var(--fw-medium); }
 /* overflow: hidden + overscroll-behavior: the document itself must never scroll. Otherwise a quick
    double tap on empty areas makes iOS shift the layout viewport, #appRoot (fixed) jumps briefly
    and afterwards every hit area is off by that offset. Inner areas still scroll. */
@@ -38,7 +38,7 @@ body {
   font-family: var(--font-sans);
 }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: rgba(37,35,31,0.18); border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(37,35,31,0.18); border-radius: var(--r-sm); }
 ::-webkit-scrollbar-track { background: transparent; }
 
 .day-col { border-left: 1px solid rgba(37,35,31,0.10); }
@@ -60,7 +60,7 @@ body {
 .rif-frame.is-dragging .rif-grid { opacity: 1; }
 .recipe-fav-btn {
   position: absolute; top: 4px; right: 4px; z-index: 2;
-  width: 26px; height: 26px; border-radius: 9999px;
+  width: 26px; height: 26px; border-radius: var(--r-pill);
   display: grid; place-items: center;
   background: rgba(255,255,255,0.88); box-shadow: 0 1px 4px rgba(0,0,0,0.18);
   cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
@@ -79,7 +79,7 @@ html.dark .recipe-fav-btn:not(.is-fav) svg { stroke: rgba(255,255,255,0.75); }
 /* "Cooked" button in the week slider (meals) - same look as the favourite heart, top left */
 .meal-cooked-btn {
   position: absolute; top: 4px; left: 4px; z-index: 2;
-  width: 26px; height: 26px; border-radius: 9999px;
+  width: 26px; height: 26px; border-radius: var(--r-pill);
   display: grid; place-items: center;
   background: rgba(255,255,255,0.88); box-shadow: 0 1px 4px rgba(0,0,0,0.18);
   cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
@@ -95,7 +95,7 @@ html.dark .meal-cooked-btn svg { stroke: rgba(255,255,255,0.75); }
 /* Long press on a planned meal opens its actions (since 1.118.3): no iOS callout/text selection, slight press feedback */
 .week-slider-card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .15s ease; }
 .week-slider-card.is-pressing { transform: scale(0.95); }
-.meal-action-btn { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .7rem 1rem; text-align: left; font-size: .875rem; transition: background .12s; }
+.meal-action-btn { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .7rem 1rem; text-align: left; font-size: var(--fs-md); transition: background .12s; }
 .meal-action-btn:hover, .meal-action-btn:focus-visible { background: rgba(37,35,31,.05); }
 .meal-action-btn .mab-ico { width: 1.25rem; text-align: center; flex-shrink: 0; }
 .meal-action-btn.is-danger { color: #DC2626; }
@@ -139,10 +139,10 @@ button, input, select, textarea, optgroup { font-family: var(--font-sans); }
 .gs-row:focus-visible { outline: none; }
 .gs-ico { flex-shrink: 0; width: 2rem; height: 2rem; border-radius: 0.6rem; display: grid; place-items: center; font-size: 1rem; line-height: 1; background: color-mix(in srgb, var(--c-pine) 9%, transparent); }
 .gs-txt { flex: 1; min-width: 0; }
-.gs-title { display: block; font-size: 0.875rem; font-weight: 500; color: #25231F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs-title { display: block; font-size: var(--fs-md); font-weight: var(--fw-medium); color: #25231F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gs-title mark { background: color-mix(in srgb, var(--c-mustard) 26%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .gs-sub { display: block; font-size: 0.72rem; color: rgba(37,35,31,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-.gs-type { font-weight: 600; color: var(--c-pine); }
+.gs-type { font-weight: var(--fw-semibold); color: var(--c-pine); }
 .gs-chev { flex-shrink: 0; color: rgba(37,35,31,0.25); font-size: 1.15rem; line-height: 1; }
 .gs-empty { flex-shrink: 0; padding: 0.85rem 1rem; font-size: 0.85rem; color: rgba(37,35,31,0.5); text-align: center; }
 .gs-field { display: flex; align-items: stretch; border-radius: 0.75rem; border: 1px solid rgba(37,35,31,0.15); background: #fff; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.18); overflow: hidden; }
@@ -357,7 +357,7 @@ h1, h2, h3, h4 { line-height: 1.38; }
 /* Western uppercase + wide tracking fragments Chinese strokes; keep coloured headings' own colour */
 h1.uppercase, h2.uppercase, h3.uppercase, h4.uppercase { text-transform: none; letter-spacing: 0.01em; }
 h3.text-ink\/40.uppercase, h4.text-ink\/40.uppercase,
-h3.text-ink\/50.uppercase, h4.text-ink\/50.uppercase { font-weight: 600; color: rgba(37,35,31,0.62); }
+h3.text-ink\/50.uppercase, h4.text-ink\/50.uppercase { font-weight: var(--fw-semibold); color: rgba(37,35,31,0.62); }
 html.dark h3.text-ink\/40.uppercase, html.dark h4.text-ink\/40.uppercase,
 html.dark h3.text-ink\/50.uppercase, html.dark h4.text-ink\/50.uppercase { color: rgba(237,234,226,0.65) !important; }
 
@@ -368,33 +368,33 @@ html.dark h3.text-ink\/50.uppercase, html.dark h4.text-ink\/50.uppercase { color
 /* Dialog main heading: one size/weight across core and add-ons */
 #fzModalBody > h3:first-child, #fzModal2Body > h3:first-child {
   font-family: var(--font-head) !important;
-  font-size: 1.125rem; font-weight: 600; line-height: 1.38;
+  font-size: var(--fs-title); font-weight: var(--fw-semibold); line-height: 1.38;
   margin: 0 0 12px; padding-right: 28px; letter-spacing: 0;
 }
-#fzModalBody h3.font-head, #fzModal2Body h3.font-head { font-weight: 600; letter-spacing: 0; }
+#fzModalBody h3.font-head, #fzModal2Body h3.font-head { font-weight: var(--fw-semibold); letter-spacing: 0; }
 
 /* Classless headings (used heavily by add-on dialogs and pages) get a real heading hierarchy */
 [role="dialog"] h3:not([class]), .pinn-addon-page h3:not([class]) {
-  font-size: 1.05rem; font-weight: 600; line-height: 1.4; margin: 0 28px 8px 0;
+  font-size: 1.05rem; font-weight: var(--fw-semibold); line-height: 1.4; margin: 0 28px 8px 0;
 }
 #fzModalBody h3:not([class]), #fzModal2Body h3:not([class]) {
-  font-size: 1.05rem; font-weight: 600; line-height: 1.4; margin: 0 0 8px;
+  font-size: 1.05rem; font-weight: var(--fw-semibold); line-height: 1.4; margin: 0 0 8px;
 }
 #fzModalBody h2:not([class]), #fzModal2Body h2:not([class]), .pinn-addon-page h2:not([class]) {
-  font-size: 1.15rem; font-weight: 600; line-height: 1.38; margin: 0 0 10px;
+  font-size: 1.15rem; font-weight: var(--fw-semibold); line-height: 1.38; margin: 0 0 10px;
 }
 section h4:not([class]), .ct-card h4:not([class]), [role="dialog"] h4:not([class]),
 .pinn-addon-page h4:not([class]), #fzModalBody h4:not([class]), #fzModal2Body h4:not([class]) {
-  font-size: 0.92rem; font-weight: 600; line-height: 1.42; margin: 0 0 6px;
+  font-size: 0.92rem; font-weight: var(--fw-semibold); line-height: 1.42; margin: 0 0 6px;
 }
 section h4:not([class]):first-child, .ct-card h4:not([class]):first-child,
 .pinn-addon-page h4:not([class]):first-child { margin-top: 0; }
 
 /* Add-on compact card labels (e.g. sleep .sl-card-h) stop shrinking Chinese text to tiny all-caps */
-.sl-card-h { font-size: 12px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0.01em !important; }
+.sl-card-h { font-size: var(--fs-sm) !important; font-weight: var(--fw-semibold) !important; text-transform: none !important; letter-spacing: 0.01em !important; }
 html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
 
 /* Inherited body baseline inside dialogs (children with explicit size classes keep their own size) */
-#fzModalBody, #fzModal2Body { font-size: 14px; line-height: 1.58; }
+#fzModalBody, #fzModal2Body { font-size: var(--fs-md); line-height: 1.58; }
 #fzModalBody label, #fzModal2Body label { line-height: 1.45; }
 #fzModalBody p, #fzModal2Body p, .pinn-addon-page p { overflow-wrap: break-word; }

@@ -8,8 +8,8 @@
 .tp-bar > * { flex-shrink: 0; white-space: nowrap; }
 
 .tp-arrow {
-  position: absolute; z-index: 3; width: 28px; height: 28px; padding: 0; border-radius: 999px;
-  display: grid; place-items: center; font-size: 19px; line-height: 1; font-weight: 600; cursor: pointer;
+  position: absolute; z-index: 3; width: 28px; height: 28px; padding: 0; border-radius: var(--r-pill);
+  display: grid; place-items: center; font-size: 19px; line-height: 1; font-weight: var(--fw-semibold); cursor: pointer;
   color: var(--c-pine); background: color-mix(in srgb, var(--c-paper) 94%, transparent);
   border: 1px solid rgba(37,35,31,.14); box-shadow: 0 2px 8px rgba(37,35,31,.14);
   -webkit-tap-highlight-color: transparent; transition: opacity .15s, transform .15s;

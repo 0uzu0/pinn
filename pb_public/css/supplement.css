@@ -99,8 +99,8 @@
    on its way. Sits below toasts (100000) and the boot splash (2000000). */
 #lazyViewLoading { position: fixed; inset: 0; z-index: 90000; display: flex; align-items: center; justify-content: center; padding: 24px; background: color-mix(in srgb, var(--c-paper, #FFFBFB) 78%, transparent); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease, visibility 0s linear .15s; }
 #lazyViewLoading.is-on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .15s ease; }
-#lazyViewLoading .lazy-loading-card { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 132px; padding: 18px 24px; border-radius: 18px; background: var(--c-paper, #FFFBFB); border: 1px solid color-mix(in srgb, var(--c-ink, #25231F) 12%, transparent); box-shadow: 0 14px 38px rgba(20, 16, 10, .16); color: var(--c-ink, #25231F); font-size: .8125rem; font-weight: 600; line-height: 1.4; }
-#lazyViewLoading .lazy-loading-spin { width: 28px; height: 28px; border-radius: 9999px; border: 2px solid currentColor; border-top-color: transparent; opacity: .6; animation: pinn-spin 1s linear infinite; }
+#lazyViewLoading .lazy-loading-card { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 132px; padding: 18px 24px; border-radius: var(--r-lg); background: var(--c-paper, #FFFBFB); border: 1px solid color-mix(in srgb, var(--c-ink, #25231F) 12%, transparent); box-shadow: 0 14px 38px rgba(20, 16, 10, .16); color: var(--c-ink, #25231F); font-size: var(--fs-body); font-weight: var(--fw-semibold); line-height: 1.4; }
+#lazyViewLoading .lazy-loading-spin { width: 28px; height: 28px; border-radius: var(--r-pill); border: 2px solid currentColor; border-top-color: transparent; opacity: .6; animation: pinn-spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   #lazyViewLoading .lazy-loading-spin { animation-duration: 2.4s; }
 }
