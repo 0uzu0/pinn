@@ -1,0 +1,306 @@
+    <details class="settings-accordion set-card" id="settingsOutlookAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🔭</span>
+        <span class="set-head"><span data-tk="settings.outlook.title" class="sa-title">展望</span><small data-tk="settings.outlook.subtitle">每周预览、每月财务展望和年度回顾</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-tk="settings.outlook.intro" class="text-xs text-ink/50 mb-4">每周日 18 点起有每周预览，包含家庭下周的所有重要事项；每月最后一天 18 点起有下个月的财务展望。两者都会先作为顶部的提示出现一次，并作为推送通知发送——你可以随时在这里再次打开。</p>
+        <p data-tk="settings.outlook.introYear" data-addon-only="review" class="text-xs text-ink/50 mb-4">12 月 28 日 18 点起会出现年度回顾：这一年的支出、做过的菜和旅行。它会保留到 1 月 10 日，也可以随时在这里打开。</p>
+        <div class="ab-set-btns mb-5">
+          <button data-tk="settings.outlook.openWeek" type="button" id="abSetWeekBtn" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90">🗓️ 打开每周预览</button>
+          <button data-tk="settings.outlook.openMonth" type="button" id="abSetMonthBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm hover:border-pine hover:text-pine transition">💶 打开月度展望</button>
+          <button data-tk="settings.outlook.openYear" data-addon-only="review" type="button" id="abSetYearBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm hover:border-pine hover:text-pine transition">🎁 打开年度回顾</button>
+        </div>
+        <h4 data-tk="settings.outlook.pushNotifications" class="text-xs uppercase tracking-wide text-ink/40 mb-2">推送通知</h4>
+        <div id="abSetPushRows" class="flex flex-col gap-3">
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="abSetPushWeek" type="checkbox" class="peer sr-only" checked />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="settings.outlook.pushWeek" class="text-sm">周日 18 点的每周预览</span>
+          </label>
+          <label id="abSetPushMonthRow" class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="abSetPushMonth" type="checkbox" class="peer sr-only" checked />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="settings.outlook.pushMonth" class="text-sm">月末 18 点的月度展望</span>
+          </label>
+          <label data-addon-only="review" class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="abSetPushYear" type="checkbox" class="peer sr-only" checked />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="settings.outlook.pushYear" class="text-sm">12 月 28 日 18 点的年度回顾</span>
+          </label>
+        </div>
+        <p data-tk="settings.outlook.pushHint" class="text-[11px] text-ink/40 mt-3">仅适用于你的个人资料。要收到推送通知，必须在设备上启用通知（设置 → 通知）。</p>
+        <p id="abSetStatus" class="text-xs text-ink/50 mt-2 min-h-[1em]"></p>
+      </div>
+    </details>
+    <!-- Push notifications (personal for each profile, js/alerts.js) -->
+    <details class="settings-accordion set-card" id="pushSection">
+      <summary class="set-sum">
+        <span class="set-ico">🔔</span>
+        <span class="set-head"><span data-tk="account.push.title" class="sa-title">通知</span><small data-tk="account.push.subtitle">此设备上的推送、提醒、留言板</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+      <p data-set-part="device" id="pushWhoText" class="text-sm text-ink/70 mb-1"></p>
+      <p data-set-part="device" id="pushStatus" class="text-xs text-ink/50 mb-3"></p>
+      <p data-set-part="device" data-tk="account.push.iosHint" id="pushIosHint" class="hidden text-xs text-mustard mb-3">在 iPhone 和 iPad 上，只有通过“分享 → 添加到主屏幕”添加 pinn. 并从那里打开时，通知才有效（需 iOS 16.4 或更高版本）。</p>
+      <!-- Android: notes on browser, app installation and power saving -->
+      <p data-set-part="device" data-tk="account.push.androidBrowserHint" id="pushAndroidBrowserHint" class="hidden text-xs text-mustard mb-3">在 Android 手机上，通知可在 Chrome、Samsung Internet、Edge 或 Firefox 中使用——其他应用（如 WhatsApp、邮件）的内置浏览器不支持。请在这些浏览器中打开 pinn. 的地址。</p>
+      <div data-set-part="device" id="pushAndroidInstallBox" class="hidden mb-3">
+        <p data-tk="account.push.androidInstallTip" class="text-xs text-ink/60 mb-2">Android 小提示：把 pinn. 作为应用添加到主屏幕——这样打开时没有地址栏，通知也会带有 pinn. 图标。</p>
+        <button data-tk="account.push.androidInstallButton" type="button" id="pushAndroidInstallBtn" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/70 hover:text-pine hover:border-pine transition">📲 将 pinn. 安装为应用</button>
+        <p data-tk="account.push.androidInstallManual" id="pushAndroidInstallManual" class="hidden text-xs text-ink/50">在 Chrome 中点右上角的 ⋮ →“安装应用”或“添加到主屏幕”。</p>
+      </div>
+      <p data-set-part="device" data-tk="account.push.androidBatteryHint" id="pushAndroidBatteryHint" class="hidden text-xs text-ink/50 mb-3">在 Android 上，手机闲置一段时间后通知延迟或收不到？在 设置 → 应用 → Chrome（或 pinn.）→ 电池 中选择“不受限制”，并检查通知中是否已全部允许。</p>
+      <div data-set-part="device" class="flex flex-wrap items-center gap-2 mb-5">
+        <button data-tk="account.push.enable" type="button" id="pushEnableBtn" class="hidden px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90 transition">在此设备上启用</button>
+        <button data-tk="account.push.disable" type="button" id="pushDisableBtn" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-red-500 hover:border-red-500 transition">在此设备上停用</button>
+        <button data-tk="account.push.sendTest" type="button" id="pushTestBtn" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">发送测试</button>
+      </div>
+
+      <div id="pushSettingsBox" class="hidden flex flex-col gap-4">
+        <p data-set-part="events assignments tasks board chat updates pantry quiet" data-tk="account.push.allDevices" class="text-xs text-ink/40 -mb-1">适用于你登录的所有设备。</p>
+        <div data-set-part="events" class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6">
+              <input id="pushOptEvents" type="checkbox" class="push-opt peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="account.push.eventReminder" class="text-sm">日程提醒</span>
+          </label>
+          <select id="pushOptLead" class="push-opt rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white">
+            <option data-tk="account.push.before5" value="5">提前 5 分钟</option>
+            <option data-tk="account.push.before10" value="10">提前 10 分钟</option>
+            <option data-tk="account.push.before15" value="15">提前 15 分钟</option>
+            <option data-tk="account.push.before30" value="30">提前 30 分钟</option>
+            <option data-tk="account.push.before60" value="60">提前 1 小时</option>
+            <option data-tk="account.push.before120" value="120">提前 2 小时</option>
+            <option data-tk="account.push.before1440" value="1440">提前 1 天</option>
+          </select>
+        </div>
+        <div data-set-part="events" class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6">
+              <input id="pushOptDailySummary" type="checkbox" class="push-opt peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="account.push.dailyAt" class="text-sm">每日摘要时间</span>
+          </label>
+          <input id="pushOptSummaryTime" type="time" step="300" class="push-opt rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white" />
+        </div>
+        <label data-set-part="events" class="flex items-center gap-3 cursor-pointer w-fit ml-6">
+          <span class="relative inline-block w-11 h-6 shrink-0">
+            <input id="pushOptDailyHousehold" type="checkbox" class="push-opt peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+          <span data-tk="account.push.dailyHousehold" class="text-sm">在每日摘要中包含家务任务</span>
+        </label>
+        <label data-set-part="assignments" class="flex items-center gap-3 cursor-pointer w-fit">
+          <span class="relative inline-block w-11 h-6">
+            <input id="pushOptAssignments" type="checkbox" class="push-opt peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+          <span data-tk="account.push.assigned" class="text-sm">当有人给我分配日程或任务时</span>
+        </label>
+        <label data-set-part="assignments" class="flex items-center gap-3 cursor-pointer w-fit">
+          <span class="relative inline-block w-11 h-6">
+            <input id="pushOptUnassigned" type="checkbox" class="push-opt peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+          <span data-tk="account.push.unassigned" class="text-sm">也包括未分配的日程（面向全家）</span>
+        </label>
+        <h4 data-set-part="tasks" data-tk="account.push.completedTitle" class="text-xs uppercase tracking-wide text-ink/40 mt-2 -mb-1">已完成的任务</h4>
+        <label data-set-part="tasks" class="flex items-center gap-3 cursor-pointer w-fit">
+          <span class="relative inline-block w-11 h-6 shrink-0">
+            <input id="pushOptAllDone" type="checkbox" class="push-opt peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+          <span data-tk="account.push.allDone" class="text-sm">当有人完成了到目前为止的所有任务时</span>
+        </label>
+        <label data-set-part="tasks" id="pushKidTaskRow" class="flex items-center gap-3 cursor-pointer w-fit">
+          <span class="relative inline-block w-11 h-6 shrink-0">
+            <input id="pushOptKidTask" type="checkbox" class="push-opt peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+          <span data-tk="account.push.kidTask" class="text-sm">当孩子完成一个任务时</span>
+        </label>
+        <label data-set-part="tasks" id="pushKidAllDoneRow" class="flex items-center gap-3 cursor-pointer w-fit">
+          <span class="relative inline-block w-11 h-6 shrink-0">
+            <input id="pushOptKidAllDone" type="checkbox" class="push-opt peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+          <span data-tk="account.push.kidAll" class="text-sm">当孩子完成了所有任务时</span>
+        </label>
+        <p data-set-part="tasks" data-tk="account.push.kidHint" id="pushKidHint" class="text-[11px] text-ink/40 -mt-2">孩子是有儿童页面或角色为“孩子”的成员。当别人勾选孩子的任务时，你也会收到通知。</p>
+        <!-- only with the add-on "board" (js/extensions.js, since 1.172.0) -->
+        <div data-set-part="board" data-addon-only="board" class="flex flex-col gap-4">
+          <h4 data-tk="nav.board" class="text-xs uppercase tracking-wide text-ink/40 mt-2 -mb-1">留言板</h4>
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="pushOptBoardMe" type="checkbox" class="push-opt peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="account.push.boardMe" class="text-sm">给我的便签、感谢和重要便签</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="pushOptBoardAll" type="checkbox" class="push-opt peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="account.push.boardAll" class="text-sm">每张给全家的新便签</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="pushOptBoardReplies" type="checkbox" class="push-opt peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="account.push.boardReplies" class="text-sm">对我的便签的回复、反应和投票</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="pushOptBoardReminder" type="checkbox" class="push-opt peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="account.push.boardReminders" class="text-sm">来自便签的提醒</span>
+          </label>
+          <p data-tk="account.push.boardHint" class="text-[11px] text-ink/40 -mt-2">消息会在钉上后约半分钟到达——多个反应会合并。你自己的便签和回复永远不会通知你自己。</p>
+        </div>
+        <!-- only with the add-on "chat" (js/extensions.js, since 1.172.0) -->
+        <div data-set-part="chat" data-addon-only="chat" class="flex flex-col gap-4">
+          <h4 data-tk="nav.chat" class="text-xs uppercase tracking-wide text-ink/40 mt-2 -mb-1">聊天</h4>
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="pushOptChat" type="checkbox" class="push-opt peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="account.push.chat" class="text-sm">新的聊天消息</span>
+          </label>
+        </div>
+        <div data-set-part="updates" id="pushUpdatesWrap" class="hidden flex flex-col gap-4">
+        <h4 data-tk="account.push.updatesTitle" class="text-xs uppercase tracking-wide text-ink/40 mt-2 -mb-1">更新</h4>
+        <label class="flex items-center gap-3 cursor-pointer w-fit">
+          <span class="relative inline-block w-11 h-6 shrink-0">
+            <input id="pushOptUpdates" type="checkbox" class="push-opt peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+          <span data-tk="account.push.updates" class="text-sm">有新的 pinn. 版本</span>
+        </label>
+        <p data-tk="account.push.updatesHint" class="text-[11px] text-ink/40 -mt-2">仅适用于可安装更新的管理员：每个新版本一条消息。铃铛每天提示，直到更新安装完成。</p>
+        </div>
+        <h4 data-set-part="pantry" data-tk="nav.pantry" class="text-xs uppercase tracking-wide text-ink/40 mt-2 -mb-1">储藏</h4>
+        <label data-set-part="pantry" class="flex items-center gap-3 cursor-pointer w-fit">
+          <span class="relative inline-block w-11 h-6 shrink-0">
+            <input id="pushOptPantry" type="checkbox" class="push-opt peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+          <span data-tk="account.push.pantryExpiry" class="text-sm">储藏即将过期（保质期）</span>
+        </label>
+        <p data-set-part="pantry" data-tk="account.push.pantryHint" class="text-[11px] text-ink/40 -mt-2">储藏中有东西即将过期时，早上会合并发一条消息——提前多少天在储藏页面（滑块图标）中设置。</p>
+        <!-- Quiet hours (since 2.9.0, pb_hooks/pinn-push.js) -->
+        <h4 data-set-part="quiet" data-tk="quiet.title" class="text-xs uppercase tracking-wide text-ink/40 mt-2 -mb-1">安静时段</h4>
+        <div data-set-part="quiet" class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="pushOptQuiet" type="checkbox" class="push-opt peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="tasks.from" class="text-sm">从</span>
+          </label>
+          <input id="pushOptQuietFrom" type="time" step="300" class="push-opt rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white" />
+          <span class="flex items-center gap-3">
+            <span data-tk="tasks.to" class="text-sm">至</span>
+            <input id="pushOptQuietTo" type="time" step="300" class="push-opt rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white" />
+          </span>
+        </div>
+        <p data-set-part="quiet" data-tk="quiet.hint" class="text-[11px] text-ink/40 -mt-2">通知会等到安静时段结束后合并成一条发送。SOS 以及烟雾、燃气和漏水警报始终立即送达，你自己设定了时间的提醒也一样。</p>
+        <p data-set-part="device events assignments tasks board chat updates pantry quiet" id="pushSettingsStatus" class="text-xs text-ink/40"></p>
+      </div>
+      </div>
+    </details>
+    <!-- Unlock & lock: ONE PIN of the profile (stored on the server) and Face ID / Touch ID of this device. Both are used by
+         the family dashboard (PIN only), the lock when opening pinn. and the menu lock (js/dashboardaccount.js, js/unlock.js,
+         js/menulock.js) -->
+    <details class="settings-accordion set-card" id="settingsLockAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🔐</span>
+        <span class="set-head"><span data-tk="lockc.title" class="sa-title">解锁与锁定</span><small data-tk="lockc.subtitle">PIN 码、Face ID，锁定 pinn. 和单个菜单</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-set-part="pin applock menulock" data-tk="lockc.intro" class="text-xs text-ink/50 mb-4">PIN 码和 Face ID 只需设置一次：可用于打开家庭看板（仅 PIN 码）、pinn. 本身和已锁定的菜单。</p>
+        <!-- PIN of the profile -->
+        <div data-set-part="pin" id="dashPinSection">
+          <p data-tk="lockc.pinTitle" class="set-sub-title">PIN 码</p>
+          <p id="dashPinStatus" class="text-sm text-ink/70 mb-1"></p>
+          <p data-tk="account.pin.requiredNote" id="dashPinRequired" class="hidden text-xs font-medium text-mustard mb-1">只要家里有看板就必须设置。</p>
+          <p data-tk="lockc.pinHint" class="text-xs text-ink/40 mb-3">所有地方都用同一个 PIN 码：在家庭看板上（例如厨房里的 iPad）用它打开你的资料，也用它在你的设备上解锁 pinn. 和已锁定的菜单。家里一旦设置了看板，每个资料都需要 PIN 码。</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button data-tk="account.pin.set" type="button" id="dashPinSetBtn" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90 transition">设置 PIN</button>
+            <button data-tk="account.pin.remove" type="button" id="dashPinRemoveBtn" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-red-500 hover:border-red-500 transition">移除 PIN</button>
+          </div>
+          <p id="dashPinMsg" class="text-xs text-ink/50 mt-2"></p>
+        </div>
+        <!-- Face ID / Touch ID / fingerprint of this device -->
+        <div data-set-part="pin" id="bioSection" class="set-sub hidden">
+          <p id="bioTitle" class="set-sub-title" data-no-i18n>Face ID / fingerprint</p>
+          <div id="bioRow" class="flex items-center gap-2 flex-wrap"></div>
+          <p data-tk="account.bio.unavailable" id="bioUnavailable" class="hidden text-xs text-mustard mt-2">此设备不支持：需要面容 ID、触控 ID 或指纹传感器，以及以 https:// 开头的地址。</p>
+          <p data-tk="account.bio.hint" class="text-[11px] text-ink/40 mt-2">仅适用于此设备。面容或指纹由设备自行验证，pinn. 不会看到任何信息。若无法使用，只需用密码重新登录。</p>
+        </div>
+        <!-- Lock pinn. when it is opened -->
+        <div data-set-part="applock" id="appLockSub" class="set-sub hidden">
+          <p data-tk="lockc.appTitle" class="set-sub-title">锁定 pinn.</p>
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="bioToggle" type="checkbox" class="peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="lockc.appToggle" class="text-sm">在此设备上打开时锁定 pinn.</span>
+          </label>
+          <div id="bioAfterRow" class="hidden flex items-center gap-3 mt-3">
+            <span data-tk="account.bio.after" class="text-sm">锁定时间</span>
+            <select id="bioAfter" class="rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white">
+              <option value="0" data-tk="account.bio.now">立即</option>
+              <option value="1" data-tk="account.bio.min1">1 分钟</option>
+              <option value="5" data-tk="account.bio.min5">5 分钟</option>
+              <option value="15" data-tk="account.bio.min15">15 分钟</option>
+            </select>
+          </div>
+          <p id="bioStatus" class="text-xs text-ink/50 mt-2"></p>
+        </div>
+        <!-- Lock single menus -->
+        <div data-set-part="menulock" id="settingsMenuLockAccordion" class="set-sub hidden">
+          <p data-tk="mlock.title" class="set-sub-title">锁定菜单</p>
+          <div id="mlsBody"></div>
+        </div>
+        <p data-set-part="applock menulock" id="lockNeedMethod" class="hidden text-xs text-mustard mt-3"></p>
+        <p data-set-part="menulock" data-tk="mlock.hint" id="lockHint" class="hidden text-[11px] text-ink/40 mt-3">这是应用内针对此设备的锁定，不能替代设备本身的屏幕锁。</p>
+      </div>
+    </details>

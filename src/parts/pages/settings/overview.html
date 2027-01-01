@@ -1,0 +1,52 @@
+    <details class="settings-accordion set-card">
+      <summary class="set-sum">
+        <span class="set-ico">🧩</span>
+        <span class="set-head"><span data-tk="settings.overview.title" class="sa-title">概览</span><small data-tk="settings.overview.subtitle">排列和隐藏磁贴</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-tk="settings.overview.intro" class="text-xs text-ink/50 mb-4">概览上磁贴的顺序和显示。仅适用于你的个人资料——在你登录的所有设备上。</p>
+        <div id="overviewTileSettingsList" class="flex flex-col gap-2 mb-2"></div>
+        <p data-tk="settings.overview.layoutHint" class="text-xs text-ink/40 mb-6">在手机和竖屏的 iPad 上，磁贴按此顺序堆叠。横屏时日历在左侧（如果前面还有另一个大磁贴则在右侧），其他所有磁贴堆叠在旁边。</p>
+
+        <div class="flex items-center flex-wrap gap-3">
+          <button data-tk="settings.overview.noContractsHidden" id="resetHiddenContractsBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">没有隐藏的期限</button>
+          <button data-tk="settings.overview.reset" id="resetOverviewBtn" type="button" class="text-xs text-ink/40 hover:text-pine transition">重置概览</button>
+        </div>
+      </div>
+    </details>
+    <details class="settings-accordion set-card" id="settingsShortcutsAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">⚡</span>
+        <span class="set-head"><span data-tk="settings.shortcuts.title" class="sa-title">快捷方式</span><small data-tk="settings.shortcuts.subtitle">“快捷方式”卡片上的应用</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-set-part="shortcutrows shortcutapps" data-tk="settings.shortcuts.hint" class="text-xs text-ink/50 mb-2">选择哪些应用显示在“快捷方式”卡片上——轻点打开功能，长按打开快捷窗口。卡片本身可在“概览”中显示或隐藏。仅对您的个人资料有效。</p>
+        <div data-set-part="shortcutrows" class="kz-layout mb-3">
+          <p data-tk="settings.shortcuts.layout" class="text-sm font-medium mb-1">布局</p>
+          <div id="kzLayoutBox"></div>
+          <p data-tk="settings.shortcuts.layoutHint" class="text-xs text-ink/40 mt-1">单行：左右滑动查看更多快捷方式。多行：所有快捷方式向下依次排列。</p>
+        </div>
+        <p data-set-part="shortcutapps" id="kzSettingsNone" data-tk="settings.shortcuts.none" class="text-xs text-ink/40 mb-2">尚未选择应用。</p>
+        <div data-set-part="shortcutapps" id="kzSettingsList"></div>
+      </div>
+    </details>
+    <details class="settings-accordion set-card hidden" id="settingsNavBarAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🧭</span>
+        <span class="set-head"><span data-tk="navbar.title" class="sa-title">菜单栏</span><small data-tk="navbar.subtitle">屏幕底部的常用菜单</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <!-- Drawn by js/menubar.js (nbRenderSettings, since 1.181.0); only for profiles with full settings, not for guests -->
+      <div class="set-body"><div id="nbSettingsBox"></div></div>
+    </details>
+    <details class="settings-accordion set-card hidden" id="settingsStreakAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🏅</span>
+        <span class="set-head"><span data-tk="sr.title" class="sa-title">连续记录与奖牌</span><small data-tk="sr.subtitle">连续天数的奖牌</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <!-- Drawn by js/streaks.js (srRenderSettings, since 1.186.0); only for signed-in profiles, not for guests -->
+      <div class="set-body"><div id="srSettingsBox"></div></div>
+    </details>

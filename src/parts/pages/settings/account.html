@@ -1,0 +1,32 @@
+    <!-- Signed-in profile: always open, full width on top – the only card guests see (js/account.js) -->
+    <div id="accountCard" class="set-card set-wide">
+      <div data-set-part="account" class="acc-hero-row">
+        <div id="accountAvatar" class="acc-avatar"></div>
+        <div class="min-w-0 flex-1">
+          <p data-tk="account.signedInAs" class="acc-hero-label">已登录为</p>
+          <p class="acc-hero-name"><span id="accountName"></span> <span id="accountRole" class="text-xs text-ink/40 font-normal"></span></p>
+          <p id="accountFamily" class="text-xs text-ink/50"></p>
+        </div>
+      </div>
+      <div data-set-part="account" class="acc-hero-actions">
+        <button data-tk="account.changePassword" type="button" id="openChangePasswordBtn" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90 transition">更改密码</button>
+        <button data-tk="common.logOut" type="button" id="logoutBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-red-500 hover:border-red-500 transition">退出登录</button>
+      </div>
+      <p data-set-part="account" data-tk="account.guestHint" id="accountGuestHint" class="hidden text-xs text-ink/40 px-4 pb-4 -mt-1">你正在使用访客账号。它没有密码，只能通过家庭看板打开——访客无法使用财务、文档和设置。</p>
+      <!-- Signed-in devices (own profile) – pb_hooks/sessions.pb.js -->
+      <details class="set-nest acc-nest" id="devicesSection">
+        <summary class="set-nest-sum">
+          <span class="set-ico">📱</span>
+          <span class="set-head"><span data-tk="devices.title" class="sa-title">已登录的设备</span><small data-tk="devices.subtitle">你的个人资料在哪里登录</small></span>
+          <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+        </summary>
+        <div class="set-body">
+          <div id="devicesList" class="sm-list"><p data-tk="common.loading" class="sm-empty">正在加载 …</p></div>
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+              <button data-tk="devices.logoutOthers" type="button" id="devicesLogoutOthersBtn" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-red-500 hover:border-red-500 transition">退出所有其他设备</button>
+            </div>
+            <p id="devicesStatus" class="text-xs text-ink/50 mt-2"></p>
+            <p data-tk="devices.hintOwn" class="text-[11px] text-ink/40 mt-2">被退出登录的设备会立即失去访问权限，不再收到通知，并在下次打开时删除设备上的 pinn. 数据——手机丢失时很有用。“更改密码”也会退出所有其他设备。</p>
+        </div>
+      </details>
+    </div>

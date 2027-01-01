@@ -1,0 +1,313 @@
+    <!-- Add-ons: admins only, switches apply to the whole installation (js/extensioncard.js, since 1.171.0) -->
+    <details class="settings-accordion set-card hidden" id="settingsAddonsAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🧩</span>
+        <span class="set-head"><span data-tk="addon.card.title" class="sa-title">扩展</span><small data-tk="addon.card.subtitle">为所有家庭开启或关闭附加功能</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <!-- for every profile with settings (js/extensions.js paRenderAnywhere), the list below only for admins -->
+        <div id="addonsAnywhereBox" class="border-b border-ink/10 pb-4 mb-4">
+          <label class="pa-check"><input type="checkbox" id="addonsAnywhereToggle"><span data-tk="addon.anywhere">显示为其他语言和国家制作的扩展</span></label>
+          <p class="pa-note" data-tk="addon.anywhereHint">有些扩展只为特定的语言或国家制作，其他情况下会隐藏。没有你的语言翻译时，会以英文显示。</p>
+          <p class="pa-note" data-tk="settings.profileOnly">仅适用于你的个人资料——在你登录的所有设备上。</p>
+          <p class="pa-note" id="addonsAnywhereNow"></p>
+        </div>
+        <div id="paCardBody"><p data-tk="addon.loading" class="text-xs text-ink/50">正在加载…</p></div>
+      </div>
+    </details>
+    <!-- Admins only (js/account.js): profiles, security, system and the family dashboard, each collapsible -->
+    <details class="settings-accordion set-card hidden" id="profileAdminSection">
+      <summary class="set-sum">
+        <span class="set-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5 1.3 0 2.5.4 3.5 1"></path><path d="M17.5 12.5l4 1.5v3c0 2.4-1.7 4.1-4 4.8-2.3-.7-4-2.4-4-4.8v-3z"></path><path d="M15.9 17.1l1.2 1.2 2.1-2.3"></path></svg></span>
+        <span class="set-head"><span data-tk="admin.title" class="sa-title">管理员</span><small data-tk="admin.subtitle">个人资料、安全、系统、看板</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body set-nest-list">
+        <details class="set-nest" id="settingsProfilesNest">
+          <summary class="set-nest-sum">
+            <span class="set-ico">👥</span>
+            <span class="set-head"><span data-tk="account.profiles.title" class="sa-title">管理个人资料</span><small data-tk="account.profiles.subtitle">家庭的成员与访客</small></span>
+            <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+          </summary>
+          <div class="set-body">
+          <div class="flex items-center justify-end gap-1.5 mb-3">
+            <button data-tk="account.profiles.addMember" type="button" id="openAddProfileBtn" class="px-3 py-1.5 rounded-lg bg-pine text-white text-xs hover:bg-pine/90 transition">+ 添加成员</button>
+          </div>
+          <p data-tk="account.profiles.hint" class="text-xs text-ink/40 mb-2">每位家庭成员都有自己的个人资料。新成员以成员身份创建——个人资料会一并创建。访客账号没有密码，只能通过家庭看板打开，看不到财务、文档和设置。</p>
+          <div id="profileList" class="flex flex-col gap-1.5"></div>
+          </div>
+        </details>
+        <!-- Security: Home Assistant devices in groups for the dashboard and the overview. Since 1.180.0 the content comes from the
+             add-on "security" (js/security.js there); the card stays here, shown only while the add-on is on -->
+        <details class="set-nest hidden" id="settingsSecurityAccordion" data-addon-only="security">
+          <summary class="set-nest-sum">
+            <span class="set-ico">🛡️</span>
+            <span class="set-head"><span data-tk="security.title" class="sa-title">安全</span><small data-tk="security.settingsSubtitle">来自 Home Assistant 的门窗、门锁和摄像头</small></span>
+            <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+          </summary>
+          <div class="set-body">
+          <p id="secSettingsStatus" class="text-xs text-ink/50 mb-3"></p>
+          <div id="secSettingsBody"></div>
+          </div>
+        </details>
+        <!-- System: updates, backups (container "wartung", pb_hooks/system.pb.js), error log, data export -->
+        <details class="set-nest" id="settingsSystemAccordion">
+          <summary class="set-nest-sum">
+            <span class="set-ico">🔄</span>
+            <span class="set-head"><span data-tk="settings.system.title" class="sa-title">系统</span><small data-tk="settings.system.subtitle">同步、更新、备份、数据</small></span>
+            <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+          </summary>
+          <div class="set-body">
+          <p data-set-part="sync" data-tk="settings.system.sync" class="set-sub-title">同步</p>
+          <p data-set-part="sync" class="text-sm text-ink/70"><span data-tk="settings.system.status">状态：</span> <span data-tk="settings.system.synced" id="syncStatus">已同步</span></p>
+
+          <div data-set-part="version" class="set-sub">
+            <p data-tk="settings.system.updates" class="set-sub-title">更新</p>
+            <p class="text-xs text-ink/40 mb-2"><span data-tk="settings.system.installedVersion">已安装版本：</span> <span id="settingsVersionDisplay" class="font-mono text-ink/60"></span></p>
+            <div id="sysUpdateHint" class="set-hint ok hidden mb-2">
+              <span>✨</span>
+              <span id="sysUpdateHintText" class="flex-1 min-w-0"></span>
+              <button data-tk="common.view" id="sysUpdateHintBtn" type="button" class="set-hint-btn">查看</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button data-tk="settings.system.checkUpdate" id="checkUpdateBtn" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">检查更新</button>
+              <button id="openChangelogBtn" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span class="font-mono text-xs">&gt;_</span><span data-tk="settings.system.versionLog">版本日志</span></button>
+            </div>
+            <p id="versionCheckStatus" class="text-xs text-ink/40 mt-2"></p>
+          </div>
+
+          <!-- Backups (only visible for admins) – container "wartung", pb_hooks/system.pb.js -->
+          <div data-set-part="backups" id="sysBackupSub" class="set-sub hidden">
+            <p data-tk="settings.system.backups" class="set-sub-title">备份</p>
+            <p data-tk="common.loading" id="sysBackupSummary" class="text-xs text-ink/50 mb-2 leading-snug">正在加载 …</p>
+            <button data-tk="settings.system.backupsButton" id="openSysMaintBtn" type="button" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">🛟 备份与恢复</button>
+          </div>
+
+          <!-- Error log (only visible for admins) – pb_hooks/errorlog.pb.js -->
+          <div data-set-part="errorlog" id="errLogSub" class="set-sub hidden">
+            <p data-tk="settings.system.errorLog" class="set-sub-title">错误日志</p>
+            <p data-tk="common.loading" id="errLogSummary" class="text-xs text-ink/50 mb-2 leading-snug">正在加载 …</p>
+            <button id="openErrLogBtn" type="button" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition"><span data-tk="settings.system.errorLogButton">🧾 错误日志</span><span id="errLogBadge" class="el-badge hidden" data-no-i18n></span></button>
+          </div>
+
+          <!-- Access from outside (only visible for admins) – pb_hooks/network.pb.js, check in js/errorlog.js -->
+          <div data-set-part="network" id="netCheckSub" class="set-sub hidden">
+            <p data-tk="sys.access.title" class="set-sub-title">外部访问</p>
+            <p data-tk="sys.access.hint" class="text-xs text-ink/50 mb-2 leading-snug">检查 pinn. 能否识别来自互联网的访问。请在手机上关闭 Wi-Fi（使用移动数据）检查一次：那里必须显示“互联网”。</p>
+            <button data-tk="sys.access.check" id="netCheckBtn" type="button" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">立即检查</button>
+            <div id="netCheckResult" class="hidden mt-2 text-xs leading-snug"></div>
+          </div>
+
+          <div data-set-part="data" class="set-sub">
+            <p data-tk="settings.system.data" class="set-sub-title">数据</p>
+            <!-- Data export (only visible for admins) – pb_public/dataexport.js, pb_hooks/export.pb.js -->
+            <div id="dataExportSub" class="hidden mb-4" data-no-i18n data-no-term>
+              <p id="dataExportText" class="text-xs text-ink/50 mb-2 leading-snug"></p>
+              <button id="dataExportBtn" type="button" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition"></button>
+            </div>
+            <p data-tk="settings.system.resetHint" class="text-xs text-ink/40 mb-2">把存储在此设备上的 pinn. 数据重置为初始状态。</p>
+            <button data-tk="settings.system.resetData" id="resetDataBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-white hover:bg-red-500 hover:border-red-500 transition">重置所有数据</button>
+          </div>
+          </div>
+        </details>
+        <!-- Family dashboard: devices, background, numbers, guests (js/dashboardaccount.js, js/dashboardsession.js) -->
+        <details class="set-nest" id="settingsDashboardNest">
+          <summary class="set-nest-sum">
+            <span class="set-ico">🖥️</span>
+            <span class="set-head"><span data-tk="dashc.title" class="sa-title">看板</span><small data-tk="dashc.subtitle">设备、背景、数字、访客</small></span>
+            <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+          </summary>
+          <div class="set-body">
+          <div class="set-nest-list">
+            <details class="set-nest" id="dashDevicesNest">
+              <summary class="set-nest-sum">
+                <span class="set-ico">🖥️</span>
+                <span class="set-head"><span data-tk="account.dashDevices.title" class="sa-title">看板设备</span><small data-tk="dashc.devicesSub">此设备和家庭的所有看板</small></span>
+                <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+              </summary>
+              <div class="set-body">
+              <!-- This device as the family dashboard (iPad) -->
+              <div id="dashDeviceSection" class="hidden mb-4">
+                <p data-tk="account.dashDevice.title" class="set-sub-title">此设备上的家庭看板</p>
+            <div id="dashDeviceSetup" class="hidden">
+              <p data-tk="account.dashDevice.hint" class="text-xs text-ink/40 mb-3">作为看板，此设备打开时显示家庭成员的资料。每个资料用自己的 PIN 打开（孩子直接进入儿童页面）；还没有 PIN 的人先用密码登录一次并设置 PIN。访客轻点即可打开。看板设备不接收个人通知。</p>
+              <div id="dashDeviceSetupForm" class="flex flex-wrap items-center gap-2">
+                <input id="dashDeviceNameInput" type="text" autocomplete="off" maxlength="60" class="flex-1 min-w-[10rem] rounded-lg border border-ink/15 px-3 py-2 text-sm" data-tk-attr="placeholder:account.dashDevice.namePlaceholder" placeholder="Name of the device, e.g. kitchen iPad" />
+                <button data-tk="account.dashDevice.activate" type="button" id="dashDeviceActivateBtn" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90 transition whitespace-nowrap">设为看板</button>
+              </div>
+              <p data-tk="account.dashDevice.noAdmin" id="dashDeviceNoAdmin" class="hidden text-xs text-mustard">只有家庭的管理员可以设置看板。</p>
+            </div>
+            <div id="dashDeviceActive" class="hidden">
+              <p id="dashDeviceActiveText" class="text-sm text-ink/70 mb-3"></p>
+              <label id="dashDeviceTimeoutRow" class="flex flex-wrap items-center gap-2 text-sm mb-4">
+                <span data-tk="account.dashDevice.backAfter">返回个人资料选择，等待</span>
+                <select id="dashTimeoutSelect" class="rounded-lg border border-ink/15 px-2 py-1.5 text-sm bg-white">
+                  <option data-tk="account.dashDevice.never" value="0">永不自动</option>
+                  <option data-tk="account.dashDevice.idle1" value="1">1 分钟无操作</option>
+                  <option data-tk="account.dashDevice.idle2" value="2">2 分钟无操作</option>
+                  <option data-tk="account.dashDevice.idle5" value="5">5 分钟无操作</option>
+                  <option data-tk="account.dashDevice.idle10" value="10">10 分钟无操作</option>
+                  <option data-tk="account.dashDevice.idle30" value="30">30 分钟无操作</option>
+                </select>
+              </label>
+              <div id="dashDeviceBtnRow" class="flex flex-wrap items-center gap-2">
+                <button data-tk="app.toProfileSelection" type="button" id="dashDeviceHomeBtn" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90 transition">前往个人资料选择</button>
+                <button data-tk="account.dashDevice.end" type="button" id="dashDeviceEndBtn" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-red-500 hover:border-red-500 transition">结束此设备上的看板</button>
+              </div>
+              <p data-tk="account.dashDevice.endHint" id="dashDeviceEndHint" class="hidden text-xs text-ink/40 mt-2">只有家庭的管理员可以结束此项。</p>
+            </div>
+            <p id="dashDeviceStatus" class="text-xs text-ink/50 mt-2"></p>
+              </div>
+              <!-- Devices set up as dashboard (list) -->
+              <div id="dashDevicesWrap" class="hidden">
+                <p data-tk="account.dashDevices.subtitle" class="set-sub-title">已设为家庭看板的设备</p>
+                <div id="dashDevicesList" class="flex flex-col gap-1.5"></div>
+              </div>
+              <p data-tk="dashc.noDevices" id="dashDevicesEmpty" class="hidden text-xs text-ink/50">尚未设置看板。在 iPad 或电脑上打开 pinn.，然后在这里设置。</p>
+              </div>
+            </details>
+            <details class="set-nest" id="dashBgWrap">
+              <summary class="set-nest-sum">
+                <span class="set-ico">🖼️</span>
+                <span class="set-head"><span data-tk="account.dashBg.title" class="sa-title">看板背景</span><small data-tk="account.dashBg.subtitle">颜色、渐变或自定义图片</small></span>
+                <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+              </summary>
+              <div class="set-body">
+              <p data-tk="account.dashBg.hint" class="text-xs text-ink/40 mb-3">适用于此家庭的所有家庭看板（例如厨房里的 iPad）。上传时，自定义图片会被自动缩小。</p>
+              <div id="dashBgPreview" class="dash-bg-preview">
+                <div id="dashBgPreviewLayer" class="dash-bg"></div>
+                <div class="dash-bg-preview-content">
+                  <span data-tk="app.family" id="dashBgPreviewTitle" class="dash-bg-preview-title">家庭</span>
+                  <div class="dash-bg-preview-tiles">
+                    <div class="dash-bg-preview-tile"><span></span></div>
+                    <div class="dash-bg-preview-tile"><span></span></div>
+                    <div class="dash-bg-preview-tile"><span></span></div>
+                  </div>
+                </div>
+              </div>
+              <div id="dashBgStyleButtons" class="flex flex-wrap gap-2 mt-3">
+                <button data-tk="account.dashBg.standard" type="button" class="dash-bg-style-btn" data-bg-style="standard">默认</button>
+                <button data-tk="account.dashBg.color" type="button" class="dash-bg-style-btn" data-bg-style="color">颜色</button>
+                <button data-tk="account.dashBg.gradient" type="button" class="dash-bg-style-btn" data-bg-style="gradient">颜色渐变</button>
+                <button data-tk="account.dashBg.ownImage" type="button" class="dash-bg-style-btn" data-bg-style="image">自定义图片</button>
+              </div>
+              <div id="dashBgColorBox" class="hidden flex flex-wrap items-center gap-2 mt-3">
+                <div id="dashBgColorList" class="flex flex-wrap items-center gap-2"></div>
+                <label class="flex items-center gap-2 text-xs text-ink/50 ml-1">
+                  <input id="dashBgColorInput" type="color" class="w-9 h-9 rounded-full border border-ink/15 cursor-pointer p-0 bg-transparent" />
+                  <span data-tk="account.dashBg.ownColor">自定义颜色</span>
+                </label>
+              </div>
+              <div id="dashBgGradientBox" class="hidden flex flex-wrap items-center gap-2 mt-3"></div>
+              <div id="dashBgImageBox" class="hidden mt-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/70 hover:text-pine hover:border-pine transition cursor-pointer">
+                    <span data-tk="account.dashBg.pickImage" id="dashBgPickLabel">选择图片</span>
+                    <input id="dashBgFileInput" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <button data-tk="account.dashBg.removeImage" type="button" id="dashBgImageRemoveBtn" class="hidden px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-red-500 hover:border-red-500 transition">移除图片</button>
+                </div>
+                <label class="flex items-center gap-3 text-sm mt-3 max-w-xs">
+                  <span data-tk="account.dashBg.darken" class="whitespace-nowrap">压暗</span>
+                  <input id="dashBgDim" type="range" min="0" max="70" step="5" class="flex-1 accent-pine" />
+                  <span id="dashBgDimValue" class="w-10 text-right text-xs text-ink/50"></span>
+                </label>
+                <p data-tk="account.dashBg.darkenHint" class="text-xs text-ink/40 mt-1">压暗可让图片上的时间和名称保持清晰易读。</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-4">
+                <button data-tk="account.dashBg.save" type="button" id="dashBgSaveBtn" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90 transition">保存背景</button>
+              </div>
+              <p id="dashBgStatus" class="text-xs text-ink/50 mt-2"></p>
+              </div>
+            </details>
+            <details class="set-nest" id="dashCountWrap">
+              <summary class="set-nest-sum">
+                <span class="set-ico">🔢</span>
+                <span class="set-head"><span data-tk="account.dashCount.title" class="sa-title">仪表板上的任务和聊天</span><small data-tk="account.dashCount.subtitle">每个头像下方的数字</small></span>
+                <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+              </summary>
+              <div class="set-body">
+              <p data-tk="account.dashCount.hint" class="text-xs text-ink/40 mb-2">在个人资料选择界面，每个人头像下方显示未完成且到期的任务数（对勾）和未读聊天消息数（气泡）——无需登录。适用于本家庭的所有家庭仪表板。</p>
+              <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-ink/10 bg-white text-sm cursor-pointer select-none">
+                <input type="checkbox" id="dashCountCheck" class="w-4 h-4" />
+                <span data-tk="account.dashCount.label">显示未完成任务和未读聊天</span>
+              </label>
+              <p id="dashCountStatus" class="text-xs text-ink/50 mt-2"></p>
+              </div>
+            </details>
+            <details class="set-nest" id="guestMenuWrap">
+              <summary class="set-nest-sum">
+                <span class="set-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"></circle><path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M15.5 13.3c.5-.2 1-.3 1.5-.3 2.5 0 4.5 2 4.5 4.5"></path></svg></span>
+                <span class="set-head"><span data-tk="guests.title" class="sa-title">访客</span><small data-tk="guests.subtitle">访客的菜单，添加访客</small></span>
+                <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+              </summary>
+              <div class="set-body">
+              <p data-tk="account.guestMenus.title" class="set-sub-title">访客的菜单</p>
+              <p data-tk="account.guestMenus.hint" class="text-xs text-ink/40 mb-2">勾选的区域对访客账号可见。财务、文档和设置始终对访客锁定。注意：概览把日历、餐食和任务显示在同一页面上——如果取消了日历，那里也会没有。</p>
+              <div id="guestMenuList" class="flex flex-wrap gap-2"></div>
+              <p id="guestMenuStatus" class="text-xs text-ink/50 mt-2"></p>
+              <div class="set-sub">
+                <button data-tk="guests.add" type="button" id="openAddGuestBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/70 hover:text-pine hover:border-pine transition">+ 添加访客</button>
+                <p data-tk="guests.addHint" class="text-[11px] text-ink/40 mt-2">打开“管理个人资料”并在那里创建访客账号。</p>
+              </div>
+              </div>
+            </details>
+          </div>
+          </div>
+        </details>
+      </div>
+    </details>
+    <!-- Trash (js/trash.js, since 2.9.0) -->
+    <details class="settings-accordion set-card" id="settingsTrashAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🗑️</span>
+        <span class="set-head"><span data-tk="recipe.trash.title" class="sa-title">回收站</span><small data-tk="trash.hint">删除的内容会在这里保留 30 天。</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-tk="trash.intro" class="text-sm text-ink/70 leading-relaxed">你删除的内容会在这里保留 30 天，可以恢复：任务、日程、清单、账目、文件、食谱等。你能看到自己的条目，管理员还能看到其他人的，私密条目除外。</p>
+        <button data-tk="shortcut.sheet.open" id="openTrashBtn" type="button" class="mt-3 px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90">打开</button>
+      </div>
+    </details>
+    <!-- Help & tutorial: short guides per menu and the first-steps tutorial (js/help.js) -->
+    <details class="settings-accordion set-card" id="settingsHelpAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">💡</span>
+        <span class="set-head"><span data-tk="help.settings.title" class="sa-title">帮助与教程</span><small data-tk="help.settings.subtitle">每个菜单的简短指南，以及上手教程</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-tk="help.settings.intro" class="text-sm text-ink/70 leading-relaxed">这里为每个菜单提供快速解答——既可快速浏览，也可详细阅读。教程会带你完成最初几步，并且可以随时重新开始。</p>
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <button data-tk="help.open" id="hlpOpenBtn" type="button" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90">打开帮助</button>
+          <button data-tk="help.tourStart" id="hlpTourStartBtn" type="button" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">开始教程</button>
+        </div>
+      </div>
+    </details>
+    <!-- GitHub: project page and voluntary support (links in PINN_GITHUB, js/versioncheck.js) -->
+    <details class="settings-accordion set-card" id="settingsGithubAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">⭐</span>
+        <span class="set-head"><span class="sa-title">GitHub</span><small data-tk="settings.github.subtitle">项目页面、报告错误、支持 pinn.</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-tk="settings.github.intro" class="text-sm text-ink/70 leading-relaxed">pinn. 是开源且免费的——没有广告，没有订阅。你的数据保存在你自己的 NAS 上。</p>
+        <p class="text-xs text-ink/40 mt-1.5"><span data-tk="settings.github.version">版本</span> <span id="githubVersionDisplay" class="font-mono text-ink/60"></span> · <span data-tk="settings.github.license">MIT 许可证</span></p>
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <a id="githubRepoLink" href="https://github.com/0uzu0/pinn" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span data-tk="settings.github.project">GitHub 上的项目</span><span class="gh-ext" aria-hidden="true">↗</span></a>
+          <a id="githubIssuesLink" href="https://github.com/0uzu0/pinn/issues" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span data-tk="settings.github.issues">报告错误或提出想法</span><span class="gh-ext" aria-hidden="true">↗</span></a>
+        </div>
+        <p data-tk="settings.github.star" class="text-[11px] text-ink/45 mt-2">喜欢 pinn. 吗？在 GitHub 上点个 ⭐ 可以帮助别人找到它。</p>
+
+        <div class="set-sub">
+          <p data-tk="settings.github.support" class="set-sub-title">支持 pinn.</p>
+          <p data-tk="settings.github.supportText" class="text-sm text-ink/70 leading-relaxed">pinn. 是我在业余时间做的。如果它让你的日常生活稍微轻松了一点，我会很高兴收到一点小小的心意——完全自愿。pinn. 对所有人保持免费和完整。</p>
+          <div class="flex flex-wrap items-center gap-2 mt-3">
+            <a id="githubKofiLink" href="https://ko-fi.com/pinnapp" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span class="gh-heart" aria-hidden="true">♥</span><span>Ko-fi</span></a>
+            <a id="githubBmcLink" href="https://buymeacoffee.com/pinn" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition inline-flex items-center gap-1.5"><span class="gh-heart" aria-hidden="true">♥</span><span>Buy Me a Coffee</span></a>
+          </div>
+        </div>
+      </div>
+    </details>

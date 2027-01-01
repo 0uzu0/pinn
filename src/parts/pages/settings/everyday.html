@@ -1,0 +1,87 @@
+    <details class="settings-accordion set-card" id="settingsShoppingAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🛒</span>
+        <span class="set-head"><span data-tk="settings.shopping.title" class="sa-title">购物</span><small data-tk="settings.shopping.subtitle">主店铺、特别清单和分类</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <div data-set-part="mainshop" class="flex justify-end -mt-1 mb-2">
+          <button type="button" class="info-btn w-4 h-4 rounded-full border border-ink/30 text-ink/40 text-[10px] leading-none grid place-items-center hover:border-pine hover:text-pine transition shrink-0" data-info="Main shop: the ingredients of the meal plan go here (manual, mirrored or direct). Special lists: ingredients with certain keywords (e.g. mince, schnitzel, bacon) go to another list instead, e.g. to the butcher. Applies to all devices of the family." data-tk-attr="data-info:settings.shopping.info">i</button>
+        </div>
+        <label data-set-part="mainshop" data-tk="settings.shopping.mainShop" class="block text-xs uppercase tracking-wide text-ink/40 mb-1.5">主店铺</label>
+        <div data-set-part="mainshop" class="flex items-center gap-3 rounded-xl border border-ink/10 bg-white px-3 py-2.5 mb-5">
+          <div id="settingsMainShopLogo" class="shrink-0"></div>
+          <div class="flex-1 min-w-0">
+            <div id="settingsMainShopName" class="text-sm font-medium truncate"></div>
+            <div id="settingsMainShopMode" class="text-[11px] text-ink/50 truncate"></div>
+          </div>
+          <button data-tk="common.change" id="settingsMainShopBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine transition">更改</button>
+        </div>
+
+        <label data-set-part="speciallists" data-tk="settings.shopping.specialLists" class="block text-xs uppercase tracking-wide text-ink/40 mb-1">食材的特别清单</label>
+        <p data-set-part="speciallists" data-tk="settings.shopping.specialListsHint" class="text-[11px] text-ink/45 mb-2.5 leading-snug">餐食计划中与某个关键词匹配的食材，会进入所选的清单而不是主店铺——例如所有东西都去超市，只有肉末去肉店。它们在餐食计划上仍然可见（带有提示）。</p>
+        <div data-set-part="speciallists" id="settingsIngredientRules" class="flex flex-col gap-3 mb-3"></div>
+        <div data-set-part="speciallists" class="flex flex-wrap gap-2">
+          <button data-tk="settings.shopping.addButcher" id="settingsAddMeatRuleBtn" type="button" class="px-3 py-2 rounded-lg border border-dashed border-ink/30 text-sm text-ink/60 hover:text-pine hover:border-pine transition">+ 🥩 肉店（肉类与香肠）</button>
+          <button data-tk="settings.shopping.addCustom" id="settingsAddCustomRuleBtn" type="button" class="px-3 py-2 rounded-lg border border-dashed border-ink/30 text-sm text-ink/60 hover:text-pine hover:border-pine transition">+ 自定义特别清单</button>
+        </div>
+
+        <div data-set-part="categories" class="flex items-center justify-between gap-2 mt-6 mb-1">
+          <label data-tk="settings.shopping.categories" class="block text-xs uppercase tracking-wide text-ink/40">购物清单上的分类</label>
+          <button data-tk="common.reset" id="settingsShopCatReset" type="button" class="shrink-0 px-2.5 py-1 rounded-lg border border-ink/15 text-[11px] text-ink/60 hover:text-pine hover:border-pine transition">重置</button>
+        </div>
+        <p data-set-part="categories" data-tk="settings.shopping.categoriesHint" class="text-[11px] text-ink/45 mb-2.5 leading-snug">商品会自动归入分类。请按你逛店的顺序排列这些分类——对家庭的所有清单和设备都有效。要更正识别错误的分类，请长按该商品。</p>
+        <div data-set-part="categories" id="settingsShopCategories" class="flex flex-col gap-1.5"></div>
+      </div>
+    </details>
+    <details class="settings-accordion set-card">
+      <summary class="set-sum">
+        <span class="set-ico">✅</span>
+        <span class="set-head"><span data-tk="settings.tasks.title" class="sa-title">任务</span><small data-tk="settings.tasks.subtitle">家务、整理、动画</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body flex flex-col gap-5">
+
+        <!-- Household tasks -->
+        <div data-set-part="household">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 data-tk="settings.tasks.householdTasks" class="text-sm font-medium">家务任务</h4>
+            <button type="button" class="info-btn w-4 h-4 rounded-full border border-ink/30 text-ink/40 text-[10px] leading-none grid place-items-center hover:border-pine hover:text-pine transition shrink-0" data-info="Only affects tasks created automatically by the household section (cleaning/tidying/taking out bins) – normal, self-created tasks are not affected." data-tk-attr="data-info:settings.tasks.householdInfo">i</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-tk="settings.tasks.regenerateNow" id="regenerateHouseholdTasksBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-ink/60 hover:text-pine hover:border-pine transition">立即重新生成</button>
+            <button data-tk="settings.tasks.deleteHousehold" id="deleteHouseholdTasksBtn" class="px-3 py-2 rounded-lg border border-ink/15 text-sm text-red-600 hover:bg-red-50 transition">删除家务任务</button>
+          </div>
+          <p id="householdTasksMaintenanceStatus" class="text-xs text-ink/40 mt-2"></p>
+        </div>
+
+        <!-- Delete completed tasks -->
+        <div data-set-part="cleanup" class="pt-4 border-t border-ink/10">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 data-tk="settings.tasks.cleanup" class="text-sm font-medium">删除已完成的任务</h4>
+            <button type="button" class="info-btn w-4 h-4 rounded-full border border-ink/30 text-ink/40 text-[10px] leading-none grid place-items-center hover:border-pine hover:text-pine transition shrink-0" data-info="Determines how long a checked-off task is kept before it is deleted automatically (checked once per hour). With &quot;Immediately&quot; it disappears from the list right away; completed household tasks from today are only deleted the following day - so they are not created again the same day." data-tk-attr="data-info:settings.tasks.cleanupInfo">i</button>
+          </div>
+          <div class="flex items-center gap-1 bg-ink/5 rounded-full p-1 text-xs w-fit">
+            <button data-tk="settings.tasks.after2Days" type="button" data-cleanup-days="2" class="done-task-cleanup-btn px-3 py-1.5 rounded-full transition">2 天后</button>
+            <button data-tk="settings.tasks.after1Day" type="button" data-cleanup-days="1" class="done-task-cleanup-btn px-3 py-1.5 rounded-full transition">1 天后</button>
+            <button data-tk="settings.tasks.immediately" type="button" data-cleanup-days="0" class="done-task-cleanup-btn px-3 py-1.5 rounded-full transition">立即</button>
+          </div>
+        </div>
+
+        <!-- Task animation -->
+        <div data-set-part="animation" class="pt-4 border-t border-ink/10">
+          <h4 data-tk="settings.tasks.animation" class="text-sm font-medium mb-2">任务动画</h4>
+          <label class="flex items-center gap-3 cursor-pointer w-fit">
+            <span class="relative inline-block w-11 h-6 shrink-0">
+              <input id="doneAnimationToggle" type="checkbox" class="peer sr-only" />
+              <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+              <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+            </span>
+            <span data-tk="settings.tasks.animationToggle" class="text-sm">我完成到目前为止所有任务时的庆祝动画</span>
+          </label>
+          <p data-tk="settings.tasks.animationHint" class="text-[11px] text-ink/40 mt-2">为你的个人资料个性化——适用于你登录的所有设备。</p>
+          <p id="doneAnimationStatus" class="text-xs text-ink/40 mt-1"></p>
+        </div>
+
+      </div>
+    </details>

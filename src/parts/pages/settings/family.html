@@ -1,0 +1,129 @@
+    <details class="settings-accordion set-card">
+      <summary class="set-sum">
+        <span class="set-ico" data-fam-ico>👨‍👩‍👧</span>
+        <span class="set-head"><span data-tk="settings.members.title" class="sa-title">家庭成员</span><small data-tk="settings.household.subtitle" data-no-term>家庭或合租、名称、成员、儿童锁</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <!-- Living situation: family or flat share – adapts the terms of the whole app (the data stays the same) -->
+        <div data-set-part="housing" class="mb-4" data-no-term>
+          <h4 data-tk="settings.household.householdType" class="text-sm font-medium mb-2">居住类型</h4>
+          <div class="flex items-center gap-1 bg-ink/5 rounded-full p-1 text-xs w-fit" role="group" aria-label="Household type" data-tk-attr="aria-label:settings.household.householdType">
+            <button data-tk="settings.household.family" type="button" data-household-type="family" class="household-type-btn px-3 py-1.5 rounded-full transition">👨‍👩‍👧 家庭</button>
+            <button data-tk="settings.household.flatshare" type="button" data-household-type="shared_flat" class="household-type-btn px-3 py-1.5 rounded-full transition">🧑‍🤝‍🧑 合租</button>
+          </div>
+          <p data-tk="settings.household.hint" class="text-[11px] text-ink/40 mt-2">在合租中，家庭成员称为“室友”，家庭变为“合租”——应用内所有位置和所有个人资料都会如此。所有数据保持不变。只有管理员可以切换。</p>
+        </div>
+        <div data-set-part="housing" class="flex items-center gap-2 mb-4">
+          <input id="settingsLastName" type="text" class="rounded-lg border border-ink/15 px-3 py-2 text-sm w-52" placeholder="Last name" data-tk-attr="placeholder:settings.members.lastName" />
+          <button data-tk="common.save" id="settingsSaveLastName" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90">保存</button>
+        </div>
+        <div data-set-part="members" id="settingsMemberList" class="flex flex-col gap-2 mb-3"></div>
+        <button data-set-part="members" data-tk="settings.members.addMember" id="settingsAddMember" class="px-3 py-2 rounded-lg border border-dashed border-ink/30 text-sm text-ink/60 hover:text-pine hover:border-pine transition">+ 添加成员</button>
+        <p data-set-part="members" data-tk="settings.members.childLockHint" id="childLockHint" class="text-[11px] text-ink/40 mt-2">👤 成人：没有限制。🔒 儿童：儿童锁——该账户不能添加、编辑或删除任何内容（可以勾选完成），设置中只能查看，任务中只能看到自己的任务（含“全部”），不能访问财务、文档和车辆；在家庭面板上和大家一样使用 PIN。⭐ 仅儿童页面：孩子只能看到自己的儿童页面，在家庭面板上轻点一下即可打开——无需密码和 PIN。管理员不能被限制。</p>
+      </div>
+    </details>
+    <details class="settings-accordion set-card" id="homeSettingsAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🏠</span>
+        <span class="set-head"><span data-tk="settings.home.title" class="sa-title">家</span><small data-tk="settings.home.subtitle">用于天气、日出日落时间和定位的地址</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <div class="flex justify-end -mt-1 mb-2">
+          <button type="button" class="info-btn w-4 h-4 rounded-full border border-ink/30 text-ink/40 text-[10px] leading-none grid place-items-center hover:border-pine hover:text-pine transition shrink-0" data-info="Your home applies to the whole family: weather, public holidays and school holidays of your state in the calendar, sunrise and sunset (e.g. for the kids' page) and location (place “Home” with push on arrival and departure, the map starts there). pinn. no longer asks for the location at every start. The address search runs via your own server." data-tk-attr="data-info:settings.home.info">i</button>
+        </div>
+        <div id="homeCard" class="home-card"></div>
+        <div id="homeEditBox">
+          <div id="homeSuggest" class="home-sug" role="listbox" aria-label="Address suggestions" data-tk-attr="aria-label:settings.home.addressSuggestions"></div>
+          <input id="homeAddressInput" type="search" class="home-input" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Enter address, e.g. 5 Main Street, London" data-tk-attr="placeholder:settings.home.addressPlaceholder" />
+          <div class="home-btns">
+            <button data-tk="settings.home.useLocation" type="button" id="homeUseLocationBtn" class="home-btn">📍 使用当前位置</button>
+            <button type="button" id="homeMigrateBtn" class="home-btn hidden"></button>
+            <button data-tk="common.remove" type="button" id="homeRemoveBtn" class="home-btn danger hidden">移除</button>
+          </div>
+          <div id="homeWeatherBox" class="set-sub">
+            <p class="set-sub-title" data-tk="settings.home.weather.title">天气数据源</p>
+            <p class="text-xs text-ink/55 leading-relaxed mb-2" data-tk="settings.home.weather.hint">天气数据来自和风天气。请在 console.qweather.com 创建项目获取 API Key，并复制控制台-设置中的专属 API Host。两者只保存在服务器端，不会回传到浏览器。</p>
+            <label class="block text-xs font-medium mb-1" for="homeWeatherHost" data-tk="settings.home.weather.host">API Host（必填）</label>
+            <p class="text-[11px] text-ink/45 mb-1" data-tk="settings.home.weather.hostHint">原公共地址 api.qweather.com 已停用。请到 console.qweather.com → 设置 复制你的专属 API Host（形如 https://abc.xyz.qweatherapi.com），Key 与 Host 共同构成身份认证。</p>
+            <input id="homeWeatherHost" type="url" class="home-input" style="margin-bottom: 0.5rem" autocomplete="off" spellcheck="false" placeholder="https://abc.xyz.qweatherapi.com" data-tk-attr="placeholder:settings.home.weather.hostPlaceholder" />
+            <label class="block text-xs font-medium mb-1" for="homeWeatherKey" data-tk="settings.home.weather.key">API Key</label>
+            <input id="homeWeatherKey" type="password" class="home-input" autocomplete="new-password" spellcheck="false" placeholder="Paste QWeather API key" data-tk-attr="placeholder:settings.home.weather.keyPlaceholder" />
+            <div class="home-btns">
+              <button type="button" id="homeWeatherSave" class="home-btn primary" data-tk="settings.home.weather.save">保存天气源</button>
+              <button type="button" id="homeWeatherClear" class="home-btn danger hidden" data-tk="settings.home.weather.clear">移除 Key</button>
+            </div>
+            <p id="homeWeatherStatus" class="home-status"></p>
+          </div>
+          <div id="homeWeatherPlacesBox" class="set-sub">
+            <p class="set-sub-title" data-tk="settings.home.weather.places.title">更多城市</p>
+            <p class="text-xs text-ink/55 leading-relaxed mb-2" data-tk="settings.home.weather.places.hint">常需要天气的城市，它们会在天气视图里各自有一个标签页。家里所有设备看到同一份列表。</p>
+            <div id="homeWxPlaceSug" class="home-sug" role="listbox" aria-label="City suggestions" data-tk-attr="aria-label:settings.home.weather.places.suggestions"></div>
+            <input id="homeWxPlaceSearch" type="search" class="home-input" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search a city, e.g. Barcelona" data-tk-attr="placeholder:settings.home.weather.places.placeholder" />
+            <div id="homeWxPlaceList" class="home-list"></div>
+            <p id="homeWxPlaceStatus" class="home-status"></p>
+          </div>
+        </div>
+        <p id="homeStatus" class="home-status"></p>
+      </div>
+    </details>
+    <details class="settings-accordion set-card" id="settingsCalendarAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">📅</span>
+        <span class="set-head"><span data-tk="settings.calendar.title" class="sa-title">日历</span><small data-tk="settings.calendar.subtitle">iCloud 与 Google、公共假日、学校假期</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <div data-set-part="calendars" class="flex justify-end -mt-1 mb-2">
+          <button type="button" class="info-btn w-4 h-4 rounded-full border border-ink/30 text-ink/40 text-[10px] leading-none grid place-items-center hover:border-pine hover:text-pine transition shrink-0" data-info="Each profile signs in with its own iCloud or Google account and ticks the calendars from it: “For me” is only seen by your own profile, “Family” is seen and used by everyone in your family. The others only see which account a family calendar comes from – obscured, e.g. m**l@g***l.com. Events can be created, edited, moved and queued offline as usual and go directly to iCloud or Google (and thus to the phone). Sync every 15 minutes or with “Update now”. Without an account, a calendar on your pinn. server only also works. Reminders and daily summary by push: private events only to you." data-tk-attr="data-info:settings.calendar.info">i</button>
+        </div>
+        <div data-set-part="calendars" id="pinnCalSettings">
+          <div id="pinnCalAccounts" class="pinn-cal-accs"></div>
+          <ul id="pinnCalList" class="pinn-cal-list"></ul>
+          <div id="pinnCalFamily" class="pinn-cal-fam hidden"></div>
+          <!-- Former family connection (Bearbeiten → "Kalender verbinden"): only visible as long as calendars
+               are still selected there -->
+          <div id="legacyCalBox" class="hidden rounded-lg border border-ink/10 bg-white px-3 py-3 mb-2">
+            <p data-tk="settings.calendar.legacy" class="text-[11px] uppercase tracking-wide text-ink/40 mb-1.5">之前的家庭关联</p>
+            <p data-tk="settings.calendar.notSetUp" id="appleCalendarAccountLine" class="text-sm font-medium mb-2">尚未设置。</p>
+            <p id="googleCalendarAccountLine" class="hidden text-sm font-medium mb-2"></p>
+            <ul id="appleCalendarListSummary" class="flex flex-col gap-1.5 mb-2"></ul>
+            <button data-tk="common.edit" id="editAppleCalendarBtn" class="text-xs text-pine hover:underline font-medium">编辑</button>
+          </div>
+          <div class="home-btns" id="pinnCalBtns">
+            <button data-tk="settings.calendar.addCalendar" type="button" id="pinnCalAddBtn" class="home-btn primary">+ 添加日历</button>
+            <button data-tk="common.updateNow" type="button" id="refreshCalendarBtn" class="home-btn hidden">立即更新</button>
+          </div>
+          <p data-tk="common.notLoadedYet" id="icsSyncStatus" class="home-status hidden">尚未加载</p>
+          <p id="pinnCalStatus" class="home-status"></p>
+        </div>
+        <div data-set-part="holidays" class="set-sub">
+          <p data-tk="settings.holidays.title" class="set-sub-title">法定假日与寒暑假</p>
+          <div id="homeCalHint" class="set-hint hidden"></div>
+          <div id="homeCalOptions">
+            <div class="home-row">
+              <span><span data-tk="settings.holidays.state">省份</span><small data-tk="settings.holidays.stateHint">用于假期日历的显示</small></span>
+              <select id="homeStateSelect" class="home-select"></select>
+            </div>
+            <label class="home-row cursor-pointer">
+              <span><i class="home-dot" style="background:#C0392B"></i><span data-tk="settings.holidays.publicHolidays">法定假日</span></span>
+              <span class="relative inline-block w-11 h-6 shrink-0">
+                <input id="homeShowHolidays" type="checkbox" class="peer sr-only" />
+                <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+                <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+              </span>
+            </label>
+            <label class="home-row cursor-pointer">
+              <span><i class="home-dot" style="background:#2E9C7A"></i><span data-tk="settings.holidays.schoolHolidays">寒暑假（估算）</span></span>
+              <span class="relative inline-block w-11 h-6 shrink-0">
+                <input id="homeShowSchool" type="checkbox" class="peer sr-only" />
+                <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+                <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+              </span>
+            </label>
+          </div>
+          <p id="homeCalStatus" class="home-status"></p>
+        </div>
+      </div>
+    </details>

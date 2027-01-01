@@ -1,0 +1,28 @@
+    <details class="settings-accordion set-card" id="settingsSmartHomeAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🏠</span>
+        <span class="set-head"><span data-tk="settings.smartHome.title" class="sa-title">智能家居</span><small data-tk="settings.smartHome.subtitle">设备、Apple 快捷指令、Home Assistant</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p id="settingsSmartStatus" class="text-xs text-ink/50 mb-3"></p>
+        <div class="flex flex-col gap-2">
+          <button type="button" data-smart-open="devices" class="flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-xl border border-ink/10 bg-white hover:border-pine transition">
+            <span class="text-xl shrink-0">🤖</span>
+            <span class="flex-1 min-w-0"><span data-tk="settings.smartHome.devices" class="block text-sm font-medium">设备与动作</span><span data-tk="settings.smartHome.devicesHint" class="block text-[11px] text-ink/50">扫地机器人、灯/LED、插座 …… 含时长和测试</span></span>
+            <span class="text-ink/30 shrink-0">›</span>
+          </button>
+          <button type="button" data-smart-open="apple" class="flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-xl border border-ink/10 bg-white hover:border-pine transition">
+            <span class="text-xl shrink-0">📱</span>
+            <span class="flex-1 min-w-0"><span data-tk="settings.smartHome.apple" class="block text-sm font-medium">Apple 快捷指令</span><span data-tk="settings.smartHome.appleHint" class="block text-[11px] text-ink/50">快捷指令“pinn Automatik”的自动化链接</span></span>
+            <span class="text-ink/30 shrink-0">›</span>
+          </button>
+          <button type="button" data-smart-open="ha" class="flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-xl border border-ink/10 bg-white hover:border-pine transition">
+            <span class="text-xl shrink-0">🏠</span>
+            <span class="flex-1 min-w-0"><span data-tk="settings.smartHome.homeAssistant" class="block text-sm font-medium">Home Assistant</span><span data-tk="settings.smartHome.haHint" class="block text-[11px] text-ink/50">连接——适用于所有设备，包括 Android</span></span>
+            <span class="text-ink/30 shrink-0">›</span>
+          </button>
+        </div>
+        <p data-tk="settings.smartHome.footer" class="text-[11px] text-ink/40 mt-3">你可以在家务页面上，于相应的清洁任务处，设置哪个动作属于哪个任务。</p>
+      </div>
+    </details>

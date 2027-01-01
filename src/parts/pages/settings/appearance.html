@@ -1,0 +1,137 @@
+    <details class="settings-accordion set-card">
+      <summary class="set-sum">
+        <span class="set-ico">🎨</span>
+        <span class="set-head"><span data-tk="settings.display.title" class="sa-title">外观</span><small data-tk="settings.display.subtitle">深色模式、颜色</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-set-part="dark colors" data-tk="settings.display.profileOnly" class="text-xs text-ink/50 mb-4">仅适用于你的个人资料——在你登录的所有设备上。</p>
+        <label data-set-part="dark" class="flex items-center gap-3 cursor-pointer w-fit mb-5">
+          <span data-tk="settings.display.darkMode" class="text-sm">深色模式</span>
+          <span class="relative inline-block w-11 h-6">
+            <input id="darkModeToggle" type="checkbox" class="peer sr-only" />
+            <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+          </span>
+        </label>
+
+        <!-- Automatic dark mode (js/autodark.js) -->
+        <div data-set-part="dark" class="mb-5">
+          <p data-tk="settings.display.darkAuto" class="text-xs uppercase tracking-wide text-ink/40 mb-2">自动深色模式</p>
+          <select id="darkAutoSelect" class="w-full max-w-xs rounded-lg border border-ink/15 px-3 py-2 text-sm">
+            <option data-tk="settings.display.darkAutoOff" value="off">关闭 – 手动切换</option>
+            <option data-tk="settings.display.darkAutoTime" value="time">按时间</option>
+            <option data-tk="settings.display.darkAutoSun" value="sun">日落到日出</option>
+          </select>
+          <div id="darkAutoTimes" class="hidden flex flex-wrap items-center gap-2 mt-2 text-sm">
+            <span data-tk="settings.display.darkFrom">深色从</span>
+            <input id="darkFromInput" type="time" class="rounded-lg border border-ink/15 px-2 py-1.5 text-sm" />
+            <span data-tk="settings.display.darkTo">到</span>
+            <input id="darkToInput" type="time" class="rounded-lg border border-ink/15 px-2 py-1.5 text-sm" />
+          </div>
+          <p id="darkAutoHint" class="hidden text-[11px] text-ink/50 mt-2 leading-snug"></p>
+          <p id="darkAutoNote" data-tk="settings.display.darkAutoNote" class="hidden text-[11px] text-ink/45 mt-1 leading-snug">手动切换深色模式后，会保持到下一次自动切换。</p>
+        </div>
+
+        <!-- Seasons: winter & Christmas look, parts and periods (js/winterlook.js, popup popups/seasons.html) -->
+        <details id="seasonDetails" class="mb-5 rounded-xl border border-ink/10 bg-white/60 px-3 py-2.5">
+          <summary class="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span data-tk="settings.season.title" class="text-sm font-medium">🗓️ 季节</span>
+            <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+          </summary>
+          <div class="pt-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="flex items-center gap-3 cursor-pointer w-fit">
+                <span data-tk="settings.display.season" class="text-sm">❄️ 冬季与圣诞主题</span>
+                <span class="relative inline-block w-11 h-6">
+                  <input id="seasonFxToggle" type="checkbox" class="peer sr-only" checked />
+                  <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+                  <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+                </span>
+              </label>
+              <button data-tk="settings.display.seasonPreview" type="button" id="seasonPreviewBtn" class="px-3 py-1.5 rounded-full border border-ink/15 text-xs text-ink/60 hover:border-pine hover:text-pine transition">预览</button>
+            </div>
+            <div id="seasonBtns" class="grid grid-cols-2 gap-2 mt-3">
+              <button type="button" id="seasonWinterBtn" class="text-left px-3 py-2.5 rounded-xl border border-ink/10 bg-white hover:border-pine transition">
+                <span data-tk="settings.season.winter" class="block text-sm font-medium">❄️ 冬季</span>
+                <span id="seasonWinterRange" class="block text-[11px] text-ink/50" data-no-i18n></span>
+              </button>
+              <button type="button" id="seasonXmasBtn" class="text-left px-3 py-2.5 rounded-xl border border-ink/10 bg-white hover:border-pine transition">
+                <span data-tk="settings.season.xmas" class="block text-sm font-medium">🎄 圣诞节</span>
+                <span id="seasonXmasRange" class="block text-[11px] text-ink/50" data-no-i18n></span>
+              </button>
+            </div>
+            <p data-tk="settings.season.hint" class="text-[11px] text-ink/45 mt-2 leading-snug">在所选时间段内自动开启。点按“冬季”或“圣诞节”可更改时间段，并单独开关各项——雪、飘雪、彩灯、圣诞老人等。点按标志可再下一场雪。</p>
+          </div>
+        </details>
+
+        <p data-set-part="colors" data-tk="settings.display.customColors" class="text-xs uppercase tracking-wide text-ink/40 mb-2">自定义颜色</p>
+        <div data-set-part="colors" class="flex flex-wrap items-center gap-5 mb-6">
+          <label class="flex items-center gap-2 text-sm">
+            <span data-tk="settings.display.background">背景</span>
+            <input id="colorPaper" type="color" class="w-9 h-9 rounded-full border border-ink/15 cursor-pointer p-0 bg-transparent" />
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <span data-tk="settings.display.accent1">强调色 1</span>
+            <input id="colorPine" type="color" class="w-9 h-9 rounded-full border border-ink/15 cursor-pointer p-0 bg-transparent" />
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <span data-tk="settings.display.accent2">强调色 2</span>
+            <input id="colorMustard" type="color" class="w-9 h-9 rounded-full border border-ink/15 cursor-pointer p-0 bg-transparent" />
+          </label>
+          <button data-tk="common.reset" id="resetThemeColorsBtn" class="text-xs text-ink/40 hover:text-pine transition">重置</button>
+        </div>
+      </div>
+    </details>
+    <details class="settings-accordion set-card" id="settingsLanguageAccordion">
+      <summary class="set-sum">
+        <span class="set-ico">🌐</span>
+        <span class="set-head"><span class="sa-title" data-tk="settings.region.title">语言与地区</span><small data-tk="settings.region.subtitle">语言、国家、货币、温度和紧急号码</small></span>
+        <svg class="accordion-chevron w-3.5 h-3.5 text-ink/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>
+      </summary>
+      <div class="set-body">
+        <p data-set-part="language region" class="text-xs text-ink/50 mb-4" data-tk="settings.profileOnly">仅适用于你的个人资料——在你登录的所有设备上。</p>
+        <div class="region-grid">
+          <div data-set-part="language" class="region-field">
+            <span class="region-lbl" data-tk="settings.region.language">语言</span>
+            <div class="lang-dd" id="langDropdown" data-no-i18n>
+              <button type="button" id="langDdBtn" class="lang-dd-btn" aria-haspopup="listbox" aria-expanded="false">
+                <span class="lang-flag" id="langDdFlag"></span>
+                <span class="lang-dd-name" id="langDdName"></span>
+                <svg class="lang-dd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div id="langDdList" class="lang-dd-list hidden" role="listbox"></div>
+            </div>
+          </div>
+          <label data-set-part="region" class="region-field">
+            <span class="region-lbl" data-tk="settings.region.country">国家</span>
+            <select id="regionCountrySelect" class="region-sel" data-no-i18n></select>
+          </label>
+          <label data-set-part="region" class="region-field">
+            <span class="region-lbl" data-tk="settings.region.currency">货币</span>
+            <select id="regionCurrencySelect" class="region-sel" data-no-i18n></select>
+          </label>
+          <label data-set-part="region" class="region-field">
+            <span class="region-lbl" data-tk="settings.region.numberFormat">数字格式</span>
+            <select id="regionFormatSelect" class="region-sel" data-no-i18n></select>
+          </label>
+          <label data-set-part="region" class="region-field">
+            <span class="region-lbl" data-tk="settings.region.temperature">温度</span>
+            <select id="regionTempSelect" class="region-sel" data-no-i18n></select>
+          </label>
+          <label data-set-part="region" class="region-field">
+            <span class="region-lbl" data-tk="settings.region.lengths">长度单位</span>
+            <select id="regionLenSelect" class="region-sel" data-no-i18n></select>
+          </label>
+          <label data-set-part="region" class="region-field">
+            <span class="region-lbl" data-tk="settings.region.massSystem">重量、液体、面积</span>
+            <select id="regionMassSelect" class="region-sel" data-no-i18n></select>
+          </label>
+        </div>
+        <div data-set-part="region" id="regionPreview" class="region-preview" data-no-i18n></div>
+        <div data-set-part="language region" class="flex items-center gap-3 mt-4">
+          <button type="button" id="langSaveBtn" class="px-3 py-2 rounded-lg bg-pine text-white text-sm hover:bg-pine/90" data-tk="common.save">保存</button>
+        </div>
+        <p data-set-part="language region" id="langStatus" class="text-xs text-ink/50 mt-2 min-h-[1em]"></p>
+      </div>
+    </details>
