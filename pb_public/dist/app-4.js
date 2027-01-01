@@ -3850,6 +3850,12 @@ if (typeof setView === 'function' && currentView !== 'overview') setView('overvi
 if (typeof sidebarOpen !== 'undefined' && sidebarOpen && typeof setSidebar === 'function') setSidebar(false);
 });
 })();
+
+
+function safeRender(name, fn) {
+try { return fn(); }
+catch (err) { console.error('[pinn.] render failed: ' + name, err); return undefined; }
+}
 function setView(view) {
 view = viewNew(view); 
 
@@ -3925,7 +3931,7 @@ settingsView.classList.add('flex', 'flex-col');
 
 settingsView.classList.toggle('set-account-only', !settingsFullAccess());
 if (settingsTop) { const sc = document.getElementById('settingsScroll'); if (sc) sc.scrollTop = 0; }
-renderSettings();
+safeRender('settings', renderSettings);
 setSidebar(false);
 if (perfStart) PinnPerf.viewDone(view, perfStart);
 return;
@@ -4016,7 +4022,7 @@ householdSection.classList.remove('hidden');
 householdSection.classList.add('flex');
 calendarModeToggle.classList.add('hidden');
 calendarModeToggle.classList.remove('flex');
-renderHousehold();
+safeRender('household', renderHousehold);
 } else if (view === 'lists') {
 mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
 mainGrid.classList.add('grid-cols-1');
@@ -4036,7 +4042,7 @@ currentShoppingPlanTaskId = null;
 shoppingBackToPlanTaskId = null;
 listsDetailId = null;
 }
-renderShoppingList();
+safeRender('shopping', renderShoppingList);
 } else if (view === 'pantry') {
 mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
 mainGrid.classList.add('grid-cols-1');
@@ -4047,7 +4053,7 @@ pantrySection.classList.remove('hidden');
 pantrySection.classList.add('flex');
 calendarModeToggle.classList.add('hidden');
 calendarModeToggle.classList.remove('flex');
-renderPantry();
+safeRender('pantry', renderPantry);
 } else if (view === 'finance') {
 mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
 mainGrid.classList.add('grid-cols-1');
@@ -4059,7 +4065,7 @@ financeSection.classList.add('flex');
 calendarModeToggle.classList.add('hidden');
 calendarModeToggle.classList.remove('flex');
 if (isNavigatingToNewView) { finOffset = 0; finCategoryFilter = null; }
-renderFinance();
+safeRender('finance', renderFinance);
 loadExpenses();
 } else if (view === 'documents') {
 mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
@@ -4071,7 +4077,7 @@ documentsSection.classList.remove('hidden');
 documentsSection.classList.add('flex');
 calendarModeToggle.classList.add('hidden');
 calendarModeToggle.classList.remove('flex');
-renderDocuments();
+safeRender('documents', renderDocuments);
 loadDocuments();
 docFlush();
 } else if (view === 'family') {
@@ -4085,18 +4091,18 @@ familySection.classList.add('flex');
 calendarModeToggle.classList.add('hidden');
 calendarModeToggle.classList.remove('flex');
 if (isNavigatingToNewView) paCall('location.resetView');
-renderFamily();
+safeRender('family', renderFamily);
 if (famPollWanted()) famStartPolling(); else famStopPolling();
 } else {
 
 
 document.querySelectorAll('.calendar-only-mode').forEach(b => b.classList.add('hidden'));
-applyOverviewLayout();
-renderWeatherTile();
-renderBirthdayTile();
-renderFamilyTile();
-renderContractTile();
-renderShortcutsTile();
+safeRender('overview-layout', applyOverviewLayout);
+safeRender('weather', renderWeatherTile);
+safeRender('birthdays', renderBirthdayTile);
+safeRender('family-tile', renderFamilyTile);
+safeRender('cancellations', renderContractTile);
+safeRender('shortcuts', renderShortcutsTile);
 }
 
 document.querySelectorAll('.task-kind-tabs .ls-tab').forEach(b => {
@@ -4114,9 +4120,9 @@ if (typeof clnSyncModeBtn === 'function') clnSyncModeBtn();
 }
 
 
-if (view === 'overview' || view === 'calendar' || calHost) renderCalendar();
-if (view === 'overview' || view === 'recipes') renderRecipesForCurrentView();
-if (view === 'overview' || view === 'tasks') renderTasks();
+if (view === 'overview' || view === 'calendar' || calHost) safeRender('calendar', renderCalendar);
+if (view === 'overview' || view === 'recipes') safeRender('recipes', renderRecipesForCurrentView);
+if (view === 'overview' || view === 'tasks') safeRender('tasks', renderTasks);
 setSidebar(false);
 if (perfStart) PinnPerf.viewDone(view, perfStart);
 }

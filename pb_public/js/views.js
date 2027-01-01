@@ -87,6 +87,13 @@ document.addEventListener('click', (e) => {
   });
 })();
 
+// One broken page render must not abort the rest of setView (sidebar, hooks of the next page,
+// error handling). Log which page failed so the console names the culprit instead of a bare stack.
+function safeRender(name, fn) {
+  try { return fn(); }
+  catch (err) { console.error('[pinn.] render failed: ' + name, err); return undefined; }
+}
+
 function setView(view) {
   view = viewNew(view); // a former page ID (until 2.0.0) is still understood
   // Since 1.164.0 the account is part of the settings: "account" opens the settings at the top ("Logged in as")
@@ -165,7 +172,7 @@ function setView(view) {
     // Guests have no settings: they only see the "Logged in as" card
     settingsView.classList.toggle('set-account-only', !settingsFullAccess());
     if (settingsTop) { const sc = document.getElementById('settingsScroll'); if (sc) sc.scrollTop = 0; }
-    renderSettings();
+    safeRender('settings', renderSettings);
     setSidebar(false);
     if (perfStart) PinnPerf.viewDone(view, perfStart);
     return;
@@ -258,7 +265,7 @@ function setView(view) {
     householdSection.classList.add('flex');
     calendarModeToggle.classList.add('hidden');
     calendarModeToggle.classList.remove('flex');
-    renderHousehold();
+    safeRender('household', renderHousehold);
   } else if (view === 'lists') {
     mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
     mainGrid.classList.add('grid-cols-1');
@@ -278,7 +285,7 @@ function setView(view) {
       shoppingBackToPlanTaskId = null;
       listsDetailId = null;
     }
-    renderShoppingList();
+    safeRender('shopping', renderShoppingList);
   } else if (view === 'pantry') {
     mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
     mainGrid.classList.add('grid-cols-1');
@@ -289,7 +296,7 @@ function setView(view) {
     pantrySection.classList.add('flex');
     calendarModeToggle.classList.add('hidden');
     calendarModeToggle.classList.remove('flex');
-    renderPantry();
+    safeRender('pantry', renderPantry);
   } else if (view === 'finance') {
     mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
     mainGrid.classList.add('grid-cols-1');
@@ -301,7 +308,7 @@ function setView(view) {
     calendarModeToggle.classList.add('hidden');
     calendarModeToggle.classList.remove('flex');
     if (isNavigatingToNewView) { finOffset = 0; finCategoryFilter = null; }
-    renderFinance();
+    safeRender('finance', renderFinance);
     loadExpenses();
   } else if (view === 'documents') {
     mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
@@ -313,7 +320,7 @@ function setView(view) {
     documentsSection.classList.add('flex');
     calendarModeToggle.classList.add('hidden');
     calendarModeToggle.classList.remove('flex');
-    renderDocuments();
+    safeRender('documents', renderDocuments);
     loadDocuments();
     docFlush();
   } else if (view === 'family') {
@@ -327,18 +334,18 @@ function setView(view) {
     calendarModeToggle.classList.add('hidden');
     calendarModeToggle.classList.remove('flex');
     if (isNavigatingToNewView) paCall('location.resetView');
-    renderFamily();
+    safeRender('family', renderFamily);
     if (famPollWanted()) famStartPolling(); else famStopPolling();
   } else {
     // Overview: tiles in the personally chosen order (Settings → Overview).
     // If the calendar is hidden for guests, it is missing here as well.
     document.querySelectorAll('.calendar-only-mode').forEach(b => b.classList.add('hidden'));
-    applyOverviewLayout();
-    renderWeatherTile();
-    renderBirthdayTile();
-    renderFamilyTile();
-    renderContractTile();
-    renderShortcutsTile();
+    safeRender('overview-layout', applyOverviewLayout);
+    safeRender('weather', renderWeatherTile);
+    safeRender('birthdays', renderBirthdayTile);
+    safeRender('family-tile', renderFamilyTile);
+    safeRender('cancellations', renderContractTile);
+    safeRender('shortcuts', renderShortcutsTile);
   }
 
   // Switch tasks | household (not in the overview)
@@ -359,9 +366,9 @@ function setView(view) {
 
   // Only rebuild what the target page shows (perf: switching pages no longer reruns all three
   // renders every time; the overview keeps all of them because the mobile tabs need them).
-  if (view === 'overview' || view === 'calendar' || calHost) renderCalendar();
-  if (view === 'overview' || view === 'recipes') renderRecipesForCurrentView();
-  if (view === 'overview' || view === 'tasks') renderTasks();
+  if (view === 'overview' || view === 'calendar' || calHost) safeRender('calendar', renderCalendar);
+  if (view === 'overview' || view === 'recipes') safeRender('recipes', renderRecipesForCurrentView);
+  if (view === 'overview' || view === 'tasks') safeRender('tasks', renderTasks);
   setSidebar(false);
   if (perfStart) PinnPerf.viewDone(view, perfStart);
 }
