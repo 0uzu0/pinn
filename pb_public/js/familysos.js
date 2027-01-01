@@ -108,10 +108,9 @@ function famOpenMember(memberId) {
 }
 // Push message tapped: /?family=<member ID>
 function famOpenFromUrl() {
-  let id = '';
-  try { id = new URLSearchParams(location.search).get('family') || ''; } catch (e) { id = ''; }
+  const id = PinnRoute.get('family');
   if (!id) return;
-  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* ignore */ }
+  PinnRoute.clear('family');
   if (!isViewAllowed('family')) return;
   famDetailId = null;
   // with the add-on "Location": the person on the map (it waits for the locations itself)

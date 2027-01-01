@@ -82,14 +82,9 @@ async function openErrLog() {
 }
 // From a security push: /?protokoll=security (until 2.0.0 "sicherheit") opens the error log with that area (since 1.152.0)
 function errLogOpenFromUrl() {
-  let v = '';
-  try { v = new URLSearchParams(location.search).get('log') || ''; } catch (e) { v = ''; }
+  const v = PinnRoute.get('log');
   if (!v) return false;
-  try {
-    const q = new URLSearchParams(location.search);
-    PINN_VOCAB.dropParam(q, 'log');
-    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
-  } catch (e) { /* ignore */ }
+  PinnRoute.clear('log');
   if (!errLogCanUse()) return true;
   if (ERRLOG_FORMER_AREAS[v]) v = ERRLOG_FORMER_AREAS[v];
   if (ERRLOG_AREAS.some(b => b.id === v)) errLogFilter = v;

@@ -486,13 +486,10 @@ function fundsSetActive(id) {
 // Push message "... hat dich zur Kasse hinzugef\u00fcgt" (added you to the fund): /?fund=<ID> (until 2.0.0 /?kasse=<ID>)
 function fundOpenFromUrl() {
   try {
-    const params = new URLSearchParams(location.search);
-    const id = params.get('fund');
+    const id = PinnRoute.get('fund');
     if (!id) return;
     fundPendingOpen = id;
-    PINN_VOCAB.dropParam(params, 'fund');
-    const q = params.toString();
-    history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+    PinnRoute.clear('fund');
     fundsLoad(true);
   } catch (e) { /* ignore */ }
 }

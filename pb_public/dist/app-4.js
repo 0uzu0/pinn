@@ -6369,14 +6369,9 @@ await errLogLoad();
 }
 
 function errLogOpenFromUrl() {
-let v = '';
-try { v = new URLSearchParams(location.search).get('log') || ''; } catch (e) { v = ''; }
+const v = PinnRoute.get('log');
 if (!v) return false;
-try {
-const q = new URLSearchParams(location.search);
-PINN_VOCAB.dropParam(q, 'log');
-history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
-} catch (e) {   }
+PinnRoute.clear('log');
 if (!errLogCanUse()) return true;
 if (ERRLOG_FORMER_AREAS[v]) v = ERRLOG_FORMER_AREAS[v];
 if (ERRLOG_AREAS.some(b => b.id === v)) errLogFilter = v;

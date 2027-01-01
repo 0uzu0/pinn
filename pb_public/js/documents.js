@@ -1264,10 +1264,9 @@ async function docStart() {
 }
 // Push message tapped: /?dokument=<ID> opens the document
 function docOpenFromUrl() {
-  let id = '';
-  try { id = new URLSearchParams(location.search).get('document') || ''; } catch (e) { id = ''; }
+  const id = PinnRoute.get('document');
   if (!id) return;
-  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* ignore */ }
+  PinnRoute.clear('document');
   if (isCurrentUserGuest()) return;
   setView('documents');
   const open = () => { if (docById(id)) openDocDetail(id); };

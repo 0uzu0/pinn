@@ -18,11 +18,12 @@
 // (until 2.0.0 ?seite=einkauf | finanzen | aufgaben, still understood: js/vocab.js makes the start link English)
 function openPageFromUrl() {
   try {
-    const page = new URLSearchParams(location.search).get('page');
-    if (!page) return;
-    history.replaceState(null, '', location.pathname + location.hash);
-    const view = viewNew(page);
-    if (['lists', 'finance', 'tasks'].indexOf(view) >= 0) setView(view);
+    const target = PinnRoute.view();
+    if (!target) return;
+    const legacy = !PinnRoute.get('view'); // ?page= is the widget tile format and only opens those three pages
+    PinnRoute.clear(['view', 'page']);
+    if (legacy && ['lists', 'finance', 'tasks'].indexOf(target) < 0) return;
+    setView(target); // setView falls back to the first allowed view for guests
   } catch (e) { /* no address parameters */ }
 }
 // Non-blocking start status card (replaces native alert() dialogs on boot: an alert stops the script, and

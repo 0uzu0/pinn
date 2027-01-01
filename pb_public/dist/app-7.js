@@ -119,7 +119,7 @@ if (!resumeOnDashboard()) { try { localStorage.removeItem(SS_RESUME); } catch (e
 
 function resumeUrlHasTarget() {
 try {
-const q = new URLSearchParams(location.search);
+const q = PinnRoute.query();
 const own = typeof paLinkParams === 'function' ? paLinkParams() : []; 
 return RESUME_URL_TARGETS.concat(own).some(k => q.get(k));
 } catch (e) { return false; }
@@ -214,11 +214,12 @@ window.addEventListener('pagehide', resumeRemember);
 
 function openPageFromUrl() {
 try {
-const page = new URLSearchParams(location.search).get('page');
-if (!page) return;
-history.replaceState(null, '', location.pathname + location.hash);
-const view = viewNew(page);
-if (['lists', 'finance', 'tasks'].indexOf(view) >= 0) setView(view);
+const target = PinnRoute.view();
+if (!target) return;
+const legacy = !PinnRoute.get('view'); 
+PinnRoute.clear(['view', 'page']);
+if (legacy && ['lists', 'finance', 'tasks'].indexOf(target) < 0) return;
+setView(target); 
 } catch (e) {   }
 }
 
@@ -3159,10 +3160,9 @@ if (sc) sc.scrollTop = 0;
 }
 
 function famOpenFromUrl() {
-let id = '';
-try { id = new URLSearchParams(location.search).get('family') || ''; } catch (e) { id = ''; }
+const id = PinnRoute.get('family');
 if (!id) return;
-try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {   }
+PinnRoute.clear('family');
 if (!isViewAllowed('family')) return;
 famDetailId = null;
 
@@ -3809,16 +3809,10 @@ ta.remove();
 }
  
 function sosStart() {
-let id = '';
-try { id = new URLSearchParams(location.search).get('sos') || ''; } catch (e) { id = ''; }
+const id = PinnRoute.get('sos');
 if (id) {
 sosForceId = id;
-try {
-const q = new URLSearchParams(location.search);
-q.delete('sos');
-const rest = q.toString();
-history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-} catch (e) {   }
+PinnRoute.clear('sos');
 }
 if (!sosEnabled()) return;
 sosStarted = true;

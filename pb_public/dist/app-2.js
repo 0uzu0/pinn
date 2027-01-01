@@ -1238,6 +1238,54 @@ document.documentElement.style.setProperty('--c-mustard', themeColors.mustard);
 (window.PINN_PARTS = window.PINN_PARTS || []).push('uistate');
 
 ;
+/* js/routeparams.js */
+
+
+(function () {
+function query(search) {
+try { return new URLSearchParams(typeof search === 'string' ? search : location.search); }
+catch (e) { return new URLSearchParams(''); }
+}
+function get(name, fallback) {
+var v = query().get(name);
+return v === null || v === '' ? (fallback === undefined ? '' : fallback) : v;
+}
+
+function view() {
+var raw = get('view') || get('page');
+if (!raw) return '';
+try { if (typeof viewNew === 'function') raw = viewNew(raw); } catch (e) {   }
+return String(raw || '').toLowerCase();
+}
+
+function url(parts) {
+var q = new URLSearchParams();
+['view', 'sub', 'id'].forEach(function (k) {
+var v = parts && parts[k] != null ? String(parts[k]) : '';
+if (v) q.set(k, v);
+});
+var s = q.toString();
+return s ? '?' + s : '';
+}
+
+
+function clear(names) {
+var list = names == null ? [] : (Array.isArray(names) ? names : [names]);
+var q = query();
+if (!list.length) q = new URLSearchParams('');
+list.forEach(function (name) {
+if (window.PINN_VOCAB && typeof window.PINN_VOCAB.dropParam === 'function') window.PINN_VOCAB.dropParam(q, name);
+else q.delete(name);
+});
+var rest = q.toString();
+try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash); }
+catch (e) {   }
+}
+window.PinnRoute = { query: query, get: get, view: view, url: url, clear: clear };
+(window.PINN_PARTS = window.PINN_PARTS || []).push('routeparams');
+})();
+
+;
 /* js/recipeimages.js */
 
 

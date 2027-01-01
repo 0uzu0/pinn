@@ -136,7 +136,7 @@ function resumeForget() {
 // A link from a push message, a widget … decides where the app opens – then nothing is restored
 function resumeUrlHasTarget() {
   try {
-    const q = new URLSearchParams(location.search);
+    const q = PinnRoute.query();
     const own = typeof paLinkParams === 'function' ? paLinkParams() : []; // links of add-ons (js/extensions.js)
     return RESUME_URL_TARGETS.concat(own).some(k => q.get(k));
   } catch (e) { return false; }

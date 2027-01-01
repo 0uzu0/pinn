@@ -4945,13 +4945,10 @@ fundsFlush();
 
 function fundOpenFromUrl() {
 try {
-const params = new URLSearchParams(location.search);
-const id = params.get('fund');
+const id = PinnRoute.get('fund');
 if (!id) return;
 fundPendingOpen = id;
-PINN_VOCAB.dropParam(params, 'fund');
-const q = params.toString();
-history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+PinnRoute.clear('fund');
 fundsLoad(true);
 } catch (e) {   }
 }

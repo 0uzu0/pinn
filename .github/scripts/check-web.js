@@ -146,5 +146,56 @@ function ok(label, cond) {
   eq('toast: normal toast stays 3.5 s', timerMs, 3500);
 })();
 
-r.info(count + ' assertions in 4 frontend files');
+// ---------- 5. js/routeparams.js – single reader/writer for address parameters (A7) ----------
+(function routeTests() {
+  const calls = [];
+  const loc = { search: '?fund=f9&extra=1', pathname: '/', hash: '#top' };
+  const win = {
+    PINN_VOCAB: { dropParam(q, name) { q.delete(name); if (name === 'fund') q.delete('kasse'); } },
+    location: loc,
+    history: { replaceState(state, title, url) { calls.push([state, title, url]); } }
+  };
+  let m;
+  try {
+    m = load('routeparams.js', { URLSearchParams, window: win, location: loc, history: win.history,
+      viewNew: v => (v === 'finanzen' ? 'finance' : v) });
+  } catch (e) { r.fail('js/routeparams.js', 'cannot be loaded: ' + e.message); return; }
+  const R = m.window.PinnRoute;
+  ok('route: handle window.PinnRoute with query/get/view/url/clear', typeof R === 'object' &&
+    ['query', 'get', 'view', 'url', 'clear'].every(k => typeof R[k] === 'function'));
+  eq('route: reads a parameter', R.get('fund'), 'f9');
+  eq('route: missing parameter gives the fallback', R.get('missing', 'x'), 'x');
+  eq('route: registers its PINN part', win.PINN_PARTS, ['routeparams']);
+  loc.search = '?view=finanzen&sub=contracts&id=c1';
+  eq('route: view resolves old names (viewNew)', R.view(), 'finance');
+  loc.search = '?view=Finance';
+  eq('route: view is lowercase', R.view(), 'finance');
+  loc.search = '?page=tasks';
+  eq('route: legacy ?page= is understood as view', R.view(), 'tasks');
+  loc.search = '?page=&view=calendar';
+  eq('route: empty ?page= does not hide ?view=', R.view(), 'calendar');
+  loc.search = '';
+  eq('route: no target gives empty view', R.view(), '');
+  eq('route: canonical link with all parts', R.url({ view: 'finance', sub: 'contracts', id: 'c1', other: 'x' }),
+    '?view=finance&sub=contracts&id=c1');
+  eq('route: canonical link with only a view', R.url({ view: 'tasks' }), '?view=tasks');
+  eq('route: empty link for no parts', R.url({}), '');
+  eq('route: values are URL-encoded', R.url({ id: 'a b' }), '?id=a+b');
+  loc.search = '?fund=f9&extra=1';
+  R.clear('fund');
+  eq('route: clear removes the parameter, keeps the rest and the hash', calls[0] && calls[0][2], '/?extra=1#top');
+  eq('route: clear keeps history state empty', calls[0] && calls[0][0], null);
+  loc.search = '?kasse=k1&extra=1';
+  R.clear('fund');
+  eq('route: clear also removes the former parameter name (PINN_VOCAB)', calls[1] && calls[1][2], '/?extra=1#top');
+  loc.search = '?view=finance&page=tasks&extra=1';
+  R.clear(['view', 'page']);
+  eq('route: clear accepts a list of parameters', calls[2] && calls[2][2], '/?extra=1#top');
+  loc.search = '?view=finance&extra=1';
+  R.clear();
+  eq('route: clear without names removes every parameter', calls[3] && calls[3][2], '/#top');
+  eq('route: query returns the current parameters', R.query().get('extra'), '1');
+})();
+
+r.info(count + ' assertions in 5 frontend files');
 r.done();

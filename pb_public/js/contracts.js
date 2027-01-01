@@ -677,10 +677,9 @@ function vtOpenContract(id) {
 }
 // Push message tapped: /?vertrag=<ID> opens the contract
 function vtOpenFromUrl() {
-  let id = '';
-  try { id = new URLSearchParams(location.search).get('contract') || ''; } catch (e) { id = ''; }
+  const id = PinnRoute.get('contract');
   if (!id) return;
-  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* ignore */ }
+  PinnRoute.clear('contract');
   if (isCurrentUserGuest() || !vtContract(id)) return;
   setView('finance');
   finSetTab('contracts');

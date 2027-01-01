@@ -100,16 +100,10 @@ function famCopyFallback(text, done) {
 
 /* ---------- Start & wiring ---------- */
 function sosStart() {
-  let id = '';
-  try { id = new URLSearchParams(location.search).get('sos') || ''; } catch (e) { id = ''; }
+  const id = PinnRoute.get('sos');
   if (id) {
     sosForceId = id;
-    try {
-      const q = new URLSearchParams(location.search);
-      q.delete('sos');
-      const rest = q.toString();
-      history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-    } catch (e) { /* ignore */ }
+    PinnRoute.clear('sos');
   }
   if (!sosEnabled()) return;
   sosStarted = true;
