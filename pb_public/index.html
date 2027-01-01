@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OmCebid1nO90xYSGnSXlHhOzf53isH63QNmg9K6r1zg=' 'sha256-zwbXKZY7g1LZGUpwk5tEs2SMclv5tSHR+WhwWZAQON4=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-C2EsiISZ1X+PXFJzqTDKEHQ8AO7mQ8CCnG/rn+OSAJc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4962,7 +4962,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '2.9.10.2';
+var FILE_VERSION = '2.9.10.3';
 
 
 
@@ -5591,6 +5591,18 @@ return v === null ? '' : v;
   // - Otherwise, until the main app is ready (__pinnBootSettled): the splash is attached and fully opaque,
   //   so nobody ever sees the half-built static markup underneath.
   window.__pinnBootSettled = false;
+  // Retry bookkeeping for failed app chunks (see the script error guard below). sessionStorage keeps the
+  // episode across the ?_r= reloads of one tab; a successful start clears it again.
+  var PINN_CHUNK_AUTO_RETRIES = 6;      // automatic reloads within one episode before the retry card appears
+  var PINN_CHUNK_EPISODE_MS = 120000;   // a failure after this pause starts a fresh episode
+  var pinnChunkRetryPending = false;    // a reload is already scheduled for this page load
+  var pinnChunkRetryTimer = null;
+  var pinnFailsafeAt = Date.now();
+  function pinnChunkRetryReset() {
+    if (pinnChunkRetryTimer) { clearTimeout(pinnChunkRetryTimer); pinnChunkRetryTimer = null; }
+    pinnChunkRetryPending = false;
+    try { sessionStorage.removeItem('pinnChunkReloadAt'); sessionStorage.removeItem('pinnChunkRetryN'); } catch (e) {}
+  }
   var pinnSplashTimers = { remove: null, guard: null, hideAt: 0 };
   function pinnSplashClearTimers() {
     if (pinnSplashTimers.remove) { clearTimeout(pinnSplashTimers.remove); pinnSplashTimers.remove = null; }
@@ -5648,6 +5660,10 @@ return v === null ? '' : v;
     spin.style.animation = 'pinn-spin 1s linear infinite';
     el.appendChild(logo);
     el.appendChild(spin);
+    var msg = document.createElement('div');
+    msg.id = 'pinnBootSplashMsg';
+    msg.style.cssText = 'display:none;font-size:13px;line-height:1.6;opacity:.72;text-align:center;max-width:280px';
+    el.appendChild(msg);
     return el;
   }
   window.pinnBootSplashEnsure = function () {
@@ -5672,13 +5688,28 @@ return v === null ? '' : v;
     }
   };
   window.pinnBootSplashRemove = function () { pinnSplashDetach(); };
+  function pinnSplashSetMessage(text) {
+    var el = document.getElementById('pinnBootSplash');
+    if (!el) { if (window.pinnBootSplashEnsure) window.pinnBootSplashEnsure(); el = document.getElementById('pinnBootSplash'); }
+    if (!el) return;
+    var msg = document.getElementById('pinnBootSplashMsg');
+    if (!msg) {
+      msg = document.createElement('div');
+      msg.id = 'pinnBootSplashMsg';
+      msg.style.cssText = 'display:none;font-size:13px;line-height:1.6;opacity:.72;text-align:center;max-width:280px';
+      el.appendChild(msg);
+    }
+    if (text) { msg.textContent = text; msg.style.display = ''; } else { msg.textContent = ''; msg.style.display = 'none'; }
+  }
   window.pinnBootSplashSync = function () {
     var el = document.getElementById('pinnBootSplash');
     if (pinnSplashSurfaceVisible()) {
+      if (!document.getElementById('pinnBootErrorCard')) pinnChunkRetryReset();
       pinnSplashDetach();
       return;
     }
     if (window.__pinnBootSettled) {
+      pinnChunkRetryReset();
       if (!el) return;
       if (el.dataset.hiding !== '1') {
         el.dataset.hiding = '1';
@@ -5760,7 +5791,7 @@ return v === null ? '' : v;
       btn.style.cssText = 'padding:10px 22px;border-radius:10px;border:0;background:#00374A;color:#fff;font-size:14px;font-weight:600;cursor:pointer';
       btn.textContent = '\u91cd\u65b0\u52a0\u8f7d';
       btn.addEventListener('click', function () {
-        try { sessionStorage.removeItem('pinnChunkReloadAt'); } catch (e) {}
+        pinnChunkRetryReset();
         location.href = location.pathname + '?_r=' + Date.now();
       });
       inner.appendChild(logo); inner.appendChild(msg); inner.appendChild(btn);
@@ -5772,6 +5803,15 @@ return v === null ? '' : v;
   };
   function pinnSplashBootFailsafe() {
     if (window.__pinnBootSettled || pinnSplashSurfaceVisible()) { window.pinnBootSplashSync(); return; }
+    if (pinnChunkRetryPending) return; // the chunk guard is already reloading with a visible spinner
+    // On a slow connection the deferred chunks can still be downloading: keep the spinner and wait longer
+    // instead of claiming the server is unreachable. A real hang (document finished loading) still cards.
+    if (document.readyState === 'loading' && Date.now() - pinnFailsafeAt < 90000) {
+      if (window.pinnBootSplashEnsure) window.pinnBootSplashEnsure();
+      pinnSplashSetMessage('\u7f51\u7edc\u8f83\u6162\uff0c\u4ecd\u5728\u52a0\u8f7d \u2026');
+      setTimeout(pinnSplashBootFailsafe, 5000);
+      return;
+    }
     if (typeof bootStatusCardShow === 'function') {
       try {
         var url = (typeof PB_URL !== 'undefined' && PB_URL) ? PB_URL : location.origin;
@@ -5814,20 +5854,37 @@ return v === null ? '' : v;
   window.addEventListener('error', function (ev) {
     var t = ev && ev.target;
     if (!t || t.tagName !== 'SCRIPT') return;
+    // Lazy feature groups are optional background downloads (js/lazyload.js retries them when a view
+    // needs them). A failed prefetch during boot must never reload the page or show the boot error card.
+    if (t.hasAttribute && t.hasAttribute('data-lazy-group')) return;
     var src = String(t.src || '');
+    if (src.indexOf('/dist/lazy-') !== -1) return;
     if (src.indexOf('/dist/') === -1 && src.indexOf('/i18n/') === -1) return;
     if (window.__pinnBootSettled) return;
-    var last = 0;
-    try { last = Number(sessionStorage.getItem('pinnChunkReloadAt') || 0); } catch (e) {}
-    if (Date.now() - last > 45000) {
-      try { sessionStorage.setItem('pinnChunkReloadAt', String(Date.now())); } catch (e2) {}
-      location.href = location.pathname + '?_r=' + Date.now();
+    if (pinnChunkRetryPending) return;
+    var now = Date.now();
+    var last = 0, tries = 0;
+    try { last = Number(sessionStorage.getItem('pinnChunkReloadAt') || 0); tries = Number(sessionStorage.getItem('pinnChunkRetryN') || 0); } catch (e) {}
+    if (!last || now - last > PINN_CHUNK_EPISODE_MS || !(tries >= 0) || (tries >= PINN_CHUNK_AUTO_RETRIES && now - last > 15000)) { last = 0; tries = 0; }
+    if (tries < PINN_CHUNK_AUTO_RETRIES) {
+      tries++;
+      try { sessionStorage.setItem('pinnChunkReloadAt', String(now)); sessionStorage.setItem('pinnChunkRetryN', String(tries)); } catch (e2) {}
+      pinnChunkRetryPending = true;
+      var url = location.pathname + '?_r=' + now;
+      if (tries === 1) { location.href = url; return; } // one-off hiccup: reload at once
+      // Still failing (server restarting, mobile network flapping): keep the animated splash and retry
+      // with a growing pause instead of giving up on a static card.
+      var wait = Math.min(10000, 2000 + tries * 1500);
+      if (window.pinnBootSplashEnsure) window.pinnBootSplashEnsure();
+      pinnSplashSetMessage('\u7f51\u7edc\u8f83\u6162\uff0c\u6b63\u5728\u91cd\u65b0\u8fde\u63a5 \u2026\uff08\u7b2c ' + tries + ' \u6b21\uff09');
+      pinnChunkRetryTimer = setTimeout(function () { location.href = url; }, wait);
       return;
     }
+    // Automatic retries used up: show the card with the manual retry buttons.
     setTimeout(function () {
       if (window.__pinnBootSettled || document.getElementById('pinnBootErrorCard')) return;
       if (typeof bootStatusCardShow === 'function') {
-        bootStatusCardShow('\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u70b9\u300c\u91cd\u8bd5\u300d\u3002', true, function () { location.href = location.pathname + '?_r=' + Date.now(); });
+        bootStatusCardShow('\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u70b9\u300c\u91cd\u8bd5\u300d\u3002', true, function () { pinnChunkRetryReset(); location.href = location.pathname + '?_r=' + Date.now(); });
       } else {
         window.pinnBootFallbackCardShow('\u5e94\u7528\u6587\u4ef6\u6ca1\u6709\u52a0\u8f7d\u5b8c\u6574\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u70b9\u51fb\u4e0b\u65b9\u6309\u94ae\u91cd\u65b0\u52a0\u8f7d\u3002');
       }
@@ -5910,6 +5967,7 @@ return v === null ? '' : v;
 <div id="pinnBootSplash" class="fixed inset-0 z-[2000000] bg-paper text-ink flex flex-col items-center justify-center gap-4" style="position:fixed;inset:0;z-index:2000000;background-color:var(--c-paper,#FFFBFB);color:var(--c-ink,#25231F);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .18s ease">
   <div class="text-3xl font-bold tracking-tight" style="font-size:30px;font-weight:700">pinn.</div>
   <div class="w-8 h-8 rounded-full border-2 border-current animate-spin" style="width:32px;height:32px;border-radius:9999px;border:2px solid currentColor;border-top-color:transparent;opacity:.65;animation:pinn-spin 1s linear infinite"></div>
+  <div id="pinnBootSplashMsg" style="display:none;font-size:13px;line-height:1.6;opacity:.72;text-align:center;max-width:280px"></div>
 </div>
 
 <!-- Lazy view loading indicator: js/lazyload.js reveals it while a page waits for its lazy script group
@@ -10943,11 +11001,11 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '2.9.10.2';
+const APP_VERSION = '2.9.10.3';
 
 </script>
 <!-- 150 app scripts in 8 ordered chunks, bundled by src/build.js; 3 lazy group(s) in dist/lazy-*.js -->
-<script defer src="dist/app-1.js?v=78d8212e9a"></script>
+<script defer src="dist/app-1.js?v=431910cc3f"></script>
 <script defer src="dist/app-2.js?v=416ae47c5b"></script>
 <script defer src="dist/app-3.js?v=bc3c822070"></script>
 <script defer src="dist/app-4.js?v=1f6445951b"></script>

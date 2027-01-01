@@ -1,4 +1,4 @@
-/* pinn. – lazy script groups (js/lazyload.js)
+﻿/* pinn. – lazy script groups (js/lazyload.js)
    Some feature modules are not part of the startup bundle any more: src/frame.html lists them in
    <!-- @lazy <group>: <files> views=<views> deps=<groups> --> markers, src/bundle.js builds them into
    dist/lazy-<group>.js and writes window.PINN_LAZY = { group: { src, files, views, deps } } into the page.
@@ -35,17 +35,17 @@
         var parts = window.PINN_PARTS || [];
         var missing = (def.files || []).filter(function (f) { return parts.indexOf(f) === -1; });
         if (missing.length) {
-          if (el.parentNode) el.parentNode.removeChild(el);
+          el.remove();
           reject(new Error('lazy group ' + name + ' did not register: ' + missing.join(', ')));
           return;
         }
         resolve(name);
       };
       el.onerror = function () {
-        if (el.parentNode) el.parentNode.removeChild(el);
+        el.remove();
         reject(new Error('lazy group ' + name + ' failed to load: ' + def.src));
       };
-      (document.head || document.documentElement).appendChild(el);
+      document.head.appendChild(el);
     });
   }
 
@@ -85,7 +85,7 @@
     }
     box.textContent = text;
     clearTimeout(lazyLoadFailed.timer);
-    lazyLoadFailed.timer = setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 5000);
+    lazyLoadFailed.timer = setTimeout(function () { box.remove(); }, 5000);
   }
 
   // The loading overlay itself lives in the inline boot script (window.pinnLazyBusy) so its code stays in
@@ -116,6 +116,8 @@
   }
 
   function lazyPrefetchAll() {
+    // Do not compete with the boot downloads on a slow connection: wait until the app is on screen.
+    if (!window.__pinnBootSettled) { setTimeout(lazyPrefetchAll, 1500); return; }
     var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (conn && conn.saveData) return;
     var names = Object.keys(groups);

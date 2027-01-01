@@ -1731,7 +1731,7 @@ if (t && t.tagName === 'IMG' && t.hasAttribute('data-pinn-rm-narrow') && t.natur
 
 ;
 /* js/lazyload.js */
-
+﻿
 
 (function () {
 'use strict';
@@ -1759,17 +1759,17 @@ el.onload = function () {
 var parts = window.PINN_PARTS || [];
 var missing = (def.files || []).filter(function (f) { return parts.indexOf(f) === -1; });
 if (missing.length) {
-if (el.parentNode) el.parentNode.removeChild(el);
+el.remove();
 reject(new Error('lazy group ' + name + ' did not register: ' + missing.join(', ')));
 return;
 }
 resolve(name);
 };
 el.onerror = function () {
-if (el.parentNode) el.parentNode.removeChild(el);
+el.remove();
 reject(new Error('lazy group ' + name + ' failed to load: ' + def.src));
 };
-(document.head || document.documentElement).appendChild(el);
+document.head.appendChild(el);
 });
 }
 function lazyEnsureGroup(name) {
@@ -1806,7 +1806,7 @@ document.body.appendChild(box);
 }
 box.textContent = text;
 clearTimeout(lazyLoadFailed.timer);
-lazyLoadFailed.timer = setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 5000);
+lazyLoadFailed.timer = setTimeout(function () { box.remove(); }, 5000);
 }
 
 
@@ -1834,6 +1834,8 @@ lazyLoadFailed();
 return true;
 }
 function lazyPrefetchAll() {
+
+if (!window.__pinnBootSettled) { setTimeout(lazyPrefetchAll, 1500); return; }
 var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
 if (conn && conn.saveData) return;
 var names = Object.keys(groups);
