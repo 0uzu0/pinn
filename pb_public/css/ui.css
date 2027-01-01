@@ -34,3 +34,7 @@
 .ui-row-title { display: block; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-semibold); line-height: var(--lh-snug); text-overflow: ellipsis; white-space: nowrap; }
 .ui-row-sub { display: block; overflow: hidden; font-size: var(--fs-xs); line-height: var(--lh-snug); color: var(--c-text-2); text-overflow: ellipsis; white-space: nowrap; }
 .ui-row-action { flex-shrink: 0; }
+/* Popups (transition spec): open in 200 ms with opacity and scale(.98 -> 1). The reduced-motion and
+   low-end rules in css/base.css end this at once. */
+@keyframes pinn-pop-in { from { opacity: 0; transform: scale(.98); } }
+.ui-pop-in { animation: pinn-pop-in .2s var(--ease); }
