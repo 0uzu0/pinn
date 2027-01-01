@@ -5548,7 +5548,7 @@ document.getElementById('recipeCookSliderWrap').classList.add('hidden');
 document.getElementById('recipeList').innerHTML = '';
 renderRecipeWeekSlider();
 const noneThisWeek = document.getElementById('recipeWeekSliderWrap').classList.contains('hidden');
-document.getElementById('emptyRecipes').textContent = tk('recipe.nothingThisWeek');
+document.getElementById('emptyRecipes').innerHTML = PinnUI.state({ icon: '🍽️', text: escapeHtml(tk('recipe.nothingThisWeek')) });
 document.getElementById('emptyRecipes').classList.toggle('hidden', !noneThisWeek);
 document.getElementById('recipeCount').textContent = '';
 } else if (recipeListSource === 'public') {
@@ -5575,7 +5575,7 @@ document.getElementById('recipeFavSliderWrap').classList.add('hidden');
 list.innerHTML = '';
 if (!publicRecipesLoadedAt) {
 count.textContent = '';
-empty.textContent = tk('recipe.pub.loading');
+empty.innerHTML = PinnUI.loading(tk('recipe.pub.loading'));
 empty.classList.remove('hidden');
 loadPublicRecipes(false);
 return;
@@ -5587,10 +5587,14 @@ const isFiltered = recipeIsFiltered();
 count.textContent = visible.length
 ? tk('recipe.pub.count', { n: visible.length }) + (isFiltered ? ' ' + tk('recipe.filteredOf', { total: all.length }) : '')
 : '';
-empty.textContent = publicRecipesError
-|| (recipeOnlyFavoritesFilter() ? tk('recipe.pub.noFav')
-: isFiltered ? tk('recipe.pub.noneMatch')
-: tk('recipe.pub.none'));
+if (publicRecipesError) {
+empty.innerHTML = PinnUI.state({ kind: 'error', icon: '⚠️', text: escapeHtml(publicRecipesError), actionLabel: escapeHtml(tk('common.retry')) });
+empty.querySelector('.ui-state-action').onclick = () => { publicRecipesLoadedAt = 0; publicRecipesError = ''; renderPublicRecipeList(); };
+} else if (visible.length) {
+empty.innerHTML = '';
+} else {
+empty.innerHTML = PinnUI.state({ icon: '🍽️', text: escapeHtml(recipeOnlyFavoritesFilter() ? tk('recipe.pub.noFav') : isFiltered ? tk('recipe.pub.noneMatch') : tk('recipe.pub.none')) });
+}
 empty.classList.toggle('hidden', visible.length > 0 && !publicRecipesError);
 visible.forEach(r => {
 const p = r.publicEntry;
@@ -5651,9 +5655,9 @@ const isFiltered = recipeIsFiltered();
 count.textContent = visible.length
 ? tk('recipe.count', { n: visible.length }) + (isFiltered ? ' ' + tk('recipe.filteredOf', { total: recipes.length }) : '')
 : '';
-empty.textContent = !recipes.length ? tk('recipe.empty')
+empty.innerHTML = PinnUI.state({ icon: '🍽️', text: escapeHtml(!recipes.length ? tk('recipe.empty')
 : recipeOnlyFavoritesFilter() ? tk('recipe.noFav')
-: isFiltered ? tk('recipe.noneMatch') : tk('recipe.empty');
+: isFiltered ? tk('recipe.noneMatch') : tk('recipe.empty')) });
 empty.classList.toggle('hidden', visible.length > 0);
 
 const plannedIds = plannedRecipeIdsThisWeek();
@@ -6126,7 +6130,7 @@ emptyText = tk('meal.noneDay');
 from = isoDate(monday); to = isoDate(sunday);
 emptyText = tk('meal.noneWeek');
 }
-empty.textContent = emptyText;
+empty.innerHTML = PinnUI.state({ icon: '🍽️', text: escapeHtml(emptyText) });
 const entries = mealPlan
 .filter(p => p.date >= from && p.date <= to)
 .sort((a, b) => a.date === b.date ? (mealTypeRank(a.mealType) - mealTypeRank(b.mealType)) : a.date.localeCompare(b.date));

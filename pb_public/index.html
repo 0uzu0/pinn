@@ -6478,7 +6478,7 @@ return v === null ? '' : v;
         </div>
         <div class="px-6 py-4">
           <div id="recipeList" class="flex flex-col gap-3"></div>
-          <p data-tk="recipe.empty" id="emptyRecipes" class="text-sm text-ink/40 italic mt-2">还没有食谱——添加一个吧。</p>
+          <div id="emptyRecipes" class="hidden"></div>
           <!-- Recycle bin: deleted recipes for 7 days (js/recipeactions.js, since 1.118.3) -->
           <button type="button" id="recipeTrashBtn" class="hidden mt-4 px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/50 hover:text-pine hover:border-pine transition"></button>
         </div>
@@ -11075,7 +11075,7 @@ const APP_VERSION = '2.9.10.3';
 <!-- 150 app scripts in 8 ordered chunks, bundled by src/build.js; 3 lazy group(s) in dist/lazy-*.js -->
 <script defer src="dist/app-1.js?v=f8ae7cbf5a"></script>
 <script defer src="dist/app-2.js?v=c645b08305"></script>
-<script defer src="dist/app-3.js?v=bc3c822070"></script>
+<script defer src="dist/app-3.js?v=40cc00a9f6"></script>
 <script defer src="dist/app-4.js?v=071b305832"></script>
 <script defer src="dist/app-5.js?v=23c4e8939a"></script>
 <script defer src="dist/app-6.js?v=b905d136c9"></script>
