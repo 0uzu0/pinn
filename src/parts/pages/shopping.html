@@ -1,10 +1,10 @@
     <section id="shoppingSection" class="hidden min-h-0 flex-col bg-white/40">
       <!-- Overview: all shopping lists as large cards -->
       <div id="shoppingOverview" class="flex flex-1 min-h-0 flex-col">
-        <div class="px-4 sm:px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-          <div class="flex items-center justify-between gap-3">
-            <h2 data-tk="lists.title" class="font-head text-lg">清单</h2>
-            <div class="flex items-center gap-2 shrink-0">
+        <div class="ui-page-head border-b border-ink/10">
+          <div class="ui-page-head-row">
+            <h2 data-tk="lists.title" class="ui-page-title">清单</h2>
+            <div class="ui-page-actions">
               <button data-kbpick="0" data-tk-attr="aria-label:kb.readReceipt;title:kb.readReceipt" type="button" class="w-8 h-8 rounded-lg border border-ink/15 text-base leading-none grid place-items-center hover:border-pine hover:bg-pine/10 transition shrink-0" aria-label="Read e-receipt" title="Read e-receipt">🧾</button>
               <button data-tk="shop.planShopping" id="openShoppingPlanBtn" type="button" class="px-3 py-1.5 rounded-lg border border-pine text-pine text-xs font-medium hover:bg-pine/10 transition whitespace-nowrap shrink-0">🗓️ 计划购物</button>
               <button data-tk="lists.newListBtn" id="openNewShoppingListBtn" type="button" class="px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition whitespace-nowrap shrink-0">+ 新清单</button>
@@ -69,9 +69,9 @@
 
       <!-- Lists: packing, gifts, wishes, checklists, ideas – overview -->
       <div id="listsOverview" class="hidden flex-1 min-h-0 flex-col">
-        <div class="px-4 sm:px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-          <div class="flex items-center justify-between gap-3">
-            <h2 data-tk="lists.title" class="font-head text-lg">清单</h2>
+        <div class="ui-page-head border-b border-ink/10">
+          <div class="ui-page-head-row">
+            <h2 data-tk="lists.title" class="ui-page-title">清单</h2>
             <button data-tk="lists.newListBtn" id="listsNewBtn" type="button" class="px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition whitespace-nowrap shrink-0">+ 新清单</button>
           </div>
           <div data-tk-attr="aria-label:lists.listType" class="lists-tabbar ls-tabs mt-3" role="tablist" aria-label="List type"></div>

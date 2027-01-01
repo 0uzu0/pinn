@@ -6636,10 +6636,10 @@ return v === null ? '' : v;
 
 
     <section id="householdSection" class="hidden min-h-0 flex-col bg-white/40">
-      <div class="px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-        <div class="flex items-center justify-between gap-3">
-          <h2 data-tk="tasks.title" class="font-head text-lg">任务</h2>
-          <div class="flex items-center gap-2 shrink-0">
+      <div class="ui-page-head border-b border-ink/10">
+        <div class="ui-page-head-row">
+          <h2 data-tk="tasks.title" class="ui-page-title">任务</h2>
+          <div class="ui-page-actions">
             <button id="openSmartHomeBtn" type="button" class="w-9 h-9 rounded-lg border border-ink/15 text-ink/60 hover:text-pine hover:border-pine transition grid place-items-center" data-tk-attr="aria-label:household.smartHome;title:household.smartHome" aria-label="Smart home" title="Smart home">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9v11h14V9"></path><path d="M9.5 15.5a3.5 3.5 0 0 1 5 0"></path><path d="M7.8 13.3a6 6 0 0 1 8.4 0"></path><circle cx="12" cy="17.6" r="0.6" fill="currentColor"></circle></svg>
             </button>
@@ -6671,10 +6671,10 @@ return v === null ? '' : v;
     <section id="shoppingSection" class="hidden min-h-0 flex-col bg-white/40">
       <!-- Overview: all shopping lists as large cards -->
       <div id="shoppingOverview" class="flex flex-1 min-h-0 flex-col">
-        <div class="px-4 sm:px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-          <div class="flex items-center justify-between gap-3">
-            <h2 data-tk="lists.title" class="font-head text-lg">清单</h2>
-            <div class="flex items-center gap-2 shrink-0">
+        <div class="ui-page-head border-b border-ink/10">
+          <div class="ui-page-head-row">
+            <h2 data-tk="lists.title" class="ui-page-title">清单</h2>
+            <div class="ui-page-actions">
               <button data-kbpick="0" data-tk-attr="aria-label:kb.readReceipt;title:kb.readReceipt" type="button" class="w-8 h-8 rounded-lg border border-ink/15 text-base leading-none grid place-items-center hover:border-pine hover:bg-pine/10 transition shrink-0" aria-label="Read e-receipt" title="Read e-receipt">🧾</button>
               <button data-tk="shop.planShopping" id="openShoppingPlanBtn" type="button" class="px-3 py-1.5 rounded-lg border border-pine text-pine text-xs font-medium hover:bg-pine/10 transition whitespace-nowrap shrink-0">🗓️ 计划购物</button>
               <button data-tk="lists.newListBtn" id="openNewShoppingListBtn" type="button" class="px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition whitespace-nowrap shrink-0">+ 新清单</button>
@@ -6739,9 +6739,9 @@ return v === null ? '' : v;
 
       <!-- Lists: packing, gifts, wishes, checklists, ideas – overview -->
       <div id="listsOverview" class="hidden flex-1 min-h-0 flex-col">
-        <div class="px-4 sm:px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-          <div class="flex items-center justify-between gap-3">
-            <h2 data-tk="lists.title" class="font-head text-lg">清单</h2>
+        <div class="ui-page-head border-b border-ink/10">
+          <div class="ui-page-head-row">
+            <h2 data-tk="lists.title" class="ui-page-title">清单</h2>
             <button data-tk="lists.newListBtn" id="listsNewBtn" type="button" class="px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition whitespace-nowrap shrink-0">+ 新清单</button>
           </div>
           <div data-tk-attr="aria-label:lists.listType" class="lists-tabbar ls-tabs mt-3" role="tablist" aria-label="List type"></div>
@@ -6781,10 +6781,10 @@ return v === null ? '' : v;
     </section>
 
     <section id="pantrySection" class="hidden min-h-0 flex-col bg-white/40">
-      <div class="px-4 sm:px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-        <div class="flex items-center justify-between gap-3">
-          <h2 data-tk="pantry.title" class="font-head text-lg">储藏</h2>
-          <div class="flex items-center gap-2 shrink-0">
+      <div class="ui-page-head border-b border-ink/10">
+        <div class="ui-page-head-row">
+          <h2 data-tk="pantry.title" class="ui-page-title">储藏</h2>
+          <div class="ui-page-actions">
             <button data-tk-attr="title:pantry.whatCanICook;aria-label:pantry.whatCanICook" id="openPantryCookBtn" type="button" class="w-9 h-9 rounded-lg border border-ink/15 text-ink/60 hover:text-pine hover:border-pine transition grid place-items-center text-base leading-none" aria-label="What can I cook?" title="What can I cook?">🍳</button>
             <button data-tk-attr="title:pantry.scanBarcode;aria-label:pantry.scanBarcode" id="openPantryScanBtn" type="button" class="w-9 h-9 rounded-lg border border-ink/15 text-ink/60 hover:text-pine hover:border-pine transition grid place-items-center" aria-label="Scan barcode" title="Scan barcode">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 8v8"></path><path d="M10 8v8"></path><path d="M13 8v8"></path><path d="M17 8v8"></path></svg>
@@ -6823,13 +6823,13 @@ return v === null ? '' : v;
     </section>
 
     <section id="financeSection" class="hidden min-h-0 flex-col bg-white/40">
-      <div class="px-4 sm:px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-        <div class="flex items-center justify-between gap-3">
+      <div class="ui-page-head border-b border-ink/10">
+        <div class="ui-page-head-row">
           <div class="min-w-0">
-            <h2 data-tk="nav.finance" class="font-head text-lg leading-tight">财务</h2>
+            <h2 data-tk="nav.finance" class="ui-page-title">财务</h2>
             <button id="fundPillFin" type="button" class="fund-sub hidden" aria-label="Switch fund" data-tk-attr="aria-label:fin.switchFund"></button>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="ui-page-actions">
             <button id="openFinanceSettingsBtn" type="button" class="w-9 h-9 rounded-lg border border-ink/15 text-ink/60 hover:text-pine hover:border-pine transition grid place-items-center" aria-label="Budget &amp; categories" title="Budget &amp; categories" data-tk-attr="aria-label:fin.settings.title;title:fin.settings.title">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg>
             </button>
@@ -6932,10 +6932,10 @@ return v === null ? '' : v;
 
 
     <section id="familySection" class="hidden min-h-0 flex-col bg-white/40">
-      <div class="px-4 sm:px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-        <div class="flex items-center justify-between gap-3">
-          <h2 data-tk="app.family" class="font-head text-lg">家庭</h2>
-          <div class="flex items-center gap-2 shrink-0">
+      <div class="ui-page-head border-b border-ink/10">
+        <div class="ui-page-head-row">
+          <h2 data-tk="app.family" class="ui-page-title">家庭</h2>
+          <div class="ui-page-actions">
             <button data-tk="family.places" id="famPlacesBtn" type="button" data-addon-only="location" class="hidden px-3 py-1.5 rounded-lg border border-ink/15 text-xs font-medium hover:bg-ink/5 transition whitespace-nowrap">📍 地点</button>
             <button data-tk="family.location" id="famSetupBtn" type="button" data-addon-only="location" class="hidden px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition whitespace-nowrap">⚙︎ 定位</button>
             <button id="famLocationGear" type="button" data-addon-only="location" class="hidden w-9 h-9 rounded-lg border border-ink/15 text-lg leading-none grid place-items-center hover:bg-ink/5 transition" aria-label="Settings" title="Settings" data-tk-attr="aria-label:settings.title;title:settings.title">⚙️</button>
