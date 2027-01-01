@@ -1,4 +1,4 @@
-/* pinn. – Baby add-on, Chinese (simplified) texts (i18n/sleep.zh.js). Keys like in pinn.; English (sleep.en.js) is the fallback. */
+/* pinn. – Baby add-on, Chinese (simplified) texts (i18n/sleep.zh.js). Keys like in pinn.; this is the only shipped text file and therefore the base language. */
 SL_I18N.keys('zh', {
   "quick.last": "上次 {d} 前：{what}",
   "quick.none": "还没有记录",

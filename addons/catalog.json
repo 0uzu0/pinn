@@ -4,8 +4,8 @@
   "addons": [
     {
       "id": "baby",
-      "version": "2.0.2",
-      "tag": "addon-baby-2.0.2",
+      "version": "2.0.3",
+      "tag": "addon-baby-2.0.3",
       "minCore": "2.0.3",
       "icon": "👶",
       "name": {
@@ -16,7 +16,7 @@
         "en": "Sleep with predicted nap windows, breastfeeding and bottles, diapers, growth (WHO) – for babies and toddlers.",
         "zh": "睡眠（预测小睡时段）、母乳与奶瓶喂养、尿布、生长曲线（WHO）——适合婴幼儿。"
       },
-      "sha256": "ff4ca4dbe7b025359fbb909e3347c43a73ded7277cfe3a84bfe0c548d07124ea"
+      "sha256": "78c5d2c64e5bffc75421180d6a82486cab1274e5c4809e2e963732e7addacf12"
     },
     {
       "id": "board",

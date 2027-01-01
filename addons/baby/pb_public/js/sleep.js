@@ -53,7 +53,7 @@ const SL_HANDLERS = {};   // data-sl action -> handler(el, ev), filled by js/sle
 // 1.2.0: what the area files (js/sleep-more.js) add to the entry texts, the entry popup, the overview and its quick buttons
 const SL_X = { text: [], open: [], homeTop: [], quick: [], startTimers: [], stopTimers: [] };
 const SL_LS = 'pinn.sleep.';
-const SL_TEXT_LANGS = ['en', 'zh'];   // languages with a text file i18n/sleep.<code>.js
+const SL_TEXT_LANGS = ['zh'];         // languages with a text file i18n/sleep.<code>.js
 const SL_KEEP_DAYS = 60;              // days of the log kept on the device and loaded from the server
 const SL_MIN = 60000;
 const SL_COLORS = ['', '#1D6FA5', '#0F766E', '#2F7D4F', '#A16207', '#C2570C', '#BE185D', '#7C3AED', '#475569'];
@@ -66,7 +66,7 @@ function slLocale() { try { return PINN_I18N.language.locale || undefined; } cat
 function slT(key, vars) {
   const code = slLang();
   let entry = SL_TEXTS[code] && SL_TEXTS[code][key], useCode = code;
-  if (entry === undefined) { entry = SL_TEXTS.en && SL_TEXTS.en[key]; useCode = 'en'; }
+  if (entry === undefined) { entry = SL_TEXTS.zh && SL_TEXTS.zh[key]; useCode = 'zh'; }
   if (entry === undefined) return String(key);
   try { if (window.PINN_TEXTKERN && typeof PINN_TEXTKERN.text === 'function') return PINN_TEXTKERN.text(entry, useCode, vars); } catch (e) { /* simple fill below */ }
   let s = entry;
@@ -80,9 +80,11 @@ function slT(key, vars) {
 }
 // Loads the module files and the text files (in this order); resolves when all are there
 const slTextsReady = new Promise(resolve => {
-  const codes = ['en'];
+  // The add-on ships only the Chinese base texts (the English layer was removed);
+  // never request a file that does not exist - the server would answer it with index.html.
+  const codes = ['zh'];
   const own = slLang();
-  if (own !== 'en' && SL_TEXT_LANGS.includes(own)) codes.push(own);
+  if (own !== 'zh' && SL_TEXT_LANGS.includes(own)) codes.push(own);
   const files = ['js/sleep-who.js', 'js/sleep-baby.js', 'js/sleep-med.js', 'js/sleep-more.js', 'js/sleep-night.js', 'js/sleep-quick.js'].concat(codes.map(code => 'i18n/sleep.' + code + '.js'));
   let left = files.length;
   files.forEach(file => {
@@ -1431,8 +1433,8 @@ function slSearch() {
 function slWarmCache() {
   try {
     if (!window.caches || !caches.keys) return;
-    const urls = ['css/sleep.css', 'js/sleep.js', 'js/sleep-who.js', 'js/sleep-baby.js', 'js/sleep-med.js', 'js/sleep-more.js', 'js/sleep-night.js', 'js/sleep-quick.js', 'i18n/sleep.en.js'].map(u => u + '?v=' + SL_VERSION);
-    if (slLang() !== 'en' && SL_TEXT_LANGS.includes(slLang())) urls.push('i18n/sleep.' + slLang() + '.js?v=' + SL_VERSION);
+    const lang = SL_TEXT_LANGS.includes(slLang()) ? slLang() : 'zh';
+    const urls = ['css/sleep.css', 'js/sleep.js', 'js/sleep-who.js', 'js/sleep-baby.js', 'js/sleep-med.js', 'js/sleep-more.js', 'js/sleep-night.js', 'js/sleep-quick.js', 'i18n/sleep.' + lang + '.js'].map(u => u + '?v=' + SL_VERSION);
     caches.keys().then(names => names.filter(n => /pinn/i.test(n)).forEach(n => caches.open(n).then(c => c.addAll(urls)).catch(() => { /* ignore */ }))).catch(() => { /* ignore */ });
   } catch (e) { /* ignore */ }
 }

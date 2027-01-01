@@ -1,6 +1,6 @@
 {
   "id": "baby",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "minCore": "2.0.3",
   "former": {
     "collections": [
@@ -84,7 +84,7 @@
     },
     {
       "path": "pb_public/i18n/sleep.zh.js",
-      "sha256": "5a75b7d8ea17c4345c7c1517493c1bb9c866c096906101cc85601f3f585bda4b"
+      "sha256": "11b6796b7a11ae77be42c50286153da8ee58fa64e59f5ce84107652d104efaf3"
     },
     {
       "path": "pb_public/js/sleep-baby.js",
@@ -112,7 +112,7 @@
     },
     {
       "path": "pb_public/js/sleep.js",
-      "sha256": "3c4340486d21c558ccf5fb22e87991535a66c45ffd40c830a1ce951237229579"
+      "sha256": "70ce0da06b11974a8f47eb1389a338d58fabf035205829641e72efa3caa1803c"
     }
   ]
 }
