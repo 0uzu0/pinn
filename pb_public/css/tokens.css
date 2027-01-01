@@ -20,11 +20,20 @@
    and one standard easing curve. Do not add new one-off values to a stylesheet - extend the scale here first
    (and update this comment) so the design stays reviewable.
 
-   Colour tokens are intentionally not in this file yet: --c-paper / --c-pine / --c-mustard live in base.css
-   (customisable theme colours) and most colours are still hard-coded in vendor/pinn.css and the stylesheets.
-   They move to semantic tokens together with the colour migration, not before. */
+   Theme and semantic colours live here; dark mode overrides the semantic ones in darkcolors.css. */
 
 :root {
+  /* Theme colours */
+  --c-paper: #FFFBFB;
+  --c-pine: #00374A;
+  --c-mustard: #A67B01;
+
+  /* Semantic colours */
+  --c-bg: var(--c-paper);
+  --c-text: rgb(37 35 31);
+  --c-text-2: rgba(37, 35, 31, 0.6);
+  --c-accent-text: var(--c-pine);
+
   /* Type scale */
   --fs-xs: 11px;
   --fs-sm: 12px;

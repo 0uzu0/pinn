@@ -9,10 +9,6 @@
    Utility classes (Tailwind) live in vendor/pinn.css, not here. */
 
 :root {
-  /* Customisable theme colours (can be changed in the settings) */
-  --c-paper: #FFFBFB;
-  --c-pine: #00374A;
-  --c-mustard: #A67B01;
   /* Unified sans stack: system UI Latin font plus native Chinese fonts (PingFang, YaHei, Noto CJK).
      No local Inter font files are bundled, so naming only Inter fell back inconsistently per element. */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Helvetica Neue", Arial, sans-serif;

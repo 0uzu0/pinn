@@ -4,6 +4,10 @@
    text (bands, primary buttons) stay as they are. Loaded after all other style sheets, light mode is untouched. */
 
 html.dark {
+  --c-bg: #1B1B18;
+  --c-text: #EDEAE2;
+  --c-text-2: rgba(237, 234, 226, 0.6);
+  --c-accent-text: #E9C46A;
   --dk-gold: #E9C46A;
   --dk-gold-soft: rgba(233, 196, 106, 0.14);
   --dk-gold-line: rgba(233, 196, 106, 0.55);
