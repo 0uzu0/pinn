@@ -181,13 +181,13 @@ function renderBirthdayTile() {
   range.textContent = tk('overview.bday.nextDays', { n: overviewBdayDays });
   const list = visibleUpcomingBirthdays(overviewBdayDays);
   if (!list.length && !birthdayData.loaded) {
-    body.innerHTML = '<p class="text-sm text-ink/40 italic">' + escapeHtml(tk('overview.bday.loading')) + '</p>';
+    body.innerHTML = PinnUI.loading(tk('overview.bday.loading'));
     return;
   }
   if (!list.length) {
-    body.innerHTML = `<p class="text-sm text-ink/40 italic">${birthdayData.error && !birthdayData.book.length
-      ? escapeHtml(tk('overview.bday.loadFailed'))
-      : escapeHtml(tk('overview.bday.none', { n: overviewBdayDays }))}</p>`;
+    body.innerHTML = birthdayData.error && !birthdayData.book.length
+      ? PinnUI.state({ kind: 'error', icon: '⚠️', text: escapeHtml(tk('overview.bday.loadFailed')), actionLabel: escapeHtml(tk('common.retry')) })
+      : PinnUI.state({ icon: '🎂', text: escapeHtml(tk('overview.bday.none', { n: overviewBdayDays })) });
     return;
   }
   const limit = birthdayTileExpanded ? list.length : 4;
@@ -217,6 +217,7 @@ function renderBirthdayTile() {
   body.innerHTML = `<div class="ov-bday-list">${rows}${more}</div>`;
 }
 document.getElementById('birthdayTileBody').addEventListener('click', (e) => {
+  if (e.target.closest('.ui-state-action')) { loadBirthdays(true); return; }
   const hide = e.target.closest('[data-bday-hide]');
   if (hide) { hideBirthday(hide.dataset.bdayHide); return; }
   if (!e.target.closest('[data-bday-more]')) return;
