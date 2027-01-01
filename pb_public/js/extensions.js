@@ -362,6 +362,7 @@ function paLoadFiles(entry) {
       const s = document.createElement('script');
       s.src = src + q;
       s.async = false;
+      s.dataset.paAddon = entry.id;
       if (onerror) s.onerror = onerror;
       document.body.appendChild(s);
       urls.push(src + q);
@@ -373,6 +374,7 @@ function paLoadFiles(entry) {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
     l.href = f + q;
+    l.dataset.paAddon = entry.id;
     document.head.appendChild(l);
     urls.push(f + q);
   });
@@ -381,6 +383,7 @@ function paLoadFiles(entry) {
     const s = document.createElement('script');
     s.src = f + q;
     s.async = false;   // keep the order of the manifest
+    s.dataset.paAddon = entry.id;
     s.onerror = () => { console.warn('[Add-ons] ' + entry.id + ': ' + f + ' could not be loaded'); };
     document.body.appendChild(s);
     urls.push(f + q);
@@ -433,6 +436,61 @@ async function paFetch() {
     paCleanDeleted(d.deleted);
   } catch (e) { /* offline or an older server: keep the last list */ }
   paList.forEach(paLoadFiles);
+}
+
+/* ---------- runtime unload (since 2.9.10.4) ---------- */
+// Takes an add-on out of the running page without a reload: its own hooks run first, then its page, tiles,
+// menu entries, event listeners and script/style tags are removed. A later paFetch() can load it again.
+function paUnload(id) {
+  id = paIdNew(id);
+  const def = paDefs[id];
+  if (!def && !paLoaded[id] && !paEntry(id)) return false;
+  if (def) {
+    paSafe(() => { if (typeof def.destroy === 'function') def.destroy(); }, undefined, id, 'destroy');
+    paSafe(() => {
+      if (def.view && typeof def.view.hide === 'function') {
+        const v = paViewOf(id);
+        const sec = v ? document.getElementById(paSectionId(v)) : null;
+        if (sec) def.view.hide(sec);
+      }
+    }, undefined, id, 'view.hide');
+  }
+  paUndeclare(id);
+  if (typeof paOffAll === 'function') paOffAll(id);
+  document.querySelectorAll('[data-pa-addon="' + id + '"]').forEach(el => el.remove());
+  document.querySelectorAll('.pinn-addon-page[data-addon="' + id + '"]').forEach(el => el.remove());
+  if (def) {
+    (Array.isArray(def.tiles) ? def.tiles : []).forEach(t => {
+      if (!t || !/^[a-z][a-z0-9]{0,20}$/.test(String(t.id || ''))) return;
+      const tid = paTileId(def, t);
+      const sec = document.getElementById('paTile_' + id + '_' + t.id);
+      if (sec) sec.remove();
+      paSafe(() => {
+        const i = OVERVIEW_TILES.findIndex(x => x.id === tid);
+        if (i >= 0) OVERVIEW_TILES.splice(i, 1);
+        const j = OVERVIEW_DEFAULT_ORDER.indexOf(tid);
+        if (j >= 0) OVERVIEW_DEFAULT_ORDER.splice(j, 1);
+        const k = overviewOrder.indexOf(tid);
+        if (k >= 0) overviewOrder.splice(k, 1);
+        delete OVERVIEW_SECTION_IDS[tid];
+      });
+    });
+    paSafe(() => { for (let i = KZ_APPS.length - 1; i >= 0; i--) if (KZ_APPS[i].addon === id) KZ_APPS.splice(i, 1); });
+  }
+  paList = paList.filter(x => x.id !== id);
+  paHiddenList = paHiddenList.filter(x => x.id !== id);
+  delete paDefs[id];
+  delete paLoaded[id];
+  delete paReadyDone[id];
+  paSafe(() => { if (typeof applyRoleRestrictions === 'function') applyRoleRestrictions(); });
+  paSafe(() => { if (typeof navUpdateDividers === 'function') navUpdateDividers(); });
+  paSafe(() => { if (typeof nbRefresh === 'function') nbRefresh(); });
+  paRelabel();
+  paToggleOnly();
+  paSafe(paRenderAnywhere);
+  paSafe(() => { if (typeof refreshOverviewTiles === 'function') refreshOverviewTiles(); });
+  paSafe(() => { if (currentView === 'settings' && typeof paRenderSettingsCards === 'function') paRenderSettingsCards(); });
+  return true;
 }
 
 /* ---------- the interface for the add-ons ---------- */
@@ -634,6 +692,8 @@ function paBellLink(a, q) {
 window.pinnAddon = {
   version: 17,
   register: paRegister,
+  // Runtime unload (since 2.9.10.4): removes the add-on's scripts, styles, tiles, page and listeners
+  unload: paUnload,
   isOn: (id) => !!paEntry(id),
   lang: paLang,
   text: paPick,

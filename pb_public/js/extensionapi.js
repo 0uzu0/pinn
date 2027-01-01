@@ -101,6 +101,12 @@ function paOn(id, name, fn) {
   (paListeners[name] = paListeners[name] || []).push({ id: id, fn: fn });
   return () => { paListeners[name] = (paListeners[name] || []).filter(l => l.fn !== fn); };
 }
+// Drop every listener an add-on registered through pinnAddon.api(id).on (called by paUnload)
+function paOffAll(id) {
+  Object.keys(paListeners).forEach(name => {
+    paListeners[name] = (paListeners[name] || []).filter(l => l.id !== id);
+  });
+}
 // Called by the core at the places listed in PA_EVENTS. Listeners run after the current step of pinn. (never in its way).
 function paEmit(name, payload) {
   const list = paListeners[name];

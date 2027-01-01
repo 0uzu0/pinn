@@ -112,6 +112,11 @@ addons/<id>/
 - `regions`（自 2.6.0 起）：插件面向的国家，各为两个大写字母（`["DE", "AT", "CH"]`）。无该字段或为 `[]`：所有
   国家。档案所属国家在 设置 → 语言与地区 中选择。
 - `author`、`languages`、`link`（自 2.6.0 起）：仅社区插件需要，见 10.。
+- `testedCore`（自 2.9.10.4 起，可选）：最后一次用哪个 pinn. 版本完整测过本插件（如 `"2.9.10.3"`）。核心版本变化后
+  `check-addons.js` 会提示重新测试；字段缺失不会报错。
+- `deprecatedIn`（自 2.9.10.4 起，可选）：从哪个 pinn. 版本起本插件被标记为弃用（如 `"2.9.10.4"`）。仅作声明，不会卸载插件。
+- `budget`（自 2.9.10.4 起，可选）：本插件自己的体积上限，`{ "jsKiB": 80, "cssKiB": 16 }`（均可省略）。
+  `check-addons.js` 把 `pb_public/js/` 或 `pb_public/css/` 下所有文件按顺序拼接后用 gzip 9 级压缩，超过上限即失败。
 - `files` 由工具替你写入（见 6.）。
 
 ## 3. 在应用中注册
@@ -169,6 +174,11 @@ addons/<id>/
 应用级常驻轮询可以保留，但请在 `window` 的 `pagehide` 中清理，并在 `pageshow`（`event.persisted` 为真）时重新启动。
 每个 `setInterval()` 的返回值都必须存进变量，并在同一个文件里用 `clearInterval(变量)` 清理——
 `node .github/scripts/check-addons.js` 会拒绝没有 `hide()` 的自有页面，以及没有对应清理的定时器。
+
+注册对象还可以提供 `destroy()`：当插件被运行时卸载时调用，用来停掉不属于单个页面的应用级定时器、解绑 `window`/`document`
+上的监听并释放缓存。`window.pinnAddon.unload('<id>')`（自 2.9.10.4 起）会先调用 `destroy()` 和 `view.hide(el)`，再移除
+该插件的页面、概览卡片、菜单项、快捷方式、事件监听（`api.on` 注册的全部条目）以及带 `data-pa-addon` 的脚本和样式标签，
+不需要刷新页面。卸载后刷新或重新拉取插件列表即可再次加载；插件自己写入的 `localStorage` 数据不会被删除。
 
 ### 3a. 核心接口（自 1.192.0 起，接口版本 12）
 

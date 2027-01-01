@@ -28,10 +28,12 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 const { ROOT, reporter } = require('./common');
 
 const WRITE = process.argv.includes('--write');
+const CORE_VERSION = fs.readFileSync(path.join(ROOT, 'src', 'version.txt'), 'utf8').trim();
 const DIR = path.join(ROOT, 'addons');
 const CATALOG = path.join(DIR, 'catalog.json');
 const FROZEN = path.join(DIR, 'katalog.json');   // catalogue of pinn. before 2.0.2 (former IDs) – never written again
@@ -286,11 +288,35 @@ ids.forEach(id => {
       else if (c[0] === c[1] && cmpVersion(man.minCore || '0', '2.0.3') < 0) r.error(where + ': former.collections renames only fields of "' + c[0] + '" – minCore must be 2.0.3 or newer');
     });
   }
+  // optional compatibility and size declarations (since 2.9.10.4)
+  if (man.testedCore !== undefined) {
+    if (!VERSION_RE.test(String(man.testedCore))) r.error(where + ': testedCore "' + man.testedCore + '" is not like 2.9.10.3');
+    else if (man.testedCore !== CORE_VERSION) r.info(where + ': testedCore is ' + man.testedCore + ', core is ' + CORE_VERSION + ' – please retest the add-on');
+  }
+  if (man.deprecatedIn !== undefined && !VERSION_RE.test(String(man.deprecatedIn))) r.error(where + ': deprecatedIn "' + man.deprecatedIn + '" is not like 2.9.10.4');
+  if (man.budget !== undefined && (!man.budget || typeof man.budget !== 'object' || Array.isArray(man.budget))) {
+    r.error(where + ': "budget" must be an object { jsKiB, cssKiB }');
+  } else if (man.budget) {
+    ['jsKiB', 'cssKiB'].forEach(k => {
+      if (man.budget[k] !== undefined && !(typeof man.budget[k] === 'number' && isFinite(man.budget[k]) && man.budget[k] > 0)) r.error(where + ': budget.' + k + ' must be a positive number');
+    });
+  }
   // files below pb_hooks/ and pb_public/
   const real = walk(path.join(base, 'pb_hooks'), base, []).concat(walk(path.join(base, 'pb_public'), base, []));
   real.forEach(rel => { if (!allowed(rel)) r.error(where + ': ' + rel + ' is not at an allowed place (pb_hooks/<file>.js or pb_public/js|css|i18n|img/<file>)'); });
   const list = real.filter(allowed).map(rel => ({ path: rel, sha256: sha(path.join(base, rel)) }));
   nFiles += list.length;
+  if (man.budget && typeof man.budget === 'object' && !Array.isArray(man.budget)) {
+    [['jsKiB', /^pb_public\/js\/.*\.js$/], ['cssKiB', /^pb_public\/css\/.*\.css$/]].forEach(pair => {
+      const k = pair[0], re = pair[1];
+      if (man.budget[k] === undefined) return;
+      const files = list.filter(f => re.test(f.path));
+      if (!files.length) return;
+      const raw = Buffer.concat(files.map(f => fs.readFileSync(path.join(base, f.path))));
+      const kib = zlib.gzipSync(raw, { level: 9 }).length / 1024;
+      if (kib > man.budget[k]) r.error(where + ': ' + k + ' is ' + kib.toFixed(1) + ' KiB gzip, budget is ' + man.budget[k] + ' KiB');
+    });
+  }
   if (WRITE) man.files = list;
   else {
     const have = {};
