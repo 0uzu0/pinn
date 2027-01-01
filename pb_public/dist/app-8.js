@@ -314,7 +314,7 @@ let paIsReady = false;
 const paStartedAt = Date.now();
 const paReadyDone = {}; 
 let paPendingResume = ''; 
-const paUrlAtStart = (function () { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
+const paUrlAtStart = PinnRoute.query();
  
 function paLang() { try { return PINN_I18N.language.code || 'en'; } catch (e) { return 'en'; } }
 function paPick(map) {
@@ -701,12 +701,7 @@ const params = (e && e.client && e.client.links) || [];
 if (!params.length || typeof def.link !== 'function' || !params.some(p => paUrlAtStart.get(p))) return;
 setTimeout(() => {
 if (!paSafe(() => def.link(paUrlAtStart), false)) return;
-try {
-const q = new URLSearchParams(location.search);
-params.forEach(p => q.delete(p));
-const rest = q.toString();
-history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-} catch (err) {   }
+PinnRoute.clear(params);
 }, 600);
 }
  

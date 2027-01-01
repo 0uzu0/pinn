@@ -151,7 +151,7 @@ let paIsReady = false;           // the app has started (paAppReady from js/apps
 const paStartedAt = Date.now();
 const paReadyDone = {};          // add-on id -> ready() was called
 let paPendingResume = '';        // a remembered page of an add-on that was not there yet at the start
-const paUrlAtStart = (function () { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
+const paUrlAtStart = PinnRoute.query();
 
 /* ---------- small helpers ---------- */
 function paLang() { try { return PINN_I18N.language.code || 'en'; } catch (e) { return 'en'; } }
@@ -544,12 +544,7 @@ function paStartLink(def) {
   if (!params.length || typeof def.link !== 'function' || !params.some(p => paUrlAtStart.get(p))) return;
   setTimeout(() => {
     if (!paSafe(() => def.link(paUrlAtStart), false)) return;
-    try {
-      const q = new URLSearchParams(location.search);
-      params.forEach(p => q.delete(p));
-      const rest = q.toString();
-      history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-    } catch (err) { /* ignore */ }
+    PinnRoute.clear(params);
   }, 600);
 }
 /* ---------- start, data, services (interface version 2) ---------- */

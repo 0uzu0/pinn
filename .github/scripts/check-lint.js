@@ -18,6 +18,8 @@
    4. pb_hooks/: hook files end in ".pb.js" (not "_pb.js"); every  require(`${__hooks}/x.js`)  points to a
       file that exists.
    5. No leftover merge conflict markers in text files.
+   6. Address parameters are read through PinnRoute (js/routeparams.js); a new URLSearchParams(location.search)
+      in another app file fails the check.
 
    "Top level" means: the line starts outside of every block, string and comment (the small lexer scan() in
    common.js). Code inside functions and IIFEs is not global and is not counted. */
@@ -127,6 +129,15 @@ hookFiles.forEach(file => {
   }
 });
 r.info(hookFiles.length + ' files in pb_hooks/');
+
+// ---------- 6: address parameters are read through PinnRoute (js/routeparams.js) ----------
+jsFiles.forEach(file => {
+  const text = read(file);
+  const m = text.match(/new URLSearchParams\(\s*location\.search\s*\)/);
+  if (m && path.basename(file) !== 'routeparams.js') {
+    r.fail(rel(file) + ':' + lineOf(text, m.index), 'reads location.search directly – use PinnRoute (js/routeparams.js) instead');
+  }
+});
 
 // ---------- 5: merge conflict markers ----------
 const TEXT = /\.(js|html|css|md|sh|json|ya?ml|txt)$|^Caddyfile$/;

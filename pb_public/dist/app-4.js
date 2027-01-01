@@ -5060,14 +5060,9 @@ document.getElementById('sysRestoreGo').disabled = !e.target.checked;
 document.getElementById('sysRestoreGo').addEventListener('click', sysStartRestore);
 
 function sysOpenFromUrl() {
-let v = '';
-try { v = new URLSearchParams(location.search).get('system') || ''; } catch (e) { v = ''; }
+const v = PinnRoute.get('system');
 if (!v) return false;
-try {
-const q = new URLSearchParams(location.search);
-q.delete('system');
-history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
-} catch (e) {   }
+PinnRoute.clear('system');
 if (!isCurrentUserAdmin() || !settingsFullAccess()) return true;
 setView('settings');
 openSettingsCard('settingsSystemAccordion'); 

@@ -735,14 +735,9 @@ document.getElementById('sysRestoreConfirm').addEventListener('change', (e) => {
 document.getElementById('sysRestoreGo').addEventListener('click', sysStartRestore);
 // From the update push message or bell card: /?system=update opens Settings → System with the update popup
 function sysOpenFromUrl() {
-  let v = '';
-  try { v = new URLSearchParams(location.search).get('system') || ''; } catch (e) { v = ''; }
+  const v = PinnRoute.get('system');
   if (!v) return false;
-  try {
-    const q = new URLSearchParams(location.search);
-    q.delete('system');
-    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
-  } catch (e) { /* ignore */ }
+  PinnRoute.clear('system');
   if (!isCurrentUserAdmin() || !settingsFullAccess()) return true;
   setView('settings');
   openSettingsCard('settingsSystemAccordion'); // Admin → System

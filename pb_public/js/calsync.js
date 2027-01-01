@@ -151,8 +151,7 @@ document.getElementById('removeGoogleBtn').addEventListener('click', async () =>
 
 // Return from the Google sign-in: /?google=connected or /?google=error&reason=... (until 2.0.0 verbunden/fehler&grund)
 async function googleReturnFromUrl() {
-  let params;
-  try { params = new URLSearchParams(location.search); } catch (e) { return; }
+  const params = PinnRoute.query();
   const result = PINN_VOCAB.value('googleLink', params.get('google') || '');
   if (!result) return;
   const reason = pinnCalServerText(params.get('reason') || ''); // messages of the server, translated

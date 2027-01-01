@@ -6526,7 +6526,7 @@ var ntActMem = null;
 var ntActBusy = false;
 var ntActLastFetch = 0;
 var ntPanelSeenBefore = 0; 
-var ntUrlParams = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
+var ntUrlParams = PinnRoute.query();
 var ntStarted = false;
 var ntPanelOpen = false;
 var ntKnownPending = null; 
@@ -7710,14 +7710,7 @@ paCall('shops.start');
 
 const wantPanel = ntUrlParams.get('notices');
 const listId = ntUrlParams.get('list');
-if (wantPanel || listId) {
-try {
-const q = new URLSearchParams(location.search);
-PINN_VOCAB.dropParam(q, 'notices'); PINN_VOCAB.dropParam(q, 'list');
-const rest = q.toString();
-history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-} catch (e) {   }
-}
+if (wantPanel || listId) PinnRoute.clear(['notices', 'list']);
 if (listId && getShoppingList(listId) && isViewAllowed('lists')) {
 setView('lists');
 openShoppingList(listId);
@@ -7726,13 +7719,8 @@ openShoppingList(listId);
 const linkKey = NT_START_LINKS.find(k => ntUrlParams.get(k));
 if (linkKey) {
 const target = '/?' + ntUrlParams.toString();
-try {
-const q = new URLSearchParams(location.search);
-NT_START_LINKS.concat(['fund', 'title', 'from', 'until', 'place', 'kind', 'key', 'person']).forEach(k => PINN_VOCAB.dropParam(q, k));
-const rest = q.toString();
-history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-} catch (e) {   }
-ntUrlParams = new URLSearchParams('');
+PinnRoute.clear(NT_START_LINKS.concat(['fund', 'title', 'from', 'until', 'place', 'kind', 'key', 'person']));
+ntUrlParams = PinnRoute.query('');
 setTimeout(() => ntOpenLink(target), 50);
 }
 if (wantPanel) {

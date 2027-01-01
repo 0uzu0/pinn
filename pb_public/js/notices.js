@@ -101,7 +101,7 @@ var ntActMem = null;           // family news (cached in memory)
 var ntActBusy = false;
 var ntActLastFetch = 0;
 var ntPanelSeenBefore = 0;     // "seen until" when the bell was opened (for the dots on new cards)
-var ntUrlParams = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
+var ntUrlParams = PinnRoute.query();
 var ntStarted = false;
 var ntPanelOpen = false;
 var ntKnownPending = null;     // plan IDs that were already open (for the notice on new ones)
@@ -1302,14 +1302,7 @@ function ntStart() {
   // From a push message: ?notices=1 (enter amount) or ?list=<ID> (arrived at the shop); until 2.0.0 ?hinweise / ?liste
   const wantPanel = ntUrlParams.get('notices');
   const listId = ntUrlParams.get('list');
-  if (wantPanel || listId) {
-    try {
-      const q = new URLSearchParams(location.search);
-      PINN_VOCAB.dropParam(q, 'notices'); PINN_VOCAB.dropParam(q, 'list');
-      const rest = q.toString();
-      history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-    } catch (e) { /* ignore */ }
-  }
+  if (wantPanel || listId) PinnRoute.clear(['notices', 'list']);
   if (listId && getShoppingList(listId) && isViewAllowed('lists')) {
     setView('lists');
     openShoppingList(listId);
@@ -1318,13 +1311,8 @@ function ntStart() {
   const linkKey = NT_START_LINKS.find(k => ntUrlParams.get(k));
   if (linkKey) {
     const target = '/?' + ntUrlParams.toString();
-    try {
-      const q = new URLSearchParams(location.search);
-      NT_START_LINKS.concat(['fund', 'title', 'from', 'until', 'place', 'kind', 'key', 'person']).forEach(k => PINN_VOCAB.dropParam(q, k));
-      const rest = q.toString();
-      history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-    } catch (e) { /* ignore */ }
-    ntUrlParams = new URLSearchParams('');
+    PinnRoute.clear(NT_START_LINKS.concat(['fund', 'title', 'from', 'until', 'place', 'kind', 'key', 'person']));
+    ntUrlParams = PinnRoute.query('');
     setTimeout(() => ntOpenLink(target), 50);
   }
   if (wantPanel) {

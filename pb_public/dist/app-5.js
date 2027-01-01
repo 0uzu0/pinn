@@ -1221,8 +1221,7 @@ btn.disabled = false;
 });
 
 async function googleReturnFromUrl() {
-let params;
-try { params = new URLSearchParams(location.search); } catch (e) { return; }
+const params = PinnRoute.query();
 const result = PINN_VOCAB.value('googleLink', params.get('google') || '');
 if (!result) return;
 const reason = pinnCalServerText(params.get('reason') || ''); 
