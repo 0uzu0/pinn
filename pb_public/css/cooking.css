@@ -195,7 +195,7 @@ html.dark .rp-rate:hover, html.dark .rp-opt:hover { border-color: #E9C46A; }
   .rp-detail-head { grid-template-columns: 300px minmax(0, 1fr); align-items: start; gap: 22px; margin-bottom: 20px; }
   .rp-detail-hero { height: 100%; min-height: 176px; max-height: 216px; }
   .rp-detail-title { font-size: 25px; margin-top: 2px; }
-  .rp-detail-grid { grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.28fr); gap: 18px; }
+  .rp-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
   .rp-detail-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
 }
 html.dark .rp-detail-view { background: transparent; }

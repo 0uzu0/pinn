@@ -709,6 +709,7 @@ function renderMonthGrid() {
   const cells = monthGridDays(year, monthIndex);
   const weekdayLabels = calWeekdayLabels('short');
   const mobileMonth = isMobile();
+  const mealDates = calShowMeals() ? new Set(mealPlan.map(p => p.date)) : null;
 
   const body = document.getElementById('calendarBody');
   body.innerHTML = `
@@ -724,7 +725,7 @@ function renderMonthGrid() {
           .sort(calListCompare);
         const shown = dayEvents.slice(0, mobileMonth ? 4 : 2);
         const more = dayEvents.length - shown.length;
-        const hasMeals = calShowMeals() && mealPlan.some(p => p.date === dISO);
+        const hasMeals = mealDates ? mealDates.has(dISO) : false;
         return `<button class="month-cell text-left p-1.5 bg-paper hover:bg-pine/5 transition flex flex-col gap-1 min-h-[76px]${mobileMonth ? ' cal-month-cell-m' : ''}${calWeekendCls(d)} ${inMonth ? '' : 'opacity-35'}" data-day="${dISO}">
           <span class="text-xs flex items-center justify-between">
             <span class="${isToday ? 'inline-flex w-5 h-5 rounded-full bg-pine text-white items-center justify-center' : ''}">${d.getDate()}</span>
@@ -768,6 +769,7 @@ function calPie(cols) {
   return 'conic-gradient(' + cols.map((c, i) => c + ' ' + (i * step).toFixed(2) + '% ' + ((i + 1) * step).toFixed(2) + '%').join(', ') + ')';
 }
 function renderYearGrid() {
+  const _t0 = performance.now();
   const base = new Date();
   base.setFullYear(base.getFullYear() + yearOffset);
   const year = base.getFullYear();
@@ -779,6 +781,11 @@ function renderYearGrid() {
   const body = document.getElementById('calendarBody');
   const marks = calYearMarks(year);
   const meals = calShowMeals();
+  // Event/meals lookup as sets: the year grid asks 424+ cells; with "some" over all events that
+  // used to be O(cells x events) - noticeable once a family calendar holds thousands of entries.
+  const eventDates = new Set(events.map(e => e.date));
+  const mealDates = meals ? new Set(mealPlan.map(p => p.date)) : null;
+  const _t1 = performance.now();
   body.innerHTML = `<div class="${isMobile() ? 'grid grid-cols-2 gap-2 p-2' : currentView === 'overview' ? 'cal-year-ov' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4'}">${
     [...Array(12)].map((_, monthIndex) => {
       const cells = monthGridDays(year, monthIndex);
@@ -794,7 +801,7 @@ function renderYearGrid() {
               const dISO = isoDate(d);
               const inMonth = d.getMonth() === monthIndex;
               const isToday = dISO === todayISO;
-              const hasItems = events.some(e => e.date === dISO) || (meals && mealPlan.some(p => p.date === dISO));
+              const hasItems = eventDates.has(dISO) || (mealDates && mealDates.has(dISO));
               const mk = inMonth ? marks[dISO] : null;
               if (mk && (mk.fill.length || mk.dots.length)) {
                 // marks of an add-on (since 1.189.0): round background in the colours, dots under the number
@@ -814,6 +821,7 @@ function renderYearGrid() {
       `;
     }).join('')
   }</div>`;
+  const _t2 = performance.now();
 
   body.querySelectorAll('.year-day').forEach(btn => btn.addEventListener('click', () => {
     if (currentView === 'overview') { jumpToDayView(btn.dataset.day); return; } // like a day of the week or month
@@ -831,6 +839,7 @@ function renderYearGrid() {
     document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'month'));
     renderCalendar();
   }));
+  console.info('[pinn-prof] year view: setup+marks ' + Math.round(_t1 - _t0) + 'ms (' + events.length + ' events, ' + Object.keys(marks).length + ' marked days), html ' + Math.round(_t2 - _t1) + 'ms, listeners ' + Math.round(performance.now() - _t2) + 'ms');
 }
 
 /* ---------- Last view per device (since 2.8.0) ---------- */

@@ -47,3 +47,29 @@
 		# where the latency is; the Caddy→PocketBase hop is a docker-internal socket.
 	}
 }
+
+# Compression-only listener for the Lucky reverse proxy (home.zerolin.fun:11127).
+# Lucky terminates TLS but cannot compress responses, so the router forwards to this
+# plain-HTTP site: brotli/gzip for every static asset, PB keeps serving the bytes.
+# No TLS and no certificates here on purpose – Lucky already provides HTTPS outside.
+http://:8080 {
+	encode br gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	@hashed path /dist/* /vendor/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# Bundles already carry a content hash (?v=…) in index.html; a fresh deploy pushes a new
+	# index.html and immediately swaps to the new chunk names, so the old ones are gone from
+	# the browser's cache on the next load. A 1-year immutable cache on /dist/* can still pin
+	# an old chunk if index.html itself was cached by an intermediate proxy (e.g. Lucky).
+	@index path / /index.html
+	header @index Cache-Control "no-cache, must-revalidate"
+
+	reverse_proxy pocketbase:80
+}

@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Jhnm2dj6Z/xCPY9i3lhpUosFHsbPH61osCJJLowbI1M=' 'sha256-3tqViDAmcz3Tubz8WDfwB5Dxf8ZArUWDOJ1K8ceoUfw=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-T+3L1GPpUbCkakUisz7FyghPEKK6rVmgLXE98YP7cLA=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/aK+OMFNas87vN6B11f4SGFOVG3+NZwBTTMGs54H79g=' 'sha256-3tqViDAmcz3Tubz8WDfwB5Dxf8ZArUWDOJ1K8ceoUfw=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-eQfJD0K9DjxiCbmB3UOiCKzI3YNwCUUYs6aCylIh5JM=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1706,7 +1706,7 @@ font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: 1;
 .rp-detail-head { grid-template-columns: 300px minmax(0, 1fr); align-items: start; gap: 22px; margin-bottom: 20px; }
 .rp-detail-hero { height: 100%; min-height: 176px; max-height: 216px; }
 .rp-detail-title { font-size: 25px; margin-top: 2px; }
-.rp-detail-grid { grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.28fr); gap: 18px; }
+.rp-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .rp-detail-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
 }
 html.dark .rp-detail-view { background: transparent; }
@@ -5049,7 +5049,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '3.0.1';
+var FILE_VERSION = '3.0.2';
 
 
 
@@ -11088,13 +11088,13 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '3.0.1';
+const APP_VERSION = '3.0.2';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js; 4 lazy group(s) in dist/lazy-*.js -->
 <script defer src="dist/app-1.js?v=8829be29f0"></script>
-<script defer src="dist/app-2.js?v=8dc66ff85d"></script>
-<script defer src="dist/app-3.js?v=0041c8db02"></script>
+<script defer src="dist/app-2.js?v=9aad65bdda"></script>
+<script defer src="dist/app-3.js?v=991054b6ac"></script>
 <script defer src="dist/app-4.js?v=f006036246"></script>
 <script defer src="dist/app-5.js?v=56c6f6a218"></script>
 <script defer src="dist/app-6.js?v=535c7fd1ed"></script>

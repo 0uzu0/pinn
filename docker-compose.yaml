@@ -134,6 +134,9 @@ services:
     ports:
       - "8443:443"
       - "8443:443/udp"
+      # Compression listener for the Lucky reverse proxy (home.zerolin.fun:11127):
+      # Lucky forwards to this port, Caddy adds brotli/gzip (see Caddyfile :8080 site).
+      - "8088:8080"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy/data:/data        # certificates – do not delete

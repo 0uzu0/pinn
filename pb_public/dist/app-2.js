@@ -4931,26 +4931,34 @@ notifyIfQueuedOffline();
 
 var icsLastParsedAt = 0;
 async function syncAppleCalendarFile(showErrors) {
+const _t0 = performance.now();
 try {
 const res = await apiFetch(ICS_URL + '?t=' + Date.now(), { cache: 'no-store' });
 if (!res.ok) throw new Error('HTTP ' + res.status);
 const text = await res.text();
+const _t1 = performance.now();
+const _logFetch = (tag) => console.info('[pinn-prof] ics fetch ' + Math.round(_t1 - _t0) + 'ms (' + text.length + ' chars' + tag + ')');
 
 
 if (!showErrors && text === icsCacheText && icsLastParsedAt && Date.now() - icsLastParsedAt < 10 * 60 * 1000) {
 lastIcsSync = new Date();
 updateCalendarSyncStatus();
+_logFetch(', unchanged');
 return;
 }
 eventsServer = parseICS(text);
+const _t2 = performance.now();
 setPinnCals(readPinnCalsFromIcs(text));
 icsLastParsedAt = Date.now();
 if (text !== icsCacheText) { icsCacheText = text; writeIcsCache(text); }
 rebuildEvents();
+const _t3 = performance.now();
 lastIcsSync = new Date();
 updateCalendarSyncStatus();
 renderCalendar();
 renderTasks();
+_logFetch('');
+console.info('[pinn-prof] ics parse ' + Math.round(_t2 - _t1) + 'ms -> ' + eventsServer.length + ' events, rebuild ' + Math.round(_t3 - _t2) + 'ms -> ' + events.length + ' events, render ' + Math.round(performance.now() - _t3) + 'ms');
 } catch (err) {
 console.error('Import of the Apple calendar failed', err);
 
