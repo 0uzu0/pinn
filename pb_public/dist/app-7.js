@@ -372,9 +372,9 @@ ntStart();
 if (!guest) loadExpenses(); 
 if (!guest) docStart(); 
 } catch (e) { console.warn('Background sync on start failed', e); }
-setInterval(() => syncAppleCalendarFile(false), 60 * 1000); 
-setInterval(() => { if (document.visibilityState === 'visible') loadTaskRecords(); }, 60 * 1000); 
-setInterval(pullRemoteChanges, 60 * 1000); 
+PinnPoll.every(() => syncAppleCalendarFile(false), 60 * 1000); 
+PinnPoll.every(() => { if (document.visibilityState === 'visible') loadTaskRecords(); }, 60 * 1000); 
+PinnPoll.every(pullRemoteChanges, 60 * 1000); 
 viewPoll('finance', loadExpenses, 60 * 1000); 
 var refreshBtn = document.getElementById('refreshCalendarBtn');
 if (refreshBtn) refreshBtn.addEventListener('click', () => triggerFullCalendarResync());
@@ -385,7 +385,7 @@ rebuildEvents();
 renderCalendar();
 initWeather();
 loadHome().then(() => hcLoadSchoolHolidays(false));
-setInterval(() => { initWeather(); loadHome(); hcLoadSchoolHolidays(false); }, 30 * 60 * 1000); 
+PinnPoll.every(() => { initWeather(); loadHome(); hcLoadSchoolHolidays(false); }, 30 * 60 * 1000); 
 migrateEmbeddedRecipeImages(); 
 }
 
@@ -7788,7 +7788,7 @@ if (ntHiddenAt && Date.now() - ntHiddenAt > 10 * 60 * 1000) setTimeout(ntShowHin
 });
 window.addEventListener('online', () => { if (ntStarted) { paCall('shops.flush'); paCall('shops.sync', true); ntActFetch(true); } });
 
-setInterval(() => { if (ntStarted && document.visibilityState === 'visible') ntActFetch(false); }, 90 * 1000);
+PinnPoll.every(() => { if (ntStarted && document.visibilityState === 'visible') ntActFetch(false); }, 90 * 1000);
 })();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('notices');

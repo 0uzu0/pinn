@@ -1730,6 +1730,47 @@ if (t && t.tagName === 'IMG' && t.hasAttribute('data-pinn-rm-narrow') && t.natur
 (window.PINN_PARTS = window.PINN_PARTS || []).push('basics');
 
 ;
+/* js/polls.js */
+
+
+(function () {
+'use strict';
+var jobs = [];
+var bound = false;
+function isHidden() { return typeof document !== 'undefined' && document.visibilityState === 'hidden'; }
+function schedule(job) {
+clearTimeout(job.timer);
+job.timer = setTimeout(function () { run(job); }, isHidden() ? job.ms * 2 : job.ms);
+}
+function run(job) {
+if (job.stopped) return;
+try { job.fn(); } finally { if (!job.stopped) schedule(job); }
+}
+function every(fn, ms) {
+var job = { fn: fn, ms: ms, timer: 0, stopped: false };
+jobs.push(job);
+schedule(job);
+if (!bound && typeof document !== 'undefined') {
+bound = true;
+document.addEventListener('visibilitychange', function () {
+jobs.forEach(function (j) { if (!j.stopped) schedule(j); });
+});
+}
+return {
+stop: function () {
+job.stopped = true;
+clearTimeout(job.timer);
+var i = jobs.indexOf(job);
+if (i !== -1) jobs.splice(i, 1);
+}
+};
+}
+window.PinnPoll = { every: every };
+})();
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('polls');
+
+;
 /* js/lazyload.js */
 ﻿
 

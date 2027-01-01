@@ -2417,9 +2417,9 @@ await abLoadServer();
 await abPushSeen();
 abRenderBanner();
 abRenderSettings();
-clearInterval(abTimer);
+if (abTimer) abTimer.stop();
 
-abTimer = setInterval(() => { if (document.visibilityState === 'visible') abRenderBanner(); }, 10 * 60 * 1000);
+abTimer = PinnPoll.every(() => { if (document.visibilityState === 'visible') abRenderBanner(); }, 10 * 60 * 1000);
 }
 document.addEventListener('visibilitychange', () => {
 if (document.visibilityState !== 'visible' || !currentUser() || !familyRecordId) return;

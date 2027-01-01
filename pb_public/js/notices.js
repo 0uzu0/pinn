@@ -1378,7 +1378,7 @@ function ntStart() {
   });
   window.addEventListener('online', () => { if (ntStarted) { paCall('shops.flush'); paCall('shops.sync', true); ntActFetch(true); } });
   // Fetch family news regularly while pinn. is visible
-  setInterval(() => { if (ntStarted && document.visibilityState === 'visible') ntActFetch(false); }, 90 * 1000);
+  PinnPoll.every(() => { if (ntStarted && document.visibilityState === 'visible') ntActFetch(false); }, 90 * 1000);
 })();
 
 // Marks this file as loaded – the start check in index.html reports missing app files

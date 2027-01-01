@@ -179,9 +179,9 @@ async function bootAppReady() {
     if (!guest) loadExpenses(); // load Finances in the background (and submit anything booked offline)
     if (!guest) docStart(); // Documents: submit anything filed offline
   } catch (e) { console.warn('Background sync on start failed', e); }
-  setInterval(() => syncAppleCalendarFile(false), 60 * 1000); // check for changes every 60 s
-  setInterval(() => { if (document.visibilityState === 'visible') loadTaskRecords(); }, 60 * 1000); // tasks from other devices
-  setInterval(pullRemoteChanges, 60 * 1000); // fetch changes from other devices
+  PinnPoll.every(() => syncAppleCalendarFile(false), 60 * 1000); // check for changes every 60 s
+  PinnPoll.every(() => { if (document.visibilityState === 'visible') loadTaskRecords(); }, 60 * 1000); // tasks from other devices
+  PinnPoll.every(pullRemoteChanges, 60 * 1000); // fetch changes from other devices
   viewPoll('finance', loadExpenses, 60 * 1000); // expenses from other devices, only while Finances is open
   var refreshBtn = document.getElementById('refreshCalendarBtn');
   if (refreshBtn) refreshBtn.addEventListener('click', () => triggerFullCalendarResync());
@@ -193,7 +193,7 @@ async function bootAppReady() {
   renderCalendar();
   initWeather();
   loadHome().then(() => hcLoadSchoolHolidays(false));
-  setInterval(() => { initWeather(); loadHome(); hcLoadSchoolHolidays(false); }, 30 * 60 * 1000); // fetch again every 30 minutes
+  PinnPoll.every(() => { initWeather(); loadHome(); hcLoadSchoolHolidays(false); }, 30 * 60 * 1000); // fetch again every 30 minutes
 
   migrateEmbeddedRecipeImages(); // move old embedded recipe images out in the background
 }
