@@ -1,6 +1,6 @@
 {
   "id": "security",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "minCore": "2.0.3",
   "former": {
     "id": "sicherheit",
@@ -66,7 +66,7 @@
     },
     {
       "path": "pb_public/js/security.js",
-      "sha256": "d42d1a9f7d4cc7f61af65df7826c5a2593ff083500dc67c3d7cb6486c3170d0e"
+      "sha256": "909ffbc8eff4e8b45d30f91d9afc604de51bd775de9384ebb1ee684924667063"
     }
   ]
 }

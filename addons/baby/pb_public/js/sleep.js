@@ -51,7 +51,7 @@ const SL_FEED_KINDS = ['breast', 'bottle', 'solid', 'pump'];
 const SL_PAGES = {};      // tab id -> render(kid, now), filled by js/sleep-baby.js
 const SL_HANDLERS = {};   // data-sl action -> handler(el, ev), filled by js/sleep-baby.js
 // 1.2.0: what the area files (js/sleep-more.js) add to the entry texts, the entry popup, the overview and its quick buttons
-const SL_X = { text: [], open: [], homeTop: [], quick: [] };
+const SL_X = { text: [], open: [], homeTop: [], quick: [], startTimers: [], stopTimers: [] };
 const SL_LS = 'pinn.sleep.';
 const SL_TEXT_LANGS = ['en', 'zh'];   // languages with a text file i18n/sleep.<code>.js
 const SL_KEEP_DAYS = 60;              // days of the log kept on the device and loaded from the server
@@ -1385,8 +1385,12 @@ function slStartTimers() {
   // the clocks on the page move every 30 seconds (not while a popup is open or in the lists)
   slTickTimer = setInterval(() => { if (slVisible() && (slTab === 'home' || slTab === 'feed' || slTab === 'tummy' || (slTab === 'sleep' && slSleepTab === 'today')) && !document.querySelector('.sl-modal:not(.hidden)')) renderSleep(); }, 30000);
   slPullTimer = setInterval(async () => { if (!slVisible()) return; await slLoad(); renderSleep(); }, 120000);
+  SL_X.startTimers.forEach(f => { try { f(); } catch (e) { /* area timer did not start */ } });
 }
-function slStopTimers() { clearInterval(slTickTimer); clearInterval(slPullTimer); slTickTimer = slPullTimer = 0; }
+function slStopTimers() {
+  clearInterval(slTickTimer); clearInterval(slPullTimer); slTickTimer = slPullTimer = 0;
+  SL_X.stopTimers.forEach(f => { try { f(); } catch (e) { /* area timer did not stop */ } });
+}
 async function slEnter() {
   await slTextsReady;
   slEnsureShell();

@@ -472,7 +472,7 @@ function ctcQuick(c) {
   if (!window.pinnAddon || typeof window.pinnAddon.register !== 'function') return;
   window.pinnAddon.register({
     id: CTC_ID,
-    view: { label: () => tk('contacts.title'), show: () => { ctcRender(); ctcLoad(false); } },
+    view: { label: () => tk('contacts.title'), show: () => { ctcRender(); ctcLoad(false); }, hide: () => {} },
     ready: () => ctcLoad(true),
     // the gift lists may have changed; the form and the fields being typed in are not touched
     sync: () => { if (ctcKey() !== ctcFor) ctcLoad(true); else if (ctcOpen()) { ctcRenderList(window.pinnAddon.section(CTC_ID)); ctcRenderDetail(window.pinnAddon.section(CTC_ID)); } },

@@ -353,6 +353,11 @@ SL_X.open.push(slxOpener);
 SL_X.homeTop.push(slxWarnHtml);
 SL_X.quick.push(slxQuick);
 // the clock of a running activity moves (the add-on redraws only some tabs on its own)
-setInterval(() => {
-  try { if (slVisible() && slTab === 'activity' && !document.querySelector('.sl-modal:not(.hidden)') && slEntries.some(e => e.type === 'activity' && !e.end)) renderSleep(); } catch (e) { /* page not there */ }
-}, 30000);
+let slxClockTimer = null;
+SL_X.startTimers.push(() => {
+  if (slxClockTimer) return;
+  slxClockTimer = setInterval(() => {
+    try { if (slVisible() && slTab === 'activity' && !document.querySelector('.sl-modal:not(.hidden)') && slEntries.some(e => e.type === 'activity' && !e.end)) renderSleep(); } catch (e) { /* page not there */ }
+  }, 30000);
+});
+SL_X.stopTimers.push(() => { clearInterval(slxClockTimer); slxClockTimer = null; });

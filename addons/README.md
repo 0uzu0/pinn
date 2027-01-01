@@ -162,6 +162,14 @@ addons/<id>/
 页面菜单项上的数字或圆点（侧边菜单与底部菜单栏，自 1.192.0 起）：`pinnAddon.badge('garden', 3)`——数字、短文本
 （4 个字符）、`true` 表示圆点、`0` / `''` 表示没有。
 
+### 页面生命周期（自 pinn. 2.9.10.4 起）
+
+声明了 `client.view` 的插件在离开页面时由核心调用 `view.hide(el)`，因此必须在注册对象里提供 `hide()`：
+停掉本页面的 `setInterval` / `setTimeout`、解绑为此页面添加的监听，并清空缓存的 DOM 引用。与具体页面无关的
+应用级常驻轮询可以保留，但请在 `window` 的 `pagehide` 中清理，并在 `pageshow`（`event.persisted` 为真）时重新启动。
+每个 `setInterval()` 的返回值都必须存进变量，并在同一个文件里用 `clearInterval(变量)` 清理——
+`node .github/scripts/check-addons.js` 会拒绝没有 `hide()` 的自有页面，以及没有对应清理的定时器。
+
 ### 3a. 核心接口（自 1.192.0 起，接口版本 12）
 
 不要使用下文的 pinn. 全局名称，而应使用这条固定、带版本号的通道。pinn. 内部变化时它保持不变，并且

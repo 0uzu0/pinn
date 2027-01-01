@@ -4,8 +4,8 @@
   "addons": [
     {
       "id": "baby",
-      "version": "2.0.1",
-      "tag": "addon-baby-2.0.1",
+      "version": "2.0.2",
+      "tag": "addon-baby-2.0.2",
       "minCore": "2.0.3",
       "icon": "👶",
       "name": {
@@ -16,7 +16,7 @@
         "en": "Sleep with predicted nap windows, breastfeeding and bottles, diapers, growth (WHO) – for babies and toddlers.",
         "zh": "睡眠（预测小睡时段）、母乳与奶瓶喂养、尿布、生长曲线（WHO）——适合婴幼儿。"
       },
-      "sha256": "e0fb1fb0c2203c72311e93060322c09bad2b4e7944a14a77a0f15c3e18ac3513"
+      "sha256": "ff4ca4dbe7b025359fbb909e3347c43a73ded7277cfe3a84bfe0c548d07124ea"
     },
     {
       "id": "board",
@@ -53,8 +53,8 @@
     },
     {
       "id": "contacts",
-      "version": "1.1.0",
-      "tag": "addon-contacts-1.1.0",
+      "version": "1.1.1",
+      "tag": "addon-contacts-1.1.1",
       "minCore": "2.4.1",
       "icon": "📇",
       "name": {
@@ -65,7 +65,7 @@
         "en": "Address book of the family: everyone chooses which contacts from iCloud, Google, CardDAV or a file to add. With birthdays, allergies and gift ideas.",
         "zh": "家庭通讯录：每个人自己选择从 iCloud、Google、CardDAV 或文件中加入哪些联系人。还有生日、过敏和礼物点子。"
       },
-      "sha256": "d2bf9aa1ec5eeec6730e8c02f41c32c6eb15299f619b779c0e080675d8636703"
+      "sha256": "6b3c4063875807ed4d80716a6836d60b42739230c5c080869e30119d78f9c054"
     },
     {
       "id": "health",
@@ -86,8 +86,8 @@
     },
     {
       "id": "home",
-      "version": "2.0.1",
-      "tag": "addon-home-2.0.1",
+      "version": "2.0.2",
+      "tag": "addon-home-2.0.2",
       "minCore": "2.0.4",
       "icon": "🏡",
       "name": {
@@ -98,13 +98,13 @@
         "en": "Flat or house – rented, owned or let: defects, costs & renovation, meter readings with forecast, maintenance plan, garden & plants, keys and documents.",
         "zh": "公寓或住宅——租住、自有或出租：缺陷、费用与装修、带预测的表计读数、维护计划、花园与植物、钥匙和文件。"
       },
-      "sha256": "aba11c9bec69b14b693ec548816cbe7dfef5ff9fc358306bf25577336ce64a81",
+      "sha256": "3647590cbd5a1313d8f7b5ea3f47214ed5a3a6c646e10927a568564061a9fa69",
       "former": "zuhause"
     },
     {
       "id": "homeassistant",
-      "version": "2.1.0",
-      "tag": "addon-homeassistant-2.1.0",
+      "version": "2.1.1",
+      "tag": "addon-homeassistant-2.1.1",
       "minCore": "2.2.0",
       "icon": "💡",
       "name": {
@@ -115,7 +115,7 @@
         "en": "Your home from Home Assistant in the style of pinn.: rooms with 3 favourites each, groups with a group switch (e.g. all lamps of the living room), filters by kind of device, scenes as big buttons, cameras, shutters, locks and sensors. Long press moves rooms and groups; children and guests see only released rooms. Needs the smart home connection to Home Assistant.",
         "zh": "以 pinn. 风格呈现来自 Home Assistant 的家：每个房间 3 个收藏，带分组开关的分组（例如客厅所有的灯），按设备类型筛选，场景大按钮，摄像头、卷帘、门锁和传感器。长按可移动房间和分组；孩子和访客只能看到开放给他们的房间。需要在智能家居中连接 Home Assistant。"
       },
-      "sha256": "7f911a0a892a660fa6a6206b02b0971ee3ce76ca9e004530d12da062dd10a782"
+      "sha256": "ec873c79a9e7b275e976d6e0b18e2a7f5dc28351687fad6222a9a6108fd2bf6a"
     },
     {
       "id": "kids",
@@ -153,8 +153,8 @@
     },
     {
       "id": "location",
-      "version": "2.1.0",
-      "tag": "addon-location-2.1.0",
+      "version": "2.1.1",
+      "tag": "addon-location-2.1.1",
       "minCore": "2.0.4",
       "icon": "📍",
       "name": {
@@ -165,7 +165,7 @@
         "en": "Family map with live locations, places with push on arrival and departure, “I’m on my way home”, “Where are you?”, shops with an address and GPS trackers – SOS stays in pinn.",
         "zh": "家庭地图：实时位置、到达和离开时推送的地点、“我在回家路上”、“你在哪？”、带地址的商店和 GPS 定位器——SOS 仍留在 pinn. 中。"
       },
-      "sha256": "fcd43f087a924abba15ac0524b00792b336776625fbb7f68fe5769d59b6c61ba",
+      "sha256": "2cba62840c8d32cd08fee3010aac1702f29be46f78b31944707c85e8bce4e318",
       "former": "ortung"
     },
     {
@@ -238,8 +238,8 @@
     },
     {
       "id": "security",
-      "version": "2.0.0",
-      "tag": "addon-security-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-security-2.0.1",
       "minCore": "2.0.3",
       "icon": "🛡️",
       "name": {
@@ -250,7 +250,7 @@
         "en": "Windows, doors, locks, cameras, detectors and the alarm system from Home Assistant at a glance: overview tile, bar on the family dashboard, evening check by push. Needs the smart home connection to Home Assistant.",
         "zh": "一眼查看来自 Home Assistant 的门窗、门锁、摄像头、探测器和报警系统：概览卡片、家庭看板底栏、晚间推送检查。需要与 Home Assistant 的智能家居连接。"
       },
-      "sha256": "3cf64ad71fd6aead9cddaa31ecba3eb8ab5de90a2e89a49ee76400d95bf40d9c",
+      "sha256": "9bc3cede7b2ebcb7261386a4610ffa0954c6fcc44d447bd163db6996e690c2ee",
       "former": "sicherheit"
     },
     {
@@ -272,8 +272,8 @@
     },
     {
       "id": "vehicles",
-      "version": "2.1.0",
-      "tag": "addon-vehicles-2.1.0",
+      "version": "2.1.1",
+      "tag": "addon-vehicles-2.1.1",
       "minCore": "2.0.4",
       "icon": "🚗",
       "name": {
@@ -284,7 +284,7 @@
         "en": "Cars, motorcycles, motorhomes, trailers and bikes: refuelling and charging, workshop, tyres, inspections, cost balance, calculators and automatic tasks.",
         "zh": "汽车、摩托车、房车、拖车和自行车：加油与充电、维修、轮胎、年检与保养、费用统计、计算器和自动任务。"
       },
-      "sha256": "a882062362a65ae871006135c399501166d0135c4f66979ced4ec183e984c08a",
+      "sha256": "8b5db69611936a1e4a915c980bca56b2c3859cb18a1ae9a0001f6531558a986a",
       "former": "fahrzeuge"
     },
     {

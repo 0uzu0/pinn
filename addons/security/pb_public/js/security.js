@@ -78,6 +78,7 @@ let secEntities = null;        // [{ id, name, domain, dc, state }] from Home As
 let secEditGroup = null;       // group being edited in the popup
 let secLocking = new Set();
 let secDashTimer = null;
+let secTickTimer = null;
 let secDashKey = '';
 let secTileBodyEl = null;      // body of the overview tile (given by pinn. when it draws the tile)
 
@@ -297,7 +298,10 @@ function secTick() {
   if (typeof currentView !== 'undefined' && currentView !== 'overview') return;
   secLoadStatus(false);
 }
-setInterval(secTick, 15 * 1000);
+function secTickPollStart() { if (!secTickTimer) secTickTimer = setInterval(secTick, 15 * 1000); }
+secTickPollStart();
+window.addEventListener('pagehide', () => { clearInterval(secTickTimer); secTickTimer = null; });
+window.addEventListener('pageshow', (e) => { if (e.persisted) secTickPollStart(); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { secTick(); if (secDashKey && secAddonOn()) secDashLoad(); }
 });

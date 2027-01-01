@@ -1,6 +1,6 @@
 {
   "id": "home",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "minCore": "2.0.4",
   "former": {
     "id": "zuhause"
@@ -50,7 +50,7 @@
     },
     {
       "path": "pb_public/js/home.js",
-      "sha256": "af24c6c4ca5a187179d2309d7964a55a78488f299c39276d4a7bbad83925bc97"
+      "sha256": "6c0605877796c05e747ee5c2eb71e21e73522b4be373838e9e3d30c863ec820a"
     }
   ]
 }

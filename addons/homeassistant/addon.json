@@ -1,6 +1,6 @@
 {
   "id": "homeassistant",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "minCore": "2.2.0",
   "former": {
     "collections": [
@@ -104,7 +104,7 @@
     },
     {
       "path": "pb_public/js/homeassistantwall.js",
-      "sha256": "a7d878c9afa9163e6193c2aa17501295a1ee860b24dc1d607e54e5fb21c011e1"
+      "sha256": "f4ca7b21e6b918064e3b2c151c32152a8df046bb6841041680b0e54aeeb2e3ea"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "location",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "minCore": "2.0.4",
   "former": {
     "id": "ortung",
@@ -99,7 +99,7 @@
     },
     {
       "path": "pb_public/js/location.js",
-      "sha256": "b094a65402f65c6ca1caa8eea44ef7325da72603fa46de5e70d0c7470b6c9357"
+      "sha256": "53649eeef43956e9daed7df6b103b43581c2e8989d3e44906020d75fd0477189"
     },
     {
       "path": "pb_public/js/locationsettings.js",

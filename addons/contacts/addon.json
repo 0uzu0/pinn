@@ -1,6 +1,6 @@
 {
   "id": "contacts",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "minCore": "2.4.1",
   "icon": "📇",
   "name": {
@@ -87,7 +87,7 @@
     },
     {
       "path": "pb_public/js/contacts.js",
-      "sha256": "e6bee96c1faba989ca077442569b82f615ab4c6d6c71358f6858187857870390"
+      "sha256": "af7c4bb558c81a09619f82e8d05c04206f8577b608f9bc98c32eecdcad1a0eae"
     },
     {
       "path": "pb_public/js/contactscode.js",

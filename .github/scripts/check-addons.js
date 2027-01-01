@@ -212,6 +212,33 @@ function cssIsolationIssues(css) {
   });
   return hits;
 }
+// ---------- lifecycle (2.9.10.4) ----------
+// A page add-on has to register view.hide: pinn. calls it when the page is left. Timers are checked per file:
+// every setInterval() has to be stored in a variable and cleared with clearInterval(<name>) in the same file.
+function timerLifecycleIssues(code) {
+  const hits = [];
+  const re = /\bsetInterval\s*\(/g;
+  let m;
+  while ((m = re.exec(code))) {
+    const line = code.slice(0, m.index).split('\n').length;
+    const lineStart = code.lastIndexOf('\n', m.index - 1) + 1;
+    const before = code.slice(lineStart, m.index);
+    const assign = /([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*=\s*[^;{}]*$/.exec(before);
+    if (!assign) { hits.push('line ' + line + ': setInterval() is not stored in a variable'); continue; }
+    const name = assign[1];
+    const clear = new RegExp('\\bclearInterval\\s*\\(\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\)');
+    if (!clear.test(code)) hits.push('line ' + line + ': setInterval() stored in "' + name + '" is never cleared with clearInterval(' + name + ')');
+  }
+  return hits;
+}
+function viewHasHide(code) {
+  const reg = code.search(/\bpinnAddon\.register\s*\(/);
+  if (reg < 0) return false;
+  const m = /\bview\s*:\s*\{/.exec(code.slice(reg));
+  if (!m) return false;
+  const from = reg + m.index + m[0].length;
+  return /\bhide\s*:\s*(?:async\s*)?(?:function\b|\(|[A-Za-z_$][\w$]*\s*(?:=>|\(|\b))/.test(code.slice(from, from + 6000));
+}
 let catalog = { format: 1, addons: [] };
 if (fs.existsSync(CATALOG)) {
   try { catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')); } catch (e) { r.error('addons/catalog.json is no valid JSON: ' + e.message); }
@@ -341,8 +368,18 @@ ids.forEach(id => {
     if (!fs.existsSync(file)) return;
     const hits = cssIsolationIssues(fs.readFileSync(file, 'utf8'));
     if (!hits.length) return;
-    hits.slice(0, 5).forEach(h => r.error(where + ': ' + f + ' – selector "' + h.sel + '" ' + h.what + ' (see addons/README.md, CSS isolation)'));
-    if (hits.length > 5) r.error(where + ': ' + f + ' – ' + (hits.length - 5) + ' further isolation problem(s)');
+    hits.slice(0, 5).forEach(h => r.error(where + ': ' + f + ' — selector "' + h.sel + '" ' + h.what + ' (see addons/README.md, CSS isolation)'));
+    if (hits.length > 5) r.error(where + ': ' + f + ' — ' + (hits.length - 5) + ' further isolation problem(s)');
+  });
+  // Lifecycle: own pages need view.hide, and every setInterval() needs its clearInterval() in the same file
+  const jsFiles = list.filter(f => /^pb_public\/js\/.*\.js$/.test(f.path));
+  if (c.view) {
+    const regFile = jsFiles.find(f => /\bpinnAddon\.register\s*\(/.test(fs.readFileSync(path.join(base, f.path), 'utf8')));
+    if (!regFile) r.error(where + ': client.view is declared, but no script calls pinnAddon.register');
+    else if (!viewHasHide(fs.readFileSync(path.join(base, regFile.path), 'utf8'))) r.error(where + ': client.view has no hide() (required: stop the page timers and listeners in view.hide, see addons/README.md, lifecycle)');
+  }
+  jsFiles.forEach(f => {
+    timerLifecycleIssues(fs.readFileSync(path.join(base, f.path), 'utf8')).forEach(msg => r.error(where + ': ' + f.path + ' ' + msg + ' (see addons/README.md, lifecycle)'));
   });
   if (WRITE) fs.writeFileSync(manFile, JSON.stringify(man, null, 2) + '\n');
   if (!man.privat && !man.private) {

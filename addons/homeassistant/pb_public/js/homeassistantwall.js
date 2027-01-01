@@ -127,6 +127,9 @@ function hassTileDraw() {
   hassTileBody.innerHTML = `<div class="hass-tile">${sum.length ? `<div class="hass-tile-sum">${escapeHtml(sum.join(' · '))}</div>` : ''}
     ${list.length ? `<div class="hass-minis">${list.map(x => hassMiniHtml(x.id, x.room, true)).join('')}</div>` : `<p class="hass-hint">${escapeHtml(tk('homeassistant.tile.empty'))}</p>`}</div>`;
 }
+function hassTilePollStart() {
+  if (!hassTileTimer) hassTileTimer = setInterval(async () => { if (hassTileVisible() && !hassVisible()) { await hassLoadStates(false); hassTileDraw(); } }, 20000);
+}
 function hassTileRender(body) {
   if (hassTileBody !== body) {
     hassTileBody = body;
@@ -138,7 +141,7 @@ function hassTileRender(body) {
     });
   }
   hassTileDraw();
-  if (!hassTileTimer) hassTileTimer = setInterval(async () => { if (hassTileVisible() && !hassVisible()) { await hassLoadStates(false); hassTileDraw(); } }, 20000);
+  hassTilePollStart();
 }
 function hassTileAvailable() {
   if (!hassData) hassCacheRead();
@@ -248,6 +251,8 @@ function hassRenderBoard(head, body) {
 }
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hassWallAwake(); });
+window.addEventListener('pagehide', () => { clearInterval(hassTileTimer); hassTileTimer = null; });
+window.addEventListener('pageshow', (e) => { if (e.persisted && hassTileBody && hassTileBody.isConnected) hassTilePollStart(); });
 
 // Marks this file as loaded
 (window.PINN_PARTS = window.PINN_PARTS || []).push('homeassistantwall');

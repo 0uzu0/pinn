@@ -3221,6 +3221,7 @@ function hsSearch(words) {
         loadExpenses();
         loadDocuments();
       },
+      hide: () => {},
     },
     // the household page of pinn. shows the next maintenance (#hhMaintCard) - it may have been drawn before this add-on was there
     ready: () => { try { if (currentView === 'household') renderHouseholdMaintenance(); } catch (e) { /* not ready */ } },

@@ -1334,7 +1334,11 @@ var locPaneClick = null, locPaneChange = null; // also for the full screen map a
 /* Live location while pinn. is open (on every page, not only under Family) */
 document.addEventListener('visibilitychange', () => shareLiveCheck(false));
 window.addEventListener('online', () => shareLiveCheck(false));
-setInterval(() => { if (document.visibilityState === 'visible') shareLiveCheck(false); }, 60 * 1000);
+var locShareTimer = null;
+function locSharePollStart() { if (!locShareTimer) locShareTimer = setInterval(() => { if (document.visibilityState === 'visible') shareLiveCheck(false); }, 60 * 1000); }
+locSharePollStart();
+window.addEventListener('pagehide', () => { clearInterval(locShareTimer); locShareTimer = null; });
+window.addEventListener('pageshow', (e) => { if (e.persisted) locSharePollStart(); });
 setTimeout(() => shareLiveCheck(false), 3000);
 // "Where are you?": a question to me, when coming back to the app
 document.addEventListener('visibilitychange', () => {

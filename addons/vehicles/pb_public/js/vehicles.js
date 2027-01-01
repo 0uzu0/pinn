@@ -325,6 +325,7 @@ let fzLogPending = [];       // receipts for a new entry (uploaded after saving)
 let fzAutoTimer = null;
 let fzLastAutoRun = 0;
 let fzRunningAuto = false;
+let fzPollTimer = null;
 
 /* ---------- Animated street scene in the detail header ----------
    Sky (sun & clouds by day, moon & stars at night – same rule as the home scene), hills in the vehicle
@@ -990,6 +991,12 @@ function fzTaskAction(task) {
   return null;
 }
 // Start after the app has loaded: check once, then every 30 minutes (only while visible)
+function fzAutoPollStart() {
+  if (!fzPollTimer) fzPollTimer = setInterval(() => {
+    if (document.visibilityState === 'visible' && Date.now() - fzLastAutoRun > 25 * 60 * 1000) fzRunAutoTasks();
+  }, 5 * 60 * 1000);
+}
+function fzAutoPollStop() { clearInterval(fzPollTimer); fzPollTimer = null; }
 function fzStart() {
   if (isCurrentUserGuest()) return;
   fzScheduleAutoTasks(4000);
@@ -998,9 +1005,9 @@ function fzStart() {
     if (!fzVehicles().length || isCurrentUserGuest()) return;
     Promise.all([loadFinDocs(), loadDocuments()]).then(() => fzMigrateLegacyDocs()).catch(() => { /* offline */ });
   }, 8000);
-  setInterval(() => {
-    if (document.visibilityState === 'visible' && Date.now() - fzLastAutoRun > 25 * 60 * 1000) fzRunAutoTasks();
-  }, 5 * 60 * 1000);
+  fzAutoPollStart();
+  window.addEventListener('pagehide', fzAutoPollStop);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) fzAutoPollStart(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - fzLastAutoRun > 10 * 60 * 1000) fzScheduleAutoTasks(3000);
   });
@@ -3308,6 +3315,7 @@ function fzEnsurePage() {
         loadFinDocs();
         ensureFinDocToken().then(refreshDocLinks);
       },
+      hide: () => {},
     },
     // automatic tasks (inspection, service, tyres …) and the takeover of older vehicle documents
     ready: () => { if (!isCurrentUserGuest()) fzStart(); },
