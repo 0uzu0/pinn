@@ -847,6 +847,7 @@ version: 17,
 register: paRegister,
 
 unload: paUnload,
+getSetting: (id, key, fallback) => paSafe(() => paSettingGet(paIdNew(id), key, fallback), fallback),
 isOn: (id) => !!paEntry(id),
 lang: paLang,
 text: paPick,
@@ -1115,6 +1116,133 @@ const chapter = { id: id, view: v ? v.id : null, icon: h.icon || (v && v.icon) |
 HLP_CHAPTERS.splice(at >= 0 ? at : HLP_CHAPTERS.length, 0, chapter);
 }
  
+
+function paSettingsAll(id) {
+try {
+const o = JSON.parse(localStorage.getItem('pinn.' + id + '.settings') || '{}');
+return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+} catch (e) { return {}; }
+}
+function paSettingDefault(id, key) {
+const def = paDefs[id];
+let out;
+(def && Array.isArray(def.settings) ? def.settings : []).some(c => (Array.isArray(c && c.fields) ? c.fields : []).some(f => {
+if (!f || f.key !== key) return false;
+if (f.default !== undefined) { out = f.default; return true; }
+return false;
+}));
+return out;
+}
+function paSettingGet(id, key, fallback) {
+const o = paSettingsAll(id);
+if (Object.prototype.hasOwnProperty.call(o, key)) return o[key];
+const d = paSettingDefault(id, key);
+return d !== undefined ? d : fallback;
+}
+function paSettingSet(id, key, value) {
+if (!/^[A-Za-z][A-Za-z0-9_.-]{0,40}$/.test(String(key || ''))) return false;
+const o = paSettingsAll(id);
+o[key] = value;
+try { localStorage.setItem('pinn.' + id + '.settings', JSON.stringify(o)); return true; } catch (e) { return false; }
+}
+function paFieldText(v) { return typeof v === 'function' ? paSafe(() => String(v()), '') : String(v == null ? '' : v); }
+function paRenderSettingsFields(aid, def, c, box) {
+const old = box.querySelector('.pa-set-fields');
+if (old) old.remove();
+const wrap = document.createElement('div');
+wrap.className = 'pa-set-fields';
+(Array.isArray(c.fields) ? c.fields : []).forEach((f, idx) => {
+if (!f || !/^[A-Za-z][A-Za-z0-9_.-]{0,40}$/.test(String(f.key || ''))) return;
+const type = /^(toggle|text|textarea|number|range|select|color)$/.test(String(f.type || '')) ? String(f.type || 'text') : 'text';
+const val = paSettingGet(aid, f.key, f.default);
+const row = document.createElement('div');
+row.className = 'mb-4';
+const hint = paFieldText(f.hint);
+const label = paFieldText(f.label) || f.key;
+let inp;
+if (type === 'toggle') {
+const lab = document.createElement('label');
+lab.className = 'flex items-center gap-3 cursor-pointer w-fit';
+const span = document.createElement('span');
+span.className = 'text-sm';
+span.textContent = label;
+const sw = document.createElement('span');
+sw.className = 'relative inline-block w-11 h-6';
+inp = document.createElement('input');
+inp.type = 'checkbox';
+inp.className = 'peer sr-only';
+inp.checked = !!val;
+const track = document.createElement('span');
+track.className = 'absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition';
+const knob = document.createElement('span');
+knob.className = 'absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5';
+sw.appendChild(inp); sw.appendChild(track); sw.appendChild(knob);
+lab.appendChild(span); lab.appendChild(sw);
+row.appendChild(lab);
+} else {
+const lab = document.createElement('label');
+lab.className = 'block text-sm mb-1';
+lab.textContent = label;
+const fid = 'paF_' + aid + '_' + c.id + '_' + f.key;
+lab.htmlFor = fid;
+row.appendChild(lab);
+if (type === 'select') {
+inp = document.createElement('select');
+(Array.isArray(f.options) ? f.options : []).forEach(o => {
+const opt = document.createElement('option');
+const v = o && typeof o === 'object' ? String(o.value == null ? '' : o.value) : String(o == null ? '' : o);
+opt.value = v;
+opt.textContent = o && typeof o === 'object' ? String(o.label == null ? v : o.label) : v;
+inp.appendChild(opt);
+});
+} else if (type === 'textarea') {
+inp = document.createElement('textarea');
+inp.rows = 3;
+} else {
+inp = document.createElement('input');
+inp.type = type;
+}
+inp.id = fid;
+inp.className = 'w-full max-w-sm rounded-lg border border-ink/15 px-3 py-2 text-sm bg-transparent';
+if (type === 'color') inp.className = 'h-9 w-16 rounded-lg border border-ink/15 bg-transparent';
+if (f.min !== undefined) inp.min = f.min;
+if (f.max !== undefined) inp.max = f.max;
+if (f.step !== undefined) inp.step = f.step;
+if (f.maxLength !== undefined) inp.maxLength = f.maxLength;
+if (f.placeholder !== undefined) inp.placeholder = paFieldText(f.placeholder);
+inp.value = val == null ? '' : String(val);
+row.appendChild(inp);
+}
+if (hint) {
+const h = document.createElement('div');
+h.className = 'text-xs text-ink/50 mt-1';
+h.textContent = hint;
+row.appendChild(h);
+}
+const save = () => {
+let v;
+if (type === 'toggle') v = !!inp.checked;
+else if (type === 'number' || type === 'range') {
+const n = Number(inp.value);
+v = isFinite(n) ? n : (f.default !== undefined ? f.default : 0);
+} else v = inp.value;
+if (!paSettingSet(aid, f.key, v)) return;
+if (typeof paEmit === 'function') paEmit('settings.changed', { addon: aid, key: f.key, value: v });
+if (def && typeof def.settingsChanged === 'function') paSafe(() => def.settingsChanged(f.key, v), undefined, aid, 'settingsChanged');
+if (def && typeof def.sync === 'function') paSafe(() => def.sync(), undefined, aid, 'sync');
+};
+inp.addEventListener('change', save);
+if (type === 'range') inp.addEventListener('input', save);
+wrap.appendChild(row);
+});
+if (wrap.childNodes.length) box.appendChild(wrap);
+}
+function paRenderSettingsCardBody(aid, def, c, box) {
+if (!box) return;
+if (Array.isArray(c.fields) && c.fields.length) paRenderSettingsFields(aid, def, c, box);
+if (typeof c.render === 'function') c.render(box);
+}
+ 
 function paRenderSettingsCards() {
 const help = document.getElementById('settingsHelpAccordion');
 if (!help || !help.parentNode) return;
@@ -1127,7 +1255,8 @@ if (!paEntry(aid) || !Array.isArray(def.settings)) return;
 const v = paViewOf(aid);
 if (v && !isViewAllowed(v.id)) return;
 def.settings.forEach(c => {
-if (!c || !/^[a-z][a-z0-9]{0,20}$/.test(String(c.id || '')) || typeof c.render !== 'function') return;
+if (!c || !/^[a-z][a-z0-9]{0,20}$/.test(String(c.id || ''))) return;
+if (typeof c.render !== 'function' && !(Array.isArray(c.fields) && c.fields.length)) return;
 if (!full || (c.admin && !admin)) return;
 const id = 'paSet_' + aid + '_' + c.id;
 want[id] = true;
@@ -1143,17 +1272,17 @@ det.innerHTML = '<summary class="set-sum"><span class="set-ico"></span><span cla
 const prev = c.after && /^[A-Za-z][A-Za-z0-9_-]{1,60}$/.test(String(c.after)) ? document.getElementById(c.after) : null;
 if (prev && prev.parentNode === help.parentNode) prev.parentNode.insertBefore(det, prev.nextSibling);
 else help.parentNode.insertBefore(det, help);
-det.addEventListener('toggle', () => { if (det.open) paSafe(() => c.render(det.querySelector('.set-body')), undefined, aid, 'settings ' + c.id); });
+det.addEventListener('toggle', () => { if (det.open) paSafe(() => paRenderSettingsCardBody(aid, def, c, det.querySelector('.set-body')), undefined, aid, 'settings ' + c.id); });
 }
 det.querySelector('.set-ico').textContent = c.icon || (v && v.icon) || '🧩';
-det.querySelector('.sa-title').textContent = paSafe(() => String(c.title()), aid);
-det.querySelector('.set-head small').textContent = paSafe(() => String(c.subtitle ? c.subtitle() : paName(aid)), '');
+det.querySelector('.sa-title').textContent = paFieldText(c.title) || paName(aid);
+det.querySelector('.set-head small').textContent = c.subtitle ? paFieldText(c.subtitle) : paName(aid);
 
 det.dataset.setGroup = /^[a-z]{2,20}$/.test(String(c.group || '')) ? PINN_VOCAB.value('settingsGroup', String(c.group)) : '';
 det.dataset.setSection = paSafe(() => String((typeof c.section === 'function' ? c.section() : c.section) || ''), '').slice(0, 60);
 det.dataset.setKeywords = (Array.isArray(c.keywords) ? c.keywords : []).map(k => String(k)).join(' ').slice(0, 300);
 det.dataset.setAdmin = c.admin ? '1' : '';
-if (det.open) paSafe(() => c.render(det.querySelector('.set-body')), undefined, aid, 'settings ' + c.id);
+if (det.open) paSafe(() => paRenderSettingsCardBody(aid, def, c, det.querySelector('.set-body')), undefined, aid, 'settings ' + c.id);
 });
 });
 document.querySelectorAll('details.pa-set-card').forEach(d => { if (!want[d.id]) d.remove(); });
@@ -1186,6 +1315,7 @@ push: 'addon.perm.push', smarthome: 'addon.perm.smarthome', location: 'addon.per
 
 const PA_EVENTS = {
 'app.ready': '', 'view.changed': '', 'data.synced': '', 'theme.changed': '',
+'settings.changed': '',
 'task.saved': 'tasks', 'task.done': 'tasks', 'event.saved': 'calendar', 'shopping.added': 'shopping', 'shopping.checked': 'shopping',
 };
 const paApis = {}; 
@@ -1388,6 +1518,11 @@ permissions: () => paPermsOf(id).slice(),
 isOn: () => !!paEntry(id),
 on: (name, fn) => paOn(id, name, fn),
 t: (key, vars) => tk(key, vars),
+settings: {
+get: (key, fallback) => paSafe(() => paSettingGet(id, key, fallback), fallback),
+set: (key, value) => paSafe(() => paSettingSet(id, key, value), false),
+all: () => paSafe(() => paSettingsAll(id), {}),
+},
 user: {
 current: () => paSafe(() => {
 const u = currentUser();

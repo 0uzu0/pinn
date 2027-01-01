@@ -36,6 +36,7 @@ const PA_PERM_KEYS = {
 // Events of the core: name -> permission needed to listen ('' = none)
 const PA_EVENTS = {
   'app.ready': '', 'view.changed': '', 'data.synced': '', 'theme.changed': '',
+  'settings.changed': '',
   'task.saved': 'tasks', 'task.done': 'tasks', 'event.saved': 'calendar', 'shopping.added': 'shopping', 'shopping.checked': 'shopping',
 };
 const paApis = {};          // add-on id -> its api object
@@ -244,6 +245,11 @@ function paApiFor(id) {
     isOn: () => !!paEntry(id),
     on: (name, fn) => paOn(id, name, fn),
     t: (key, vars) => tk(key, vars),
+    settings: {
+      get: (key, fallback) => paSafe(() => paSettingGet(id, key, fallback), fallback),
+      set: (key, value) => paSafe(() => paSettingSet(id, key, value), false),
+      all: () => paSafe(() => paSettingsAll(id), {}),
+    },
     user: {
       current: () => paSafe(() => {
         const u = currentUser();

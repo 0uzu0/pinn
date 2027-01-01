@@ -180,6 +180,29 @@ addons/<id>/
 该插件的页面、概览卡片、菜单项、快捷方式、事件监听（`api.on` 注册的全部条目）以及带 `data-pa-addon` 的脚本和样式标签，
 不需要刷新页面。卸载后刷新或重新拉取插件列表即可再次加载；插件自己写入的 `localStorage` 数据不会被删除。
 
+### 由核心渲染的设置字段（自 pinn. 2.9.10.4 起）
+
+设置卡片可以不写 `render(body)`，改为声明 `fields`，由 pinn. 按统一样式绘制表单，值保存在
+`localStorage["pinn.<id>.settings"]`（属于插件声明的 `pinn.<id>.` 前缀，会随数据清理一起删除）：
+
+```js
+settings: [{
+  id: 'main', icon: '🌱', title: () => tk('garden.title'), group: 'everyday',
+  fields: [
+    { key: 'notify', type: 'toggle', label: 'Remind me', default: true },
+    { key: 'days', type: 'number', label: 'Water every N days', min: 1, max: 30, default: 3, hint: 'Days between reminders' },
+    { key: 'mode', type: 'select', label: 'Mode', options: [{ value: 'light', label: 'Light' }, { value: 'full', label: 'Full' }], default: 'light' },
+  ],
+}]
+```
+
+支持的类型：`toggle`、`text`、`textarea`、`number`、`range`、`select`（`options` 可为字符串或 `{ value, label }`）、`color`；
+通用属性：`key`、`label`、`hint`、`default`、`min`、`max`、`step`、`maxLength`、`placeholder`。`title`/`subtitle`/`label`/`hint`
+都可以是函数。插件读取和写入这些值请用 `pinnAddon.api(id).settings.get(key, fallback)`、`.set(key, value)`、`.all()`（或
+`pinnAddon.getSetting(id, key, fallback)`）；每次修改后核心还会触发事件 `settings.changed`（`{ addon, key, value }`，无需权限），
+并调用注册对象上可选的 `settingsChanged(key, value)` 与 `sync()`。同一张卡片也可以同时声明 `fields` 和 `render(body)`，
+核心先画字段再调用 `render`。
+
 ### 3a. 核心接口（自 1.192.0 起，接口版本 12）
 
 不要使用下文的 pinn. 全局名称，而应使用这条固定、带版本号的通道。pinn. 内部变化时它保持不变，并且
