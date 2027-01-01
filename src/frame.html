@@ -879,5 +879,44 @@ const APP_VERSION = '{{VERSION}}';
   else install();
 })();
 </script>
+<!-- Recipes: memoise the pantry check (pcookCompute) by a cheap data signature so the recipes tab and the
+     "Cook from your pantry" modal share one run instead of matching every recipe twice. The signature covers
+     every input the check reads; any change to pantry, recipes, plan or favourites triggers a fresh run.
+     Inline keeps the startup chunks inside the performance budget. -->
+<script>
+(function () {
+  function install() {
+    var orig = window.pcookCompute;
+    if (typeof orig !== 'function' || orig.__pinnMemo) return;
+    var cache = { sig: '', list: null };
+    function signature() {
+      var parts = [
+        isoDate(new Date()),
+        typeof sysLocale === 'function' ? sysLocale() : '',
+        JSON.stringify(pantrySettings),
+        JSON.stringify(pantryItems),
+        JSON.stringify(mealPlan),
+        typeof recipeFavorites !== 'undefined' ? JSON.stringify(recipeFavorites) : ''
+      ];
+      for (var i = 0; i < recipes.length; i++) {
+        var r = recipes[i];
+        parts.push(r.id, r.title || '', r.prepTime || 0, r.cookTime || 0, (r.ingredients || []).join('\n'));
+      }
+      return parts.join('\u0001');
+    }
+    var wrapped = function () {
+      var sig = signature();
+      if (cache.list && cache.sig === sig) return cache.list;
+      var out = orig.apply(this, arguments);
+      cache = { sig: sig, list: out };
+      return out;
+    };
+    wrapped.__pinnMemo = true;
+    window.pcookCompute = wrapped;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
+  else install();
+})();
+</script>
 </body>
 </html>

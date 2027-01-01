@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-bbXUeQcLzS8S8E1aD+6k8f0Eb0mnPS1Ah004UanfBVY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11497,6 +11497,45 @@ html.dark .nt-pts li, html.dark .nt-empty { color: rgba(255,255,255,0.75); }
     }
     wrapped.__pinnDeferredRecipes = true;
     window.setView = wrapped;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
+  else install();
+})();
+</script>
+<!-- Recipes: memoise the pantry check (pcookCompute) by a cheap data signature so the recipes tab and the
+     "Cook from your pantry" modal share one run instead of matching every recipe twice. The signature covers
+     every input the check reads; any change to pantry, recipes, plan or favourites triggers a fresh run.
+     Inline keeps the startup chunks inside the performance budget. -->
+<script>
+(function () {
+  function install() {
+    var orig = window.pcookCompute;
+    if (typeof orig !== 'function' || orig.__pinnMemo) return;
+    var cache = { sig: '', list: null };
+    function signature() {
+      var parts = [
+        isoDate(new Date()),
+        typeof sysLocale === 'function' ? sysLocale() : '',
+        JSON.stringify(pantrySettings),
+        JSON.stringify(pantryItems),
+        JSON.stringify(mealPlan),
+        typeof recipeFavorites !== 'undefined' ? JSON.stringify(recipeFavorites) : ''
+      ];
+      for (var i = 0; i < recipes.length; i++) {
+        var r = recipes[i];
+        parts.push(r.id, r.title || '', r.prepTime || 0, r.cookTime || 0, (r.ingredients || []).join('\n'));
+      }
+      return parts.join('\u0001');
+    }
+    var wrapped = function () {
+      var sig = signature();
+      if (cache.list && cache.sig === sig) return cache.list;
+      var out = orig.apply(this, arguments);
+      cache = { sig: sig, list: out };
+      return out;
+    };
+    wrapped.__pinnMemo = true;
+    window.pcookCompute = wrapped;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
   else install();
