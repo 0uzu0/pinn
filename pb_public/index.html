@@ -2769,6 +2769,8 @@ body.mobile-mode #taskCount { flex-basis: 100%; }
 #ovSideCol { scrollbar-width: thin; overscroll-behavior: contain; }
 #ovSideCol > .ov-side-tile { flex: 0 0 auto; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 #ovSideCol > .ov-side-tile.ov-side-big { max-height: 72vh; }
+#ovBottomTiles .kz-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 2px; }
+#ovBottomTiles .kz-ico { width: 38px; height: 38px; }
 
 
 #mainGrid #addMealOverviewBtn,
@@ -11090,7 +11092,7 @@ const APP_VERSION = '3.0.0';
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js; 4 lazy group(s) in dist/lazy-*.js -->
 <script defer src="dist/app-1.js?v=8829be29f0"></script>
-<script defer src="dist/app-2.js?v=a04e2e39be"></script>
+<script defer src="dist/app-2.js?v=8dc66ff85d"></script>
 <script defer src="dist/app-3.js?v=0041c8db02"></script>
 <script defer src="dist/app-4.js?v=f006036246"></script>
 <script defer src="dist/app-5.js?v=56c6f6a218"></script>

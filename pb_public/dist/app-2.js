@@ -2370,6 +2370,18 @@ return el;
 }
 
 
+function overviewBottomRow(mainGrid) {
+let el = document.getElementById('ovBottomTiles');
+if (!el) {
+el = document.createElement('div');
+el.id = 'ovBottomTiles';
+el.className = 'hidden min-h-0 border-t';
+mainGrid.appendChild(el);
+}
+return el;
+}
+
+
 
 function overviewUndock() {
 const mainGrid = document.getElementById('mainGrid');
@@ -2377,9 +2389,20 @@ const sideCol = document.getElementById('ovSideCol');
 if (!mainGrid || !sideCol) return;
 Array.from(sideCol.children).forEach(sec => {
 sec.classList.remove('ov-side-tile', 'ov-side-big');
+sec.style.flex = ''; sec.style.minHeight = ''; sec.style.maxHeight = '';
 mainGrid.appendChild(sec);
 });
+const bottomRow = document.getElementById('ovBottomTiles');
+if (bottomRow) {
+Array.from(bottomRow.children).forEach(sec => {
+sec.style.minWidth = ''; sec.style.maxHeight = ''; sec.style.overflowY = ''; sec.style.overscrollBehavior = ''; sec.style.scrollbarWidth = '';
+mainGrid.appendChild(sec);
+});
+bottomRow.classList.add('hidden');
+bottomRow.style.display = ''; bottomRow.style.gridAutoFlow = ''; bottomRow.style.gridAutoColumns = ''; bottomRow.style.overflow = '';
+}
 sideCol.classList.add('hidden');
+sideCol.style.overflow = '';
 sideCol.style.gridColumn = '';
 sideCol.style.gridRow = '';
 }
@@ -2454,13 +2477,19 @@ sec.style.height = '';
 sec.style.gridColumn = '';
 sec.style.gridRow = '';
 sec.classList.remove('shrink-0', 'border-t', 'border-l', 'border-r', 'ov-side-tile', 'ov-side-big');
+sec.style.flex = ''; sec.style.minHeight = ''; sec.style.maxHeight = ''; sec.style.overflowY = '';
 
 if (sec.parentNode !== mainGrid) mainGrid.appendChild(sec);
 });
 const sideCol = overviewSideColumn(mainGrid);
+const bottomRow = overviewBottomRow(mainGrid);
 sideCol.classList.add('hidden');
 sideCol.style.gridColumn = '';
 sideCol.style.gridRow = '';
+bottomRow.classList.add('hidden');
+bottomRow.style.display = ''; bottomRow.style.gridAutoFlow = ''; bottomRow.style.gridAutoColumns = ''; bottomRow.style.overflow = '';
+bottomRow.style.gridColumn = '';
+bottomRow.style.gridRow = '';
 mainGrid.classList.remove('grid-cols-1', 'lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
 mainGrid.style.gridTemplateRows = '';
 mainGrid.style.gridTemplateColumns = '';
@@ -2496,22 +2525,39 @@ overviewGridColumns = calLeft ? '1.3fr minmax(0, 1fr)' : 'minmax(0, 1fr) 1.3fr';
 mainGrid.style.gridTemplateColumns = overviewGridColumns;
 
 
-mainGrid.style.gridTemplateRows = 'minmax(0, 1fr)';
+
+const dockBottom = others.filter(id => id === 'family' || id === 'shortcuts');
+const sideIds = others.filter(id => !dockBottom.includes(id));
+mainGrid.style.gridTemplateRows = dockBottom.length ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)';
 const cal = overviewSection('calendar');
 cal.style.gridColumn = calLeft ? '1' : '2';
 cal.style.gridRow = '1';
 cal.classList.add(calLeft ? 'border-r' : 'border-l');
 sideCol.classList.remove('hidden');
 sideCol.style.gridColumn = calLeft ? '2' : '1';
-sideCol.style.gridRow = '1';
+sideCol.style.gridRow = dockBottom.length ? '1 / span 2' : '1';
 sideCol.scrollTop = 0;
-others.forEach((id, i) => {
+if (dockBottom.length) {
+bottomRow.classList.remove('hidden');
+bottomRow.style.display = 'grid'; bottomRow.style.gridAutoFlow = 'column'; bottomRow.style.gridAutoColumns = 'minmax(0, 1fr)'; bottomRow.style.overflow = 'hidden';
+bottomRow.style.gridColumn = calLeft ? '1' : '2';
+bottomRow.style.gridRow = '2';
+dockBottom.forEach((id, k) => {
 const sec = overviewSection(id);
+bottomRow.appendChild(sec);
+sec.style.minWidth = '0'; sec.style.maxHeight = '34vh'; sec.style.overflowY = 'auto'; sec.style.overscrollBehavior = 'contain'; sec.style.scrollbarWidth = 'thin';
+if (k > 0) sec.classList.add('border-l');
+});
+}
+sideIds.forEach((id, i) => {
+const sec = overviewSection(id);
+if (!sec) return;
 sideCol.appendChild(sec);
 sec.classList.add('ov-side-tile', 'shrink-0');
-if (isBig(id)) sec.classList.add('ov-side-big');
+if (isBig(id)) { sec.classList.add('ov-side-big'); sec.style.flex = '1 1 0'; sec.style.minHeight = '0'; sec.style.maxHeight = 'none'; }
 if (i > 0) sec.classList.add('border-t');
 });
+sideCol.style.overflow = 'hidden';
 } else {
 
 overviewGridColumns = 'minmax(0, 1fr)';
