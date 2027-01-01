@@ -523,7 +523,7 @@ document.querySelectorAll('#smartHomeTabs [data-tab]').forEach(b => b.addEventLi
 function renderSmartDeviceList() {
   const list = document.getElementById('smartDeviceList');
   if (!smartDevices.length) {
-    list.innerHTML = `<p class="text-xs text-ink/40 italic">${escapeHtml(tk('smart.noDevices'))}</p>`;
+    list.innerHTML = PinnUI.state({ icon: '🔌', text: escapeHtml(tk('smart.noDevices')) });
   } else {
     list.innerHTML = smartDevices.map(d => {
       const missing = d.actions.filter(a => !smartHitReady({ device: d, action: a })).length;

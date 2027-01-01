@@ -320,12 +320,12 @@ function renderPantryCook() {
   const stock = pantryItems.filter(p => (pantryNum(p.qty) || 0) > 0).length;
   if (!recipes.length) {
     sub.textContent = '';
-    list.innerHTML = '<p class="text-sm text-ink/45 italic text-center py-6">' + escapeHtml(tk('pantry.cook.noRecipes')) + '</p>';
+    list.innerHTML = PinnUI.state({ icon: '🍲', text: escapeHtml(tk('pantry.cook.noRecipes')) });
     return;
   }
   if (!stock) {
     sub.textContent = '';
-    list.innerHTML = '<p class="text-sm text-ink/45 italic text-center py-6">' + escapeHtml(tk('pantry.cook.noStock')) + '</p>';
+    list.innerHTML = PinnUI.state({ icon: '🧺', text: escapeHtml(tk('pantry.cook.noStock')) });
     return;
   }
   pcookResults = pcookCompute();
@@ -335,7 +335,7 @@ function renderPantryCook() {
   if (pcookOnlyQuick) rows = rows.filter(x => x.quick);
   sub.textContent = tk('pantry.cook.stock', { n: stock }) + ' · ' + tk('pantry.cook.checked', { n: pcookResults.length });
   if (!rows.length) {
-    list.innerHTML = `<p class="text-sm text-ink/45 italic text-center py-6">${escapeHtml(pcookOnlyExpiring ? tk('pantry.cook.noneExpiring') : tk('pantry.cook.noneMatch'))}</p>`;
+    list.innerHTML = PinnUI.state({ icon: '🔍', text: escapeHtml(pcookOnlyExpiring ? tk('pantry.cook.noneExpiring') : tk('pantry.cook.noneMatch')) });
     return;
   }
   // since 1.161.0: without a filter the recipes that use up soon-expiring items come first (at most 3, only if
@@ -1165,7 +1165,7 @@ function renderFinRecurringEditor() {
     (finRecIsRunning(a, todayIso) ? 0 : 1) - (finRecIsRunning(b, todayIso) ? 0 : 1)
     || (finRecNext(a, todayIso) || '9999').localeCompare(finRecNext(b, todayIso) || '9999'));
   if (!list.length) {
-    wrap.innerHTML = '<p class="text-xs text-ink/40 italic">' + escapeHtml(tk('fin.settings.noRecurring')) + '</p>';
+    wrap.innerHTML = PinnUI.state({ icon: '🔁', text: escapeHtml(tk('fin.settings.noRecurring')) });
     return;
   }
   const running = list.filter(r => finRecIsRunning(r, todayIso));
