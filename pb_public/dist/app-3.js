@@ -730,7 +730,9 @@ document.getElementById('periodLabel').textContent = String(year);
 const todayISO = isoDate(new Date());
 const weekdayLabels = calWeekdayLabels('narrow');
 const body = document.getElementById('calendarBody');
+const _tMarks = performance.now();
 const marks = calYearMarks(year);
+const _tLayers = performance.now();
 const meals = calShowMeals();
 
 
@@ -789,7 +791,7 @@ if (currentView === 'overview') calViewRemember('mode', 'month');
 document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'month'));
 renderCalendar();
 }));
-console.info('[pinn-prof] year view: setup+marks ' + Math.round(_t1 - _t0) + 'ms (' + events.length + ' events, ' + Object.keys(marks).length + ' marked days), html ' + Math.round(_t2 - _t1) + 'ms, listeners ' + Math.round(performance.now() - _t2) + 'ms');
+console.info('[pinn-prof] year view: setup ' + Math.round(_tMarks - _t0) + 'ms, yearMarks ' + Math.round(_tLayers - _tMarks) + 'ms, sets ' + Math.round(_t1 - _tLayers) + 'ms, html ' + Math.round(_t2 - _t1) + 'ms, listeners ' + Math.round(performance.now() - _t2) + 'ms (' + events.length + ' events, ' + Object.keys(marks).length + ' marked days)');
 }
  
 

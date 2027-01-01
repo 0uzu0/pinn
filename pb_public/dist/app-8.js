@@ -762,11 +762,15 @@ function paHas(name) { return !!paProvider(name); }
 
 function paCallAll(name, ...args) {
 const out = [];
+const _t0 = name === 'calendar.yearMarks' && typeof performance !== 'undefined' ? performance.now() : 0;
 Object.keys(paDefs).forEach(id => {
 const fn = paProvides(paDefs[id].provides, name);
 if (!fn || !paEntry(id)) return;
+const _t = _t0 ? performance.now() : 0;
 try { out.push(fn(...args)); } catch (e) { if (typeof paReport === 'function') paReport(id, name, e); else console.warn('[Add-ons] ' + id + ' ' + name, e); }
+if (_t0) console.info('[pinn-prof] paCallAll ' + name + ' -> ' + id + ' ' + Math.round(performance.now() - _t) + 'ms');
 });
+if (_t0) console.info('[pinn-prof] paCallAll ' + name + ' total ' + Math.round(performance.now() - _t0) + 'ms');
 return out;
 }
 function paCall(name, ...args) {
