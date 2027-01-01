@@ -75,7 +75,6 @@ let finCategoryFilter = null;
 let finFlushing = false;
 let finRetryTimer = null;
 let finQueueMemory = null;
-let finToastTimer = null;
 const LS_FIN_TAB = 'pinn.finance.tab';
 // An expense of the server or of the device cache -> the app's model (English since 2.0.0; until then the fund was
 // called "kasse" – a device cache of that time is still read, add-ons get a hidden getter "kasse")

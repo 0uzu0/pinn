@@ -3199,6 +3199,23 @@ return real.concat(finRecurringEntries(startIso, endIso));
 (window.PINN_PARTS = window.PINN_PARTS || []).push('finrec');
 
 ;
+/* js/toast.js */
+
+
+let finToastTimer = null;
+function finShowToast(text, isError = false) {
+const el = document.getElementById('finToast');
+if (!el) return;
+el.textContent = text;
+el.style.background = isError ? FIN_RED : '';
+el.classList.remove('hidden');
+clearTimeout(finToastTimer);
+finToastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 5000 : 3500);
+}
+window.PinnToast = { show: finShowToast };
+(window.PINN_PARTS = window.PINN_PARTS || []).push('toast');
+
+;
 /* js/finance.js */
 
 
@@ -3218,7 +3235,6 @@ let finCategoryFilter = null;
 let finFlushing = false;
 let finRetryTimer = null;
 let finQueueMemory = null;
-let finToastTimer = null;
 const LS_FIN_TAB = 'pinn.finance.tab';
 
 

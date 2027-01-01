@@ -1151,16 +1151,6 @@ document.getElementById('saveFinPocketBtn').addEventListener('click', savePocket
 document.getElementById('finPocketAmount').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); savePocketFromModal(); } });
 wireModalOutsideClick('finPocketModal', closePocketModal);
 }
- 
-function finShowToast(text, isError = false) {
-const el = document.getElementById('finToast');
-if (!el) return;
-el.textContent = text;
-el.style.background = isError ? FIN_RED : '';
-el.classList.remove('hidden');
-clearTimeout(finToastTimer);
-finToastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 5000 : 3500);
-}
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('savings');
 

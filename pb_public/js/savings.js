@@ -1223,16 +1223,5 @@ function initSavingsAndAllowanceUi() {
   wireModalOutsideClick('finPocketModal', closePocketModal);
 }
 
-/* ---------- Short feedback at the bottom ---------- */
-function finShowToast(text, isError = false) {
-  const el = document.getElementById('finToast');
-  if (!el) return;
-  el.textContent = text;
-  el.style.background = isError ? FIN_RED : '';
-  el.classList.remove('hidden');
-  clearTimeout(finToastTimer);
-  finToastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 5000 : 3500);
-}
-
 // Marks this file as loaded – the start check in index.html reports missing app files
 (window.PINN_PARTS = window.PINN_PARTS || []).push('savings');
