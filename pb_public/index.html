@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-bbXUeQcLzS8S8E1aD+6k8f0Eb0mnPS1Ah004UanfBVY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xW11MH5X0bpPkPns6Nmo1XgoPI1UYbagrV0kMd5p3zY=' 'sha256-u3KSIhWgfM++8omaBqxueyaS9Jwynj46173X1zGEAx0=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-Dmw+7jDy+72ZEWMoLPpm3mS7hfYL3jfvKhiLbVjrWiU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-bbXUeQcLzS8S8E1aD+6k8f0Eb0mnPS1Ah004UanfBVY=' 'sha256-Ly6KFyhtNMjuArbVM0DmYfqCd+caAL9ibFmO2d3XSfc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,7 +33,7 @@
        pb_public/vendor/tesseract/tesseract.min.js + worker.min.js, core/ (tesseract-core*.wasm.js),
          lang/deu.traineddata.gz (text recognition for "Foto einlesen" in recipes, only loaded when needed) -->
 <link rel="stylesheet" href="vendor/pinn.css?v=84f764ca0a">
-<!-- 37 stylesheets inline, put together by src/build.js -->
+<!-- 38 stylesheets inline, put together by src/build.js -->
 <style data-pinn-app="app">
 
 
@@ -562,6 +562,28 @@ html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
 #fzModalBody, #fzModal2Body { font-size: var(--fs-md); line-height: 1.58; }
 #fzModalBody label, #fzModal2Body label { line-height: 1.45; }
 #fzModalBody p, #fzModal2Body p, .pinn-addon-page p { overflow-wrap: break-word; }
+
+
+.ui-page-head { padding: var(--sp-4) var(--sp-4) var(--sp-3); flex-shrink: 0; }
+@media (min-width: 640px) { .ui-page-head { padding-left: var(--sp-6); padding-right: var(--sp-6); } }
+.ui-page-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.ui-page-title { font-family: var(--font-head); font-size: var(--fs-title); font-weight: var(--fw-semibold); line-height: var(--lh-tight); letter-spacing: 0; }
+.ui-page-actions { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
+.ui-card { border-radius: var(--r-lg); box-shadow: var(--e-1); }
+.ui-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-5) var(--sp-4); text-align: center; }
+.ui-state-icon { font-size: var(--fs-hero); line-height: 1; }
+.ui-state-title { font-family: var(--font-head); font-size: var(--fs-title); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
+.ui-state-text { font-size: var(--fs-sm); line-height: var(--lh-body); max-width: 30rem; }
+.ui-state-action { margin-top: var(--sp-1); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); background: var(--c-pine); color: #fff; font-size: var(--fs-md); font-weight: var(--fw-medium); cursor: pointer; }
+.ui-skel { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); }
+.ui-skel span { height: var(--sp-3); border-radius: var(--r-sm); background: rgba(127,127,127,.16); }
+.ui-skel span:nth-child(1) { width: 60%; }
+.ui-skel span:nth-child(2) { width: 90%; }
+.ui-skel span:nth-child(3) { width: 75%; }
+@media (prefers-reduced-motion: no-preference) {
+.ui-skel span { animation: ui-skel-pulse 1.4s ease-in-out infinite; }
+@keyframes ui-skel-pulse { 50% { opacity: .45; } }
+}
 
 
  
@@ -6530,10 +6552,10 @@ return v === null ? '' : v;
     <!-- RIGHT-2: tasks -->
     <section id="taskSection" class="min-h-0 flex flex-col bg-white/40 border-l border-ink/10">
 
-      <div class="px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-        <div class="flex items-center justify-between gap-3">
+      <div class="ui-page-head border-b border-ink/10">
+        <div class="ui-page-head-row">
           <div class="flex items-baseline gap-2 flex-wrap min-w-0">
-            <h2 data-tk="tasks.title" class="font-head text-lg">任务</h2>
+            <h2 data-tk="tasks.title" class="ui-page-title">任务</h2>
             <span id="taskCount" class="text-xs text-ink/40" data-tk-attr="title:tasks.doneOfTotal" title="Done / total"></span>
           </div>
           <button id="openTaskModalBtn" class="px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition whitespace-nowrap shrink-0" data-tk-attr="title:tasks.add" title="Add task">+<span class="hidden sm:inline"> <span data-tk="tasks.add">添加任务</span></span></button>
@@ -6549,7 +6571,7 @@ return v === null ? '' : v;
 
       <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4">
         <div id="taskList" class="flex flex-col gap-3"></div>
-        <p id="emptyTasks" data-tk="tasks.empty" class="text-sm text-ink/40 italic mt-2">还没有任务——添加一个吧。</p>
+        <div id="emptyTasks" class="hidden"></div>
       </div>
     </section>
 
@@ -6874,10 +6896,10 @@ return v === null ? '' : v;
     </section>
 
     <section id="documentsSection" class="hidden min-h-0 flex-col bg-white/40">
-      <div class="px-4 sm:px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-        <div class="flex items-center justify-between gap-3">
-          <h2 data-tk="nav.documents" class="font-head text-lg">文档</h2>
-          <div class="flex items-center gap-2 shrink-0">
+      <div class="ui-page-head border-b border-ink/10">
+        <div class="ui-page-head-row">
+          <h2 data-tk="nav.documents" class="ui-page-title">文档</h2>
+          <div class="ui-page-actions">
             <button data-tk-attr="aria-label:cat.categories;title:cat.categories" id="openDocCategoriesBtn" type="button" class="w-9 h-9 rounded-lg border border-ink/15 text-ink/60 hover:text-pine hover:border-pine transition grid place-items-center" aria-label="Categories" title="Categories">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg>
             </button>
@@ -11054,9 +11076,9 @@ const APP_VERSION = '2.9.10.3';
 <script defer src="dist/app-1.js?v=431910cc3f"></script>
 <script defer src="dist/app-2.js?v=416ae47c5b"></script>
 <script defer src="dist/app-3.js?v=bc3c822070"></script>
-<script defer src="dist/app-4.js?v=1f6445951b"></script>
+<script defer src="dist/app-4.js?v=45d498838c"></script>
 <script defer src="dist/app-5.js?v=7502e40e2a"></script>
-<script defer src="dist/app-6.js?v=643d9475f8"></script>
+<script defer src="dist/app-6.js?v=b905d136c9"></script>
 <script defer src="dist/app-7.js?v=bda35f45ab"></script>
 <script defer src="dist/app-8.js?v=25eb82fc0e"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
@@ -11539,6 +11561,25 @@ html.dark .nt-pts li, html.dark .nt-empty { color: rgba(255,255,255,0.75); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
   else install();
+})();
+</script>
+<!-- Shared page templates (since 2.9.10.4): markup for generated loading / empty / error states.
+     Styles live in css/ui.css; the helper is inline to keep the startup chunks inside the performance budget. -->
+<script>
+(function () {
+  function loading(text) {
+    return '<div class="ui-skel" role="status" aria-label="' + (text || '') + '"><span></span><span></span><span></span></div>';
+  }
+  function state(o) {
+    o = o || {};
+    var h = '<div class="ui-state"' + (o.kind === 'error' ? ' role="alert"' : '') + '>';
+    if (o.icon) h += '<div class="ui-state-icon" aria-hidden="true">' + o.icon + '</div>';
+    if (o.title) h += '<div class="ui-state-title">' + o.title + '</div>';
+    if (o.text) h += '<div class="ui-state-text text-ink/50">' + o.text + '</div>';
+    if (o.actionLabel) h += '<button type="button" class="ui-state-action">' + o.actionLabel + '</button>';
+    return h + '</div>';
+  }
+  window.PinnUI = { state: state, loading: loading };
 })();
 </script>
 </body>

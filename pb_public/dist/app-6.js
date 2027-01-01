@@ -5066,7 +5066,7 @@ if (dl) chips.push(`<span class="vt-chip ${dl.tone}">${escapeHtml(i18nT(dl.label
 if (d.amount > 0) chips.push(`<span class="text-[11px] text-ink/45">${escapeHtml(fmtEur(d.amount))}</span>`);
 if (d.pending) chips.push(`<span class="vt-chip muted">${docUploadingKey === d.id ? tk('home.transferring') : (navigator.onLine ? tk('doc.waiting') : tk('home.willSubmitted'))}</span>`);
 return `
-    <button type="button" class="doc-row w-full flex items-center gap-3 rounded-2xl bg-white border border-ink/10 shadow-sm p-2.5 text-left transition${d.pending ? ' is-pending' : ''}" data-docopen="${escapeHtml(d.id)}">
+    <button type="button" class="doc-row ui-card w-full flex items-center gap-3 bg-white border border-ink/10 p-2.5 text-left transition${d.pending ? ' is-pending' : ''}" data-docopen="${escapeHtml(d.id)}">
       ${docThumbHtml(d)}
       <span class="flex-1 min-w-0">
         <span class="block text-sm font-medium truncate">${d.visible ? ('<span title="' + escapeHtml(tk('doc.notVisibleWholeFamily')) + '">🔒 </span>') : ''}${escapeHtml(d.title || tk('search.type.doc'))}</span>
@@ -5229,15 +5229,10 @@ if (!html) {
 listEl.innerHTML = '';
 const filtered = !!(q || docFilterCategory || docFilterMember || docOnlyDue);
 emptyEl.innerHTML = (all.length || filtered)
-? ('<p class="text-sm text-ink/40 italic text-center py-6">' + tk('doc.noDocumentsSelection') + '</p>')
-: `<div class="rounded-2xl bg-white border border-dashed border-ink/20 p-6 text-center">
-          <div class="text-3xl mb-2">🗂️</div>
-          <div class="font-head text-lg mb-1">${tk('doc.noDocumentsYet')}</div>
-          <p class="text-xs text-ink/50 mb-4">${tk('doc.doctorsLettersReceiptsWarranty')}</p>
-          <button type="button" id="docEmptyAddBtn" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">${tk('doc.addFirstDocument')}</button>
-        </div>`;
+? PinnUI.state({ icon: '🔍', text: tk('doc.noDocumentsSelection') })
+: PinnUI.state({ icon: '🗂️', title: tk('doc.noDocumentsYet'), text: tk('doc.doctorsLettersReceiptsWarranty'), actionLabel: tk('doc.addFirstDocument') });
 emptyEl.classList.remove('hidden');
-const b = document.getElementById('docEmptyAddBtn');
+const b = emptyEl.querySelector('.ui-state-action');
 if (b) b.addEventListener('click', () => openDocEditModal());
 } else {
 emptyEl.classList.add('hidden');

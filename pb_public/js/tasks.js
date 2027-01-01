@@ -36,14 +36,14 @@ function renderTasks() {
 
   if (!taskRecordsLoaded) {
     count.textContent = '';
-    empty.textContent = tk('tasks.loading');
+    empty.innerHTML = PinnUI.loading(tk('tasks.loading'));
     empty.classList.remove('hidden');
     return;
   }
   // Counter: done / all displayed tasks (e.g. 3/8)
   const doneCount = visibleItems.filter(t => t.done).length;
   count.textContent = visibleItems.length ? `${doneCount}/${visibleItems.length}` : '';
-  empty.textContent = tk('tasks.empty');
+  empty.innerHTML = PinnUI.state({ icon: '📝', text: tk('tasks.empty') });
   empty.classList.toggle('hidden', visibleItems.length > 0);
 
   sorted.forEach(task => {
@@ -65,7 +65,7 @@ function renderTasks() {
     const taskPlan = shoppingPlanForTask(task.id);
     const opensShopping = !taskAct && !!(taskPlan && taskPlan.listIds.some(id => getShoppingList(id)) && isViewAllowed('lists'));
     const card = document.createElement('div');
-    card.className = 'rounded-xl border border-ink/10 bg-white overflow-hidden fade-in flex' + (opensShopping || taskAct ? ' task-card-shopping' : '') + (task.done ? ' opacity-50' : '') + (matchesActiveMemberFilter(task) ? '' : ' opacity-30');
+    card.className = 'ui-card border border-ink/10 bg-white overflow-hidden fade-in flex' + (opensShopping || taskAct ? ' task-card-shopping' : '') + (task.done ? ' opacity-50' : '') + (matchesActiveMemberFilter(task) ? '' : ' opacity-30');
     card.innerHTML = `
       <div class="w-1.5 shrink-0 flex flex-col">${barSegments}</div>
       <div class="flex-1 min-w-0 px-3 py-2.5">

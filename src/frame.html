@@ -445,6 +445,7 @@
 </script>
 <link rel="stylesheet" href="css/tokens.css?v={{VERSION}}">
 <link rel="stylesheet" href="css/base.css?v={{VERSION}}">
+<link rel="stylesheet" href="css/ui.css?v={{VERSION}}">
 <link rel="stylesheet" href="css/mobile.css?v={{VERSION}}">
 <link rel="stylesheet" href="css/settings.css?v={{VERSION}}">
 <link rel="stylesheet" href="css/sidebar.css?v={{VERSION}}">
@@ -916,6 +917,25 @@ const APP_VERSION = '{{VERSION}}';
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
   else install();
+})();
+</script>
+<!-- Shared page templates (since 2.9.10.4): markup for generated loading / empty / error states.
+     Styles live in css/ui.css; the helper is inline to keep the startup chunks inside the performance budget. -->
+<script>
+(function () {
+  function loading(text) {
+    return '<div class="ui-skel" role="status" aria-label="' + (text || '') + '"><span></span><span></span><span></span></div>';
+  }
+  function state(o) {
+    o = o || {};
+    var h = '<div class="ui-state"' + (o.kind === 'error' ? ' role="alert"' : '') + '>';
+    if (o.icon) h += '<div class="ui-state-icon" aria-hidden="true">' + o.icon + '</div>';
+    if (o.title) h += '<div class="ui-state-title">' + o.title + '</div>';
+    if (o.text) h += '<div class="ui-state-text text-ink/50">' + o.text + '</div>';
+    if (o.actionLabel) h += '<button type="button" class="ui-state-action">' + o.actionLabel + '</button>';
+    return h + '</div>';
+  }
+  window.PinnUI = { state: state, loading: loading };
 })();
 </script>
 </body>

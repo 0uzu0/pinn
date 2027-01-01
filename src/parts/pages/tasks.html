@@ -1,10 +1,10 @@
     <!-- RIGHT-2: tasks -->
     <section id="taskSection" class="min-h-0 flex flex-col bg-white/40 border-l border-ink/10">
 
-      <div class="px-6 pt-4 pb-3 border-b border-ink/10 shrink-0">
-        <div class="flex items-center justify-between gap-3">
+      <div class="ui-page-head border-b border-ink/10">
+        <div class="ui-page-head-row">
           <div class="flex items-baseline gap-2 flex-wrap min-w-0">
-            <h2 data-tk="tasks.title" class="font-head text-lg">任务</h2>
+            <h2 data-tk="tasks.title" class="ui-page-title">任务</h2>
             <span id="taskCount" class="text-xs text-ink/40" data-tk-attr="title:tasks.doneOfTotal" title="Done / total"></span>
           </div>
           <button id="openTaskModalBtn" class="px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition whitespace-nowrap shrink-0" data-tk-attr="title:tasks.add" title="Add task">+<span class="hidden sm:inline"> <span data-tk="tasks.add">添加任务</span></span></button>
@@ -20,6 +20,6 @@
 
       <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4">
         <div id="taskList" class="flex flex-col gap-3"></div>
-        <p id="emptyTasks" data-tk="tasks.empty" class="text-sm text-ink/40 italic mt-2">还没有任务——添加一个吧。</p>
+        <div id="emptyTasks" class="hidden"></div>
       </div>
     </section>
