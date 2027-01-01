@@ -3856,31 +3856,9 @@ function safeRender(name, fn) {
 try { return fn(); }
 catch (err) { console.error('[pinn.] render failed: ' + name, err); return undefined; }
 }
-function setView(view) {
-view = viewNew(view); 
-
-const settingsTop = view === 'account';
-if (settingsTop) view = 'settings';
-if (!isViewAllowed(view)) view = firstAllowedView(); 
-if (view === 'account') view = 'settings';
 
 
-if (typeof lazyRequestView === 'function' && lazyRequestView(view)) return;
-const perfStart = (window.PinnPerf && window.performance && performance.now) ? performance.now() : 0;
-try { if (typeof mlsCheck === 'function') mlsCheck(view); } catch (e) {   }
-const isNavigatingToNewView = view !== currentView;
-if (isNavigatingToNewView && (view === 'overview' || view === 'recipes')) {
-weekSliderNeedsAutoScroll = true;
-}
-currentView = view;
-try { if (typeof viewPollSync === 'function') viewPollSync(); } catch (e) {   }
-try { if (typeof paCallAll === 'function') paCallAll('view.changed', view); } catch (e) {   }
-if (typeof paEmit === 'function') paEmit('view.changed', view); 
-try { if (typeof nbOnView === 'function') nbOnView(); } catch (e) {   }
-try { if (typeof setmOnView === 'function') setmOnView(view); } catch (e) {   }
-try { if (typeof ztOnView === 'function') ztOnView(view); } catch (e) {   }
-if (view !== 'overview') { expandedMealCardId = null; }
-applyMealCardLayout();
+function showSection(view, settingsTop, addonView, calHost, isNavigatingToNewView, perfStart) {
 const mainGrid = document.getElementById('mainGrid');
 const settingsView = document.getElementById('settingsView');
 const calendarSection = document.getElementById('calendarSection');
@@ -3906,9 +3884,6 @@ document.querySelectorAll('.bottom-tab-item').forEach(btn => {
 btn.classList.toggle('active', btn.dataset.view === navView);
 });
 
-const addonView = typeof paViewInfo === 'function' ? paViewInfo(view) : null;
-
-const calHost = !!(addonView && typeof paIsCalendarView === 'function' && paIsCalendarView(view));
 if (typeof paHidePages === 'function') paHidePages(addonView && !calHost ? view : '');
 if (typeof paCalHostSync === 'function') paCalHostSync(view);
 if (addonView && !calHost) {
@@ -3921,7 +3896,7 @@ famStopPolling();
 paShowPage(view);
 setSidebar(false);
 if (perfStart) PinnPerf.viewDone(view, perfStart);
-return;
+return false;
 }
 if (view === 'settings') {
 mainGrid.classList.add('hidden');
@@ -3934,7 +3909,7 @@ if (settingsTop) { const sc = document.getElementById('settingsScroll'); if (sc)
 safeRender('settings', renderSettings);
 setSidebar(false);
 if (perfStart) PinnPerf.viewDone(view, perfStart);
-return;
+return false;
 }
 settingsView.classList.add('hidden');
 settingsView.classList.remove('flex', 'flex-col');
@@ -4104,6 +4079,11 @@ safeRender('family-tile', renderFamilyTile);
 safeRender('cancellations', renderContractTile);
 safeRender('shortcuts', renderShortcutsTile);
 }
+return true;
+}
+
+function renderFor(view, calHost, perfStart) {
+const recipeControls = document.getElementById('recipeControls');
 
 document.querySelectorAll('.task-kind-tabs .ls-tab').forEach(b => {
 b.classList.toggle('active', b.dataset.taskKind === view);
@@ -4125,6 +4105,36 @@ if (view === 'overview' || view === 'recipes') safeRender('recipes', renderRecip
 if (view === 'overview' || view === 'tasks') safeRender('tasks', renderTasks);
 setSidebar(false);
 if (perfStart) PinnPerf.viewDone(view, perfStart);
+}
+function setView(view) {
+view = viewNew(view); 
+
+const settingsTop = view === 'account';
+if (settingsTop) view = 'settings';
+if (!isViewAllowed(view)) view = firstAllowedView(); 
+if (view === 'account') view = 'settings';
+
+
+if (typeof lazyRequestView === 'function' && lazyRequestView(view)) return;
+const perfStart = (window.PinnPerf && window.performance && performance.now) ? performance.now() : 0;
+try { if (typeof mlsCheck === 'function') mlsCheck(view); } catch (e) {   }
+const isNavigatingToNewView = view !== currentView;
+if (isNavigatingToNewView && (view === 'overview' || view === 'recipes')) {
+weekSliderNeedsAutoScroll = true;
+}
+currentView = view;
+try { if (typeof viewPollSync === 'function') viewPollSync(); } catch (e) {   }
+try { if (typeof paCallAll === 'function') paCallAll('view.changed', view); } catch (e) {   }
+if (typeof paEmit === 'function') paEmit('view.changed', view); 
+try { if (typeof nbOnView === 'function') nbOnView(); } catch (e) {   }
+try { if (typeof setmOnView === 'function') setmOnView(view); } catch (e) {   }
+try { if (typeof ztOnView === 'function') ztOnView(view); } catch (e) {   }
+if (view !== 'overview') { expandedMealCardId = null; }
+applyMealCardLayout();
+const addonView = typeof paViewInfo === 'function' ? paViewInfo(view) : null;
+const calHost = !!(addonView && typeof paIsCalendarView === 'function' && paIsCalendarView(view));
+if (!showSection(view, settingsTop, addonView, calHost, isNavigatingToNewView, perfStart)) return;
+renderFor(view, calHost, perfStart);
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
 document.querySelectorAll('.task-kind-tabs .ls-tab').forEach(btn => btn.addEventListener('click', () => {

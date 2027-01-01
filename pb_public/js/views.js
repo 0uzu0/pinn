@@ -94,31 +94,9 @@ function safeRender(name, fn) {
   catch (err) { console.error('[pinn.] render failed: ' + name, err); return undefined; }
 }
 
-function setView(view) {
-  view = viewNew(view); // a former page ID (until 2.0.0) is still understood
-  // Since 1.164.0 the account is part of the settings: "account" opens the settings at the top ("Logged in as")
-  const settingsTop = view === 'account';
-  if (settingsTop) view = 'settings';
-  if (!isViewAllowed(view)) view = firstAllowedView(); // Guests: locked menus
-  if (view === 'account') view = 'settings';
-  // Lazy script groups (js/lazyload.js): if this page still needs its scripts, they are fetched first and the
-  // navigation is resumed by setView(view) afterwards; a failed load keeps the current page and shows a notice.
-  if (typeof lazyRequestView === 'function' && lazyRequestView(view)) return;
-  const perfStart = (window.PinnPerf && window.performance && performance.now) ? performance.now() : 0;
-  try { if (typeof mlsCheck === 'function') mlsCheck(view); } catch (e) { /* menu lock (js/menulock.js): never block navigation by an error */ }
-  const isNavigatingToNewView = view !== currentView;
-  if (isNavigatingToNewView && (view === 'overview' || view === 'recipes')) {
-    weekSliderNeedsAutoScroll = true;
-  }
-  currentView = view;
-  try { if (typeof viewPollSync === 'function') viewPollSync(); } catch (e) { /* page timers (js/basics.js) */ }
-  try { if (typeof paCallAll === 'function') paCallAll('view.changed', view); } catch (e) { /* add-ons: e.g. the shopping notice hides on the lists page */ }
-  if (typeof paEmit === 'function') paEmit('view.changed', view);   // event for pinnAddon.api(id).on (since 1.192.0)
-  try { if (typeof nbOnView === 'function') nbOnView(); } catch (e) { /* menu bar at the bottom (js/menubar.js, since 1.181.0) */ }
-  try { if (typeof setmOnView === 'function') setmOnView(view); } catch (e) { /* settings menu (js/settingsmenu.js, since 1.184.0) */ }
-  try { if (typeof ztOnView === 'function') ztOnView(view); } catch (e) { /* back button (js/returnkey.js, since 1.184.0) */ }
-  if (view !== 'overview') { expandedMealCardId = null; }
-  applyMealCardLayout();
+// Shows the container of a page (DOM classes, nav highlight, per-view branches). Returns false when
+// the page was already fully handled here (add-on page, settings); setView then skips renderFor().
+function showSection(view, settingsTop, addonView, calHost, isNavigatingToNewView, perfStart) {
   const mainGrid = document.getElementById('mainGrid');
   const settingsView = document.getElementById('settingsView');
   const calendarSection = document.getElementById('calendarSection');
@@ -146,9 +124,6 @@ function setView(view) {
   });
 
   // Pages of add-ons (js/extensions.js, since 1.171.0): the add-on draws its own page in its container
-  const addonView = typeof paViewInfo === 'function' ? paViewInfo(view) : null;
-  // a calendar page of an add-on (since 1.188.0) is built like "Events", with the bar of the add-on above the calendar
-  const calHost = !!(addonView && typeof paIsCalendarView === 'function' && paIsCalendarView(view));
   if (typeof paHidePages === 'function') paHidePages(addonView && !calHost ? view : '');
   if (typeof paCalHostSync === 'function') paCalHostSync(view);
   if (addonView && !calHost) {
@@ -161,7 +136,7 @@ function setView(view) {
     paShowPage(view);
     setSidebar(false);
     if (perfStart) PinnPerf.viewDone(view, perfStart);
-    return;
+    return false;
   }
 
   if (view === 'settings') {
@@ -175,7 +150,7 @@ function setView(view) {
     safeRender('settings', renderSettings);
     setSidebar(false);
     if (perfStart) PinnPerf.viewDone(view, perfStart);
-    return;
+    return false;
   }
 
   settingsView.classList.add('hidden');
@@ -347,7 +322,13 @@ function setView(view) {
     safeRender('cancellations', renderContractTile);
     safeRender('shortcuts', renderShortcutsTile);
   }
+  return true;
+}
 
+
+// Rebuilds what the target page shows: tabs, controls and the renders of the page itself.
+function renderFor(view, calHost, perfStart) {
+  const recipeControls = document.getElementById('recipeControls');
   // Switch tasks | household (not in the overview)
   document.querySelectorAll('.task-kind-tabs .ls-tab').forEach(b => {
     b.classList.toggle('active', b.dataset.taskKind === view);
@@ -371,6 +352,39 @@ function setView(view) {
   if (view === 'overview' || view === 'tasks') safeRender('tasks', renderTasks);
   setSidebar(false);
   if (perfStart) PinnPerf.viewDone(view, perfStart);
+}
+
+
+function setView(view) {
+  view = viewNew(view); // a former page ID (until 2.0.0) is still understood
+  // Since 1.164.0 the account is part of the settings: "account" opens the settings at the top ("Logged in as")
+  const settingsTop = view === 'account';
+  if (settingsTop) view = 'settings';
+  if (!isViewAllowed(view)) view = firstAllowedView(); // Guests: locked menus
+  if (view === 'account') view = 'settings';
+  // Lazy script groups (js/lazyload.js): if this page still needs its scripts, they are fetched first and the
+  // navigation is resumed by setView(view) afterwards; a failed load keeps the current page and shows a notice.
+  if (typeof lazyRequestView === 'function' && lazyRequestView(view)) return;
+  const perfStart = (window.PinnPerf && window.performance && performance.now) ? performance.now() : 0;
+  try { if (typeof mlsCheck === 'function') mlsCheck(view); } catch (e) { /* menu lock (js/menulock.js): never block navigation by an error */ }
+  const isNavigatingToNewView = view !== currentView;
+  if (isNavigatingToNewView && (view === 'overview' || view === 'recipes')) {
+    weekSliderNeedsAutoScroll = true;
+  }
+  currentView = view;
+  try { if (typeof viewPollSync === 'function') viewPollSync(); } catch (e) { /* page timers (js/basics.js) */ }
+  try { if (typeof paCallAll === 'function') paCallAll('view.changed', view); } catch (e) { /* add-ons: e.g. the shopping notice hides on the lists page */ }
+  if (typeof paEmit === 'function') paEmit('view.changed', view);   // event for pinnAddon.api(id).on (since 1.192.0)
+  try { if (typeof nbOnView === 'function') nbOnView(); } catch (e) { /* menu bar at the bottom (js/menubar.js, since 1.181.0) */ }
+  try { if (typeof setmOnView === 'function') setmOnView(view); } catch (e) { /* settings menu (js/settingsmenu.js, since 1.184.0) */ }
+  try { if (typeof ztOnView === 'function') ztOnView(view); } catch (e) { /* back button (js/returnkey.js, since 1.184.0) */ }
+  if (view !== 'overview') { expandedMealCardId = null; }
+  applyMealCardLayout();
+  const addonView = typeof paViewInfo === 'function' ? paViewInfo(view) : null;
+  const calHost = !!(addonView && typeof paIsCalendarView === 'function' && paIsCalendarView(view));
+
+  if (!showSection(view, settingsTop, addonView, calHost, isNavigatingToNewView, perfStart)) return;
+  renderFor(view, calHost, perfStart);
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
 document.querySelectorAll('.task-kind-tabs .ls-tab').forEach(btn => btn.addEventListener('click', () => {
