@@ -94,6 +94,7 @@ function overviewUndock() {
   }
   sideCol.classList.add('hidden');
   sideCol.style.overflow = '';
+  sideCol.style.overflowX = '';
   sideCol.style.gridColumn = '';
   sideCol.style.gridRow = '';
 }
@@ -251,10 +252,13 @@ function applyOverviewLayout() {
         if (!sec) return;
         sideCol.appendChild(sec);
         sec.classList.add('ov-side-tile', 'shrink-0');
-        if (isBig(id)) { sec.classList.add('ov-side-big'); sec.style.flex = '1 1 0'; sec.style.minHeight = '0'; sec.style.maxHeight = 'none'; }
+        if (isBig(id)) { sec.classList.add('ov-side-big'); sec.style.flex = '1 1 0'; sec.style.maxHeight = 'none'; }
         if (i > 0) sec.classList.add('border-t');
       });
-      sideCol.style.overflow = 'hidden';
+      // Scroll the column when even the minimum heights of its tiles do not fit (crowded with quick entry,
+      // birthdays, contracts): otherwise the last tile would be cut off. Never scroll sideways.
+      sideCol.style.overflow = 'auto';
+      sideCol.style.overflowX = 'hidden';
     } else {
       // Only one column over the full width
       overviewGridColumns = 'minmax(0, 1fr)';

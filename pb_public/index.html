@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-f31Qk7KI8abf99DFTCVK1nBSqqAEbGc+h6KI5PfBN3Q=' 'sha256-3tqViDAmcz3Tubz8WDfwB5Dxf8ZArUWDOJ1K8ceoUfw=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-hynBUj4KFYiZg95vnciM+ynOwLg+0XoQveWB/zE8fy4=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-bWjo4j0Kt6rxjS1oZGfzleAowFs+QthWCvaavfWt6to=' 'sha256-3tqViDAmcz3Tubz8WDfwB5Dxf8ZArUWDOJ1K8ceoUfw=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-X4pXUHj1hO7bKtNFBbYxSQdx5E4T06u1o71tt0FMCkQ=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -584,10 +584,10 @@ html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
 .ui-page-title { font-family: var(--font-head); font-size: var(--fs-title); font-weight: var(--fw-semibold); line-height: var(--lh-tight); letter-spacing: 0; }
 .ui-page-actions { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
 .ui-card { border-radius: var(--r-lg); box-shadow: var(--e-1); }
-.ui-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-5) var(--sp-4); text-align: center; animation: pinn-fade-in .12s var(--ease); }
+.ui-state { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); max-width: 100%; min-width: 0; padding: var(--sp-5) var(--sp-4); text-align: center; overflow-wrap: anywhere; animation: pinn-fade-in .12s var(--ease); }
 .ui-state-icon { font-size: var(--fs-hero); line-height: 1; }
-.ui-state-title { font-family: var(--font-head); font-size: var(--fs-title); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
-.ui-state-text { font-size: var(--fs-sm); line-height: var(--lh-body); max-width: 30rem; }
+.ui-state-title { max-width: 100%; font-family: var(--font-head); font-size: var(--fs-title); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
+.ui-state-text { font-size: var(--fs-sm); line-height: var(--lh-body); max-width: min(30rem, 100%); }
 .ui-state-action { margin-top: var(--sp-1); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); background: var(--c-pine); color: #fff; font-size: var(--fs-md); font-weight: var(--fw-medium); cursor: pointer; }
 .ui-skel { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); }
 .ui-skel span { height: var(--sp-3); border-radius: var(--r-sm); background: rgba(127,127,127,.16); }
@@ -2768,8 +2768,11 @@ body.mobile-mode #taskCount { flex-basis: 100%; }
 
 
 #ovSideCol { scrollbar-width: thin; overscroll-behavior: contain; }
-#ovSideCol > .ov-side-tile { flex: 0 0 auto; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-#ovSideCol > .ov-side-tile.ov-side-big { max-height: 72vh; }
+#ovSideCol > .ov-side-tile { flex: 0 0 auto; max-height: 46vh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+
+
+#ovSideCol > .ov-side-tile.ov-side-big { max-height: 72vh; min-height: 14rem; }
+#ovSideCol .ui-state { padding: var(--sp-3) var(--sp-4); }
 #ovBottomTiles .kz-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 2px; }
 #ovBottomTiles .kz-ico { width: 38px; height: 38px; }
 
@@ -5049,7 +5052,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '3.0.3';
+var FILE_VERSION = '3.0.4';
 
 
 
@@ -11088,18 +11091,18 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '3.0.3';
+const APP_VERSION = '3.0.4';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js; 4 lazy group(s) in dist/lazy-*.js -->
 <script defer src="dist/app-1.js?v=8829be29f0"></script>
-<script defer src="dist/app-2.js?v=9aad65bdda"></script>
-<script defer src="dist/app-3.js?v=be942d27b4"></script>
+<script defer src="dist/app-2.js?v=797661465c"></script>
+<script defer src="dist/app-3.js?v=a027a75a89"></script>
 <script defer src="dist/app-4.js?v=f006036246"></script>
 <script defer src="dist/app-5.js?v=56c6f6a218"></script>
 <script defer src="dist/app-6.js?v=535c7fd1ed"></script>
 <script defer src="dist/app-7.js?v=b9d4bb3ca0"></script>
-<script defer src="dist/app-8.js?v=9809cb91fa"></script>
+<script defer src="dist/app-8.js?v=931c59716d"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
      in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->

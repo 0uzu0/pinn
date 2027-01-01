@@ -721,7 +721,6 @@ const step = 100 / cols.length;
 return 'conic-gradient(' + cols.map((c, i) => c + ' ' + (i * step).toFixed(2) + '% ' + ((i + 1) * step).toFixed(2) + '%').join(', ') + ')';
 }
 function renderYearGrid() {
-const _t0 = performance.now();
 const base = new Date();
 base.setFullYear(base.getFullYear() + yearOffset);
 const year = base.getFullYear();
@@ -730,15 +729,12 @@ document.getElementById('periodLabel').textContent = String(year);
 const todayISO = isoDate(new Date());
 const weekdayLabels = calWeekdayLabels('narrow');
 const body = document.getElementById('calendarBody');
-const _tMarks = performance.now();
 const marks = calYearMarks(year);
-const _tLayers = performance.now();
 const meals = calShowMeals();
 
 
 const eventDates = new Set(events.map(e => e.date));
 const mealDates = meals ? new Set(mealPlan.map(p => p.date)) : null;
-const _t1 = performance.now();
 body.innerHTML = `<div class="${isMobile() ? 'grid grid-cols-2 gap-2 p-2' : currentView === 'overview' ? 'cal-year-ov' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4'}">${
     [...Array(12)].map((_, monthIndex) => {
       const cells = monthGridDays(year, monthIndex);
@@ -774,7 +770,6 @@ body.innerHTML = `<div class="${isMobile() ? 'grid grid-cols-2 gap-2 p-2' : curr
       `;
     }).join('')
   }</div>`;
-const _t2 = performance.now();
 body.querySelectorAll('.year-day').forEach(btn => btn.addEventListener('click', () => {
 if (currentView === 'overview') { jumpToDayView(btn.dataset.day); return; } 
 const d = new Date(btn.dataset.day);
@@ -791,7 +786,6 @@ if (currentView === 'overview') calViewRemember('mode', 'month');
 document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'month'));
 renderCalendar();
 }));
-console.info('[pinn-prof] year view: setup ' + Math.round(_tMarks - _t0) + 'ms, yearMarks ' + Math.round(_tLayers - _tMarks) + 'ms, sets ' + Math.round(_t1 - _tLayers) + 'ms, html ' + Math.round(_t2 - _t1) + 'ms, listeners ' + Math.round(performance.now() - _t2) + 'ms (' + events.length + ' events, ' + Object.keys(marks).length + ' marked days)');
 }
  
 

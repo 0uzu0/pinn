@@ -55,8 +55,12 @@ body.mobile-mode #taskCount { flex-basis: 100%; }
 /* Tablet/PC: the tiles next to the calendar lie one below the other in a scrolling column (#ovSideCol, js/overview.js).
    Each tile has a maximum height; when its content is longer it scrolls inside the tile. Nothing overlaps. */
 #ovSideCol { scrollbar-width: thin; overscroll-behavior: contain; }
-#ovSideCol > .ov-side-tile { flex: 0 0 auto; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-#ovSideCol > .ov-side-tile.ov-side-big { max-height: 72vh; }
+#ovSideCol > .ov-side-tile { flex: 0 0 auto; max-height: 46vh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* The two big tiles share the height of the side column (js/overview.js). They keep a minimum height so their
+   header and a state view (ui-state) always fit; when the column is crowded with other tiles it scrolls instead
+   of squeezing them into a scrollbar of their own. The shared state is a little more compact inside the column. */
+#ovSideCol > .ov-side-tile.ov-side-big { max-height: 72vh; min-height: 14rem; }
+#ovSideCol .ui-state { padding: var(--sp-3) var(--sp-4); }
 #ovBottomTiles .kz-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 2px; }
 #ovBottomTiles .kz-ico { width: 38px; height: 38px; }
 
