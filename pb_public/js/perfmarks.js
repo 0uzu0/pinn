@@ -1,4 +1,4 @@
-/* pinn. – lightweight performance marks (js/perfmarks.js, since 2.9.10.4)
+/* pinn. – lightweight performance marks (js/perfmarks.js, since 3.0.0)
    Records a few key paths with the User Timing API (boot, view switches, lazy script groups) so they
    show up in the browser performance panel. Nothing is reported or sent anywhere; PinnPerf.entries()
    returns the collected measures for manual inspection. */

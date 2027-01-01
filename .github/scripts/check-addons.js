@@ -154,7 +154,7 @@ const KIT_DATA = kitData();
 
 const ids = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(n => fs.statSync(path.join(DIR, n)).isDirectory()).sort() : [];
 
-// ---------- CSS isolation (2.9.10.4) ----------
+// ---------- CSS isolation (3.0.0) ----------
 // An add-on's stylesheet is appended to <head> after the core styles, so at equal specificity its rules win.
 // An add-on therefore styles ONLY its own elements. Three things are never allowed in a client stylesheet:
 //   1. selectors that reach core chrome, layout containers or overview tiles (#mainGrid, .pa-tile, .nav-item …)
@@ -214,7 +214,7 @@ function cssIsolationIssues(css) {
   });
   return hits;
 }
-// ---------- lifecycle (2.9.10.4) ----------
+// ---------- lifecycle (3.0.0) ----------
 // A page add-on has to register view.hide: pinn. calls it when the page is left. Timers are checked per file:
 // every setInterval() has to be stored in a variable and cleared with clearInterval(<name>) in the same file.
 // Global listeners (window/document/…) registered once at script load are app-level delegated handlers that stay
@@ -308,12 +308,12 @@ ids.forEach(id => {
       else if (c[0] === c[1] && cmpVersion(man.minCore || '0', '2.0.3') < 0) r.error(where + ': former.collections renames only fields of "' + c[0] + '" – minCore must be 2.0.3 or newer');
     });
   }
-  // optional compatibility and size declarations (since 2.9.10.4)
+  // optional compatibility and size declarations (since 3.0.0)
   if (man.testedCore !== undefined) {
-    if (!VERSION_RE.test(String(man.testedCore))) r.error(where + ': testedCore "' + man.testedCore + '" is not like 2.9.10.3');
+    if (!VERSION_RE.test(String(man.testedCore))) r.error(where + ': testedCore "' + man.testedCore + '" is not like 3.0.0');
     else if (man.testedCore !== CORE_VERSION) r.info(where + ': testedCore is ' + man.testedCore + ', core is ' + CORE_VERSION + ' – please retest the add-on');
   }
-  if (man.deprecatedIn !== undefined && !VERSION_RE.test(String(man.deprecatedIn))) r.error(where + ': deprecatedIn "' + man.deprecatedIn + '" is not like 2.9.10.4');
+  if (man.deprecatedIn !== undefined && !VERSION_RE.test(String(man.deprecatedIn))) r.error(where + ': deprecatedIn "' + man.deprecatedIn + '" is not like 3.0.0');
   if (man.budget !== undefined && (!man.budget || typeof man.budget !== 'object' || Array.isArray(man.budget))) {
     r.error(where + ': "budget" must be an object { jsKiB, cssKiB }');
   } else if (man.budget) {

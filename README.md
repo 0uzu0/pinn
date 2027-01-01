@@ -479,6 +479,7 @@ pinn/
 ├── addons/                     插件：每个插件一个文件夹（addon.json + 文件）与清单 catalog.json——在 设置 → 插件 中安装；开发者指南：addons/README.md
 │   └── katalog.json            pinn. 2.0.2 之前的冻结清单
 ├── src/                        index.html 的源文件（build.js、frame.html、parts/）——不随安装复制
+├── docs/                       开发者文档（架构与开发指南.md、设计 token、懒加载与插件契约）——不随安装复制
 ├── caddy/Caddyfile             HTTPS 反向代理
 ├── docker/                     现成镜像构建文件与精简版 Portainer 堆栈（docker-compose.portainer.yaml，仅本体 + 备份恢复）
 ├── .github/                    GitHub Actions、检查脚本（scripts/）、CONTRIBUTING.md、SECURITY.md、图片——不随安装复制
@@ -496,7 +497,7 @@ pinn/
 
 ## 参与贡献
 
-非常欢迎错误报告、想法和翻译——请参阅 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。请按 [SECURITY.md](.github/SECURITY.md) 中的说明私下报告安全问题。提交 Pull Request 前，请运行 `node .github/scripts/check-all.js`——相同的检查也会在 GitHub 上自动运行。
+非常欢迎错误报告、想法和翻译——请参阅 [架构与开发指南](docs/架构与开发指南.md) 与 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。请按 [SECURITY.md](.github/SECURITY.md) 中的说明私下报告安全问题。提交 Pull Request 前，请运行 `node .github/scripts/check-all.js`——相同的检查也会在 GitHub 上自动运行。
 
 ## 关于本分支与上游
 

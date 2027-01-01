@@ -438,7 +438,7 @@ async function paFetch() {
   paList.forEach(paLoadFiles);
 }
 
-/* ---------- runtime unload (since 2.9.10.4) ---------- */
+/* ---------- runtime unload (since 3.0.0) ---------- */
 // Takes an add-on out of the running page without a reload: its own hooks run first, then its page, tiles,
 // menu entries, event listeners and script/style tags are removed. A later paFetch() can load it again.
 function paUnload(id) {
@@ -687,7 +687,7 @@ function paBellLink(a, q) {
 window.pinnAddon = {
   version: 17,
   register: paRegister,
-  // Runtime unload (since 2.9.10.4): removes the add-on's scripts, styles, tiles, page and listeners
+  // Runtime unload (since 3.0.0): removes the add-on's scripts, styles, tiles, page and listeners
   unload: paUnload,
   getSetting: (id, key, fallback) => paSafe(() => paSettingGet(paIdNew(id), key, fallback), fallback),
   isOn: (id) => !!paEntry(id),
@@ -962,7 +962,7 @@ function paRegisterHelp(def) {
   HLP_CHAPTERS.splice(at >= 0 ? at : HLP_CHAPTERS.length, 0, chapter);
 }
 
-/* ---------- schema driven settings of the add-ons (since 2.9.10.4) ---------- */
+/* ---------- schema driven settings of the add-ons (since 3.0.0) ---------- */
 // Values live in localStorage under "pinn.<addon>.settings" (inside the data prefix every add-on declares).
 function paSettingsAll(id) {
   try {

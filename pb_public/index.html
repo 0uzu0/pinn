@@ -11439,7 +11439,7 @@ html.dark .nt-pts li, html.dark .nt-empty { color: rgba(255,255,255,0.75); }
     </div>
   </div>
 </div>
-<!-- Shell policies (since 2.9.10.4), inline so the startup chunks do not grow beyond the performance budget:
+<!-- Shell policies (since 3.0.0), inline so the startup chunks do not grow beyond the performance budget:
      1. Deferred add-on start: the add-on files (client.js / client.css / client.i18n of every switched-on add-on)
         are no longer requested while the shell boots. paLoadFiles only queues them; they are fetched after the
         first screen is painted (paAppReady + two frames) or at once when an add-on page is opened (paShowPage /
@@ -11591,7 +11591,7 @@ html.dark .nt-pts li, html.dark .nt-empty { color: rgba(255,255,255,0.75); }
   else install();
 })();
 </script>
-<!-- Shared page templates (since 2.9.10.4): markup for generated loading / empty / error states.
+<!-- Shared page templates (since 3.0.0): markup for generated loading / empty / error states.
      Styles live in css/ui.css; the helper is inline to keep the startup chunks inside the performance budget. -->
 <script>
 (function () {

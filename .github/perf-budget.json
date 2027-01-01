@@ -1,5 +1,5 @@
 {
-  "_comment": "Download weight budget of the app start, checked by .github/scripts/check-perf-budget.js (gzip level 9, KiB = 1024 bytes). baselineTotalKiB is the ceiling of the 2.9.9.9 build (158 startup scripts, 8 chunks); startupTotalKiB is the current limit and may only go down. Since 2.9.10.0 the lazy groups receipts, cooking and bankimport are no longer part of the app start.",
+  "_comment": "Download weight budget of the app start, checked by .github/scripts/check-perf-budget.js (gzip level 9, KiB = 1024 bytes). baselineTotalKiB is the ceiling of the 2.9.9.9 build (158 startup scripts, 8 chunks); startupTotalKiB is the current limit and may only go down. Since 3.0.0 the lazy groups receipts, cooking, bankimport and settingsmenu are no longer part of the app start.",
   "indexHtmlKiB": 180,
   "zhI18nKiB": 125,
   "startupChunkKiB": 105,

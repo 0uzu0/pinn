@@ -1,4 +1,4 @@
-/* pinn. – Global short toast (js/toast.js, since 2.9.10.4)
+/* pinn. – Global short toast (js/toast.js, since 3.0.0)
    Shared UI primitive: until now finShowToast lived in the finance module (js/savings.js), although the whole
    app calls it for short feedback. The name stays for every existing caller; window.PinnToast is the shared
    handle for new code. The toast element #finToast is part of the app shell. */

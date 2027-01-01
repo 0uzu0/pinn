@@ -224,7 +224,7 @@ Mit einem Beitrag bist du einverstanden, dass er unter der [Lizenz](../LICENSE) 
 
 插件目录也按这个模型走：`pb_hooks/pinn-addons.js` 默认从 **`china-dev`** 分支下载 `addons/catalog.json`（可用环境变量 `PINN_ADDON_BRANCH` 覆盖，仓库地址用 `PINN_REPO` 覆盖），再按目录里的 `entry.tag` 从 tag 下载每个插件文件并核对 SHA-256。所以推完 `china-dev` 和 `addon-*` tag，插件商店就能用；**不需要**、也**不应该**为了插件目录去合 `main`。
 
-**版本号。** 前三位跟上游对齐、第 4 位是本 fork 的发布序号（`2.9.9.1`、`2.9.9.2` …），但**新版本必须严格大于已安装版本**（`release.js` 强制检查，`compareVersions` 逐位比较）。上游升到比当前版本更大的 `X.Y.Z` 时从 `X.Y.Z.1` 开始；若上游版本号比 fork 当前版本小（例如当前 fork 是 `2.9.9.1`、上游刚发 `2.9.1`，`2.9.1.1 < 2.9.9.1`），**不能**降回 `2.9.1.1`，继续递增第 4 位（`2.9.9.2`）即可。合并上游后版本号保持 fork 的值，不要取上游的 `version.txt`。
+**版本号。** 自 3.0.0 起本 fork 以独立的语义化版本发布（`3.0.0`、`3.0.1`、`3.1.0` …），与上游的三段号/四位号规则脱钩；2.x 阶段的前三位跟上游对齐、第 4 位是本 fork 的发布序号（`2.9.9.1`、`2.9.9.2` …）。无论哪种形式，**新版本必须严格大于已安装版本**（`release.js` 强制检查，`compareVersions` 逐位比较，所以 `3.0.0 > 2.9.10.3`）。与上游同步时保持 fork 的版本号，不要取上游的 `version.txt`；`release.js` 同时接受 `X.Y.Z` 与 `X.Y.Z.N`。
 
 不要用 `-cn` 这类后缀做正式版：`compareVersions` 里带后缀的版本**排在同号无后缀版本之下**（`2.9.9-cn.1 < 2.9.9`，`pb_hooks/pinn-system.js` 的 `compareSuffix`），更新提示会反过来认为上游更“新”，`prereleaseState()` 还会把当前安装当成预发布版。第 4 位没有这两个副作用。
 
@@ -311,3 +311,17 @@ node src/sync-upstream.js --apply      # 从 china-dev 切出 sync/upstream-<日
 | `check-workflows.js` | `.github/workflows/*.yml` 缺 `on:`/`jobs:`，或 `name:`/`run:` 值没加引号却含 `: `（会让 GitHub 直接拒跑整个 workflow） | 纯 Node 零依赖、跨平台（Windows CI 也能跑）；`run: \|` 多行块内部自动跳过 |
 
 两条基线都是"只许降不许升"：改到比基线少时跑一次 `--write` 把新数字冻住。安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`、`HSTS`）在 `caddy/Caddyfile`；CSP 由构建写进页面的 `<meta>`（`script-src` 带各内联脚本哈希与 `'wasm-unsafe-eval'`，`style-src` 保留 `'unsafe-inline'`，`object-src 'none'`，`base-uri 'self'`）。**约束**：以后写前端代码不能用内联事件属性、`eval`、`new Function`、跨域资源；`check-csp.js` 会拦。
+
+## 3.0 架构约定（3.0.0 起）
+
+完整说明见 [docs/架构与开发指南.md](../docs/架构与开发指南.md)，这里只列日常改动必须记住的规则：
+
+- **设计 token**：`pb_public/css/tokens.css` 先于 `base.css` 加载，定义字号（`--fs-xs` 11 / `--fs-sm` 12 / `--fs-body` 13 / `--fs-md` 14 / `--fs-title` 18 / `--fs-big` 21 / `--fs-hero` 28）、行高、字重、间距（`--sp-*`，4px 网格）、圆角（`--r-*`）、阴影（`--e-*`）、动效（`--dur-fast/base/slow`、`--ease`）与语义色（`--c-*`）。新样式只用 token，旧规则迁移时保持计算值不变；深色主题由 `darkcolors.css` 覆盖语义色。
+- **共享 UI**：通用组件样式放 `pb_public/css/ui.css`（`.ui-page-head*`、`.ui-card`、`.ui-row*`、`.ui-state`、`.ui-skel`、`.ui-pop-in/out`、`.pinn-view-in`）。空状态/错误状态用 `window.PinnUI.state({ kind, icon, title, text, actionLabel })`，加载骨架用 `window.PinnUI.loading(text)`（内联在 `src/frame.html`，避免增加启动块）；动态文本由调用方转义。加载超过 150 ms 才显示骨架。
+- **缓存与体积**：预算文件 `.github/perf-budget.json`（gzip 9，KiB=1024B）：`index.html` 180 KiB、`zh.i18n.js` 125 KiB、单启动块 105 KiB、启动 8 块合计 703.7 KiB（只降不升）。`index.html` 与启动块余量很小，新增外壳小逻辑优先内联进 `src/frame.html`（内联脚本哈希由构建自动生成）或合并现有文件，不要调高预算；改动后必须 `node src/build.js && node .github/scripts/check-all.js`，并一起提交 `pb_public/index.html`、`pb_public/dist/*`、`pb_public/asset-manifest.json`。
+- **懒加载组**：在 `src/frame.html` 脚本列表用 `<!-- @lazy <group>: <files> views=<views> deps=<groups> -->` 声明，由 `src/bundle.js` 生成 `dist/lazy-<group>.js`；现有 `receipts`（lists）、`cooking`（recipes，依赖 receipts）、`bankimport`（finance）、`settingsmenu`（settings）。启动代码/插件脚本引用懒组顶层名字必须 `typeof fn === 'function'` 守卫，或先 `lazyEnsureGroup('组名')`；`check-lazy.js` 会拦未守卫引用（例外登记在其 `LAZY_CROSS_OK`）。
+- **URL 参数**：统一用 `window.PinnRoute`（`pb_public/js/routeparams.js`）：`PinnRoute.get(name, fallback)`、`PinnRoute.query()`、`PinnRoute.view()`、`PinnRoute.url({ view, sub, id })`、`PinnRoute.clear(...)`。新链接用 `?view=&sub=&id=`；不要在新代码里直接读 `location.search` 或手改地址栏。
+- **轮询与性能标记**：常驻后台轮询用 `PinnPoll.every(fn, ms)`（可见时按 ms，隐藏时降为 2×ms，返回 `{ stop() }`）；页面专属轮询用 `viewPoll(views, fn, ms)`；不要裸 `setInterval` 且不清理。性能打点用 `window.PinnPerf`（`mark(name)`、`measure(name, startMark)`、`viewDone(view, start)`、`entries()`，User Timing，不上报）；启动、切页与懒组加载自动打点。
+- **动效与降级**：切页 `pinn-view-in` 180 ms、弹窗进入 `ui-pop-in` 200 ms / 退出 `ui-pop-out` 150 ms、状态淡入 120 ms、懒加载遮罩延迟 150 ms。不要在单个 CSS 里再写零散的 `prefers-reduced-motion` 媒体查询——`base.css` 统一处理，`html.pinn-lowend`（`idlemode.js` 按 `deviceMemory <= 2` 或 `hardwareConcurrency <= 4` 添加）共用同一套降级；布局和内容可见性不得依赖动画完成。
+- **插件契约**：自有页面必须提供 `view.hide(el)`，卸载时提供 `destroy()`（`window.pinnAddon.unload(id)` 先调两者再移除资源）；设置项声明为 `settings` 数组由核心渲染，值通过 `pinnAddon.api(id).settings.get/set/all` 读写，修改后核心触发 `settings.changed`；CSS 限制在 `#paPage_<id>` / `#paTile_<id>_*` 作用域。详细字段与兼容性见 [addons/README.md](../addons/README.md)。
+- **发版**：脚本 `node src/release.js <版本> --write` 会改 `src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION`、构建、跑全量检查、提交并打 `v<版本>` tag；`versionlog.zh.js` 顶部需手动加条目。随后 `git push origin china-dev`、`git push origin v<版本>`，由 GitHub Release 触发 `image.yml` 构建镜像。

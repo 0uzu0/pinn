@@ -1,4 +1,4 @@
-/* pinn. – shared polling scheduler (js/polls.js, since 2.9.10.4)
+/* pinn. – shared polling scheduler (js/polls.js, since 3.0.0)
    Background polls used to be independent setInterval timers. PinnPoll.every(fn, ms) runs fn every ms
    while the page is visible and at half the frequency (ms * 2) while it is hidden. A job keeps running
    when fn throws, just like setInterval did; stop() removes it. viewPoll() in js/basics.js stays the

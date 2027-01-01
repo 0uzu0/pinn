@@ -1,4 +1,4 @@
-/* pinn. – Design tokens (css/tokens.css, since 2.9.10.4)
+/* pinn. – Design tokens (css/tokens.css, since 3.0.0)
    The single source for the shared scales of the app shell. Loaded first, before base.css, so every later
    stylesheet (and the add-on styles that follow it) can use the variables. This file only defines custom
    properties - it changes no element by itself. Existing rules are moved over to the tokens step by step,

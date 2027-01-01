@@ -1,4 +1,4 @@
-/* pinn. – Shared page templates (css/ui.css, since 2.9.10.4): page header, card and state view.
+/* pinn. – Shared page templates (css/ui.css, since 3.0.0): page header, card and state view.
    Pilot pages: Documents and Tasks. Geometry comes from the design tokens; surface colours stay with the
    existing bg-white / border-ink utilities so dark mode keeps working. Dynamic states are rendered by
    window.PinnUI.state (inline in index.html, like the other shell helpers). */

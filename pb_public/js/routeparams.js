@@ -1,4 +1,4 @@
-/* pinn. – Single reader/writer for address parameters (js/routeparams.js, since 2.9.10.5)
+/* pinn. – Single reader/writer for address parameters (js/routeparams.js, since 3.0.0)
    Until now every page parsed ?xxx= on its own and rewrote the address bar by hand. PinnRoute is the one
    place for that: read a parameter safely, get the target view, build a canonical deep link
    (?view=&sub=&id=) and remove consumed parameters again. Callers keep their legacy parameter names for

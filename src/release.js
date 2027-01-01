@@ -7,11 +7,13 @@
      node src/release.js 2.9.9.2            dry run: is the tree clean, is the version usable, do the checks pass?
      node src/release.js 2.9.9.2 --write    bump the version, build, run every check, commit, tag v2.9.9.2
 
-   Version rule of this fork: three upstream numbers plus a fourth = our own release count
-   (2.9.9.1, 2.9.9.2 …). A fork release therefore always ranks above the upstream version it is based on –
-   no "-cn" suffix, because a suffix ranks *below* the plain version (compareVersions in
-   pb_hooks/pinn-system.js) and would make the app think it is older than upstream. After syncing a new
-   upstream X.Y.Z the count starts again at X.Y.Z.1.
+   Version rule of this fork: since 3.0.0 the fork releases its own semantic versions (3.0.0, 3.0.1,
+   3.1.0 ...), independent of upstream's three numbers. In the 2.x series the first three numbers followed
+   upstream and the fourth was our own release count (2.9.9.1, 2.9.9.2 ...), which always ranked above the
+   upstream version it was based on - no "-cn" suffix, because a suffix ranks *below* the plain version
+   (compareVersions in pb_hooks/pinn-system.js) and would make the app think it is older than upstream.
+   Both shapes (X.Y.Z and X.Y.Z.N) are accepted here, and the new version must always be strictly greater
+   than the installed one.
 
    Two files carry the version and must never drift apart: src/version.txt (APP_VERSION in index.html) and
    the FILE_VERSION constant in pb_public/js/languages.js (cache buster for the i18n file). check-keys.js
@@ -54,7 +56,7 @@ function gitList(argv) {
 function currentVersion() { return fs.readFileSync(VERSION_FILE, 'utf8').trim(); }
 
 if (!version) fail('usage: node src/release.js <version> [--write]   e.g. node src/release.js ' + nextVersion(currentVersion()));
-if (!VERSION_RE.test(version)) fail('"' + version + '" is not a version like 2.9.9.1 (upstream numbers + fork count)');
+if (!VERSION_RE.test(version)) fail('"' + version + '" is not a version like 3.0.0 or 2.9.9.1 (three numbers, or four in the 2.x series)');
 
 function nextVersion(v) {
   const p = v.split('-')[0].split('.').map(Number);

@@ -423,7 +423,7 @@ function cleanManifest(m, id) {
     out.languages = cleanLanguages(m.languages);
     out.regions = cleanRegions(m.regions);
     out.link = cleanLink(m.link);
-    // optional compatibility declarations (since 2.9.10.4)
+    // optional compatibility declarations (since 3.0.0)
     out.testedCore = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(String(m.testedCore || "")) ? String(m.testedCore) : "";
     out.deprecatedIn = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(String(m.deprecatedIn || "")) ? String(m.deprecatedIn) : "";
     const budget = m.budget && typeof m.budget === "object" && !Array.isArray(m.budget)
