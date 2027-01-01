@@ -584,7 +584,7 @@ html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
 .ui-page-title { font-family: var(--font-head); font-size: var(--fs-title); font-weight: var(--fw-semibold); line-height: var(--lh-tight); letter-spacing: 0; }
 .ui-page-actions { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
 .ui-card { border-radius: var(--r-lg); box-shadow: var(--e-1); }
-.ui-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-5) var(--sp-4); text-align: center; }
+.ui-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-5) var(--sp-4); text-align: center; animation: pinn-fade-in .12s var(--ease); }
 .ui-state-icon { font-size: var(--fs-hero); line-height: 1; }
 .ui-state-title { font-family: var(--font-head); font-size: var(--fs-title); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
 .ui-state-text { font-size: var(--fs-sm); line-height: var(--lh-body); max-width: 30rem; }
@@ -616,6 +616,8 @@ html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
 .ui-pop-in { animation: pinn-pop-in .2s var(--ease); }
 .ui-pop-out { pointer-events: none; }
 .ui-pop-out .ui-pop-in, .pa-modal.ui-pop-out .pa-dialog { animation: pinn-pop-in .15s var(--ease) reverse forwards; }
+ 
+@keyframes pinn-fade-in { from { opacity: 0; } }
 
 
  
