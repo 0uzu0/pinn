@@ -28,3 +28,9 @@
 .pinn-view-in { animation: pinn-view-in .18s var(--ease); }
 /* Long lists: only the first 20 rows play their entrance (e.g. .fade-in), the rest appear at once. */
 .ui-list > :nth-child(n+21) { animation: none !important; }
+/* List row (first pilot: Documents): icon slot, main line 13px/600, sub line 11px muted, optional trailing action. */
+.ui-row { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: 10px; text-align: left; }
+.ui-row-main { flex: 1; min-width: 0; }
+.ui-row-title { display: block; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-semibold); line-height: var(--lh-snug); text-overflow: ellipsis; white-space: nowrap; }
+.ui-row-sub { display: block; overflow: hidden; font-size: var(--fs-xs); line-height: var(--lh-snug); color: var(--c-text-2); text-overflow: ellipsis; white-space: nowrap; }
+.ui-row-action { flex-shrink: 0; }

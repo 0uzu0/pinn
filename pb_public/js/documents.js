@@ -356,11 +356,11 @@ function docRowHtml(d, today) {
   if (d.amount > 0) chips.push(`<span class="text-[11px] text-ink/45">${escapeHtml(fmtEur(d.amount))}</span>`);
   if (d.pending) chips.push(`<span class="vt-chip muted">${docUploadingKey === d.id ? tk('home.transferring') : (navigator.onLine ? tk('doc.waiting') : tk('home.willSubmitted'))}</span>`);
   return `
-    <button type="button" class="doc-row ui-card w-full flex items-center gap-3 bg-white border border-ink/10 p-2.5 text-left transition${d.pending ? ' is-pending' : ''}" data-docopen="${escapeHtml(d.id)}">
+    <button type="button" class="doc-row ui-card ui-row bg-white border border-ink/10 transition${d.pending ? ' is-pending' : ''}" data-docopen="${escapeHtml(d.id)}">
       ${docThumbHtml(d)}
-      <span class="flex-1 min-w-0">
-        <span class="block text-sm font-medium truncate">${d.visible ? ('<span title="' + escapeHtml(tk('doc.notVisibleWholeFamily')) + '">🔒 </span>') : ''}${escapeHtml(d.title || tk('search.type.doc'))}</span>
-        <span class="block text-[11px] text-ink/45 truncate">${escapeHtml(meta.join(' · ')) || '&nbsp;'}</span>
+      <span class="ui-row-main">
+        <span class="ui-row-title">${d.visible ? ('<span title="' + escapeHtml(tk('doc.notVisibleWholeFamily')) + '">🔒 </span>') : ''}${escapeHtml(d.title || tk('search.type.doc'))}</span>
+        <span class="ui-row-sub">${escapeHtml(meta.join(' · ')) || '&nbsp;'}</span>
         ${chips.length ? `<span class="flex items-center gap-1.5 mt-1 flex-wrap">${chips.join('')}</span>` : ''}
       </span>
     </button>`;

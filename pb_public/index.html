@@ -604,6 +604,12 @@ html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
 .pinn-view-in { animation: pinn-view-in .18s var(--ease); }
  
 .ui-list > :nth-child(n+21) { animation: none !important; }
+ 
+.ui-row { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: 10px; text-align: left; }
+.ui-row-main { flex: 1; min-width: 0; }
+.ui-row-title { display: block; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-semibold); line-height: var(--lh-snug); text-overflow: ellipsis; white-space: nowrap; }
+.ui-row-sub { display: block; overflow: hidden; font-size: var(--fs-xs); line-height: var(--lh-snug); color: var(--c-text-2); text-overflow: ellipsis; white-space: nowrap; }
+.ui-row-action { flex-shrink: 0; }
 
 
  
@@ -11080,7 +11086,7 @@ const APP_VERSION = '2.9.10.3';
 <script defer src="dist/app-3.js?v=0041c8db02"></script>
 <script defer src="dist/app-4.js?v=f006036246"></script>
 <script defer src="dist/app-5.js?v=56c6f6a218"></script>
-<script defer src="dist/app-6.js?v=bd09bcac6a"></script>
+<script defer src="dist/app-6.js?v=39f7b3b35e"></script>
 <script defer src="dist/app-7.js?v=b9d4bb3ca0"></script>
 <script defer src="dist/app-8.js?v=700b78c063"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).

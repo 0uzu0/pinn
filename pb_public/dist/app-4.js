@@ -4106,6 +4106,23 @@ if (view === 'overview' || view === 'tasks') safeRender('tasks', renderTasks);
 setSidebar(false);
 if (perfStart) PinnPerf.viewDone(view, perfStart);
 }
+
+
+
+const PINN_VIEW_ENTER = { overview: 'mainGrid', calendar: 'calendarSection', recipes: 'recipeSection', tasks: 'taskSection', household: 'householdSection', lists: 'shoppingSection', pantry: 'pantrySection', finance: 'financeSection', documents: 'documentsSection', family: 'familySection', settings: 'settingsView' };
+function playViewEnter(view, addonView) {
+if (addonView) return;
+const el = document.getElementById(PINN_VIEW_ENTER[view] || '');
+if (!el || el.classList.contains('hidden')) return;
+el.classList.remove('pinn-view-in');
+void el.offsetWidth;
+el.classList.add('pinn-view-in');
+el.addEventListener('animationend', function onEnd(e) {
+if (e.target !== el || e.animationName !== 'pinn-view-in') return;
+el.classList.remove('pinn-view-in');
+el.removeEventListener('animationend', onEnd);
+});
+}
 function setView(view) {
 view = viewNew(view); 
 
@@ -4133,8 +4150,12 @@ if (view !== 'overview') { expandedMealCardId = null; }
 applyMealCardLayout();
 const addonView = typeof paViewInfo === 'function' ? paViewInfo(view) : null;
 const calHost = !!(addonView && typeof paIsCalendarView === 'function' && paIsCalendarView(view));
-if (!showSection(view, settingsTop, addonView, calHost, isNavigatingToNewView, perfStart)) return;
+if (!showSection(view, settingsTop, addonView, calHost, isNavigatingToNewView, perfStart)) {
+if (isNavigatingToNewView) playViewEnter(view, addonView);
+return;
+}
 renderFor(view, calHost, perfStart);
+if (isNavigatingToNewView) playViewEnter(view, addonView);
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
 document.querySelectorAll('.task-kind-tabs .ls-tab').forEach(btn => btn.addEventListener('click', () => {
