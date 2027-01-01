@@ -120,5 +120,31 @@ function ok(label, cond) {
   eq('ics: unknown FREQ returns the base appointment', i.expandRecurrence({ startDate: '2026-01-01', rrule: 'FREQ=HOURLY' }).length, 1);
 })();
 
-r.info(count + ' assertions in 3 frontend files');
+// ---------- 4. js/toast.js – shared short toast ----------
+(function toastTests() {
+  const cls = new Set(['hidden']);
+  const el = { textContent: '', style: {}, classList: {
+    remove(c) { cls.delete(c); }, add(c) { cls.add(c); }, contains(c) { return cls.has(c); } } };
+  let timerFn = null, timerMs = 0;
+  let t;
+  try {
+    t = load('toast.js', {
+      FIN_RED: '#D94A45', document: { getElementById: () => el },
+      setTimeout: (fn, ms) => { timerFn = fn; timerMs = ms; return 1; }, clearTimeout: () => {}
+    });
+  } catch (e) { r.fail('js/toast.js', 'cannot be loaded: ' + e.message); return; }
+  ok('toast: shared handle window.PinnToast.show', typeof t.window.PinnToast === 'object' && typeof t.window.PinnToast.show === 'function');
+  t.finShowToast('hello', true);
+  eq('toast: text is set', el.textContent, 'hello');
+  ok('toast: shown (hidden class removed)', !cls.has('hidden'));
+  eq('toast: error colour', el.style.background, '#D94A45');
+  eq('toast: error stays 5 s', timerMs, 5000);
+  timerFn();
+  ok('toast: timer hides it again', cls.has('hidden'));
+  t.finShowToast('ok');
+  eq('toast: normal toast has no error colour', el.style.background, '');
+  eq('toast: normal toast stays 3.5 s', timerMs, 3500);
+})();
+
+r.info(count + ' assertions in 4 frontend files');
 r.done();
