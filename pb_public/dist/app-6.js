@@ -4416,26 +4416,42 @@ const cols = values.map((val, i) => `
     </span>`).join('');
 return `<div class="relative"><div class="fz-bars">${cols}</div>${avgLine}</div>`;
 }
+
+const popupCloseTimers = {};
+function popupShow(id) {
+clearTimeout(popupCloseTimers[id]);
+const el = document.getElementById(id);
+if (!el) return;
+if (el.classList.contains('ui-pop-out')) { el.classList.add('hidden'); void el.offsetWidth; }
+el.classList.remove('ui-pop-out');
+}
+function popupDismiss(id, done) {
+const el = document.getElementById(id);
+clearTimeout(popupCloseTimers[id]);
+if (!el || el.classList.contains('hidden')) { done(); return; }
+el.classList.add('ui-pop-out');
+popupCloseTimers[id] = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('ui-pop-out'); done(); }, 150);
+}
 function fzOpenModal(html, onReady) {
+popupShow('fzModal');
 document.getElementById('fzModalBody').innerHTML = html;
 document.getElementById('fzModal').classList.remove('hidden');
 if (onReady) onReady(document.getElementById('fzModalBody'));
 armModalSnapshot('fzModal');
 }
 function fzCloseModal() {
-document.getElementById('fzModal').classList.add('hidden');
-document.getElementById('fzModalBody').innerHTML = '';
 fzModalState = null;
+popupDismiss('fzModal', () => { document.getElementById('fzModalBody').innerHTML = ''; });
 }
 function fzOpenModal2(html, onReady) {
+popupShow('fzModal2');
 document.getElementById('fzModal2Body').innerHTML = html;
 document.getElementById('fzModal2').classList.remove('hidden');
 if (onReady) onReady(document.getElementById('fzModal2Body'));
 armModalSnapshot('fzModal2');
 }
 function fzCloseModal2() {
-document.getElementById('fzModal2').classList.add('hidden');
-document.getElementById('fzModal2Body').innerHTML = '';
+popupDismiss('fzModal2', () => { document.getElementById('fzModal2Body').innerHTML = ''; });
 }
 function fzVal(id) { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
 function fzChecked(id) { const el = document.getElementById(id); return !!(el && el.checked); }

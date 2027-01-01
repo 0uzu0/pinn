@@ -402,7 +402,14 @@ function paCardAsk(o) {
         btns.parentNode.insertBefore(ul, btns);
       }
     });
-    const done = (v) => { wrap.remove(); resolve(v); };
+    let closed = false;
+    const done = (v) => {
+      if (closed) return;
+      closed = true;
+      wrap.classList.add('ui-pop-out');
+      setTimeout(() => wrap.remove(), 150);
+      resolve(v);
+    };
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'pa-btn';

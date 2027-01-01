@@ -38,3 +38,5 @@
    low-end rules in css/base.css end this at once. */
 @keyframes pinn-pop-in { from { opacity: 0; transform: scale(.98); } }
 .ui-pop-in { animation: pinn-pop-in .2s var(--ease); }
+.ui-pop-out { pointer-events: none; }
+.ui-pop-out .ui-pop-in, .pa-modal.ui-pop-out .pa-dialog { animation: pinn-pop-in .15s var(--ease) reverse forwards; }
