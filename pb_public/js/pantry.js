@@ -311,7 +311,7 @@ function renderPantry() {
 
   if (!items.length) {
     listEl.innerHTML = '';
-    emptyEl.textContent = pantryItems.length ? tk('pantry.noneSelected') : tk('pantry.empty');
+    emptyEl.innerHTML = PinnUI.state({ icon: '🧺', text: escapeHtml(pantryItems.length ? tk('pantry.noneSelected') : tk('pantry.empty')) });
     emptyEl.classList.remove('hidden');
     return;
   }

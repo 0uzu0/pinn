@@ -324,7 +324,7 @@ if (!catFilter) return true;
 if (catFilter === HOUSEHOLD_FILTER_BINS) return trashBins.some(b => b.roomId === room.id);
 return roomSchedules.some(s => s.roomId === room.id && s.category === catFilter);
 });
-empty.textContent = rooms.length ? tk('household.noEntries') : tk('household.noRooms');
+empty.innerHTML = PinnUI.state({ icon: '🏠', text: escapeHtml(rooms.length ? tk('household.noEntries') : tk('household.noRooms')) });
 empty.classList.toggle('hidden', shownRooms.length > 0);
 shownRooms.forEach(room => {
 const schedules = roomSchedules.filter(s => s.roomId === room.id && (!catFilter || s.category === catFilter));

@@ -1815,9 +1815,9 @@ const empty = document.getElementById('listsDetailEmpty');
 const hasRows = groups.some(g => g.items.length) || !!filteredEmpty;
 empty.classList.toggle('hidden', hasRows);
 if (!hasRows) {
-empty.textContent = !l.items.length
+empty.innerHTML = PinnUI.state({ icon: '📝', text: escapeHtml(!l.items.length
 ? (t.wish ? (owner ? tk('lists.wishEmptyOwner') : tk('lists.wishEmpty')) : tk('lists.emptyAdd'))
-: (listsHideDone ? tk('lists.allDone', { word: t.doneWord || tk('lists.type.done') }) : tk('lists.nothingHere'));
+: (listsHideDone ? tk('lists.allDone', { word: t.doneWord || tk('lists.type.done') }) : tk('lists.nothingHere'))) });
 }
 
 const acts = [];
