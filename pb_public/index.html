@@ -5638,7 +5638,7 @@ return v === null ? '' : v;
 <!-- Texts of the language: deferred (not a document.write in js/languages.js), so the parser is never
      blocked and the download starts together with the head. First deferred script tag on the page, i.e. it
      runs before every app part. Name = reference language of this build (pinn-setup.sh installs i18n/zh.i18n.js). -->
-<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=a26dd5e781"></script>
+<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=1c37d14a31"></script>
 <script>
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
@@ -11073,14 +11073,14 @@ const APP_VERSION = '2.9.10.3';
 
 </script>
 <!-- 150 app scripts in 8 ordered chunks, bundled by src/build.js; 3 lazy group(s) in dist/lazy-*.js -->
-<script defer src="dist/app-1.js?v=431910cc3f"></script>
-<script defer src="dist/app-2.js?v=416ae47c5b"></script>
+<script defer src="dist/app-1.js?v=f8ae7cbf5a"></script>
+<script defer src="dist/app-2.js?v=c645b08305"></script>
 <script defer src="dist/app-3.js?v=bc3c822070"></script>
-<script defer src="dist/app-4.js?v=45d498838c"></script>
-<script defer src="dist/app-5.js?v=7502e40e2a"></script>
+<script defer src="dist/app-4.js?v=071b305832"></script>
+<script defer src="dist/app-5.js?v=23c4e8939a"></script>
 <script defer src="dist/app-6.js?v=b905d136c9"></script>
-<script defer src="dist/app-7.js?v=bda35f45ab"></script>
-<script defer src="dist/app-8.js?v=25eb82fc0e"></script>
+<script defer src="dist/app-7.js?v=ae6fb34557"></script>
+<script defer src="dist/app-8.js?v=9eb07c9026"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
      in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->

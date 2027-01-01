@@ -2380,13 +2380,6 @@ const out = [];
 paList.forEach(e => ((e.client && e.client.links) || []).forEach(p => out.push(p)));
 return out;
 }
-function paExportLabel(name) {
-for (const aid of Object.keys(paDefs)) {
-const map = paDefs[aid].exportLabels;
-if (map && typeof map[name] === 'function') { const l = paSafe(() => String(map[name]()), ''); if (l) return l; }
-}
-return '';
-}
  
 function paRegisterHelp(def) {
 const h = def.help;

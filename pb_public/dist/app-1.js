@@ -2605,10 +2605,6 @@ out[own ? map[k] : k] = own ? dbMapValue(dbValueMap(kind, k, false), obj[k]) : o
 });
 return out;
 }
-function dbField(kind, old) {
-const map = DB_FORMER_FIELDS[kind] || {};
-return Object.prototype.hasOwnProperty.call(map, old) ? map[old] : old;
-}
 const LS_SESSION_ONLY = 'pinn.sessionOnly';
 const SS_SESSION_ALIVE = 'pinn.sessionAlive';
 let lastLoginPassword = null; 

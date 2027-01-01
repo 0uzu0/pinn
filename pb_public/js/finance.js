@@ -302,8 +302,6 @@ function finBudgetFormula(info) {
   if (!info.adjust) return tk('fin.budget.fromIncome');
   return tk('fin.budget.incomeAdjusted', { income: fmtEur0(info.income), sign: info.adjust > 0 ? '+' : '−', adjust: fmtEur0(Math.abs(info.adjust)) });
 }
-function finPeriodWord(period) { return period === 'week' ? tk('fin.period.week') : period === 'year' ? tk('fin.period.year') : tk('fin.period.month'); }
-
 /* ---------- Queue & cache ---------- */
 function finQueueRead() {
   let q = finQueueMemory;

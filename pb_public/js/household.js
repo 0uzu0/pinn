@@ -623,22 +623,6 @@ document.getElementById('infoPopupModal').addEventListener('click', (e) => {
 });
 
 
-function pollHouseholdProgress(btn, statusEl, fallbackLabel) {
-  const tick = async () => {
-    try {
-      const res = await apiFetch('/api/household-tasks-progress');
-      const p = await res.json();
-      if (p.active) {
-        btn.textContent = p.total > 0 ? tk('household.progress', { done: p.done, total: p.total }) : `${i18nT(p.label)} …`;
-      }
-    } catch (err) {
-      btn.textContent = fallbackLabel;
-    }
-  };
-  tick(); // query once right away, don't wait for the first interval tick
-  return setInterval(tick, 400);
-}
-
 document.querySelectorAll('.done-task-cleanup-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     doneTaskCleanupDays = Number(btn.dataset.cleanupDays);

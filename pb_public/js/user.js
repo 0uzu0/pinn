@@ -64,10 +64,6 @@ function dbNew(obj, kind) {
   });
   return out;
 }
-function dbField(kind, old) {
-  const map = DB_FORMER_FIELDS[kind] || {};
-  return Object.prototype.hasOwnProperty.call(map, old) ? map[old] : old;
-}
 const LS_SESSION_ONLY = 'pinn.sessionOnly';
 const SS_SESSION_ALIVE = 'pinn.sessionAlive';
 let lastLoginPassword = null; // only in memory, for the forced password change right after logging in

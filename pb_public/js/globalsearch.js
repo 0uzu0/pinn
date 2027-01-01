@@ -93,14 +93,6 @@ function gsJumpToDay(iso) {
   setView('calendar');
   document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'day'));
 }
-function gsScrollTo(el) {
-  if (!el) return;
-  setTimeout(() => {
-    try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
-    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
-  }, 60);
-}
-
 /* ---------- Sources ---------- */
 function gsCollect(q) {
   const qn = gsNorm(q).trim();

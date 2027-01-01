@@ -837,21 +837,6 @@ document.getElementById('infoPopupModal').classList.add('hidden');
 document.getElementById('infoPopupModal').addEventListener('click', (e) => {
 if (e.target.id === 'infoPopupModal') document.getElementById('infoPopupModal').classList.add('hidden');
 });
-function pollHouseholdProgress(btn, statusEl, fallbackLabel) {
-const tick = async () => {
-try {
-const res = await apiFetch('/api/household-tasks-progress');
-const p = await res.json();
-if (p.active) {
-btn.textContent = p.total > 0 ? tk('household.progress', { done: p.done, total: p.total }) : `${i18nT(p.label)} …`;
-}
-} catch (err) {
-btn.textContent = fallbackLabel;
-}
-};
-tick(); 
-return setInterval(tick, 400);
-}
 document.querySelectorAll('.done-task-cleanup-btn').forEach(btn => {
 btn.addEventListener('click', () => {
 doneTaskCleanupDays = Number(btn.dataset.cleanupDays);
@@ -4461,9 +4446,6 @@ if (!list.length) return tk('maint.noBackupYet');
 return tk('maint.lastBackup', { when: sysFmtWhen(list[0].time), n: list.length });
 }
  
-function sysModalOpen() {
-return !document.getElementById('sysMaintModal').classList.contains('hidden');
-}
 async function openSysMaint(opts = {}) {
 const modal = pinnModalToTop('sysMaintModal');
 modal.classList.remove('hidden');

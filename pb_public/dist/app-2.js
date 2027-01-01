@@ -5278,17 +5278,6 @@ return hcCnPublicHolidays(y);
 function hcPublicHolidays(y) {
 return hcHolidayData(y);
 }
-function hcIsHoliday(date) {
-const y = Number(String(date).slice(0, 4));
-if (!(y >= 1901 && y <= 2100)) return false;
-try {
-if (typeof paCall === 'function') {
-const r = paCall('cnfest.isHoliday', date);
-if (r === true || r === false) return r;
-}
-} catch (e) {   }
-return hcHolidayData(y).some(h => h.date === date);
-}
 
 function hcMakeupWorkdays(y) {
 try {

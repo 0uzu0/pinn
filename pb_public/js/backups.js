@@ -123,9 +123,6 @@ function sysSummaryText(info) {
 }
 
 /* ---------- Modal ---------- */
-function sysModalOpen() {
-  return !document.getElementById('sysMaintModal').classList.contains('hidden');
-}
 async function openSysMaint(opts = {}) {
   const modal = pinnModalToTop('sysMaintModal');
   modal.classList.remove('hidden');
