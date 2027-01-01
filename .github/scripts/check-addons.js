@@ -151,6 +151,67 @@ const KIT_DATA = kitData();
 })();
 
 const ids = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(n => fs.statSync(path.join(DIR, n)).isDirectory()).sort() : [];
+
+// ---------- CSS isolation (2.9.10.4) ----------
+// An add-on's stylesheet is appended to <head> after the core styles, so at equal specificity its rules win.
+// An add-on therefore styles ONLY its own elements. Three things are never allowed in a client stylesheet:
+//   1. selectors that reach core chrome, layout containers or overview tiles (#mainGrid, .pa-tile, .nav-item …)
+//   2. a bare Tailwind utility as the subject (".hidden { … }" would restyle every hidden element of the app)
+//   3. bare global roots (html, body, *, html.dark …); ":root" is allowed only for the add-on's own custom properties
+// The duty roster tile once shipped ".zb-tbig { font-size: 24px !important }" inside a media query and silently
+// overrode the overview typography of the core – this check makes that class of bug fail the build.
+const CSS_CHROME = ['#mainGrid', '#sidebar', '#sidebarScroll', '#ovSideCol', '#mobileSectionTabs', '#topbarTitle', '#appShell', '#settingsView',
+  '#calendarSection', '#recipeSection', '#taskSection', '#familySection', '#financeSection', '#shoppingSection', '#pantrySection', '#householdSection',
+  '#documentsSection', '#recipeControls', '#calendarModeToggle', '#pinnBootSplash', '#lazyViewLoading', '#pinnToast',
+  '.pa-tile', '.pa-tile-title', '.pa-tile-open', '.pa-tile-body', '.pa-page', '.pinn-addon-page', '.nav-item', '.bottom-tab-item', '.ov-side-tile', '.ov-side-big'];
+const CSS_CHROME_RE = CSS_CHROME.map(c => ({ name: c, re: new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9_-])') }));
+const CSS_UTIL_RE = /^(hidden|flex|grid|block|inline|inline-block|inline-flex|contents|table|truncate|uppercase|lowercase|capitalize|italic|underline|no-underline|antialiased|invisible|visible|static|fixed|absolute|relative|sticky|sr-only|overflow-(auto|hidden|visible|scroll|ellipsis|clip)|whitespace-(normal|nowrap|pre)|break-words|break-all|select-none|pointer-events-none|cursor-pointer|transition|transition-all|transition-colors|transition-opacity|transform|shadow|shadow-(sm|md|lg|xl|2xl|none|inner)|rounded|rounded-(none|sm|md|lg|xl|2xl|3xl|full)|border|border-(0|2|4|8|t|b|l|r|x|y|transparent)|text-(xs|sm|base|lg|xl|2xl|3xl|left|center|right|white|black|ink|pine|mustard|transparent)|font-(sans|head|mono|normal|medium|semibold|bold|extrabold)|(bg|text|border|ring|divide|from|to|via)-(white|black|transparent|ink|pine|mustard|paper|current)(\/[0-9]+)?|w-(full|screen|auto|fit|min|max|[0-9]+)|h-(full|screen|auto|fit|min|max|[0-9]+)|min-h-(0|full|screen|fit)|min-w-0|max-w-(full|none|xs|sm|md|lg|xl|2xl|3xl|4xl|5xl|prose)|(p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|top|bottom|left|right|inset|z|opacity|leading|tracking|space-[xy]|col-span|row-span|order|duration|delay|ease)-(0|px|auto|full|screen|none|tight|snug|normal|relaxed|loose|center|start|end|[0-9.]+))$/;
+// Flat list of { sel, body } for every style rule, including rules nested in @media/@supports/@layer/@container.
+function parseCssRules(css, out) {
+  out = out || [];
+  css = String(css).replace(/\/\*[\s\S]*?\*\//g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+  let i = 0, start = 0, bodyStart = 0, depth = 0, prelude = '';
+  while (i < css.length) {
+    const ch = css[i];
+    if (ch === '{') {
+      if (depth === 0) { prelude = css.slice(start, i).trim(); bodyStart = i + 1; }
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        const body = css.slice(bodyStart, i);
+        if (prelude.charAt(0) === '@') {
+          if (/^@(media|supports|layer|container|document)\b/i.test(prelude)) parseCssRules(body, out);
+        } else if (prelude) out.push({ sel: prelude, body: body });
+        start = i + 1;
+      }
+    } else if (ch === ';' && depth === 0) {
+      start = i + 1; // statement at-rule without a block (@import, @charset, @layer a, b;)
+    }
+    i++;
+  }
+  return out;
+}
+function cssIsolationIssues(css) {
+  const hits = [];
+  parseCssRules(css).forEach(rule => {
+    rule.sel.split(',').forEach(raw => {
+      const s = raw.trim().replace(/\s+/g, ' ');
+      if (!s) return;
+      CSS_CHROME_RE.forEach(c => { if (c.re.test(s)) hits.push({ sel: s, what: 'styles the core surface ' + c.name }); });
+      const parts = s.split(/[\s>+~]+/).filter(Boolean);
+      const last = parts[parts.length - 1] || '';
+      const util = /^\.((?:\\.|[A-Za-z0-9_-])+)$/.exec(last);
+      if (util && CSS_UTIL_RE.test(util[1].replace(/\\/g, ''))) hits.push({ sel: s, what: 'styles the bare Tailwind utility ".' + util[1] + '" (use an own class instead)' });
+      if (/^(?::root|html\.dark|html|body|\*|html\.dark (?:body|\*))$/.test(s)) {
+        // ":root { --own-token: … }" and "html.dark { --own-token: … }" only declare the add-on's own custom properties
+        const onlyVars = /^(?::root|html\.dark)$/.test(s) && rule.body.replace(/--[A-Za-z0-9-]+\s*:[^;{}]*(?:;|$)/g, '').trim() === '';
+        if (!onlyVars) hits.push({ sel: s, what: 'styles a global root (only custom properties on ":root"/"html.dark" or a selector with an own class such as "html.<own-class>" is allowed)' });
+      }
+    });
+  });
+  return hits;
+}
 let catalog = { format: 1, addons: [] };
 if (fs.existsSync(CATALOG)) {
   try { catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')); } catch (e) { r.error('addons/catalog.json is no valid JSON: ' + e.message); }
@@ -273,6 +334,15 @@ ids.forEach(id => {
       } else err = String(res.stderr || '').split('\n').slice(0, 4).join(' ');
       r.error(where + ': ' + f.path + ' has a syntax error: ' + err);
     }
+  });
+  // CSS isolation: only the add-on's own elements may be styled
+  (c.css || []).forEach(f => {
+    const file = path.join(base, 'pb_public', f);
+    if (!fs.existsSync(file)) return;
+    const hits = cssIsolationIssues(fs.readFileSync(file, 'utf8'));
+    if (!hits.length) return;
+    hits.slice(0, 5).forEach(h => r.error(where + ': ' + f + ' – selector "' + h.sel + '" ' + h.what + ' (see addons/README.md, CSS isolation)'));
+    if (hits.length > 5) r.error(where + ': ' + f + ' – ' + (hits.length - 5) + ' further isolation problem(s)');
   });
   if (WRITE) fs.writeFileSync(manFile, JSON.stringify(man, null, 2) + '\n');
   if (!man.privat && !man.private) {

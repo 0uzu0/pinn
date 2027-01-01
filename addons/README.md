@@ -445,6 +445,17 @@ node pinn-addon.js pack garden              # writes garden-1.0.1.zip and garden
 pinn. 及其插件的 ID 已被占用；选择前先看看讨论区。以后绝不更换 ID：对 pinn. 来说那就是另一个插件。
 每个脚本和样式表的第一行注释注明插件名与作者（"Garden by Blacky25"）。
 
+### CSS 隔离
+
+`client.css` 由核心在启动后追加到 `<head>`，位于核心样式之后，同优先级下后加载者生效。所以插件样式只允许作用于自己的元素：
+
+- 不得选择核心界面：`#mainGrid`、`#sidebar`、`#settingsView`、日历/菜谱/任务/家庭等分区 id、`.pa-tile*`、`.pa-page`、`.nav-item`、`.bottom-tab-item`、`.ov-side-tile` 等（完整列表见 `.github/scripts/check-addons.js` 的 `CSS_CHROME`）。
+- 不得把 Tailwind 工具类单独作为选择器主体（如 `.hidden { … }`、`.text-sm { … }`）；请写成自己的类，例如 `.garden-card.is-hidden`。
+- 不得直接给 `html`、`body`、`*`、`html.dark` 写普通声明。`:root { --garden-*: … }` 与 `html.dark { --garden-*: … }` 只允许声明插件自己的自定义属性；页面级状态请用带自己类名的写法，例如 `html.garden-open body { … }`。
+- 不要用 `!important` 覆盖核心组件样式。概览磁贴的字号由核心 `#mainGrid` 规则统一管理，插件只输出自己的结构。
+
+前三条由 `node .github/scripts/check-addons.js` 强制检查（另见 `pinn-addon.js check`）。
+
 pinn. 本身会拒绝上传以下社区插件：ID 属于 pinn.、没有英文文案，或文案键与集合不以 ID 开头。若已装有
 同 ID 的他人插件，上传前会先询问。
 
