@@ -600,6 +600,12 @@ html.dark .sl-card-h { color: rgba(237,234,226,0.65) !important; }
 }
 
 
+@keyframes pinn-view-in { from { opacity: 0; transform: translateY(4px); } }
+.pinn-view-in { animation: pinn-view-in .18s var(--ease); }
+ 
+.ui-list > :nth-child(n+21) { animation: none !important; }
+
+
  
 body.mobile-mode #clock { display: none !important; }
 
@@ -6473,7 +6479,7 @@ return v === null ? '' : v;
           <div id="recipeFavSlider" class="flex gap-3 overflow-x-auto pb-3 -mx-6" style="scroll-snap-type: x proximity;"></div>
         </div>
         <div class="px-6 py-4">
-          <div id="recipeList" class="flex flex-col gap-3"></div>
+        <div id="recipeList" class="ui-list flex flex-col gap-3"></div>
           <div id="emptyRecipes" class="hidden"></div>
           <!-- Recycle bin: deleted recipes for 7 days (js/recipeactions.js, since 1.118.3) -->
           <button type="button" id="recipeTrashBtn" class="hidden mt-4 px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/50 hover:text-pine hover:border-pine transition"></button>
@@ -6566,7 +6572,7 @@ return v === null ? '' : v;
       </div>
 
       <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4">
-        <div id="taskList" class="flex flex-col gap-3"></div>
+        <div id="taskList" class="ui-list flex flex-col gap-3"></div>
         <div id="emptyTasks" class="hidden"></div>
       </div>
     </section>
@@ -6921,7 +6927,7 @@ return v === null ? '' : v;
       <div class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
         <div id="docStatusInfo" class="hidden mb-3"></div>
         <div id="docDueBox"></div>
-        <div id="docList" class="flex flex-col gap-4"></div>
+        <div id="docList" class="ui-list flex flex-col gap-4"></div>
         <div id="docEmpty" class="hidden"></div>
       </div>
     </section>
@@ -11072,7 +11078,7 @@ const APP_VERSION = '2.9.10.3';
 <script defer src="dist/app-1.js?v=8829be29f0"></script>
 <script defer src="dist/app-2.js?v=a04e2e39be"></script>
 <script defer src="dist/app-3.js?v=0041c8db02"></script>
-<script defer src="dist/app-4.js?v=400fc97e23"></script>
+<script defer src="dist/app-4.js?v=f006036246"></script>
 <script defer src="dist/app-5.js?v=56c6f6a218"></script>
 <script defer src="dist/app-6.js?v=bd09bcac6a"></script>
 <script defer src="dist/app-7.js?v=b9d4bb3ca0"></script>

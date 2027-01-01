@@ -22,3 +22,9 @@
   .ui-skel span { animation: ui-skel-pulse 1.4s ease-in-out infinite; }
   @keyframes ui-skel-pulse { 50% { opacity: .45; } }
 }
+/* Page switch (js/views.js): the target page fades and rises 4px in 180 ms. The reduced-motion and
+   low-end rules in css/base.css end this animation at once. */
+@keyframes pinn-view-in { from { opacity: 0; transform: translateY(4px); } }
+.pinn-view-in { animation: pinn-view-in .18s var(--ease); }
+/* Long lists: only the first 20 rows play their entrance (e.g. .fade-in), the rest appear at once. */
+.ui-list > :nth-child(n+21) { animation: none !important; }
