@@ -9,6 +9,11 @@
    the event pinn-wach and window.pinnIdle() (until 2.0.3 pinnRuhe, still there for add-ons). */
 
 (function () {
+  // Weak hardware (2 GB memory or up to 4 cores): mark <html> so css/base.css ends every CSS animation
+  // and transition at once, the same way "reduce motion" does.
+  var dm = navigator.deviceMemory, hc = navigator.hardwareConcurrency;
+  if ((dm && dm <= 2) || (hc && hc <= 4)) document.documentElement.classList.add('pinn-lowend');
+
   var IDLE_MS = 3 * 60 * 1000;      // no interaction -> idle mode
   var BLUR_IDLE_MS = 60 * 1000;     // another window in front (Mac/PC) -> idle mode
   var SLOW_MS = 5 * 60 * 1000;      // in idle mode: polling at most this often

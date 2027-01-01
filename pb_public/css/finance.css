@@ -60,7 +60,7 @@ html.dark .fin-trend-budgetline { border-top-color: #EDEAE2; }
 .pscan-frame { position:absolute; left:8%; right:8%; top:28%; bottom:28%; border:2px solid rgba(255,255,255,.9); border-radius:.3rem; pointer-events:none; }
 .pscan-line { position:absolute; left:6%; right:6%; top:50%; height:2px; background:#ff4d4d; box-shadow:0 0 8px #ff4d4d; animation: pscanLine 1.8s ease-in-out infinite alternate; }
 @keyframes pscanLine { from { transform: translateY(-34px); } to { transform: translateY(34px); } }
-@media (prefers-reduced-motion: reduce) { .pscan-line { animation: none; } }
+
 .pscan-hit { box-shadow: 0 0 0 4px var(--c-pine); }
 .pscan-hit .pscan-frame { border-color: #4ade80; }
 .pscan-torch { position:absolute; right:.6rem; bottom:.6rem; width:2.75rem; height:2.75rem; border-radius:var(--r-pill); background:rgba(255,255,255,.92); color:#25231F; display:grid; place-items:center; box-shadow: 0 2px 8px rgba(0,0,0,.35); }

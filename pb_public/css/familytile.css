@@ -105,10 +105,6 @@ html.dark .bday-card { background: rgba(40,38,34,0.88); }
 @keyframes bdayPop { from { opacity: 0; transform: scale(.6) translateY(30px); } to { opacity: 1; transform: none; } }
 @keyframes bdayCake { 0%, 100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.08); } }
 @keyframes bdayShine { from { background-position: 0 0; } to { background-position: 200% 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .ov-fam-live, .ov-fam-live::after, .ov-fam-item.is-bday .ov-fam-badge, .ov-fam-item.is-sos .ov-fam-ava, .ofs-bday-ic, .ov-fam-item.is-soon .ov-fam-ava,
-  .bday-cake, .bday-hb, .bday-card, #bdayOverlay { animation: none !important; }
-}
 
 .fin-planned { opacity: 0.62; }
 .fin-plan-chip { display: inline-block; font-size: 10px; line-height: 1; padding: 2px 6px; border-radius: var(--r-pill); border: 1px dashed rgba(37,35,31,0.35); color: rgba(37,35,31,0.6); }

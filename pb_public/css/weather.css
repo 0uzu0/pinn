@@ -179,4 +179,4 @@ html.dark .ls-trip-wx { background: rgba(255,255,255,0.06); border-color: rgba(2
 html.dark .ab-trip { background: linear-gradient(160deg, rgba(74,144,217,0.16) 0%, #2E2C28 70%); }
 
 html.pinn-idle .pt-badge.bday, html.pinn-idle .pt-empty-paws span, html.pinn-idle .pt-bday-ic, html.pinn-idle .wx-hero-deco { animation-play-state: paused !important; }
-@media (prefers-reduced-motion: reduce) { .pt-badge.bday, .pt-empty-paws span, .pt-bday-ic, .wx-hero-deco, .wx-detail { animation: none !important; } }
+

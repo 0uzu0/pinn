@@ -102,8 +102,26 @@ html.dark .recipe-trash-row { border-color: rgba(255,255,255,.08); }
 .fade-in { animation: fadeIn .25s ease; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
+/* One global rule instead of a list in every screen: with reduced motion – or on weak hardware, marked
+   with html.pinn-lowend by the start script – all CSS animations and transitions end at once and smooth
+   scrolling is off. Seasonal layers are hidden separately (css/powersave.css, css/winterlook.css). */
 @media (prefers-reduced-motion: reduce) {
-  .fade-in, .recipe-card { animation: none !important; transition: none !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.pinn-lowend, html.pinn-lowend *, html.pinn-lowend *::before, html.pinn-lowend *::after {
+  animation-duration: .01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
 }
 
 input:focus, select:focus, textarea:focus, button:focus-visible {
@@ -151,7 +169,7 @@ button, input, select, textarea, optgroup { font-family: var(--font-sans); }
 #gsEventAnchor { position: fixed; left: 50%; top: 18%; width: 1px; height: 1px; pointer-events: none; opacity: 0; }
 @keyframes gsFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes gsUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .gs-inner, .gs-backdrop.gs-open { animation: none; } }
+
 html.dark .gs-backdrop { background: rgba(0,0,0,0.38); }
 html.dark .gs-results, html.dark .gs-field { background: #2E2C28 !important; border-color: rgba(255,255,255,0.13) !important; }
 html.dark #globalSearchInput { background: transparent !important; border-color: transparent !important; color: #EDEAE2; }
@@ -176,7 +194,7 @@ body.shopping-dragging, body.shopping-dragging * { cursor: grabbing !important; 
 #shoppingListGrid.shopping-reordering .shopping-list-card:nth-child(3n):not(.shopping-drag-slot) { animation-delay: -0.08s; }
 #shoppingListGrid.shopping-reordering .shopping-list-card:active { transform: none; }
 @keyframes pinnListJiggle { 0%, 100% { rotate: -0.8deg; } 50% { rotate: 0.8deg; } }
-@media (prefers-reduced-motion: reduce) { #shoppingListGrid.shopping-reordering .shopping-list-card { animation: none !important; } }
+
 html.dark #shoppingAddField { background-color: #2E2C28 !important; border-color: rgba(255,255,255,0.15) !important; }
 html.dark #shoppingAddInput { background-color: transparent !important; border-color: transparent !important; }
 

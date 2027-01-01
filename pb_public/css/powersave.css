@@ -14,8 +14,5 @@ html.pinn-idle .term-window::after, html.pinn-idle .t-cursor,
 html.pinn-idle .ov-fam-live, html.pinn-idle .ov-fam-live::after, html.pinn-idle .ov-fam-item.is-bday .ov-fam-badge,
 html.pinn-idle .ofs-bday-ic, html.pinn-idle .ov-fam-item.is-soon .ov-fam-ava, html.pinn-idle .hs-anim, html.pinn-idle .hs-anim path { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
-  .fin-goal-reached, .fin-piggy, .fz-hero-band::after, .fz-hero-icon > span, .fz-empty-car,
-  .hw-head::before, .hw-walk i, .fam-ecg path, .kid-money-pig, .kid-deco span, .kid-avatar,
-  .kid-empty-emoji, .kid-chip-badge, .pw-kudos-heart, .term-window::after, .hs-anim, .hs-anim path { animation: none !important; }
   .hs-mover.hs-anim, .hs-cloud.hs-anim { display: none; }
 }

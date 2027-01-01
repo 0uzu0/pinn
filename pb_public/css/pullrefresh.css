@@ -28,7 +28,4 @@ html.dark .pr-box[data-state="ready"] .pr-ring { border-color: var(--dk-gold-lin
 html.dark .pr-box[data-state="load"] .pr-ring { border-color: rgba(255,255,255,0.14); border-top-color: var(--dk-gold); }
 @keyframes prTurn { to { transform: rotate(360deg); } }
 @keyframes prFade { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) {
-  .pr-chip { transition: none; }
-  .pr-box[data-state="load"] .pr-ring { animation: prFade 1.6s ease-in-out infinite; }
-}
+

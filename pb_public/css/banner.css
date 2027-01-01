@@ -48,7 +48,6 @@
 .pn-sp-reptile .pn-art { opacity: .3; }
 
 html.dark .fam-band.pn-band { --pn-a: color-mix(in srgb, var(--fz, var(--c-pine)) 62%, #0C1216); --pn-b: color-mix(in srgb, var(--fz, var(--c-pine)) 40%, color-mix(in srgb, var(--pn-tint, #5FB3A8) 70%, #0C1216)); }
-@media (prefers-reduced-motion: reduce) { .pn-blob, .pn-wave { animation: none !important; } }
 
 /* ---------- Classic banners (js/banner.js pnClassic…, since 1.173.0) ---------- */
 .bwc-health > *, .bwc-meadow > * { position: absolute; pointer-events: none; }

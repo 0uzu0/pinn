@@ -29,7 +29,7 @@ html.dark .nt-card.hw { background: color-mix(in srgb, var(--hw, var(--c-pine)) 
 #lpBanner.hidden { display: none; }
 #lpBanner::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #2F7D4F; }
 html.dark #lpBanner { background: #2E2C28; color: #EDEAE2; }
-@media (prefers-reduced-motion: reduce) { #lpBanner { animation: none; } }
+
 /* ---------- Outlook: week preview & month outlook (banner + page) ---------- */
 #abBanner { position: fixed; z-index: 285; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 16px)); display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 10px; border-radius: 16px; overflow: hidden;
   background: #fff; color: #25231F; text-align: left; border: 1px solid color-mix(in srgb, var(--ab, var(--c-pine)) 35%, transparent); box-shadow: 0 12px 30px rgba(20,20,15,0.16); animation: ntHintIn .28s ease-out; cursor: pointer; -webkit-tap-highlight-color: transparent; }

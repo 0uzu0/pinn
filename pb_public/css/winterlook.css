@@ -128,7 +128,6 @@ html.dark .pinn-season-flake { box-shadow: 0 0 3px rgba(255, 255, 255, 0.35); }
 html.pinn-idle .pinn-season-layer *, html.pinn-idle #appShell > header::before { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   .pinn-season-layer { display: none; }
-  html.pinn-xmas.pinn-season-live #appShell > header::before { animation: none; }
 }
 
 /* ---------- Settings → Appearance → Seasons (collapsible block, since 1.147.0) ---------- */

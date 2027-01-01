@@ -30,4 +30,4 @@ html.dark .tp-arrow {
   color: var(--dk-gold, #E9C46A); background: rgba(42,40,37,.94);
   border-color: rgba(255,255,255,.14); box-shadow: 0 2px 8px rgba(0,0,0,.45);
 }
-@media (prefers-reduced-motion: reduce) { .tp-arrow { transition: none; } }
+

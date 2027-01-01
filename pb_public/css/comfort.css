@@ -112,7 +112,4 @@ html.dark .ts-edit #taskStepAdd { color: var(--dk-gold); background: var(--dk-go
 /* ---------- invitation ---------- */
 .invite-code { width: min(260px, 70vw); margin: 1rem auto; border-radius: 16px; overflow: hidden; background: #fff; }
 .invite-code svg { display: block; width: 100%; height: auto; }
-@media (prefers-reduced-motion: reduce) {
-  .undo-bar, .undo-bar.is-on { transition: none; }
-  .undo-bar.is-on .undo-line, .clash-box.is-new { animation: none; }
-}
+

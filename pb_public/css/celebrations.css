@@ -31,9 +31,6 @@ html.dark .hh-rotate { background: rgba(255,255,255,.05); }
 @keyframes kidBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes kidPop { 0% { transform: scale(1); } 30% { transform: scale(1.12) rotate(-3deg); } 60% { transform: scale(.95) rotate(2deg); } 100% { transform: scale(1); } }
 @keyframes kidTwinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.8); } }
-@media (prefers-reduced-motion: reduce) {
-  .kid-deco span, .kid-avatar, .kid-empty-emoji, .kid-chip-badge { animation: none !important; }
-}
 
 /* ---------- Gate for "kids' page only" profiles (js/kidsdata.js, since 1.177.0) ---------- */
 #kidGate {
@@ -52,7 +49,6 @@ html.dark .hh-rotate { background: rgba(255,255,255,.05); }
   box-shadow: 0 5px 0 rgba(0,0,0,.1);
 }
 .kid-gate-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.1); }
-@media (prefers-reduced-motion: reduce) { .kid-gate-icon { animation: none; } }
 
 /* ---------- "All tasks done" (task list) ---------- */
 .done-celebrate {

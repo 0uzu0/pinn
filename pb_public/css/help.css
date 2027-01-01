@@ -72,8 +72,6 @@ body.hlp-open { overflow: hidden; }
 .gs-group { flex-shrink: 0; padding: 0.4rem 0.85rem 0.3rem; font-size: 0.68rem; font-weight: var(--fw-bold); letter-spacing: 0.06em; text-transform: uppercase; color: rgba(37,35,31,0.5); background: rgba(37,35,31,0.045); border-top: 1px solid rgba(37,35,31,0.07); border-bottom: 1px solid rgba(37,35,31,0.07); }
 .gs-group-help { color: var(--c-pine); }
 
-@media (prefers-reduced-motion: reduce) { .hlp-chev { transition: none; } }
-
 /* ---------- Dark mode ---------- */
 html.dark #hlpOverlay { background: rgba(0,0,0,0.5); }
 html.dark .hlp-sheet, html.dark .hlp-card { background: #24221F; color: #EDEAE2; }
