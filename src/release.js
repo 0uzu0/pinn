@@ -19,6 +19,10 @@
    the FILE_VERSION constant in pb_public/js/languages.js (cache buster for the i18n file). check-keys.js
    fails when they differ – that is why the bump happens here and not by hand.
 
+   The in-app changelog lives in pb_public/i18n/versionlog.zh.js (window.PINN_CHANGELOG, newest entry first).
+   Before the version number is touched – in a dry run as well as with --write – the target version must already
+   have an entry there; otherwise the script stops and names the missing version and the file to edit.
+
    The tags the add-on installer looks for (addon-<id>-<version>) are printed at the end; pushing them is
    left to you, the script never talks to GitHub. */
 
@@ -26,12 +30,15 @@
 
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const VERSION_FILE = path.join(ROOT, 'src', 'version.txt');
 const LANGS_FILE = path.join(ROOT, 'pb_public', 'js', 'languages.js');
 const CATALOG = path.join(ROOT, 'addons', 'catalog.json');
+const VERSIONLOG_FILE = path.join(ROOT, 'pb_public', 'i18n', 'versionlog.zh.js');
+const VERSIONLOG_REL = 'pb_public/i18n/versionlog.zh.js';
 
 // four numbers, or three plus a suffix – the same shape src/build.js accepts
 const VERSION_RE = /^\d+\.\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?$/;
@@ -55,6 +62,27 @@ function gitList(argv) {
 }
 function currentVersion() { return fs.readFileSync(VERSION_FILE, 'utf8').trim(); }
 
+// Every release must show up in the in-app changelog before the version number moves.
+function requireVersionlogEntry(v) {
+  const how = '  先在 ' + VERSIONLOG_REL + ' 顶部的 window.PINN_CHANGELOG 中加入条目（新版本在前）：\n' +
+    '    { v: \'' + v + '\', date: \'YYYY-MM-DD\', title: \'…\', points: [[\'new\', \'…\']] },\n' +
+    '  Add the entry for ' + v + ' at the top of window.PINN_CHANGELOG in ' + VERSIONLOG_REL + ' first.';
+  let entries;
+  try {
+    const code = fs.readFileSync(VERSIONLOG_FILE, 'utf8');
+    const sandbox = { window: {} };
+    vm.runInNewContext(code, sandbox, { filename: VERSIONLOG_FILE, timeout: 2000 });
+    entries = sandbox.window && sandbox.window.PINN_CHANGELOG;
+  } catch (e) {
+    fail('cannot load the changelog from ' + VERSIONLOG_REL + ' – ' + e.message + '\n' + how);
+  }
+  if (!Array.isArray(entries)) fail('no window.PINN_CHANGELOG array found in ' + VERSIONLOG_REL + '\n' + how);
+  if (!entries.some(e => e && e.v === v)) {
+    fail(VERSIONLOG_REL + ' has no changelog entry for ' + v + ' – refusing to release without it.\n' + how);
+  }
+  ok(VERSIONLOG_REL + ' has an entry for ' + v);
+}
+
 if (!version) fail('usage: node src/release.js <version> [--write]   e.g. node src/release.js ' + nextVersion(currentVersion()));
 if (!VERSION_RE.test(version)) fail('"' + version + '" is not a version like 3.0.0 or 2.9.9.1 (three numbers, or four in the 2.x series)');
 
@@ -74,7 +102,10 @@ const cmp = (a, b) => {
 if (cmp(version, old) <= 0) fail(version + ' is not newer than the installed ' + old + ' – the fork count goes up, never down');
 ok('version ' + old + ' → ' + version);
 
-// 2. a release must be made from a clean tree, otherwise the commit contains half a change
+// 2. the target version must already be documented in the in-app changelog (dry run and --write alike)
+requireVersionlogEntry(version);
+
+// 3. a release must be made from a clean tree, otherwise the commit contains half a change
 if (!WRITE) {
   const dirty = run('git', ['status', '--porcelain'], true).trim();
   if (dirty) fail('working tree is not clean:\n' + dirty);
@@ -91,7 +122,7 @@ if (!WRITE) {
   console.log('   branch: ' + branch + '  (release branch; tags point to commits on china-dev)');
 }
 
-// 3. bump both places that carry the version
+// 4. bump both places that carry the version
 function bump() {
   fs.writeFileSync(VERSION_FILE, version + '\n');
   const langs = fs.readFileSync(LANGS_FILE, 'utf8');
@@ -103,7 +134,7 @@ function bump() {
 
 if (WRITE) bump();
 
-// 4. build, refresh the add-on checksums, then let every check run
+// 5. build, refresh the add-on checksums, then let every check run
 if (WRITE) {
   run('node', ['src/build.js']);
   run('node', [path.join(ROOT, '.github', 'scripts', 'check-addons.js'), '--write']);
@@ -116,7 +147,7 @@ const all = execFileSync('node', [path.join(ROOT, '.github', 'scripts', 'check-a
 if (!/✓ all checks passed/.test(all)) { console.error(all.slice(-2000)); fail('check-all did not pass'); }
 ok('check-all passed');
 
-// 5. commit and tag
+// 6. commit and tag
 if (WRITE) {
   run('git', ['add', '-A']);
   run('git', ['commit', '-m', 'Release ' + version]);
@@ -124,7 +155,7 @@ if (WRITE) {
   ok('committed and tagged v' + version);
 }
 
-// 6. the add-on tags the installer expects: addon-<id>-<version>. Every tag in catalog.json must exist on
+// 7. the add-on tags the installer expects: addon-<id>-<version>. Every tag in catalog.json must exist on
 // origin (the installer downloads each file from raw.githubusercontent.com/<repo>/<tag>/…), even for add-ons
 // that did not change in this release. Print only what is still missing on origin.
 console.log('\nAdd-on tags (every tag in catalog.json must exist on origin – the installer downloads from them):');

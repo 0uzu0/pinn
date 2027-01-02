@@ -231,8 +231,8 @@ Mit einem Beitrag bist du einverstanden, dass er unter der [Lizenz](../LICENSE) 
 **发版（一条命令）。**
 
 ```sh
-node src/release.js 2.9.9.2            # 先干跑：树是否干净、版本是否更大、检查是否全绿，并列出远端还缺的插件 tag 命令
-node src/release.js 2.9.9.2 --write    # 在 china-dev 上改版本（version.txt + languages.js 的 FILE_VERSION）、构建、检查、提交、打 tag
+node src/release.js 2.9.9.2            # 先干跑：版本是否更大、versionlog 是否已有目标版本条目、树是否干净、检查是否全绿，并列出远端还缺的插件 tag 命令
+node src/release.js 2.9.9.2 --write    # 校验 versionlog 条目后在 china-dev 上改版本（version.txt + languages.js 的 FILE_VERSION）、构建、检查、提交、打 tag
 git push origin china-dev
 git push origin v2.9.9.2               # 以及脚本列出的远端缺失的 addon-* tag（不要只推 --tags 里的无关本地 tag）
 ```
@@ -324,4 +324,4 @@ node src/sync-upstream.js --apply      # 从 china-dev 切出 sync/upstream-<日
 - **轮询与性能标记**：常驻后台轮询用 `PinnPoll.every(fn, ms)`（可见时按 ms，隐藏时降为 2×ms，返回 `{ stop() }`）；页面专属轮询用 `viewPoll(views, fn, ms)`；不要裸 `setInterval` 且不清理。性能打点用 `window.PinnPerf`（`mark(name)`、`measure(name, startMark)`、`viewDone(view, start)`、`entries()`，User Timing，不上报）；启动、切页与懒组加载自动打点。
 - **动效与降级**：切页 `pinn-view-in` 180 ms、弹窗进入 `ui-pop-in` 200 ms / 退出 `ui-pop-out` 150 ms、状态淡入 120 ms、懒加载遮罩延迟 150 ms。不要在单个 CSS 里再写零散的 `prefers-reduced-motion` 媒体查询——`base.css` 统一处理，`html.pinn-lowend`（`idlemode.js` 按 `deviceMemory <= 2` 或 `hardwareConcurrency <= 4` 添加）共用同一套降级；布局和内容可见性不得依赖动画完成。
 - **插件契约**：自有页面必须提供 `view.hide(el)`，卸载时提供 `destroy()`（`window.pinnAddon.unload(id)` 先调两者再移除资源）；设置项声明为 `settings` 数组由核心渲染，值通过 `pinnAddon.api(id).settings.get/set/all` 读写，修改后核心触发 `settings.changed`；CSS 限制在 `#paPage_<id>` / `#paTile_<id>_*` 作用域。详细字段与兼容性见 [addons/README.md](../addons/README.md)。
-- **发版**：脚本 `node src/release.js <版本> --write` 会改 `src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION`、构建、跑全量检查、提交并打 `v<版本>` tag；`versionlog.zh.js` 顶部需手动加条目。随后 `git push origin china-dev`、`git push origin v<版本>`，由 GitHub Release 触发 `image.yml` 构建镜像。
+- **发版**：发版前必须先在 `pb_public/i18n/versionlog.zh.js` 顶部的 `window.PINN_CHANGELOG` 加入目标版本的条目（新版本在前）；`src/release.js` 在干跑和 `--write` 时都会校验，缺失会直接失败并指出文件与版本。校验通过后，脚本 `node src/release.js <版本> --write` 才会改 `src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION`、构建、跑全量检查并提交、打 `v<版本>` tag。随后 `git push origin china-dev`、`git push origin v<版本>`，由 GitHub Release 触发 `image.yml` 构建镜像。
