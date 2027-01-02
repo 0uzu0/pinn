@@ -82,4 +82,42 @@
   --dur-base: 220ms;
   --dur-slow: 300ms;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* Fixed colours for scenes, banners and the family page (banner.css, familypage.css) */
+  --c-white: #FFFFFF;
+  --c-black: #000000;
+  --c-ink: #25231F;
+  --c-danger: #B3261E;
+  --c-danger-dk: #FF9C93;
+  --c-green-on: #2E9D6A;
+  --c-sos-ring: #E0322B;
+  /* Banner scenes */
+  --bw-tint: #5FB3A8;
+  --bw-night-deep: #0C1216;
+  --bw-ink-deep: #0A1A22;
+  --bw-water: #3B9AD9;
+  --bw-water-night: #2E6FA0;
+  --bw-health-tint: #4CB6B0;
+  --bw-night-a: #0B1424;
+  --bw-night-b: #1D3550;
+  --bw-pet-tint: #7FB69A;
+  --bw-sky-a: #CDEBF7;
+  --bw-sky-b: #EAF6F1;
+  --bw-nightsky-a: #14213D;
+  --bw-nightsky-b: #2B3A63;
+  --bw-field-far: #8CC56B;
+  --bw-field-near: #6FAE4E;
+  --bw-field-far-night: #2F4A33;
+  --bw-field-near-night: #253D29;
+  --bw-fence-night: #C9C2B4;
+  --bw-photo-bg: #DCE3E0;
+  --bw-scene-bg: #5E8CA6;
+  --bw-empty-bg: #F4F1EA;
+  --bw-empty-night-bg: #2E2C28;
 }
+
+/* Family page colours (js/familypage.js, js/bannerpicker.js; since 3.2.0) – moved from css/familypage.css so all colour literals live in this file */
+:root { --fmp-card: #FFFFFF; --fmp-bg: #FBFAF7; --fmp-ink: #25231F; --fmp-sub: #68645C; --fmp-line: rgba(37,35,31,0.11); --fmp-soft: rgba(37,35,31,0.06); --fmp-acc: var(--c-pine); --fmp-accsoft: color-mix(in srgb, var(--c-pine) 9%, transparent); --fmp-onacc: #FFFFFF; --fmp-mark: #25231F;
+  --fmp-ok: #1F6B48; --fmp-okb: rgba(46,157,106,0.14); --fmp-warn: #7A5200; --fmp-warnb: rgba(233,196,106,0.3); }
+html.dark { --fmp-card: #2E2C28; --fmp-bg: #23211E; --fmp-ink: #EDEAE2; --fmp-sub: #B5B0A5; --fmp-line: rgba(255,255,255,0.13); --fmp-soft: rgba(255,255,255,0.08); --fmp-acc: #E9C46A; --fmp-accsoft: rgba(233,196,106,0.14); --fmp-onacc: #242320; --fmp-mark: #FFFFFF;
+  --fmp-ok: #7ADBB0; --fmp-okb: rgba(76,195,138,0.16); --fmp-warn: #F2CE7C; --fmp-warnb: rgba(233,196,106,0.16); }

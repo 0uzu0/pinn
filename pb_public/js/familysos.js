@@ -88,9 +88,9 @@ function sosBelowWire(root, where) {
   const box = root.querySelector('[data-sos-below]');
   if (box) paCallAll('sos.belowWire', box, where);
 }
-// Family → Overview without the add-on "Location": the SOS button in a card of its own
+// Family → Emergency: the SOS button in a card of its own
 function famSosCardHtml() {
-  if (paHas('family.pane.location') || !sosEnabled()) return '';
+  if (!sosEnabled()) return '';
   return `<div class="fam-card">
     <div class="fz-h">🆘 ${tk('sos.callForHelp')}</div>
     <p class="text-xs text-ink/55 mb-2">${tk('shortcut.sheet.sosHint')}</p>
@@ -101,6 +101,8 @@ function famSosCardHtml() {
 function famOpenMember(memberId) {
   famDetailId = memberById(memberId) ? memberId : null;
   famDetailMode = 'profile';
+  famTab = 'overview';
+  famPersonId = '';
   famPassFrom = '';
   if (currentView !== 'family') setView('family'); else renderFamily();
   const sc = document.getElementById('famScroll');
