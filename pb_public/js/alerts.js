@@ -136,7 +136,7 @@ const LS_PUSH_SETTINGS = 'pinn.pushSettings';
 const PUSH_FORMER_KEYS = { termine: 'events', vorlauf: 'lead', ohneZuweisung: 'unassigned', tagesuebersicht: 'dailySummary',
   uhrzeit: 'summaryTime', tagesHaushalt: 'dailyHousehold', zuweisungen: 'assignments', alleErledigt: 'allDone', kindAufgabe: 'kidTask',
   kindAlle: 'kidAllDone', pwAlle: 'boardAll', pwMich: 'boardMe', pwAntworten: 'boardReplies', pwErinnerung: 'boardReminder',
-  vorrat: 'pantry' };
+  vorrat: PinnViews.byId.pantry.id };
 function pushSettingsNew(st) {
   if (!st || typeof st !== 'object') return st;
   const out = {};

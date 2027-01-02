@@ -37,6 +37,7 @@ const vm = require('vm');
 const { ROOT } = require('./common');
 
 const I18N_DIR = path.join(ROOT, 'pb_public', 'i18n');
+const SOURCE_DIR = path.join(ROOT, 'src', 'i18n');
 const LANGUAGES_FILE = path.join(ROOT, 'pb_public', 'js', 'languages.js');
 const K = require(path.join(ROOT, 'pb_hooks', 'pinn-textcore.js'));
 // Keys of these areas never get a flat share variant: their screens keep the family terms (data-no-term).
@@ -57,7 +58,7 @@ function languages() {
 }
 
 /* ---------- key files ---------- */
-function keyFile(code) { return path.join(I18N_DIR, code + '.i18n.js'); }
+function keyFile(code) { return code === 'zh' ? path.join(SOURCE_DIR, 'zh.i18n.js') : path.join(I18N_DIR, code + '.i18n.js'); }
 function loadKeys(code) {
   const file = keyFile(code);
   if (!fs.existsSync(file)) return null;
@@ -65,6 +66,14 @@ function loadKeys(code) {
   const window = { PINN_I18N: { keys: (c, data) => calls.push({ code: c, data }) } };
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window }, { filename: file, timeout: 10000 });
   if (calls.length !== 1) throw new Error(path.basename(file) + ': needs exactly one PINN_I18N.keys(…) call, found ' + calls.length);
+  return calls[0];
+}
+function loadPack(file) {
+  if (!fs.existsSync(file)) return null;
+  const calls = [];
+  const window = { PINN_I18N: { addKeys: (c, data) => calls.push({ code: c, data }) } };
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window }, { filename: file, timeout: 10000 });
+  if (calls.length !== 1) throw new Error(path.basename(file) + ': needs exactly one PINN_I18N.addKeys(…) call, found ' + calls.length);
   return calls[0];
 }
 // Sort: by key without variant, the plain key before its "#wg" variant
@@ -75,12 +84,13 @@ function order(a, b) {
 function writeKeys(lang, data) {
   const keys = Object.keys(data).sort(order);
   const lines = keys.map((k, i) => '  ' + JSON.stringify(k) + ': ' + JSON.stringify(data[k]) + (i < keys.length - 1 ? ',' : ''));
-  const head = '/* pinn. – texts ' + (/[äöüÄÖÜß]/.test(lang.name) ? '"' + lang.name + '"' : lang.name) + ' (' + lang.code + '), key based – pb_public/i18n/' + lang.code + '.i18n.js\n' +
+  const head = '/* pinn. – texts ' + (/[äöüÄÖÜß]/.test(lang.name) ? '"' + lang.name + '"' : lang.name) + ' (' + lang.code + '), key based – ' +
+    (lang.code === 'zh' ? 'src/i18n/zh.i18n.js' : 'pb_public/i18n/' + lang.code + '.i18n.js') + '\n' +
     '   One line per key, sorted. A text is a string or an object with plural forms (' + K.forms(lang.code).join(', ') + ').\n' +
     '   Placeholders {name} are filled by the app. "<key>#wg" = variant for a flat share.\n' +
     '   Chinese (zh) is the reference. How to add or change texts: .github/CONTRIBUTING.md → "Texts". */\n';
   const body = 'window.PINN_I18N && window.PINN_I18N.keys(' + JSON.stringify(lang.code) + ', {\n' + lines.join('\n') + (lines.length ? '\n' : '') + '});\n';
-  fs.mkdirSync(I18N_DIR, { recursive: true });
+  fs.mkdirSync(lang.code === 'zh' ? SOURCE_DIR : I18N_DIR, { recursive: true });
   fs.writeFileSync(keyFile(lang.code), head + body);
 }
 
@@ -617,7 +627,7 @@ function usage() {
   process.exitCode = 1;
 }
 
-module.exports = { languages, loadKeys, writeKeys, wgText, wgEntry, noWg, NO_WG, I18N_DIR, serverMessagesSource, writeServerMessages, MSG_APP, MSG_HOOK };
+module.exports = { languages, loadKeys, loadPack, writeKeys, wgText, wgEntry, noWg, NO_WG, I18N_DIR, SOURCE_DIR, serverMessagesSource, writeServerMessages, MSG_APP, MSG_HOOK };
 if (require.main === module) {
   try { main(); } catch (e) { console.error('✗ ' + e.message); process.exit(1); }
 }

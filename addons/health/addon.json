@@ -1,6 +1,6 @@
 {
   "id": "health",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "minCore": "2.0.4",
   "former": {
     "id": "gesundheit",
@@ -50,11 +50,11 @@
   "files": [
     {
       "path": "pb_hooks/health.pb.js",
-      "sha256": "fdac502f8b51504e3f1dc6293ccaac34c995043ecc8366699e8b77abf02ff363"
+      "sha256": "e0b3872ffe71e105784d2e582570477f045cddbb887fc172668e96b48ab80a70"
     },
     {
       "path": "pb_hooks/pinn-health.js",
-      "sha256": "2e220dda2f8b0179569122c5c13fb8fa5a946646c2c6f68f70e9bed7e2a98a23"
+      "sha256": "81f73f4ae887bdf1f59fee7bba1a002665319655a25ad8b9cce4050f4bd14f40"
     },
     {
       "path": "pb_public/css/health.css",
@@ -68,5 +68,9 @@
       "path": "pb_public/js/health.js",
       "sha256": "4afa779989bb2c99d7ab98cf21c68b016dbecddb2b6ff6f1c515e3625b83ca54"
     }
+  ],
+  "permissions": [
+    "push",
+    "location"
   ]
 }

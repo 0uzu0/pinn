@@ -10,7 +10,7 @@ Thank you for helping! Bug reports, ideas, translations and code are all welcome
 
 ### How the code is organised
 
-pinn. has **no bundler and no npm dependencies**. The repository looks exactly like an installation on the NAS:
+pinn. has **no external bundler, no module loader and no npm dependencies**: the small build and bundle scripts in `src/` use only Node.js built-ins, and the repository still contains the finished page like an installation on the NAS:
 
 | Folder / file | What it is |
 |---|---|
@@ -28,7 +28,7 @@ pinn. has **no bundler and no npm dependencies**. The repository looks exactly l
 ### Rules that matter here
 
 1. **One global scope.** All files in `pb_public/js/` and the inline scripts of `index.html` share one global scope, in the order of the `<script src>` lines in `src/frame.html`. A top-level `let`/`const`/`class` name may exist only once in the whole page, and a file may only use other files' names *at load time* if those files load earlier.
-2. **New app file** `pb_public/js/<name>.js` (or `css/<name>.css`) needs: its line in `src/frame.html`, its name in `pinn-setup.sh` (function `target_of`), and for JavaScript at the end `(window.PINN_PARTS = window.PINN_PARTS || []).push('<name>');` (the start check uses it). Avoid names containing *push*, *ad*, *track* or *analytics* – ad blockers block such files. If you **rename or remove** an app file, also add its old path to `OBSOLETE` in `pinn-setup.sh`, so that updates tidy it up on the NAS (it is moved to `_alt/`, not deleted).
+2. **New app file** `pb_public/js/<name>.js` (or `css/<name>.css`) needs its line in `src/frame.html` and, for JavaScript, at the end `(window.PINN_PARTS = window.PINN_PARTS || []).push('<name>');` (the start check uses it). `src/build.js` fills in the start check, regenerates the `target_of()` app lists in `pinn-setup.sh` from `src/frame.html` and refreshes the reserved IDs in the `DATA` block of `addons/pinn-addon.js`; never edit the block between `# >>> app file targets` and `# <<< app file targets` by hand – `node src/build.js --check` verifies it. Avoid names containing *push*, *ad*, *track* or *analytics* – ad blockers block such files. If you **rename or remove** an app file, also add its old path to `OBSOLETE` in `pinn-setup.sh`, so that updates tidy it up on the NAS (it is moved to `_alt/`, not deleted).
 3. **HTML** is changed in `src/`, then `node src/build.js`. Keep element IDs – the scripts use them.
 4. **Hooks** are named with a dot (`example.pb.js`, not `example_pb.js`). Shared code goes into a module that is not a `*.pb.js` and is loaded with ``require(`${__hooks}/pinn-example.js`)``.
 5. **Everything in English.** Since 2.0.0 the whole project is English: functions and variables, files, comments, database collections and fields, stored values, API routes, keys of answers, add-on IDs, storage keys, element IDs and text keys. Please keep it that way. The former German names still work for older add-ons and app windows – they are forwarded (`js/oldnames.js`, an alias block at the end of each server module, `pb_hooks/pinn-zeit.js` → `pinn-time.js` …) – but never use them in new code. What became what is in [MIGRATION-2.0.md](../MIGRATION-2.0.md), also the few names that stay German on purpose. Every text the user sees comes from a **key** (see [Texts](#texts)) – no visible texts written into the code. Dates are formatted with `PINN_I18N.language.locale`, never with a fixed `'de-DE'`.
@@ -85,19 +85,32 @@ node .github/scripts/check-all.js      # all checks
 node .github/scripts/check-all.js ~/pocketbase   # … plus the PocketBase smoke test (path of a PocketBase program)
 ```
 
+The real-browser smoke test is separate from `check-all.js`. It needs Playwright outside the repository
+and a PocketBase program; without Playwright it prints `e2e skipped (playwright not installed)` and exits
+with 0:
+
+```sh
+NODE_PATH="$HOME/.cache/pinn-e2e-pw/node_modules" node .github/scripts/check-e2e.js ~/pocketbase
+```
+
+See [`.github/e2e/README.md`](e2e/README.md) for installing Playwright, using a local Chrome/Edge, and the
+temporary `/pb_data` link the hooks need. On Linux/macOS create that dedicated symlink first if `/pb_data`
+does not exist; Windows uses a temporary junction automatically.
+
 | Check | What it finds |
 |---|---|
-| `node src/build.js --check` | `pb_public/index.html` does not match `src/` (forgot to build, or edited the built file) |
+| `node src/build.js --check` | `pb_public/index.html`, its `dist/` bundles or the generated `target_of()` app lists in `pinn-setup.sh` do not match `src/` (forgot to build, edited a built file, or edited the generated setup block by hand) |
 | `check-syntax.js` | Syntax errors in app files, language files, hooks, inline scripts, JSON and shell scripts (`sh -n`) |
 | `check-lint.js` | Missing registration, files that are never loaded, global names declared twice, hook files named with `_`, `require()` of hook modules that do not exist, merge conflict markers |
 | `check-hooks.js` | Runs every hook in a sandbox that stands in for PocketBase: hooks that fail while loading, routes or cron jobs registered twice, invalid cron schedules, top-level declarations in `*.pb.js` (handlers cannot see them), functions used from a `pinn-*.js` module that it does not export, unit tests of the update check. `--list` prints all routes |
 | `smoke-pocketbase.js` | Second job on GitHub: starts a real PocketBase (version from `docker-compose.yaml`) with an empty database and sends a request to every route – fails if PocketBase does not start, the app page is missing or a protected route answers 404; public routes that need a configuration or the internet only give a warning |
+| `check-e2e.js` | Optional browser job on GitHub: Playwright in headless Chromium drives all eleven views, the recipe print-card dialog, task creation and reload persistence, global search and the service-worker offline shell against a fresh temporary PocketBase. Playwright is installed outside the repository; missing Playwright is a clean skip with exit 0. Screenshots, browser errors, `pocketbase.log` and `runner.log` are kept on failure |
 | `check-keys.js` | Text keys (`pb_public/i18n/`): every key of `en.i18n.js` exists in every language that can be chosen, plural forms and placeholders are complete, every key used in the code (`tk('…')`, `data-tk`) exists and the English text in the HTML matches; the two text core files are identical and their plural rules agree with Node.js; `js/languages.js` is tried out in a simulated page |
 | `check-setup.js` | The clean-up list `OBSOLETE` of `pinn-setup.sh`: fails if it names a file that is still part of the repository, still loaded by the app or not a plain path below `pb_public/` or `pb_hooks/`; runs the shell block in a temporary folder to prove it moves only the listed files |
 | `check-addons.js` | Add-ons: manifest, checksums, texts in English and Chinese, allowed paths, catalogue |
 | `check-comments.js` | Comments that still look German (words with ä/ö/ü/ß or common German words) in JavaScript, HTML sources, CSS, shell scripts and configuration files. Quoted text (`"…"`, `„…“`) and field lists in `{ … }` do not count – a German example belongs in quotes. `--list` prints the whole comment |
 
-A known, intended exception is listed at the top of `check-lint.js` (`KNOWN_DUPLICATE_FUNCTIONS`). The checks cannot sign in or use real data – please also try your change in a real installation and say in the pull request how you tested it.
+A known, intended exception is listed at the top of `check-lint.js` (`KNOWN_DUPLICATE_FUNCTIONS`). The checks above cannot sign in or use real data – the optional browser smoke signs in only on a freshly created throwaway database. Please also try your change in a real installation and say in the pull request how you tested it.
 
 ### Pull requests
 
@@ -120,7 +133,7 @@ Danke fürs Mithelfen! Fehlerberichte, Ideen, Übersetzungen und Code sind gleic
 
 ### Aufbau des Codes
 
-pinn. hat **keinen Bundler und keine npm-Abhängigkeiten**. Das Repository sieht genauso aus wie eine Installation auf dem NAS:
+pinn. hat **keinen externen Bundler, keinen Modul-Loader und keine npm-Abhängigkeiten**: Die kleinen Build- und Bundle-Skripte in `src/` nutzen nur Node.js-Bordmittel, und das Repository enthält die fertige Seite trotzdem wie eine Installation auf dem NAS:
 
 | Ordner / Datei | Was es ist |
 |---|---|
@@ -138,7 +151,7 @@ pinn. hat **keinen Bundler und keine npm-Abhängigkeiten**. Das Repository sieht
 ### Regeln, auf die es ankommt
 
 1. **Ein gemeinsamer globaler Bereich.** Alle Dateien in `pb_public/js/` und die Inline-Skripte der `index.html` teilen sich einen globalen Bereich, in der Reihenfolge der `<script src>`-Zeilen in `src/frame.html`. Ein `let`/`const`/`class`-Name auf oberster Ebene darf es auf der ganzen Seite nur einmal geben, und eine Datei darf Namen anderer Dateien *beim Laden* nur benutzen, wenn diese vorher laden.
-2. **Neue App-Datei** `pb_public/js/<name>.js` (oder `css/<name>.css`) braucht: ihre Zeile in `src/frame.html`, ihren Namen in `pinn-setup.sh` (Funktion `target_of`) und bei JavaScript am Ende `(window.PINN_PARTS = window.PINN_PARTS || []).push('<name>');` (darauf baut die Startprüfung). Namen mit *push*, *ad*, *track* oder *analytics* vermeiden – Werbeblocker sperren solche Dateien. Wird eine App-Datei **umbenannt oder entfernt**, ihren alten Pfad auch in `OBSOLETE` in `pinn-setup.sh` eintragen, damit Updates sie auf dem NAS aufräumen (sie wird nach `_alt/` verschoben, nicht gelöscht).
+2. **Neue App-Datei** `pb_public/js/<name>.js` (oder `css/<name>.css`) braucht ihre Zeile in `src/frame.html` und bei JavaScript am Ende `(window.PINN_PARTS = window.PINN_PARTS || []).push('<name>');` (darauf baut die Startprüfung). `src/build.js` trägt sie in die Startprüfung ein, schreibt die `target_of()`-App-Listen in `pinn-setup.sh` aus `src/frame.html` neu und aktualisiert die reservierten IDs im `DATA`-Block von `addons/pinn-addon.js`; den Block zwischen `# >>> app file targets` und `# <<< app file targets` nie von Hand ändern – `node src/build.js --check` prüft ihn. Namen mit *push*, *ad*, *track* oder *analytics* vermeiden – Werbeblocker sperren solche Dateien. Wird eine App-Datei **umbenannt oder entfernt**, ihren alten Pfad auch in `OBSOLETE` in `pinn-setup.sh` eintragen, damit Updates sie auf dem NAS aufräumen (sie wird nach `_alt/` verschoben, nicht gelöscht).
 3. **HTML** wird in `src/` geändert, danach `node src/build.js`. Element-IDs beibehalten – die Skripte nutzen sie.
 4. **Hooks** werden mit Punkt benannt (`example.pb.js`, nicht `example_pb.js`). Gemeinsamer Code kommt in ein Modul, das kein `*.pb.js` ist, und wird mit ``require(`${__hooks}/pinn-example.js`)`` geladen.
 5. **Alles auf Englisch.** Seit 2.0.0 ist das ganze Projekt englisch: Funktionen und Variablen, Dateien, Kommentare, Sammlungen und Felder der Datenbank, gespeicherte Werte, API-Routen, Schlüssel der Antworten, Add-on-IDs, Speicher-Schlüssel, Element-IDs und Textschlüssel. Bitte so beibehalten. Die früheren deutschen Namen gehen für ältere Add-ons und App-Fenster weiter, sie werden umgeleitet (`js/oldnames.js`, ein Alias-Block am Ende jedes Server-Moduls, `pb_hooks/pinn-zeit.js` → `pinn-time.js` …) – in neuem Code nie verwenden. Was zu was geworden ist, steht in [MIGRATION-2.0.md](../MIGRATION-2.0.md), auch die wenigen Namen, die absichtlich deutsch bleiben. Jeder sichtbare Text kommt über einen **Schlüssel** (siehe [Texte](#texte)) – keine sichtbaren Texte fest im Code. Datumsangaben mit `PINN_I18N.language.locale` formatieren, nie mit festem `'de-DE'`.
@@ -195,19 +208,32 @@ node .github/scripts/check-all.js      # alle Prüfungen
 node .github/scripts/check-all.js ~/pocketbase   # … und zusätzlich der PocketBase-Test (Pfad zu einem PocketBase-Programm)
 ```
 
+Der echte Browser-Smoke-Test läuft getrennt von `check-all.js`. Er braucht Playwright außerhalb des
+Repositorys und ein PocketBase-Programm; ohne Playwright gibt er `e2e skipped (playwright not installed)`
+aus und endet mit 0:
+
+```sh
+NODE_PATH="$HOME/.cache/pinn-e2e-pw/node_modules" node .github/scripts/check-e2e.js ~/pocketbase
+```
+
+Siehe [`.github/e2e/README.md`](e2e/README.md) für die Playwright-Installation, ein lokales Chrome/Edge und
+den temporären `/pb_data`-Link, den die Hooks brauchen. Unter Linux/macOS muss dieser eigene Symlink
+angelegt werden, falls `/pb_data` nicht existiert; Windows legt automatisch einen temporären Junction an.
+
 | Prüfung | Was sie findet |
 |---|---|
-| `node src/build.js --check` | `pb_public/index.html` passt nicht zu `src/` (Bauen vergessen oder die fertige Datei geändert) |
+| `node src/build.js --check` | `pb_public/index.html`, die `dist/`-Bündel oder die erzeugten `target_of()`-App-Listen in `pinn-setup.sh` passen nicht zu `src/` (Bauen vergessen, eine erzeugte Datei geändert oder den erzeugten Setup-Block von Hand bearbeitet) |
 | `check-syntax.js` | Syntaxfehler in App-Dateien, Sprachdateien, Hooks, Inline-Skripten, JSON und Shell-Skripten (`sh -n`) |
 | `check-lint.js` | Fehlende Anmeldung, Dateien, die nie geladen werden, doppelt vergebene globale Namen, Hook-Dateien mit `_`, `require()` auf Hook-Module, die es nicht gibt, übrig gebliebene Konflikt-Markierungen |
 | `check-hooks.js` | Führt jeden Hook in einer Nachbildung von PocketBase aus: Hooks, die beim Laden abbrechen, doppelt angelegte Routen oder Cron-Jobs, ungültige Zeitpläne, Deklarationen auf oberster Ebene in `*.pb.js` (Handler sehen sie nicht), Funktionen aus einem `pinn-*.js`-Modul, die es gar nicht exportiert, Tests der Update-Erkennung. `--list` zeigt alle Routen |
 | `smoke-pocketbase.js` | Zweiter Job auf GitHub: startet einen echten PocketBase (Version aus `docker-compose.yaml`) mit leerer Datenbank und ruft jede Route auf – schlägt fehl, wenn PocketBase nicht startet, die App-Seite fehlt oder eine geschützte Route mit 404 antwortet; öffentliche Routen, die eine Einrichtung oder das Internet brauchen, geben nur eine Warnung |
+| `check-e2e.js` | Optionaler Browser-Job auf GitHub: Playwright in Headless-Chromium bedient alle elf Ansichten, den Rezept-Druckkarten-Dialog, das Anlegen und Wiederfinden einer Aufgabe nach dem Neuladen, die globale Suche und die Offline-Shell des Service Workers gegen ein frisches temporäres PocketBase. Playwright wird außerhalb des Repositorys installiert; fehlt es, ist das ein sauberer Skip mit Exit 0. Screenshots, Browserfehler, `pocketbase.log` und `runner.log` bleiben bei Fehlern erhalten |
 | `check-keys.js` | Text-Schlüssel (`pb_public/i18n/`): jeder Schlüssel aus `en.i18n.js` in jeder wählbaren Sprache, Mehrzahlformen und Platzhalter vollständig, jeder im Code benutzte Schlüssel (`tk('…')`, `data-tk`) vorhanden und der englische Text im HTML passend; die beiden Textkern-Dateien sind gleich und ihre Mehrzahlregeln stimmen mit Node.js überein; `js/languages.js` wird in einer nachgebildeten Seite ausprobiert |
 | `check-setup.js` | Die Aufräumliste `OBSOLETE` in `pinn-setup.sh`: schlägt fehl, wenn sie eine Datei nennt, die noch im Repository liegt, von der App noch geladen wird oder kein einfacher Pfad unter `pb_public/` oder `pb_hooks/` ist; führt den Shell-Block in einem Temp-Ordner aus und beweist, dass nur Dateien der Liste verschoben werden |
 | `check-addons.js` | Add-ons: Manifest, Prüfsummen, Texte auf Englisch und Chinesisch, erlaubte Pfade, Katalog |
 | `check-comments.js` | Kommentare, die noch deutsch aussehen (Wörter mit ä/ö/ü/ß oder häufige deutsche Wörter), in JavaScript, HTML-Quellen, CSS, Shell-Skripten und Konfigurationsdateien. Text in Anführungszeichen (`"…"`, `„…“`) und Feldlisten in `{ … }` zählen nicht – ein deutsches Beispiel gehört in Anführungszeichen. `--list` zeigt den ganzen Kommentar |
 
-Eine bekannte, gewollte Ausnahme steht oben in `check-lint.js` (`KNOWN_DUPLICATE_FUNCTIONS`). Die Prüfungen können sich nicht anmelden und haben keine echten Daten – bitte die Änderung auch in einer echten Installation ausprobieren und im Pull Request schreiben, wie getestet wurde.
+Eine bekannte, gewollte Ausnahme steht oben in `check-lint.js` (`KNOWN_DUPLICATE_FUNCTIONS`). Die Prüfungen oben können sich nicht anmelden und haben keine echten Daten – der optionale Browser-Smoke meldet sich nur in einer frisch angelegten Wegwerf-Datenbank an. Bitte die Änderung auch in einer echten Installation ausprobieren und im Pull Request schreiben, wie getestet wurde.
 
 ### Pull Requests
 
@@ -285,43 +311,59 @@ node src/sync-upstream.js --apply      # 从 china-dev 切出 sync/upstream-<日
 
 **换行符。** `.gitattributes` 已是 `* text=auto eol=lf` 且逐类型列全，`check-addons.js` 与服务端 `pinn-addons.js` 在算哈希前把 CRLF 归一，Windows 上不要再手工改行尾；新增文件类型不必再单独加规则，除非它是二进制（那时标 `binary`）。
 
-**新增/拆分一个 `pb_public/js` 文件（四步，缺一步 `check-all` 会拦）。**
+**新增/拆分一个 `pb_public/js` 启动脚本（四步；安装名单由构建自动生成，缺一步 `check-all` 会拦）。**
 
-1. 文件名只用小写字母和数字，**不要用连字符**：`src/build.js` 用 `[a-z0-9|.]+` 解析 `pinn-setup.sh` 里 `target_of` 那一行，带连字符会让整条 case 行失配，结果它把**所有** js 文件报成 "not listed"（踩过一次）。
-2. `pinn-setup.sh` 的 `target_of` 名单里加 `|名字.js|`（安装脚本靠它决定落盘位置）。
-3. `src/frame.html` 里按依赖顺序加 `<script defer src="js/名字.js?v={{VERSION}}"></script>`；被拆出来的块若在加载期就被别的文件的 IIFE 绑定（例如 `initSavingsAndAllowanceUi`），新文件必须排在那个文件之后。
+1. 文件名只用小写字母和数字，**不要用连字符**：`src/frame.html` 的脚本/样式行只解析 `js/[a-z0-9]+\.js` 与 `css/[a-z0-9]+\.css`，带连字符的文件不会被加载或打包；生成到 `pinn-setup.sh` 的 `target_of` 名单也只接受这些名字。
+2. `src/frame.html` 里按依赖顺序加 `<script defer src="js/名字.js?v={{VERSION}}"></script>`；被拆出来的块若在加载期就被别的文件的 IIFE 绑定（例如 `initSavingsAndAllowanceUi`），新文件必须排在那个文件之后。
+3. 在 `src/chunks.js` 的 `STARTUP_CHUNK_OF` 登记所属启动组（`shell`、`account-state`、`calendar-recipes`、`tasks-system`、`settings-sync`、`finance-docs`、`family-shell`、`misc`）。每组必须对应原脚本清单中的一段连续区间；未登记的新启动脚本默认归入最后一组 `misc` 并由构建打印提示（只有追加在末尾才不破坏顺序），若映射顺序冲突构建会直接失败。懒加载组脚本不要登记。
 4. 文件末尾 `(window.PINN_PARTS = window.PINN_PARTS || []).push('名字');` —— 启动自检按这个列表报告缺失文件。
 
+然后运行 `node src/build.js`：它除了填写启动清单 `PINN_APP_PARTS`/`PINN_APP_STYLES`，还会重写 `pinn-setup.sh` 的 `target_of()` 中 `# >>> app file targets` 到 `# <<< app file targets` 之间的 js/css 安装名单（生成区有注释标明，**不要手改**），并同步刷新 `addons/pinn-addon.js` 的 `DATA` 预留 ID 块。`node src/build.js --check` 会核对这些生成物与 `src/frame.html` 一致，不一致时报错并提示重新运行构建。所以启动脚本只需改 `src/frame.html`、`src/chunks.js` 与新文件末尾三处（懒加载脚本只改 `src/frame.html` 声明与新文件末尾），`pinn-setup.sh` 与 `addons/pinn-addon.js` 都不再手改；新增 CSS 文件同理，只需在 `src/frame.html` 加对应 `<link>` 一行。
+
 拆分原则：**整块逐字搬**，只动注释和 `PINN_PARTS`；搬完先 `node src/build.js` 再 `node .github/scripts/check-all.js`，并在浏览器里确认搬走的函数仍然可达（`typeof window.<名字> === 'function'`）。
+
+**新增或修改一个家庭数据字段（字段单源，3.0.9 起；只改字段表，勿手改生成物）。**
+
+1. 在 `src/family-fields.js` 的 `FIELDS` 中登记一次：`key`（客户端全局变量名）、`area`（服务端 `AREAS` 区域，客户端 legacy 例外填 `null` 并标 `legacy: true`）、`rule`（归一规则 id，必须存在于 `RULES` 与 `RULE_TEXT`）、`desc`（中文说明）。普通默认值写 `default`；动态默认值用 `defaultKind`（`finance` / `categoryActive` / `categories`）。变量名与字段名不同时写 `state`（如 `housing -> householdType`，不需要赋值的填 `state: null`）；需要副作用时写 `hook`（`household` / `funds` / `formerGetters`）。新归一规则要同时在 `RULES`、`RULE_TEXT` 与 `src/family-fields-runtime.js` 的 switch 中实现；新区域加入 `AREA_ORDER`。
+2. 运行 `node src/build.js`。它会按表生成 `pb_public/js/familyfields.js`（客户端表及 `defaults()`/`apply()`）、`pb_hooks/pinn-familyfields.js`（服务端 `AREAS`）和 [`docs/family-fields.md`](../docs/family-fields.md)（字段说明表），并重新构建 `index.html`、`dist/*`、`asset-manifest.json`。`pb_public/js/state.js` 的 `defaultFamilyData()`、`pb_public/js/persist.js` 的 `applyFamilyData()` 与 `pb_hooks/pinn-areas.js` 都只转发到生成物；`familyfields.js` 必须在 `state.js` 前加载（已在 `src/frame.html` 与 `src/chunks.js` 的 `account-state` 组登记）。
+3. 运行 `node .github/scripts/check-areas.js` 与 `node .github/scripts/check-all.js`。`check-areas.js` 会校验表本身、两份生成物与源表一致、服务端实际导出的 `AREAS` 是生成物，以及 `defaultFamilyData()` 的键顺序与默认值符合源表；它不再维护第二份字段白名单，当前基线是 62 字段（17 区域 61 键 + 1 个声明在源表里的 `finance` 客户端 legacy 例外）。
+
+这张表只负责客户端家庭数据的默认值与载入归一；**不替代** `pb_hooks/pinn-schema.js` 的持久化/集合迁移、`pinn-schema.js` 的 16 步升级、离线队列与合并逻辑。若新增字段需要落库或参与合并，还要按对应章节改这些地方。字段总览见 [`docs/family-fields.md`](../docs/family-fields.md)。
 
 
 ## 本 fork 的提交信息与追加检查（2.9.9.1 起）
 
 **提交信息**（`check-commitmsg.js`，只在 PR 上跑，检查 PR 里的提交）：首行二选一——`type(scope): 摘要`（type 限 `feat fix perf refactor docs test ci chore build style`，scope 小写可省），或像上游那样以大写字母开头的句子。两种都要求不超过 100 字符、句末不加句号；`Merge ...`、`Revert ...`、`fixup! ...` 以及上游的发版提交标题（如 `v2.9.1`）放行（否则把 `main` 合进 `china-dev` 开 PR 时会误伤上游提交）。
 
-**`check-all.js` 新增的六项**（均登记在 `.github/workflows/check.yml`）：
+**真实浏览器冒烟（B-0，单独运行，不进默认 `check-all`）**：`node .github/scripts/check-e2e.js <pocketbase 路径>` 用 headless Chromium 在真实 PocketBase 全新临时库上跑五条链路——11 个视图、食谱详情及“打印为卡片”弹窗开关、任务新建并刷新仍在、全局搜索、Service Worker 离线刷新；脚本在 `.github/e2e/smoke.js`，CI 为独立 `browser-e2e` job。Playwright 临时装在仓库外、不写进 `package.json`/lock；未安装时只输出一行 `e2e skipped (playwright not installed)` 并 exit 0。失败会在临时目录留下截图、浏览器错误、`pocketbase.log`、`runner.log` 并打印路径。具体安装、浏览器通道、`PINN_E2E_*` 环境变量和 hooks 所需的 `/pb_data` 临时别名（Linux/macOS 符号链接，Windows 自动 junction）见 [`.github/e2e/README.md`](e2e/README.md)。
+
+**`check-all.js` 新增的八项**（均登记在 `.github/workflows/check.yml`）：
 
 | 脚本 | 拦什么 | 基线文件 / 说明 |
 |---|---|---|
-| `check-addonapi.js` | 插件钩子新出现的对核心内部模块的直接 `require` | `.github/addon-api-baseline.json`（`--write` 只在数量下降时更新） |
-| `check-csp.js` | `pb_public/index.html` 的 CSP 与内联脚本哈希对不上、策略里出现 `unsafe-inline`/`unsafe-eval`、应用与插件前端源码出现内联事件属性或 `javascript:`，或 Caddy 缺安全头 | 扫 `src/`、`pb_public/js`、`addons/**/pb_public`（不含 `dist` 与纯注释行，共 276 个文件），覆盖 104 种 HTML 事件属性名（单/双/反引号、`setAttribute('on…')`）与 Caddy 5 个安全头。策略由 `src/bundle.js` 在构建时写入 `<meta http-equiv="Content-Security-Policy">`（meta 不支持 Report-Only，所以是强制执行，已在 PocketBase 0.40.3 真后端 + Chromium 登录后各视图实测 0 违规）；不许 `eval`/`new Function`，图片的 onerror 用 `data-pinn-rm-on-error` / `data-pinn-rm-narrow`（监听在 `js/basics.js`）；改插件文件后必须升该插件 `VERSION`/`addon.json` 并跑 `check-addons.js --write` |
+| `check-addonapi.js` | 插件钩子新出现的对核心内部模块的直接 `require` | `.github/addon-api-baseline.json`（`--write` 只在数量下降时更新；2027-01-02 C-1 起接口 v20、基线 192 → 109） |
+| `check-areas.js` | 家庭字段单源表 `src/family-fields.js` 与生成物/运行时不一致：表校验、客户端 `pb_public/js/familyfields.js` 的字段表（键、规则、默认值、钩子）、服务端 `pb_hooks/pinn-familyfields.js` 与 `pb_hooks/pinn-areas.js` 实际导出的 `AREAS`、`pb_public/js/state.js` 的 `defaultFamilyData()` 键顺序与默认值 | 单一来源 `src/family-fields.js`；`node src/build.js` 生成 `pb_public/js/familyfields.js`、`pb_hooks/pinn-familyfields.js` 与 [`docs/family-fields.md`](../docs/family-fields.md)。`finance` 是源表里声明的客户端 legacy 例外（旧家庭记录的 `data.finance`，由 `pb_public/js/funds.js` 的 `fundsOnFamilyData()` 处理，不进服务端区域）；通过时输出字段/区域/例外计数，计数由表推导而非硬编码。新增字段步骤见上文“新增或修改一个家庭数据字段” |
+| `check-csp.js` | `pb_public/index.html` 的 CSP 与内联脚本哈希对不上、策略里出现 `unsafe-inline`/`unsafe-eval`、应用与插件前端源码出现内联事件属性或 `javascript:`，或 Caddy 缺安全头 | 扫 `src/**/*.html`、`pb_public/**/*.js`（不含 `dist/`）与 `addons/**/pb_public` 的 js/html（跳过纯注释行，共 240 个文件），覆盖 104 种 HTML 事件属性名（单/双/反引号、`setAttribute('on…')`）与 Caddy 5 个安全头。策略由 `src/bundle.js` 在构建时写入 `<meta http-equiv="Content-Security-Policy">`（meta 不支持 Report-Only，所以是强制执行，已在 PocketBase 0.40.3 真后端 + Chromium 登录后各视图实测 0 违规）；不许 `eval`/`new Function`，图片的 onerror 用 `data-pinn-rm-on-error` / `data-pinn-rm-narrow`（监听在 `js/basics.js`）；改插件文件后必须升该插件 `VERSION`/`addon.json` 并跑 `check-addons.js --write` |
 | `check-html-safety.js` | 新出现的 `innerHTML = \`…${…}\`` 且该行没有转义函数 | `.github/html-safety-baseline.json`（`--write` 只在数量下降时更新） |
+| `check-ratchet.js` | 3.0 风格存量 ratchet：`pb_public/css` 的 `!important` 或硬编码 hex 色值超过基线（`tokens.css` 的颜色 token 定义不计），或 `pb_public/js` 出现 `setInterval(` 而没有同文件 `clearInterval(` 的新文件（仅 3 个常驻计时器白名单） | `.github/ratchet-baseline.json`：`!important`、硬编码 hex、无清理定时器文件数三项总数只许下降；`--write` 仅在总数不升且至少一项下降时改写，报错列出超基线文件、行号与片段及修复方式 |
 | `check-secrets.js` | 仓库里出现真实的 token / 私钥 | 占位符（`ghp_xxxx…`）自动跳过；误报在同行加 `// secrets-ok: 原因` |
 | `check-web.js` | 前端纯函数（`merge.js`、`recipeamounts.js`、`icsparser.js`）回归 | 用 `node:vm` 直接载入原文件，不做打包也不 mock 业务 |
 | `check-workflows.js` | `.github/workflows/*.yml` 缺 `on:`/`jobs:`，或 `name:`/`run:` 值没加引号却含 `: `（会让 GitHub 直接拒跑整个 workflow） | 纯 Node 零依赖、跨平台（Windows CI 也能跑）；`run: \|` 多行块内部自动跳过 |
 
-两条基线都是"只许降不许升"：改到比基线少时跑一次 `--write` 把新数字冻住。安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`、`HSTS`）在 `caddy/Caddyfile`；CSP 由构建写进页面的 `<meta>`（`script-src` 带各内联脚本哈希与 `'wasm-unsafe-eval'`，`style-src` 保留 `'unsafe-inline'`，`object-src 'none'`，`base-uri 'self'`）。**约束**：以后写前端代码不能用内联事件属性、`eval`、`new Function`、跨域资源；`check-csp.js` 会拦。
+基线检查都按"只许降不许升"维护：改到比基线少时跑一次 `--write` 把新数字冻住；`check-ratchet.js --write` 一旦发现任一总数上升会报错并拒绝改写。安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`、`HSTS`）在 `caddy/Caddyfile`；CSP 由构建写进页面的 `<meta>`（`script-src` 带各内联脚本哈希与 `'wasm-unsafe-eval'`，`style-src` 保留 `'unsafe-inline'`，`object-src 'none'`，`base-uri 'self'`）。**约束**：以后写前端代码不能用内联事件属性、`eval`、`new Function`、跨域资源；`check-csp.js` 会拦。
 
 ## 3.0 架构约定（3.0.0 起）
 
 完整说明见 [docs/架构与开发指南.md](../docs/架构与开发指南.md)，这里只列日常改动必须记住的规则：
 
-- **设计 token**：`pb_public/css/tokens.css` 先于 `base.css` 加载，定义字号（`--fs-xs` 11 / `--fs-sm` 12 / `--fs-body` 13 / `--fs-md` 14 / `--fs-title` 18 / `--fs-big` 21 / `--fs-hero` 28）、行高、字重、间距（`--sp-*`，4px 网格）、圆角（`--r-*`）、阴影（`--e-*`）、动效（`--dur-fast/base/slow`、`--ease`）与语义色（`--c-*`）。新样式只用 token，旧规则迁移时保持计算值不变；深色主题由 `darkcolors.css` 覆盖语义色。
+- **设计 token**：`pb_public/css/tokens.css` 先于 `base.css` 加载，定义字号（`--fs-xs` 11 / `--fs-sm` 12 / `--fs-body` 13 / `--fs-md` 14 / `--fs-title` 18 / `--fs-big` 21 / `--fs-hero` 28）、行高、字重、间距（`--sp-*`，4px 网格）、圆角（`--r-*`）、阴影（`--e-*`）、动效（`--dur-fast/base/slow`、`--ease`）与语义色（`--c-*`）。新样式只用 token，不新增 `!important` 或硬编码 hex；旧规则迁移时保持计算值不变；深色主题由 `darkcolors.css` 覆盖语义色。`check-ratchet.js` 冻结现有 `!important` 与硬编码 hex 总数（不含 `tokens.css`），只许下降。
 - **共享 UI**：通用组件样式放 `pb_public/css/ui.css`（`.ui-page-head*`、`.ui-card`、`.ui-row*`、`.ui-state`、`.ui-skel`、`.ui-pop-in/out`、`.pinn-view-in`）。空状态/错误状态用 `window.PinnUI.state({ kind, icon, title, text, actionLabel })`，加载骨架用 `window.PinnUI.loading(text)`（内联在 `src/frame.html`，避免增加启动块）；动态文本由调用方转义。加载超过 150 ms 才显示骨架。
-- **缓存与体积**：预算文件 `.github/perf-budget.json`（gzip 9，KiB=1024B）：`index.html` 180 KiB、`zh.i18n.js` 125 KiB、单启动块 105 KiB、启动 8 块合计 703.7 KiB（只降不升）。`index.html` 与启动块余量很小，新增外壳小逻辑优先内联进 `src/frame.html`（内联脚本哈希由构建自动生成）或合并现有文件，不要调高预算；改动后必须 `node src/build.js && node .github/scripts/check-all.js`，并一起提交 `pb_public/index.html`、`pb_public/dist/*`、`pb_public/asset-manifest.json`。
-- **懒加载组**：在 `src/frame.html` 脚本列表用 `<!-- @lazy <group>: <files> views=<views> deps=<groups> -->` 声明，由 `src/bundle.js` 生成 `dist/lazy-<group>.js`；现有 `receipts`（lists）、`cooking`（recipes，依赖 receipts）、`bankimport`（finance）、`settingsmenu`（settings）。启动代码/插件脚本引用懒组顶层名字必须 `typeof fn === 'function'` 守卫，或先 `lazyEnsureGroup('组名')`；`check-lazy.js` 会拦未守卫引用（例外登记在其 `LAZY_CROSS_OK`）。
+- **启动块映射**：`src/chunks.js` 的 `STARTUP_CHUNK_ORDER` / `STARTUP_CHUNK_OF` 是唯一分组表：8 个固定启动块，每组在 `src/frame.html` 脚本顺序中是一段连续区间，保持整体执行顺序；改一个文件的大小不会让其它文件挪块，只有它所在的 `dist/app-N.js` 哈希变化。构建会拒绝未知/已移入懒组的映射项、空组和破坏顺序的映射；未登记的启动脚本默认落入最后一组 `misc` 并打印提示。不要改回按字节均衡切，也不能用 `--chunks` 重分块。
+- **缓存与体积**：预算文件 `.github/perf-budget.json`（gzip 9，KiB=1024B）：`index.html` 138 KiB（实测 134.9）、`zh.i18n.js` 38 KiB（实测 37.6）、单启动块 105 KiB（最大 99.5）、启动 8 块合计 663 KiB（实测 662.7，只降不升）；含 `vendor/pinn.css` 5.7 与 PocketBase SDK 9.2 的首屏下载总重约 849.98 KiB（精确 870381 B），不得超过 850 KiB。懒加载 JS/CSS 与按视图 i18n 分片不计入启动预算。登录期需要的 `devices` 命名空间保留在 `CORE_NS`；启动早期渲染依赖的文案通过 `lazyEnsureViewTexts('overview')` 与 `lazyWhenTextsReady(fn)` 延后，不能出现裸 key。新增外壳小逻辑优先内联进 `src/frame.html`（内联脚本哈希由构建自动生成）或合并现有文件，不要调高预算；改动后必须 `node src/build.js && node .github/scripts/check-all.js`，并一起提交 `pb_public/index.html`、`pb_public/dist/*`、`pb_public/asset-manifest.json`。
+- **核心视图注册表（`window.PinnViews`，3.0.9 起）**：`pb_public/js/viewregistry.js` 是核心页面元数据的单一来源，当前登记 `pantry` 与 `documents` 两个样板页；其余 9 个核心视图仍走 `showSection`/`renderFor` 的旧分支，未登记的视图完全保持旧行为。注册项字段：`id`、`section`（页面 section id，亦为 `PINN_VIEW_ENTER` 默认目标）、`icon`、`key`（导航/帮助文案键）、`navOrder`（侧栏位置）、`menuOrder`（`ALL_MENU_TABS`/帮助章节顺序）、`guests`/`kids`（`allow`/`locked`）、`render`（全局函数名，或直接函数）、`after`（渲染后调用的全局函数名数组）、`enter`（可选，进页动画目标元素）、`keywords`（全局搜索菜单关键词）、`former`（旧 id 别名，`vocab.js` 与服务端 `pb_hooks/pinn-vocab.js` 同时登记）、`css`/`i18n`/`lazy`/`js`（按需资源元数据，`css`/`i18n` 为逗号分隔的包名；`src/view-assets.js` 优先读注册项，未提供时回退旧的 `CSS_GROUPS`/`I18N_PACKS` 规则）；`nav`/`menu`/`menuLock`/`help` 默认开启，显式 `false` 才排除；`help` 为 `[quickKey, detailKey]`（或 `false`），未提供时查 `help.js` 的 `HLP_REGISTERED_KEYS`。渲染入口 `PinnViews.render(v)` 只对当前 `currentView` 生效（`safeRender` 隔离后按 `after` 顺序调用）；侧栏由 `syncSidebar()` 在 defer 执行时按 `navOrder` 插入尚无静态标记的注册项（现有静态 9 项保留，`pantry`/`documents` 由注册表生成），`views.js` 的通用分支按 `section` 显隐并调用 `onEnter`/`render`。新增核心页典型只改 3 个文件：①在 `viewregistry.js` 增加条目；②新增/修改视图模块（含 `render*` 与 `PINN_PARTS.push('名字')`）；③在 `src/frame.html` 放 `<section id="…Section">` 占位并按需追加 `<script defer>`/`@lazy`/`<link>`（若新脚本非追加到脚本清单末尾，再按上一节登记 `src/chunks.js` 的所属启动组；若用新的 CSS/i18n 包名，再更新 `src/view-assets.js` 的包定义并重建）。盘点规则：统一 grep `pb_public/js` 与 `src/parts` 中区分大小写的精确字面量 `['"](documents|pantry)['"]`；3.0.9 基线 documents 3 个文件、pantry 6 个文件。允许例外：`viewregistry.js`（声明）、`vocab.js`（旧别名及其服务端回退副本）、`documents.js`（`DOC_COLLECTION` 集合名/业务字段，任务约定不改业务模块内部）、`pantry.js`（模块自注册及给 `check-lint` 的 `PINN_PARTS.push('pantry')` 要求）、`receipts.js`（小票归属/选择器业务字段）、`shoppinglists.js`（清单筛选键 `pantry` 的业务语义）、`src/parts/pages/settings/notifications.html`（`data-set-part` 设置分区，不是导航）。新增页面时不要在新文件里复制导航/锁/帮助/搜索的视图 id 字面量，一律读 `window.PinnViews.byId.<id>`/`all()`。
+- **懒加载组与视图资源**：在 `src/frame.html` 脚本列表用 `<!-- @lazy <group>: <files> views=<views> deps=<groups> -->` 声明，由 `src/bundle.js` 生成 `dist/lazy-<group>.js`；现有七组：`receipts`（lists）、`cooking`（recipes，依赖 receipts）、`bankimport`（finance）、`settingsmenu`（settings，含扩展卡/回收站/二维码）、`pantryref`（pantry）、`calendarviews`（calendar）、`globalextras`（全部视图的全局增强）。CSS 与 i18n 命名空间的保留/按视图加载清单由 `src/view-assets.js` 从 `viewregistry.js` 的 `css`/`i18n` 读取，未登记视图沿用旧 `CSS_GROUPS`/`I18N_PACKS` 映射，构建写入 `PINN_VIEW_ASSETS`。启动代码/插件脚本引用懒组顶层名字必须 `typeof fn === 'function'` 守卫，或先 `lazyEnsureGroup('组名')`（跨组调用例外登记在 `check-lazy.js` 的 `LAZY_CROSS_OK`）；`check-lazy.js` 会拦未守卫引用并核对 i18n 分片覆盖。
 - **URL 参数**：统一用 `window.PinnRoute`（`pb_public/js/routeparams.js`）：`PinnRoute.get(name, fallback)`、`PinnRoute.query()`、`PinnRoute.view()`、`PinnRoute.url({ view, sub, id })`、`PinnRoute.clear(...)`。新链接用 `?view=&sub=&id=`；不要在新代码里直接读 `location.search` 或手改地址栏。
-- **轮询与性能标记**：常驻后台轮询用 `PinnPoll.every(fn, ms)`（可见时按 ms，隐藏时降为 2×ms，返回 `{ stop() }`）；页面专属轮询用 `viewPoll(views, fn, ms)`；不要裸 `setInterval` 且不清理。性能打点用 `window.PinnPerf`（`mark(name)`、`measure(name, startMark)`、`viewDone(view, start)`、`entries()`，User Timing，不上报）；启动、切页与懒组加载自动打点。
+- **轮询与性能标记**：常驻后台轮询用 `PinnPoll.every(fn, ms)`（可见时按 ms，隐藏时降为 2×ms，返回 `{ stop() }`）；页面专属轮询用 `viewPoll(views, fn, ms)`；不要裸 `setInterval` 且不清理，必须使用时在同一文件保存句柄并 `clearInterval`（`check-ratchet.js` 仅放行 `appbadge.js`、`recipeactions.js`、`versioncheck.js` 三个常驻计时器）。性能打点用 `window.PinnPerf`（`mark(name)`、`measure(name, startMark)`、`viewDone(view, start)`、`entries()`，User Timing，不上报）；启动、切页与懒组加载自动打点。
 - **动效与降级**：切页 `pinn-view-in` 180 ms、弹窗进入 `ui-pop-in` 200 ms / 退出 `ui-pop-out` 150 ms、状态淡入 120 ms、懒加载遮罩延迟 150 ms。不要在单个 CSS 里再写零散的 `prefers-reduced-motion` 媒体查询——`base.css` 统一处理，`html.pinn-lowend`（`idlemode.js` 按 `deviceMemory <= 2` 或 `hardwareConcurrency <= 4` 添加）共用同一套降级；布局和内容可见性不得依赖动画完成。
-- **插件契约**：自有页面必须提供 `view.hide(el)`，卸载时提供 `destroy()`（`window.pinnAddon.unload(id)` 先调两者再移除资源）；设置项声明为 `settings` 数组由核心渲染，值通过 `pinnAddon.api(id).settings.get/set/all` 读写，修改后核心触发 `settings.changed`；CSS 限制在 `#paPage_<id>` / `#paTile_<id>_*` 作用域。详细字段与兼容性见 [addons/README.md](../addons/README.md)。
+- **插件契约**：自有页面必须提供 `view.hide(el)`，卸载时提供 `destroy()`（`window.pinnAddon.unload(id)` 先调两者再移除资源）；设置项声明为 `settings` 数组由核心渲染，值通过 `pinnAddon.api(id).settings.get/set/all` 读写，修改后核心触发 `settings.changed`；CSS 限制在 `#paPage_<id>` / `#paTile_<id>_*` 作用域。服务端钩子只通过 `pb_hooks/pinn-addonapi.js` 的 `forAddon("<id>")` 使用核心（接口版本 20，新增命名空间与权限边界见 [addons/README.md](../addons/README.md) 第 5a 节），不要再直接 `require` 核心内部模块；`location`、`voice`、`health` 已作为迁移样板清零直接依赖，基线 192 → 109。详细字段、权限与从直接 require 迁移的对照表见 [addons/README.md](../addons/README.md)。
 - **发版**：发版前必须先在 `pb_public/i18n/versionlog.zh.js` 顶部的 `window.PINN_CHANGELOG` 加入目标版本的条目（新版本在前）；`src/release.js` 在干跑和 `--write` 时都会校验，缺失会直接失败并指出文件与版本。校验通过后，脚本 `node src/release.js <版本> --write` 才会改 `src/version.txt` 与 `pb_public/js/languages.js` 的 `FILE_VERSION`、构建、跑全量检查并提交、打 `v<版本>` tag。随后 `git push origin china-dev`、`git push origin v<版本>`，由 GitHub Release 触发 `image.yml` 构建镜像。

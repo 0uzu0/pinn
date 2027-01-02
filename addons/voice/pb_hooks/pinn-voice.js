@@ -1,3 +1,4 @@
+const pinnApi = require(`${__hooks}/pinn-addonapi.js`).forAddon("voice");
 // pb_hooks/pinn-voice.js
 // Not a *.pb.js file -> NOT loaded as a hook automatically, only via require() from voice.pb.js.
 // Since pinn. 1.172.0 part of the add-on "voice" (addons/voice/; until add-on 2.0.0 "sprache" with pinn-sprache.js): switched off,
@@ -35,7 +36,7 @@ function findCol(name) {
 function ensureSchema() {
     if (findCol(COL)) return true;
     // the collection "sprache_zugaenge" of an installation from before 2.0.0 gets its English name first (pinn-addons.js, manifest "former")
-    try { if (findCol(COL_FORMER) && require(`${__hooks}/pinn-addons.js`).adoptFormerData("voice") && findCol(COL)) return true; } catch (err) { console.log("[Voice] Renaming the former collection failed: " + err.message); }
+    try { if (findCol(COL_FORMER) && pinnApi.addons.adoptFormerData("voice") && findCol(COL)) return true; } catch (err) { console.log("[Voice] Renaming the former collection failed: " + err.message); }
     if (findCol(COL_FORMER)) { console.log("[Voice] The collection \"" + COL_FORMER + "\" still has its former name - set up again after the next update of the add-on."); return false; }
     try {
         $app.save(new Collection({
@@ -85,7 +86,7 @@ function recOfToken(token) {
 const LANGS = ["zh"];
 function langOf(u) {
     let lang = "zh";
-    try { lang = String(require(`${__hooks}/pinn-pushtext.js`).langOfUser(u) || "zh"); } catch (e) { lang = "zh"; }
+    try { lang = String(pinnApi.pushtext.langOfUser(u) || "zh"); } catch (e) { lang = "zh"; }
     return LANGS.indexOf(lang) >= 0 ? lang : "zh";
 }
 function isChildLocked(u, data) {
@@ -95,7 +96,7 @@ function isChildLocked(u, data) {
     const m = members.find(x => x && x.id === u.getString("member"));
     return !!(m && m.childLock);
 }
-function users() { return require(`${__hooks}/pinn-users.js`); }
+function users() { return pinnApi.users; }
 function fail(code, text) { const e = new Error(text); e.code = code; return e; }
 
 // ---------------------------------------------------------------------------------------------
@@ -105,7 +106,7 @@ function fail(code, text) { const e = new Error(text); e.code = code; return e; 
 function statusFor(auth) {
     const rec = recOfUser(auth.id);
     let child = false;
-    try { child = isChildLocked(auth, users().loadFamilyDataFor(auth.getString("family"))); } catch (e) { child = false; }
+    try { child = isChildLocked(auth, users().data(auth.getString("family"))); } catch (e) { child = false; }
     return { active: !!(rec && rec.getString("token")), token: rec ? rec.getString("token") : "", child: child };
 }
 // create the personal link (renew = new secret link)
@@ -168,7 +169,7 @@ function pad2(n) { return (n < 10 ? "0" : "") + n; }
 let clockUser = null;
 function useClockOf(user) { clockUser = user ? { id: user.id, fam: user.getString("family") } : null; }
 function tzOffsetMs(utcMs) {
-    const Z = require(`${__hooks}/pinn-time.js`);
+    const Z = pinnApi.time;
     return (clockUser ? Z.clockOfUser(clockUser.id, clockUser.fam) : Z.berlinClock()).offsetMs(utcMs);
 }
 function wallIso(ms) { const d = new Date(ms + tzOffsetMs(ms)); return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate()); }
@@ -751,7 +752,7 @@ function sameStem(a, b) {
     return p >= 4 && p >= n - 2;
 }
 // list ID of an item / a list in the English form ("essensplanung" of version 1.x -> "meal_planning")
-function listId(v) { return require(`${__hooks}/pinn-vocab.js`).value("shoppingList", String(v || "")); }
+function listId(v) { return pinnApi.vocab.value("shoppingList", String(v || "")); }
 function listOfItem(x) { return listId(x && x.listId) || MEAL_LIST; }
 function targetList(data, store) {
     const lists = Array.isArray(data.shoppingLists) ? data.shoppingLists.filter(l => l && l.id && listId(l.id) !== MEAL_LIST) : [];
@@ -778,7 +779,7 @@ function itemText(it) { return (it.qty ? it.qty + " " : "") + it.name; }
 function addItems(familyId, auth, intent, L) {
     if (!intent.items.length) return { answer: L.noItems };
     // The shopping list lives in its own area "shopping" (pinn-areas.js)
-    const areas = require(`${__hooks}/pinn-areas.js`);
+    const areas = pinnApi.areas;
     if (!areas.ensureMoved(familyId)) throw new Error("The area \"shopping\" is missing.");
     return addItemsArea(areas, familyId, auth, intent, L);
 }
@@ -806,12 +807,12 @@ function addItemsArea(areas, familyId, auth, intent, L) {
         return true;
     });
     if (r.changed) {
-        try { require(`${__hooks}/pinn-notices.js`).afterSave(familyId, r.before, r.after, auth); } catch (err) { console.log("[Voice] Notices: " + err.message); }
+        try { pinnApi.notices.afterSave(familyId, r.before, r.after, auth); } catch (err) { console.log("[Voice] Notices: " + err.message); }
     }
     return { answer: reply, changed: r.changed };
 }
 function readList(familyId, intent, L) {
-    const data = users().loadFamilyDataFor(familyId) || {}; // includes the areas
+    const data = users().data(familyId) || {}; // includes the areas
     const items = (Array.isArray(data.shoppingItems) ? data.shoppingItems : []).filter(x => x && !x.done && x.name);
     let list = null, open = items;
     if (intent.store) {
@@ -832,9 +833,9 @@ function readList(familyId, intent, L) {
 function createTask(familyId, auth, intent, L) {
     const title = String(intent.rest || "").slice(0, 120);
     if (!title) return { answer: L.noTask };
-    const lib = require(`${__hooks}/pinn-tasks.js`);
+    const lib = pinnApi.tasks;
     const task = lib.saveTask({ title: title, notes: "", dueDate: intent.iso || "", new: true }, auth.id, familyId);
-    try { require(`${__hooks}/pinn-notices.js`).taskCreated(familyId, task, auth); } catch (err) { /* ignore */ }
+    try { pinnApi.notices.taskCreated(familyId, task, auth); } catch (err) { /* ignore */ }
     return { answer: fill(L.task, { t: title, d: intent.iso ? fill(L.due, { d: dayWord(intent.iso, L) }) : "" }), changed: true };
 }
 
@@ -928,8 +929,8 @@ function occursOn(ev, day) {
 }
 function eventsOn(familyId, userId, day) {
     let text = "";
-    try { text += require(`${__hooks}/calendar-sync.js`).readCalendarText(familyId) || ""; } catch (e) { /* ignore */ }
-    try { text += "\n" + (require(`${__hooks}/pinn-calendars.js`).icsAllForFamily(familyId) || ""); } catch (e) { /* ignore */ }
+    try { text += pinnApi.calendarSync.readCalendarText(familyId) || ""; } catch (e) { /* ignore */ }
+    try { text += "\n" + (pinnApi.calendars.icsAllForFamily(familyId) || ""); } catch (e) { /* ignore */ }
     const evs = parseEvents(text).filter(ev => !ev.cancelled && (!ev.owner || ev.owner === userId || (ev.members || []).indexOf(userId) !== -1));
     const overridden = {};
     evs.filter(ev => ev.recur && ev.uid).forEach(ev => { overridden[ev.uid + "|" + ev.recur.date] = true; });
@@ -951,7 +952,7 @@ function dayOverview(familyId, auth, intent, L) {
     const evs = eventsOn(familyId, auth.id, day).filter(e => e.title);
     let tasks = [];
     try {
-        tasks = (require(`${__hooks}/pinn-tasks.js`).listAll(familyId) || [])
+        tasks = (pinnApi.tasks.listAll(familyId) || [])
             .filter(t => t && !t.done && (t.title || t.titel) && t.dueDate && (intent.offset ? t.dueDate === day : t.dueDate <= day));
     } catch (e) { tasks = []; }
     const lead = L.dayLead[intent.offset ? 1 : 0];
@@ -985,7 +986,7 @@ function widgetDay(familyId, user, offset, W, L) {
         .map(e => ({ time: e.time || "", title: e.title }));
     let tasks = [];
     try {
-        tasks = (require(`${__hooks}/pinn-tasks.js`).listAll(familyId) || [])
+        tasks = (pinnApi.tasks.listAll(familyId) || [])
             .filter(t => t && !t.done && (t.title || t.titel) && t.dueDate && (offset ? t.dueDate === day : t.dueDate <= day))
             .slice(0, 10)
             .map(t => String(t.title || t.titel).replace(/^\S+\s(?=\S)/u, m => (/\p{Extended_Pictographic}/u.test(m) ? "" : m)));
@@ -1053,7 +1054,7 @@ function widgetTasks(familyId, houseKeys) {
     };
     let list = [];
     try {
-        list = (require(`${__hooks}/pinn-tasks.js`).listAll(familyId) || [])
+        list = (pinnApi.tasks.listAll(familyId) || [])
             .filter(shown)
             .sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(a.dueDate).localeCompare(String(b.dueDate)) || String(a.title || "").localeCompare(String(b.title || "")))
             .slice(0, 40)
@@ -1081,11 +1082,11 @@ function widgetLists(data, W) {
 // The add-on is switched off (Settings → Add-ons): the links stay, but answer nothing (since 1.172.0)
 const OFF_TEXT = "语音控制已在 pinn. 中关闭（设置 → 管理 → 扩展）。";
 function addonOff() {
-    try { return !require(`${__hooks}/pinn-addons.js`).isOn("voice"); } catch (e) { return false; }
+    try { return !pinnApi.addons.isOn("voice"); } catch (e) { return false; }
 }
 function logError(where, err) {
     console.log("[Voice] " + where + err.message);
-    try { require(`${__hooks}/pinn-errorlog.js`).error("addons", "Voice control: " + err.message, {}); } catch (e) { /* log not available */ }
+    try { pinnApi.errorlog.error("addons", "Voice control: " + err.message, {}); } catch (e) { /* log not available */ }
 }
 // views of the widget (English since add-on 2.0.0; the former ones of version 1.x are understood)
 const VIEW_FORMER = { heute: "today", morgen: "tomorrow", einkauf: "shopping", alles: "all", aufgaben: "tasks", haushalt: "household", haus: "house" };
@@ -1100,7 +1101,7 @@ function widgetData(token, viewAsked, format, list) {
     const familyId = acc.familyId, user = acc.user, lang = acc.lang, L = acc.L, W = acc.W;
     try {
         const days = [widgetDay(familyId, user, 0, W, L), widgetDay(familyId, user, 1, W, L)];
-        const data = users().loadFamilyDataFor(familyId) || {};
+        const data = users().data(familyId) || {};
         const open = (Array.isArray(data.shoppingItems) ? data.shoppingItems : []).filter(x => x && !x.done && x.name);
         const shop = open.slice(0, 12).map(itemText);
         const tasks = widgetTasks(familyId, houseKeysOf(data));
@@ -1179,7 +1180,7 @@ function setShoppingDone(familyId, itemId, done) {
         data.shoppingItems = (done && it.pantryId) ? items.filter(x => !(x && x.pantryId === it.pantryId && x.id !== it.id && !x.done)) : items;
         return true;
     };
-    const areas = require(`${__hooks}/pinn-areas.js`);
+    const areas = pinnApi.areas;
     if (!areas.ensureMoved(familyId)) throw new Error("The area \"shopping\" is missing.");
     areas.updateArea(familyId, "shopping", change);
     return found;
@@ -1193,10 +1194,10 @@ function widgetTick(token, kind, id, done) {
     const key = String(id || "");
     if ((kind !== "task" && kind !== "shop") || !/^[A-Za-z0-9_-]{1,40}$/.test(key)) return { ok: false, status: 400, error: "400" };
     try {
-        const data = users().loadFamilyDataFor(acc.familyId) || {};
+        const data = users().data(acc.familyId) || {};
         if (isChildLocked(acc.user, data)) return { ok: false, status: 403, error: L.childLock, code: "child_lock" };
         if (kind === "task") {
-            try { require(`${__hooks}/pinn-tasks.js`).setDone(acc.familyId, key, !!done, acc.user.id); } catch (e) { return { ok: false, status: 404, error: "404" }; }
+            try { pinnApi.tasks.setDone(acc.familyId, key, !!done, acc.user.id); } catch (e) { return { ok: false, status: 404, error: "404" }; }
         } else if (!setShoppingDone(acc.familyId, key, !!done)) return { ok: false, status: 404, error: "404" };
         return { ok: true, kind: kind, id: key, done: !!done };
     } catch (err) {
@@ -1227,7 +1228,7 @@ function command(token, text) {
     try {
         if (intent.kind === "shop" || intent.kind === "task") {
             let locked = false;
-            try { locked = isChildLocked(user, users().loadFamilyDataFor(familyId)); } catch (e) { locked = false; }
+            try { locked = isChildLocked(user, users().data(familyId)); } catch (e) { locked = false; }
             if (locked) return { ok: true, answer: L.childLock };
         }
         let r;

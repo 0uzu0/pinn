@@ -105,8 +105,6 @@ function showSection(view, settingsTop, addonView, calHost, isNavigatingToNewVie
   const householdSection = document.getElementById('householdSection');
   const shoppingSection = document.getElementById('shoppingSection');
   const financeSection = document.getElementById('financeSection');
-  const pantrySection = document.getElementById('pantrySection');
-  const documentsSection = document.getElementById('documentsSection');
   const familySection = document.getElementById('familySection');
   const recipeControls = document.getElementById('recipeControls');
   const calendarModeToggle = document.getElementById('calendarModeToggle');
@@ -164,10 +162,7 @@ function showSection(view, settingsTop, addonView, calHost, isNavigatingToNewVie
   shoppingSection.classList.remove('flex');
   financeSection.classList.add('hidden');
   financeSection.classList.remove('flex');
-  pantrySection.classList.add('hidden');
-  pantrySection.classList.remove('flex');
-  documentsSection.classList.add('hidden');
-  documentsSection.classList.remove('flex');
+  PinnViews.all().forEach(v => { const sec = v.section && document.getElementById(v.section); if (sec) { sec.classList.add('hidden'); sec.classList.remove('flex'); } });
   familySection.classList.add('hidden');
   familySection.classList.remove('flex');
   if (view !== 'family') famStopPolling();
@@ -199,7 +194,20 @@ function showSection(view, settingsTop, addonView, calHost, isNavigatingToNewVie
   // Tiles parked in the side column of the overview go back into the grid (see overviewUndock)
   if (view !== 'overview') overviewUndock();
 
-  if (view === 'calendar' || calHost) {
+  const viewEntry = PinnViews.byId[view];
+  if (viewEntry) {
+    // Registered core views use one declarative path: reset the grid, hide the other sections,
+    // show the section named in the registry and run its render hook.
+    mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
+    mainGrid.classList.add('grid-cols-1');
+    [taskSection, calendarSection, recipeSection].forEach(sec => sec.classList.add('hidden'));
+    const section = document.getElementById(viewEntry.section);
+    if (section) { section.classList.remove('hidden'); section.classList.add('flex'); }
+    calendarModeToggle.classList.add('hidden');
+    calendarModeToggle.classList.remove('flex');
+    if (typeof viewEntry.onEnter === 'function') viewEntry.onEnter(viewEntry);
+    PinnViews.render(viewEntry);
+  } else if (view === 'calendar' || calHost) {
     mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
     mainGrid.classList.add('grid-cols-1');
     calendarSection.classList.remove('hidden', 'border-r');
@@ -261,17 +269,6 @@ function showSection(view, settingsTop, addonView, calHost, isNavigatingToNewVie
       listsDetailId = null;
     }
     safeRender('shopping', renderShoppingList);
-  } else if (view === 'pantry') {
-    mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
-    mainGrid.classList.add('grid-cols-1');
-    taskSection.classList.add('hidden');
-    calendarSection.classList.add('hidden');
-    recipeSection.classList.add('hidden');
-    pantrySection.classList.remove('hidden');
-    pantrySection.classList.add('flex');
-    calendarModeToggle.classList.add('hidden');
-    calendarModeToggle.classList.remove('flex');
-    safeRender('pantry', renderPantry);
   } else if (view === 'finance') {
     mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
     mainGrid.classList.add('grid-cols-1');
@@ -285,19 +282,6 @@ function showSection(view, settingsTop, addonView, calHost, isNavigatingToNewVie
     if (isNavigatingToNewView) { finOffset = 0; finCategoryFilter = null; }
     safeRender('finance', renderFinance);
     loadExpenses();
-  } else if (view === 'documents') {
-    mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
-    mainGrid.classList.add('grid-cols-1');
-    taskSection.classList.add('hidden');
-    calendarSection.classList.add('hidden');
-    recipeSection.classList.add('hidden');
-    documentsSection.classList.remove('hidden');
-    documentsSection.classList.add('flex');
-    calendarModeToggle.classList.add('hidden');
-    calendarModeToggle.classList.remove('flex');
-    safeRender('documents', renderDocuments);
-    loadDocuments();
-    docFlush();
   } else if (view === 'family') {
     mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
     mainGrid.classList.add('grid-cols-1');
@@ -357,7 +341,8 @@ function renderFor(view, calHost, perfStart) {
 // Page entry motion: the page that was just shown fades and rises 4px in 180 ms. Add-on pages are
 // skipped (they draw into their own containers). Fast consecutive switches restart the animation,
 // and the reduced-motion / low-end rules in css/base.css end it at once.
-const PINN_VIEW_ENTER = { overview: 'mainGrid', calendar: 'calendarSection', recipes: 'recipeSection', tasks: 'taskSection', household: 'householdSection', lists: 'shoppingSection', pantry: 'pantrySection', finance: 'financeSection', documents: 'documentsSection', family: 'familySection', settings: 'settingsView' };
+const PINN_VIEW_ENTER = { overview: 'mainGrid', calendar: 'calendarSection', recipes: 'recipeSection', tasks: 'taskSection', household: 'householdSection', lists: 'shoppingSection', finance: 'financeSection', family: 'familySection', settings: 'settingsView' };
+PinnViews.all().forEach(v => { const target = v.enter || v.section; if (target) PINN_VIEW_ENTER[v.id] = target; });
 function playViewEnter(view, addonView) {
   if (addonView) return;
   const el = document.getElementById(PINN_VIEW_ENTER[view] || '');

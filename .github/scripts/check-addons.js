@@ -22,7 +22,7 @@
    "former": { "id", "collections" } and needs minCore 2.0.2 or newer; its catalogue entry carries "former".
     Since 2.6.0: add-ons of the repository have no "author" (that marks a community add-on) and always the language of the app; "regions" is
    allowed. The tool for community add-ons (addons/pinn-addon.js) carries a block DATA with the names pinn. uses itself (IDs, text areas,
-   countries, icons …) – --write updates it, the check compares it and lets the tool build and check a few sample add-ons. */
+   countries, icons …) – --write or src/build.js updates it, the check compares it and lets the tool build and check a few sample add-ons. */
 
 'use strict';
 const fs = require('fs');
@@ -31,6 +31,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 const { ROOT, reporter } = require('./common');
+const { loadKeys, symbolKeys, kitData, renderKitText } = require('./addon-kit-data');
 
 const WRITE = process.argv.includes('--write');
 const CORE_VERSION = fs.readFileSync(path.join(ROOT, 'src', 'version.txt'), 'utf8').trim();
@@ -48,28 +49,8 @@ function cmpVersion(a, b) {
 const LANGS = ['zh'];
 const VERSION_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
 const vm = require('vm');
-// Emoji that have a line symbol (keys of SYM_MAP in pb_public/js/symbols*.js), without the variation selector
-let SYMBOL_KEYS = null;
-function symbolKeys() {
-  if (SYMBOL_KEYS) return SYMBOL_KEYS;
-  SYMBOL_KEYS = new Set();
-  const dir = path.join(ROOT, 'pb_public', 'js');
-  fs.readdirSync(dir).filter(f => /^symbols\d*\.js$/.test(f)).forEach(f => {
-    const src = fs.readFileSync(path.join(dir, f), 'utf8');
-    const re = /(['"])([^'"\x00-\x7F][^'"]{0,30})\1\s*:/g;
-    let m;
-    while ((m = re.exec(src))) SYMBOL_KEYS.add(m[2].replace(/\uFE0F/g, ''));
-  });
-  return SYMBOL_KEYS;
-}
 const rep = reporter('Add-ons');
-// texts of a key file (pinn.: PINN_I18N.keys, add-on: PINN_I18N.addKeys)
-function loadKeys(file) {
-  let out = null;
-  try { vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window: { PINN_I18N: { keys: (c, d) => { out = d; }, addKeys: (c, d) => { out = d; } } } }); } catch (e) { return null; }
-  return out;
-}
-const CORE_REF = loadKeys(path.join(ROOT, 'pb_public', 'i18n', 'zh.i18n.js')) || {};
+const CORE_REF = loadKeys(path.join(ROOT, 'src', 'i18n', 'zh.i18n.js')) || {};
 const placeholders = v => JSON.stringify(v).match(/\{[a-zA-Z0-9_]+\}/g) || [];
 const r = { error: (msg) => rep.fail('add-ons', msg), info: (msg) => rep.info(msg) };
 
@@ -104,40 +85,13 @@ function langMap(m, what, where) {
 
 /* ---------- tool for community add-ons (addons/pinn-addon.js, since 2.6.0) ---------- */
 const KIT_FILE = path.join(DIR, 'pinn-addon.js');
-function kitData() {
-  const src = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
-  const all = (text, re) => { const out = []; let m; while ((m = re.exec(text))) out.push(m[1]); return out; };
-  const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i).sort();
-  const addonIds = fs.readdirSync(DIR).filter(n => fs.statSync(path.join(DIR, n)).isDirectory()).sort();
-  const textPrefixes = uniq(Object.keys(CORE_REF).map(k => k.split('.')[0]));
-  // IDs nobody else may take: add-ons (also the former IDs), pages, text areas and routes of pinn., texts of the add-ons
-  const hooks = fs.readdirSync(path.join(ROOT, 'pb_hooks')).filter(f => f.endsWith('.js')).map(f => src('pb_hooks', f)).join('\n');
-  const pages = src('pb_public', 'js', 'state.js').split('const ALL_MENU_TABS')[1].split('];')[0];
-  const addonTexts = addonIds.flatMap(id => { const d = path.join(DIR, id, 'pb_public', 'i18n'); return fs.existsSync(d) ? fs.readdirSync(d).filter(f => /\.i18n\.js$|^[a-z][a-z0-9-]*\.js$/.test(f)).flatMap(f => Object.keys(loadKeys(path.join(d, f)) || {}).map(k => k.split('.')[0])) : []; });
-  const coreFiles = ['js', 'css'].flatMap(d => fs.readdirSync(path.join(ROOT, 'pb_public', d))).map(f => f.split('.')[0]);
-  const reservedIds = uniq(addonIds.concat(Object.keys(ADDON_IDS), ['pinn', 'core', 'addon', 'addons', 'business', 'settings', 'account'], textPrefixes, addonTexts, coreFiles,
-    all(pages, /id: '([a-z]+)'/g), all(hooks, /\/api\/pinn\/([a-z0-9]+)/g)).filter(x => /^[a-z][a-z0-9]{1,23}$/.test(x)));
-  const names = new Intl.DisplayNames(['en'], { type: 'language' });
-  const languages = {};
-  all(src('pb_public', 'js', 'languages.js').split('window.PINN_LANGUAGES = [')[1].split('\n];')[0], /(\{ code: '[a-z]{2}', name: '[^']*'[^\n]*)/g).filter(l => !/hidden:\s*true/.test(l)).forEach(l => {
-    const m = /code: '([a-z]{2})', name: '([^']*)'/.exec(l);
-    languages[m[1]] = { name: m[2], en: m[1] === 'nb' ? 'Norwegian' : names.of(m[1]) };
-  });
-  const forms = {}, core = require(path.join(ROOT, 'pb_hooks', 'pinn-textcore.js'));
-  Object.keys(languages).forEach(l => { forms[l] = core.forms(l); });
-  const regionBlock = src('pb_public', 'js', 'region.js');
-  return { languages, forms, regions: all(regionBlock, /^\s+\['([A-Z]{2})', '[a-z]{2}-[A-Z]{2}'/gm), permissions: all(src('pb_hooks', 'pinn-addons.js').split('const PERMS = [')[1].split(']')[0], /"([a-z]+)"/g),
-    icons: Array.from(symbolKeys()), addonIds, textPrefixes, reservedIds };
-}
-const KIT_DATA = kitData();
+const KIT_DATA = kitData(ROOT);
 (function kitBlock() {
   // compared on the LF form: the block is generated with \n, a CRLF checkout would otherwise look outdated
   const text = fs.readFileSync(KIT_FILE, 'utf8').replace(/\r\n/g, '\n');
-  const lines = Object.keys(KIT_DATA).map(k => '    ' + k + ': ' + JSON.stringify(KIT_DATA[k]) + ',');
-  const block = '/* DATA-START */\n  const DATA = {\n' + lines.join('\n') + '\n  };\n  /* DATA-END */';
-  const next = text.replace(/\/\* DATA-START \*\/[\s\S]*?\/\* DATA-END \*\//, () => block);
+  const next = renderKitText(text, KIT_DATA);
   if (WRITE) { if (next !== text) fs.writeFileSync(KIT_FILE, next); }
-  else if (next !== text) { r.error('addons/pinn-addon.js: the block DATA is outdated (run check-addons.js --write)'); return; }
+  else if (next !== text) { r.error('addons/pinn-addon.js: the block DATA is outdated (run node src/build.js or check-addons.js --write)'); return; }
   // the tool has to accept what it creates – and to find mistakes
   const kit = require(KIT_FILE);
   const base = { id: 'sampletool', name: { en: 'Sample', zh: '示例' }, text: { en: 'A sample.', zh: '一个示例。' }, author: 'Someone' };
@@ -354,7 +308,7 @@ ids.forEach(id => {
   if (c.view) {
     const icon = String(c.view.icon || man.icon || '').replace(/\uFE0F/g, '');
     if (!icon) r.error(where + ': client.view has no icon (needed for the menu bar, since 1.181.0)');
-    else if (!symbolKeys().has(icon)) r.error(where + ': the menu icon ' + icon + ' has no line symbol in pb_public/js/symbols*.js (SYM_MAP) – choose another emoji or add one');
+    else if (!symbolKeys(ROOT).has(icon)) r.error(where + ': the menu icon ' + icon + ' has no line symbol in pb_public/js/symbols*.js (SYM_MAP) – choose another emoji or add one');
   }
   if (c.view && c.view.after && !/^[a-z][a-z0-9_]{1,30}(,[a-z][a-z0-9_]{1,30}){0,4}$/.test(String(c.view.after))) r.error(where + ': client.view.after is not like "view" or "view1,view2"');
   // server module (pinn-addons.js#serverModule)

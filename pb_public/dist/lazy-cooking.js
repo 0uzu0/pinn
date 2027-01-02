@@ -856,8 +856,7 @@ finShowToast(tk('rp.import.done', { name: copy.title }));
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipeplus');
 
-;
-/* js/cookmode.js */
+;/* js/cookmode.js */
 
 
 let kmState = null; 

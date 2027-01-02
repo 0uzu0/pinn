@@ -277,7 +277,7 @@ function closePantryScan() {
   pantryScanStopCamera();
   document.getElementById('pantryScanModal').classList.add('hidden');
   pantryScan.current = null;
-  if (currentView === 'pantry') renderPantry();
+  PinnViews.render(PinnViews.byId.pantry);
 }
 function pantryScanModalOpen() { return !document.getElementById('pantryScanModal').classList.contains('hidden'); }
 

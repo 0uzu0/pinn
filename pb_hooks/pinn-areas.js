@@ -29,7 +29,7 @@
 //   members (mitglieder)  members                                            (since 1.108.0)
 //   emergency (notfall)  emergencyPasses                                    (since 1.108.0)
 //   settings (einstellungen)  lastName, housing (until 2.0.0 "wohnform"), themeColors, darkMode, default views, categoryActive,
-//               weatherLocation, kitchenTools, favoriteTabs, guestHiddenViews, dashboardCounts,
+//               weatherLocation, kitchenTools, guestHiddenViews, dashboardCounts,
 //               documentCategories                                 (since 1.108.0)
 //   tasks (aufgaben)  tasks, doneTaskCleanupDays                         (since 1.109.0)
 //   household (haushalt)  rooms, roomSchedules, trashBins, cleaningCategories, smartDevices (since 1.109.0)
@@ -69,29 +69,8 @@
 // English message for the app, translated there (since 2.0.0, pinn-messages.js)
 function srvMsg(key, vals) { return require(`${__hooks}/pinn-messages.js`).msg(key, vals); }
 const COL = "family_areas";
-const AREAS = {
-    recipes: ["recipes", "recipeFavorites", "recipeCategories", "recipeTrash", "recipeRatings", "recipeNotes", "recipeCollections", "recipeMeta"],
-    meal_plan: ["mealPlan"],
-    shopping: ["shoppingItems", "shoppingHistory", "shoppingLists", "shoppingTransferred", "shoppingPlans",
-        "shoppingListOrder", "shoppingMealTarget", "shoppingIngredientRules", "shoppingCategoryOrder",
-        "shoppingReceiptRules", "shoppingReceipts", "shoppingPrices"],
-    pantry: ["pantryItems", "pantryCategories", "pantryLocations", "pantrySettings"],
-    pinboard: ["pinboard"],
-    lists: ["familyLists", "listTemplates"],
-    school: ["schoolProfiles", "schoolHomework", "schoolLetters", "schoolClosures"],
-    pets: ["pets", "petLog"],
-    loans: ["loans"],
-    polls: ["eventPolls"],
-    home: ["houseMaintenance"],
-    members: ["members"],
-    emergency: ["emergencyPasses"],
-    settings: ["lastName", "housing", "themeColors", "darkMode", "defaultViewModeDesktop", "defaultViewScopeDesktop",
-        "defaultViewModeMobile", "defaultViewScopeMobile", "categoryActive", "weatherLocation", "kitchenTools", "favoriteTabs",
-        "guestHiddenViews", "documentCategories", "dashboardCounts"],
-    tasks: ["tasks", "doneTaskCleanupDays"],
-    household: ["rooms", "roomSchedules", "trashBins", "cleaningCategories", "smartDevices"],
-    calendar: ["appleCalendar"],
-};
+// Generated from src/family-fields.js (single source of family field definitions).
+const AREAS = (typeof __hooks !== 'undefined' ? require(`${__hooks}/pinn-familyfields.js`) : require('./pinn-familyfields.js')).AREAS;
 // Other areas the bell needs to describe a change (a new meal gets the title of its recipe)
 const CONTEXT = { meal_plan: ["recipes"], emergency: ["members"] };
 // Keys of an area a guest account cannot change (the stored value is kept)

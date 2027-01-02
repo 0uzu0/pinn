@@ -23,7 +23,7 @@ const RESUME_SCROLL_DELAY_MS = 700;            // after scrollRecipeDetailToTop(
 // (paLinkParams below).
 const RESUME_URL_TARGETS = ['page', 'sos', 'wayHome', 'notices', 'list', 'fund', 'contract', 'document',
   'family', 'system', 'stars', 'google', 'packingList', 'whereAreYou', 'health', 'gesundheit', 'birthday', 'pet', 'trip',
-  'weather', 'outlook', 'expense', 'vehicle', 'member', 'task', 'event', 'recipe', 'meals', 'pantry', 'lists',
+  'weather', 'outlook', 'expense', 'vehicle', 'member', 'task', 'event', 'recipe', 'meals', PinnViews.byId.pantry.id, 'lists',
   'shopping', 'account', 'loan', 'poll', 'leihe', 'abstimmung'];
 
 function resumeOnDashboard() {

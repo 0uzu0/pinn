@@ -18,17 +18,17 @@
 
 onBootstrap((e) => {
     e.next();
-    try { require(`${__hooks}/pinn-schema.js`).ensureCurrent(); } catch (err) { console.log("[Health] App schema check failed: " + err.message); }
+    try { require(`${__hooks}/pinn-addonapi.js`).forAddon("health").schema.ensureCurrent(); } catch (err) { console.log("[Health] App schema check failed: " + err.message); }
     try { require(`${__hooks}/pinn-health.js`).ensureSchema(); } catch (err) { console.log("[Health] Set-up failed: " + err.message); }
 });
 
 cronAdd("pinnHealth", "*/5 * * * *", () => {
     try {
-        if (!require(`${__hooks}/pinn-addons.js`).isOn("health")) return;
+        if (!require(`${__hooks}/pinn-addonapi.js`).forAddon("health").addons.isOn("health")) return;
         require(`${__hooks}/pinn-health.js`).runCron();
     } catch (err) {
         console.log("[Health] Schedule error: " + err.message);
-        try { require(`${__hooks}/pinn-errorlog.js`).error("push", "Health: " + err.message); } catch (e2) { /* ignore */ }
+        try { require(`${__hooks}/pinn-addonapi.js`).forAddon("health").errorlog.error("push", "Health: " + err.message); } catch (e2) { /* ignore */ }
     }
 });
 
@@ -39,7 +39,7 @@ cronAdd("pinnHealth", "*/5 * * * *", () => {
     let former = false;
     try { former = String(e.request.url.path || "").indexOf("/api/pinn/gesundheit") === 0; } catch (err) { former = false; }
     let out;
-    if (!require(`${__hooks}/pinn-addons.js`).isOn("health")) out = { people: [], off: true };
+    if (!require(`${__hooks}/pinn-addonapi.js`).forAddon("health").addons.isOn("health")) out = { people: [], off: true };
     else {
         try { out = lib.list(e); } catch (err) { out = { people: [], error: err.message }; }
     }
@@ -47,8 +47,8 @@ cronAdd("pinnHealth", "*/5 * * * *", () => {
 }, $apis.requireAuth("profiles")));
 
 ["/api/pinn/health", "/api/pinn/gesundheit"].forEach((path) => routerAdd("POST", path, (e) => {
-    if (require(`${__hooks}/pinn-users.js`).isGuest(e)) return e.json(403, { error: "Guest accounts have no access.", code: "guest" });
-    if (!require(`${__hooks}/pinn-addons.js`).isOn("health")) return e.json(403, { error: "The add-on \"Health\" is switched off.", code: "off", off: true });
+    if (require(`${__hooks}/pinn-addonapi.js`).forAddon("health").users.isGuest(e)) return e.json(403, { error: "Guest accounts have no access.", code: "guest" });
+    if (!require(`${__hooks}/pinn-addonapi.js`).forAddon("health").addons.isOn("health")) return e.json(403, { error: "The add-on \"Health\" is switched off.", code: "off", off: true });
     try {
         const r = require(`${__hooks}/pinn-health.js`).save(e, e.requestInfo().body || {});
         // the former address: "daten" of a conflict under its former name as well

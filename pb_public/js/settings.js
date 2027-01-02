@@ -569,7 +569,8 @@ document.getElementById('resetThemeColorsBtn').addEventListener('click', () => {
   document.getElementById('colorMustard').value = themeColors.mustard;
   savePersonalDesign();
 });
-initLanguageSettings();
+if (typeof lazyWhenTextsReady === 'function') lazyWhenTextsReady(initLanguageSettings);
+else initLanguageSettings();
 
 // Updates the colour of the system status bar (time/battery at the top) to match dark mode -
 // the operating system draws it, not our page content, and it follows

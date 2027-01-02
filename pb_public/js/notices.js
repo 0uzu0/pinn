@@ -313,10 +313,10 @@ function ntActNormalize(raw) {
 const NT_LOCK_KEYS = {
   'shopping': 'lists', 'shopping-list': 'lists', 'shopping-done': 'lists', 'shopping-removed': 'lists', 'shopping-list-renamed': 'lists', 'shopping-list-removed': 'lists',
   'list': 'lists', 'list-new': 'lists', 'list-done': 'lists', 'list-renamed': 'lists', 'list-removed': 'lists',
-  'meal': 'recipes', 'recipe': 'recipes', 'task': 'tasks', 'task-done': 'tasks', 'event': 'calendar', 'pantry': 'pantry',
+  'meal': 'recipes', 'recipe': 'recipes', 'task': 'tasks', 'task-done': 'tasks', 'event': 'calendar', pantry: PinnViews.byId.pantry.id,
   'emergency-pass': ['family', 'family:gesundheit'],
   'expense': ['finance', 'finance:expenses'], 'settlement': ['finance', 'finance:expenses'], 'contract': ['finance', 'finance:contracts'],
-  'vehicle': 'vehicles', 'vehicle-log': 'vehicles', 'document': 'documents',
+  'vehicle': 'vehicles', 'vehicle-log': 'vehicles', 'document': PinnViews.byId.documents.id,
 };
 function ntActAllowed(a) {
   if (NT_LOCK_KEYS[a.kind] && typeof mlsHidden === 'function' && mlsHidden(NT_LOCK_KEYS[a.kind])) return false;
@@ -338,14 +338,14 @@ function ntActAllowed(a) {
       return a.entries.some(e => e && taskRecords.some(x => x.id === e.id)); // own tasks only
     }
     case 'event': return isViewAllowed('calendar') || isViewAllowed('overview');
-    case 'pantry': return isViewAllowed('pantry');
+    case PinnViews.byId.pantry.id: return isViewAllowed(PinnViews.byId.pantry.id);
     case 'member': return true;
     case 'emergency-pass': return isViewAllowed('family');
     case 'expense': case 'settlement': case 'contract':
       return !isCurrentUserGuest() && isViewAllowed('finance');
     case 'vehicle': case 'vehicle-log':
       return !isCurrentUserGuest() && (isViewAllowed('vehicles') || isViewAllowed('finance'));
-    case 'document': return !isCurrentUserGuest() && isViewAllowed('documents');
+    case 'document': return !isCurrentUserGuest() && isViewAllowed(PinnViews.byId.documents.id);
     // types that add-ons record (e.g. "pinnwand" of the add-on board, since 1.172.0) - hidden while the add-on is off
     default: return typeof paBellAllowed === 'function' && paBellAllowed(a);
   }
@@ -602,7 +602,7 @@ function ntActText(a) {
         main: n === 1 ? ntK('bell.act.event', { name: nm, title: q(first.t) }) : ntK('bell.act.eventN', { name: nm, n }),
         sub: n === 1 ? escapeHtml(ntEventZ(first)) : a.entries.slice(0, 4).map(e => escapeHtml(e.t) + (e.z ? ' (' + escapeHtml(ntEventZ(e)) + ')' : '')).join(', '),
       };
-    case 'pantry':
+    case PinnViews.byId.pantry.id:
       return { ico: '🥫', main: n === 1 ? ntK('bell.act.pantry', { name: nm, item: q(first.t) }) : ntK('bell.act.pantryN', { name: nm, n }), sub: n === 1 ? '' : listNames() };
     case 'member': {
       const m = first.id && typeof memberById === 'function' ? memberById(first.id) : null;
@@ -701,7 +701,7 @@ function ntActLink(a) {
     case 'recipe': return q('recipe', one ? first.id : '1');
     case 'task': case 'task-done': return q('task', one ? first.id : '1');
     case 'event': return q('event', first.d);
-    case 'pantry': return q('pantry', one ? first.id : '1');
+    case PinnViews.byId.pantry.id: return q(PinnViews.byId.pantry.id, one ? first.id : '1');
     case 'member': return q('member', first.id);
     case 'emergency-pass': return q('member', a.target);
     case 'expense': case 'settlement':
@@ -836,10 +836,10 @@ function ntOpenLink(url) {
       return true;
     }
     if (g('meals')) { setView(isViewAllowed('recipes') ? 'recipes' : 'overview'); return true; }
-    if (g('pantry')) {
-      if (!isViewAllowed('pantry')) return true;
-      if (g('pantry') === 'expiry') { pantryOnlyExpiring = true; pantryGroupMode = 'expiry'; }
-      setView('pantry');
+    if (g(PinnViews.byId.pantry.id)) {
+      if (!isViewAllowed(PinnViews.byId.pantry.id)) return true;
+      if (g(PinnViews.byId.pantry.id) === 'expiry') { pantryOnlyExpiring = true; pantryGroupMode = 'expiry'; }
+      setView(PinnViews.byId.pantry.id);
       return true;
     }
     if (g('lists')) {
@@ -861,7 +861,7 @@ function ntOpenLink(url) {
 // The bell opens these addresses itself on start (the others - ?sos, ?heimweg, ?kasse, ?vertrag,
 // ?dokument, ?pinnwand, ?familie - are already handled by their own sections during start-up)
 // (English since 2.0.0 stage F2b; pet is a parameter of the add-on Pets)
-var NT_START_LINKS = ['packingList', 'birthday', 'pet', 'trip', 'weather', 'outlook', 'expense', 'vehicle', 'member', 'task', 'event', 'recipe', 'meals', 'pantry', 'lists', 'shopping', 'account'];
+var NT_START_LINKS = ['packingList', 'birthday', 'pet', 'trip', 'weather', 'outlook', 'expense', 'vehicle', 'member', 'task', 'event', 'recipe', 'meals', PinnViews.byId.pantry.id, 'lists', 'shopping', 'account'];
 
 // Number on the bell: open expenses, running trips home, unread news and new family notices
 function ntUpdateBadge() {

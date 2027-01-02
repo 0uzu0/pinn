@@ -114,6 +114,13 @@ async function bootApp() {
       bootStatusCardShow(tk('app.profileDoesntBelongAny'), true, function () { pb.authStore.clear(); location.reload(); });
       return;
     }
+    if (typeof lazyEnsureViewTexts === 'function') {
+      try {
+        await lazyEnsureViewTexts('overview');
+      } catch (err) {
+        try { console.warn('[pinn.] text packs failed to load', err); } catch (e) { /* no console */ }
+      }
+    }
     if (!(await bootLoadFamilyWithRetry())) return;
     if (window.PinnPerf) PinnPerf.measure('boot:family', 'boot:start');
     await bootAppReady();

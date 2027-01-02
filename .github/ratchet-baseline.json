@@ -1,0 +1,87 @@
+{
+ "note": "Written by .github/scripts/check-ratchet.js --write – frozen 3.0 frontend ratchet totals. May only go down; --write refuses increases.",
+ "important": {
+  "total": 369,
+  "files": {
+   "banner.css": 2,
+   "base.css": 50,
+   "calendarlanes.css": 6,
+   "comfort.css": 2,
+   "contracts.css": 6,
+   "cooking.css": 200,
+   "darkcolors.css": 20,
+   "dashboard.css": 2,
+   "documents.css": 2,
+   "familytile.css": 1,
+   "finance.css": 7,
+   "lists.css": 5,
+   "menubar.css": 5,
+   "mobile.css": 21,
+   "notices.css": 2,
+   "overview.css": 4,
+   "powersave.css": 1,
+   "savings.css": 1,
+   "settings.css": 5,
+   "settingsmenu.css": 11,
+   "sidebar.css": 6,
+   "tabarrows.css": 6,
+   "ui.css": 1,
+   "weather.css": 1,
+   "winterlook.css": 2
+  }
+ },
+ "hex": {
+  "total": 1136,
+  "files": {
+   "banner.css": 37,
+   "base.css": 23,
+   "bell.css": 16,
+   "calendarlanes.css": 50,
+   "celebrations.css": 10,
+   "comfort.css": 27,
+   "contracts.css": 18,
+   "cooking.css": 96,
+   "darkcolors.css": 14,
+   "dashboard.css": 32,
+   "documents.css": 16,
+   "emergency.css": 44,
+   "family.css": 3,
+   "familytile.css": 56,
+   "finance.css": 42,
+   "help.css": 8,
+   "lists.css": 70,
+   "menubar.css": 18,
+   "mobile.css": 36,
+   "notices.css": 69,
+   "overview.css": 2,
+   "pullrefresh.css": 6,
+   "residence.css": 9,
+   "savings.css": 3,
+   "settings.css": 42,
+   "settingsmenu.css": 9,
+   "shortcuts.css": 14,
+   "streaks.css": 30,
+   "supplement.css": 4,
+   "symbolcolors.css": 176,
+   "tabarrows.css": 1,
+   "terminal.css": 29,
+   "timewheel.css": 11,
+   "ui.css": 1,
+   "vehicles.css": 25,
+   "weather.css": 80,
+   "weathericons.css": 8,
+   "winterlook.css": 1
+  },
+  "excluded": [
+   "pb_public/css/tokens.css"
+  ]
+ },
+ "timers": {
+  "total": 3,
+  "files": {
+   "appbadge.js": 1,
+   "recipeactions.js": 1,
+   "versioncheck.js": 1
+  }
+ }
+}

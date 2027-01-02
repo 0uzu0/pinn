@@ -28,11 +28,39 @@ const SS_DASH_ACTIVE = 'pinn.dashSession';  // profile was opened via the dashbo
 const SS_DASH_FOREIGN = 'pinn.dashForeign'; // password login of a profile from ANOTHER family on this dashboard device (normal session)
 const SS_DASH_KID = 'pinn.dashKid';         // kid profile: member whose kids' page is open
 const DASH_DEFAULT_TIMEOUT = 5;             // minutes without interaction until the profile selection
-const GUEST_BLOCKED_VIEWS = ['finance', 'documents', 'home', 'settings']; // always locked for guests (settings: only "Logged in as", see settingsFullAccess)
+function _policyIds(kind, action, base) {
+  const out = base.slice();
+  PinnViews.all().forEach(v => {
+    const p = v[kind];
+    if (typeof p !== 'string') return;
+    const i = out.indexOf(v.id);
+    if (p === action) { if (i < 0) out.push(v.id); }
+    else if (i >= 0) out.splice(i, 1);
+  });
+  return out;
+}
+function _viewPolicy(kind, view) {
+  const e = PinnViews.byId[view];
+  if (e && typeof e[kind] === 'string') return e[kind];
+  if (kind === 'kids') return CHILD_BLOCKED_VIEWS.includes(view) ? 'locked' : 'allow';
+  return GUEST_BLOCKED_VIEWS.includes(view) ? 'locked' : 'allow';
+}
+const GUEST_BLOCKED_VIEWS = _policyIds('guests', 'locked', ['finance', 'home', 'settings']); // always locked for guests (settings: only "Logged in as", see settingsFullAccess)
 // menus an admin can additionally hide for guests (without the always locked ones)
-const GUEST_SELECTABLE_VIEWS = ['overview', 'calendar', 'tasks', 'recipes', 'pantry', 'lists', 'family'];
+const GUEST_SELECTABLE_VIEWS = (() => {
+  const base = ['overview', 'calendar', 'tasks', 'recipes', 'lists', 'family'];
+  const order = { overview: 10, calendar: 20, tasks: 30, recipes: 40, lists: 60, family: 70 };
+  const extra = PinnViews.all().filter(v => v.menu !== false && v.guests === 'allow' && v.selectable !== false)
+    .sort((a, b) => (a.menuOrder || a.navOrder || 0) - (b.menuOrder || b.navOrder || 0));
+  extra.forEach(v => {
+    if (base.includes(v.id)) return;
+    const at = base.findIndex(id => (order[id] || 1000) > (v.menuOrder || v.navOrder || 1000));
+    if (at < 0) base.push(v.id); else base.splice(at, 0, v.id);
+  });
+  return base;
+})();
 // child lock (per family member): these menus are locked, deleting is not possible
-const CHILD_BLOCKED_VIEWS = ['finance', 'documents', 'home'];
+const CHILD_BLOCKED_VIEWS = _policyIds('kids', 'locked', ['finance', 'home']);
 // Most recently built overview: was the calendar hidden in it for the guest? (null = not built yet)
 let lastOverviewCalendarHidden = null;
 
@@ -114,11 +142,11 @@ function isViewAllowed(view) {
   // a page that is neither part of pinn. nor of a switched-on add-on (e.g. the board while its add-on is off, since 1.172.0)
   if (typeof paUnknownView === 'function' && paUnknownView(view)) return false; // settings page: guests only see "Logged in as" (settingsFullAccess)
   // Chat on the dashboard: allowed since 1.143.0 once a profile is opened with its PIN (guests stay locked out via GUEST_BLOCKED_VIEWS, kids' page only has no menu)
-  if (CHILD_BLOCKED_VIEWS.includes(view) && childLockActive()) return false;
+  if (_viewPolicy('kids', view) !== 'allow' && childLockActive()) return false;
   if (!isCurrentUserGuest()) return true;
   // page of an add-on that guests only see after a release in its settings (manifest view.guests: "ask", since 2.4.0)
   if (typeof paGuestReleased === 'function' && !paGuestReleased(view)) return false;
-  return !GUEST_BLOCKED_VIEWS.includes(view) && !guestHiddenViews.includes(view);
+  return _viewPolicy('guests', view) === 'allow' && !guestHiddenViews.includes(view);
 }
 // Child lock: intercept deleting (buttons and delete confirmations)
 const CHILD_LOCK_DELETE_BASE = [

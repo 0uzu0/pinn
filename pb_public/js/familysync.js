@@ -50,10 +50,10 @@ function rerenderAfterRemoteChange() {
     const detail = document.getElementById('recipeDetailView');
     if (!detail || detail.classList.contains('hidden')) renderRecipesForCurrentView();
     if (currentView === 'lists') renderShoppingList();
-    if (currentView === 'pantry') renderPantry();
+    PinnViews.render(PinnViews.byId.pantry);
     if (currentView === 'household') renderHousehold();
     if (currentView === 'finance') renderFinance();
-    if (currentView === 'documents') renderDocuments();
+    PinnViews.render(PinnViews.byId.documents);
     if (currentView === 'family') renderFamily();
     if (typeof paSync === 'function') paSync(); // add-ons (e.g. the board) redraw what they show (since 1.172.0)
     refreshOverviewTiles();

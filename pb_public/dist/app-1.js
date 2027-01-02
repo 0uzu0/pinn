@@ -59,8 +59,7 @@ return '<svg class="wi' + (cls ? ' ' + cls : '') + '" data-i="' + name + '" view
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('weathericons');
 
-;
-/* js/symbols.js */
+;/* js/symbols.js */
 
 
 Object.assign(WX_ICON_PATHS, {
@@ -797,8 +796,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else symInit();
 (window.PINN_PARTS = window.PINN_PARTS || []).push('symbols');
 
-;
-/* js/symbols2.js */
+;/* js/symbols2.js */
 
 
 Object.assign(WX_ICON_PATHS, {
@@ -835,8 +833,7 @@ Object.assign(SYM_MAP, {
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('symbols2');
 
-;
-/* js/symbols3.js */
+;/* js/symbols3.js */
 
 
 Object.assign(WX_ICON_PATHS, {
@@ -879,8 +876,7 @@ Object.assign(SYM_MAP, {
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('symbols3');
 
-;
-/* js/scenes.js */
+;/* js/scenes.js */
 
 
 var SC_COLORS = ['#D64545', '#3B7EA1', '#2F9E5B', '#D9A21B', '#E9ECEF', '#8E6BBF', '#E07A3D', '#8A929C'];
@@ -1027,8 +1023,7 @@ return '<svg class="sc-fig sc-pet sc-' + kind + '" viewBox="' + w + '" aria-hidd
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('scenes');
 
-;
-/* js/banner.js */
+;/* js/banner.js */
 
 
 function pnNight() {
@@ -1232,8 +1227,7 @@ return hm >= 20 * 60 || hm < 6 * 60;
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('banner');
 
-;
-/* js/bannerpicker.js */
+;/* js/bannerpicker.js */
 
 
 const BW_LS = 'pinn.banner';
@@ -1548,8 +1542,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && bwDlg) b
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('bannerpicker');
 
-;
-/* js/symbolpicker.js */
+;/* js/symbolpicker.js */
 
 
 var SYMP_PALETTE = [
@@ -1631,8 +1624,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') sy
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('symbolpicker');
 
-;
-/* js/basics.js */
+;/* js/basics.js */
 
 
 
@@ -1729,8 +1721,7 @@ if (t && t.tagName === 'IMG' && t.hasAttribute('data-pinn-rm-narrow') && t.natur
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('basics');
 
-;
-/* js/polls.js */
+;/* js/polls.js */
 
 
 (function () {
@@ -1770,8 +1761,7 @@ window.PinnPoll = { every: every };
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('polls');
 
-;
-/* js/perfmarks.js */
+;/* js/perfmarks.js */
 
 
 (function () {
@@ -1806,14 +1796,18 @@ window.PinnPerf = { mark: mark, measure: measure, viewDone: viewDone, entries: e
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('perfmarks');
 
-;
-/* js/lazyload.js */
-﻿
+;/* js/lazyload.js */
+
 
 (function () {
 'use strict';
 var groups = window.PINN_LAZY || {};
+var viewAssets = window.PINN_VIEW_ASSETS || { css: { groups: {}, views: {} }, i18n: { packs: {}, views: {} } };
 var state = {}; 
+var cssState = {};
+var i18nState = {};
+var textsReady = false;
+var textWaiters = [];
 var viewSeq = 0; 
 function lazyIsLoaded(name) {
 return !!(state[name] && state[name].status === 'done');
@@ -1873,6 +1867,90 @@ return st.promise;
 function lazyEnsureView(view) {
 return Promise.all(lazyGroupsForView(view).map(lazyEnsureGroup));
 }
+function lazyCssForView(view) {
+var css = viewAssets.css || {};
+return ((css.views || {})[view] || []).filter(function (name) { return !!(css.groups || {})[name]; });
+}
+function lazyI18nForView(view) {
+if (window.PINN_I18N && PINN_I18N.current !== 'zh') return [];
+var i18n = viewAssets.i18n || {};
+return ((i18n.views || {})[view] || []).filter(function (name) { return !!(i18n.packs || {})[name]; });
+}
+function ensureCss(name) {
+var css = viewAssets.css || {};
+var def = (css.groups || {})[name];
+if (!def) return Promise.reject(new Error('unknown view stylesheet: ' + name));
+if (cssState[name]) {
+if (cssState[name].status === 'done') return Promise.resolve(name);
+return cssState[name].promise;
+}
+var st = cssState[name] = { status: 'loading', promise: null };
+st.promise = new Promise(function (resolve, reject) {
+var el = document.createElement('link');
+el.rel = 'stylesheet';
+el.href = def.src;
+el.setAttribute('data-view-css', name);
+el.onload = function () { resolve(name); };
+el.onerror = function () { el.remove(); delete cssState[name]; reject(new Error('view stylesheet failed: ' + def.src)); };
+
+
+var theme = document.querySelector('style[data-pinn-app="app-theme"]');
+var head = theme && theme.parentNode ? theme.parentNode : document.head;
+if (def.afterTheme && theme) head.insertBefore(el, theme.nextSibling);
+else head.insertBefore(el, theme || null);
+}).then(function () { st.status = 'done'; st.promise = null; return name; });
+return st.promise;
+}
+function ensureI18n(name) {
+var i18n = viewAssets.i18n || {};
+var def = (i18n.packs || {})[name];
+if (!def) return Promise.reject(new Error('unknown i18n pack: ' + name));
+if (i18nState[name]) {
+if (i18nState[name].status === 'done') return Promise.resolve(name);
+return i18nState[name].promise;
+}
+var st = i18nState[name] = { status: 'loading', promise: null };
+st.promise = new Promise(function (resolve, reject) {
+var el = document.createElement('script');
+el.src = def.src;
+el.async = true;
+el.setAttribute('data-i18n-pack', name);
+el.onload = function () {
+if (window.PINN_I18N && typeof PINN_I18N.apply === 'function') PINN_I18N.apply(document);
+resolve(name);
+};
+el.onerror = function () { el.remove(); delete i18nState[name]; reject(new Error('i18n pack failed: ' + def.src)); };
+document.head.appendChild(el);
+}).then(function () { st.status = 'done'; st.promise = null; return name; });
+return st.promise;
+}
+function lazyEnsureAssets(view) {
+var css = lazyCssForView(view);
+var i18n = lazyI18nForView(view);
+var work = css.map(ensureCss).concat(i18n.map(ensureI18n));
+return Promise.all(work);
+}
+
+
+function lazyEnsureViewTexts(view) {
+return Promise.all(lazyI18nForView(view).map(ensureI18n)).then(function (result) {
+if (view === 'overview' && !textsReady) {
+textsReady = true;
+var pending = textWaiters;
+textWaiters = [];
+pending.forEach(function (fn) {
+try { fn(); } catch (err) { try { console.warn('[pinn.] deferred text init failed', err); } catch (e) {   } }
+});
+}
+return result;
+});
+}
+
+function lazyWhenTextsReady(fn) {
+if (typeof fn !== 'function') return;
+if (textsReady) { fn(); return; }
+textWaiters.push(fn);
+}
 function lazyLoadFailed() {
 var text = typeof tk === 'function' ? tk('lazy.loadFailed') : '加载失败，请检查网络后重试。';
 var box = document.getElementById('lazyLoadNotice');
@@ -1897,10 +1975,14 @@ if (typeof window.pinnLazyBusy === 'function') window.pinnLazyBusy(on);
 function lazyRequestView(view) {
 var seq = ++viewSeq;
 var names = lazyGroupsForView(view);
-var pending = names.filter(function (n) { return !lazyIsLoaded(n); });
+var cssNames = lazyCssForView(view);
+var packNames = lazyI18nForView(view);
+var pending = names.filter(function (n) { return !lazyIsLoaded(n); })
+.concat(cssNames.filter(function (n) { return !(cssState[n] && cssState[n].status === 'done'); }))
+.concat(packNames.filter(function (n) { return !(i18nState[n] && i18nState[n].status === 'done'); }));
 if (!pending.length) { lazyBusy(false); return false; }
 lazyBusy(true);
-Promise.all(names.map(lazyEnsureGroup)).then(function () {
+Promise.all([Promise.all(names.map(lazyEnsureGroup)), lazyEnsureAssets(view)]).then(function () {
 if (seq !== viewSeq) return; 
 lazyBusy(false);
 if (typeof setView === 'function') setView(view);
@@ -1935,14 +2017,15 @@ window.lazyIsLoaded = lazyIsLoaded;
 window.lazyGroupsForView = lazyGroupsForView;
 window.lazyEnsureGroup = lazyEnsureGroup;
 window.lazyEnsureView = lazyEnsureView;
+window.lazyEnsureViewTexts = lazyEnsureViewTexts;
+window.lazyWhenTextsReady = lazyWhenTextsReady;
 window.lazyRequestView = lazyRequestView;
 window.lazyPrefetchAll = lazyPrefetchAll;
 window.lazyLoadFailed = lazyLoadFailed;
 (window.PINN_PARTS = window.PINN_PARTS || []).push('lazyload');
 })();
 
-;
-/* js/popups.js */
+;/* js/popups.js */
 
 
 
@@ -2028,458 +2111,7 @@ return { monday, sunday };
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('popups');
 
-;
-/* js/timewheel.js */
-
-
-const ZR_ITEM = 44; 
-const ZR_COPIES = 5; 
-const ZR_TYPES = ['date', 'time', 'datetime-local'];
-let zrState = null; 
-function zrPad(n) { return String(n).padStart(2, '0'); }
-function zrIsTarget(el) {
-return !!el && el.nodeType === 1 && el.tagName === 'INPUT' && ZR_TYPES.includes(el.type) && !el.disabled && !el.closest('[data-no-wheel]');
-}
-function zrLocale() { try { return sysLocale(); } catch (e) { return undefined; } }
-
-function zrDateFormat() {
-try {
-const parts = new Intl.DateTimeFormat(zrLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date(2026, 10, 25));
-const order = parts.filter(p => p.type === 'day' || p.type === 'month' || p.type === 'year').map(p => p.type[0]);
-const lit = parts.find(p => p.type === 'literal');
-if (order.length === 3) return { order, sep: lit ? lit.value.trim().slice(0, 1) || lit.value.slice(0, 1) : '.' };
-} catch (e) {   }
-return { order: ['d', 'm', 'y'], sep: '.' };
-}
-function zrFmtDate(o, f) {
-const map = { d: zrPad(o.d), m: zrPad(o.m), y: String(o.y) };
-return f.order.map(k => map[k]).join(f.sep);
-}
-function zrFmtTime(o) { return zrPad(o.h) + ':' + zrPad(o.min); }
-function zrDaysIn(y, m) { return new Date(y, m, 0).getDate(); }
-
-function zrParseDate(text, f) {
-const nums = String(text || '').match(/\d+/g);
-if (!nums || nums.length < 3) return null;
-const o = {};
-f.order.forEach((k, i) => { o[k] = Number(nums[i]); });
-if (o.y < 100) o.y += 2000;
-if (o.m < 1 || o.m > 12 || o.y < 1000 || o.y > 9999 || o.d < 1 || o.d > zrDaysIn(o.y, o.m)) return null;
-return { d: o.d, m: o.m, y: o.y };
-}
-function zrParseTime(text) {
-const s = String(text || '').trim();
-let h, min;
-const m1 = s.match(/^(\d{1,2})\s*[:.h]\s*(\d{1,2})$/);
-const m2 = s.match(/^(\d{3,4})$/);
-if (m1) { h = Number(m1[1]); min = Number(m1[2]); } else if (m2) { h = Number(m2[1].slice(0, -2)); min = Number(m2[1].slice(-2)); } else return null;
-if (h > 23 || min > 59) return null;
-return { h, min };
-}
-
-function zrNowRounded(step) {
-const d = new Date();
-const s = Math.max(1, Number(step) || 5) * 60000;
-d.setSeconds(0, 0);
-return new Date(Math.ceil(d.getTime() / s) * s);
-}
-
-function zrNewSlot(dayIso, minutes) {
-const r = zrNowRounded(5);
-
-let h = r.getHours(), m = r.getMinutes();
-if (r.getDate() !== new Date().getDate()) { h = 23; m = 55; }
-const base = /^\d{4}-\d{2}-\d{2}$/.test(String(dayIso || '')) ? dayIso.split('-').map(Number) : null;
-const start = base ? new Date(base[0], base[1] - 1, base[2], h, m) : new Date(new Date().setHours(h, m, 0, 0));
-const end = new Date(start.getTime() + (Number(minutes) || 60) * 60000);
-const iso = d => d.getFullYear() + '-' + zrPad(d.getMonth() + 1) + '-' + zrPad(d.getDate());
-return { startDate: iso(start), startTime: zrPad(start.getHours()) + ':' + zrPad(start.getMinutes()), endDate: iso(end), endTime: zrPad(end.getHours()) + ':' + zrPad(end.getMinutes()) };
-}
-
-function zrFromValue(kind, v, exact) {
-const now = exact || String(v || '') ? new Date() : zrNowRounded(5);
-const out = { d: now.getDate(), m: now.getMonth() + 1, y: now.getFullYear(), h: now.getHours(), min: now.getMinutes() };
-const dm = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-if (dm) { out.y = Number(dm[1]); out.m = Number(dm[2]); out.d = Number(dm[3]); }
-const tm = String(v || '').match(/(?:^|T)(\d{2}):(\d{2})/);
-if (tm && kind !== 'date') { out.h = Number(tm[1]); out.min = Number(tm[2]); }
-return out;
-}
-function zrFmtDur(o) { return o.h + ':' + zrPad(o.min) + ':' + zrPad(o.s); }
-
-function zrParseDur(text) {
-const nums = String(text || '').trim().match(/\d+/g);
-if (!nums || nums.length > 3) return null;
-const n = nums.map(Number);
-const o = n.length === 1 ? { h: Math.floor(n[0] / 60), min: n[0] % 60, s: 0 } : (n.length === 2 ? { h: n[0], min: n[1], s: 0 } : { h: n[0], min: n[1], s: n[2] });
-if (o.h > 23 || o.min > 59 || o.s > 59 || (o.h + o.min + o.s) === 0) return null;
-return o;
-}
-function zrToValue(kind, o) {
-const date = o.y + '-' + zrPad(o.m) + '-' + zrPad(o.d);
-const time = zrFmtTime(o);
-return kind === 'date' ? date : (kind === 'time' ? time : date + 'T' + time);
-}
- 
-function zrColHtml(key, values, loop, label) {
-let items = '';
-const copies = loop ? ZR_COPIES : 1;
-for (let c = 0; c < copies; c++) values.forEach((x, i) => { items += `<div class="zr-item" data-i="${i}">${escapeHtml(x)}</div>`; });
-return `<div class="zr-col zr-col-${key}" data-key="${key}" data-n="${values.length}" data-loop="${loop ? 1 : 0}" tabindex="0" role="spinbutton" aria-label="${escapeHtml(label)}" aria-valuemin="0" aria-valuemax="${values.length - 1}">${items}</div>`;
-}
-function zrColIndex(col) {
-const n = Number(col.dataset.n);
-const i = Math.round(col.scrollTop / ZR_ITEM);
-return col.dataset.loop === '1' ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i));
-}
-function zrColSet(col, i, smooth) {
-const n = Number(col.dataset.n);
-const top = ((col.dataset.loop === '1' ? Math.floor(ZR_COPIES / 2) * n : 0) + i) * ZR_ITEM;
-if (smooth && col.scrollTo) col.scrollTo({ top, behavior: 'smooth' }); else col.scrollTop = top;
-}
-
-function zrPaint(col) {
-const pad = (col.clientHeight - ZR_ITEM) / 2;
-const mid = col.scrollTop + col.clientHeight / 2;
-const items = col.children;
-col.querySelectorAll('.zr-item.on').forEach(x => x.classList.remove('on'));
-const first = Math.max(0, Math.floor(col.scrollTop / ZR_ITEM) - 2), last = Math.min(items.length - 1, first + 9);
-for (let i = first; i <= last; i++) {
-const dist = (pad + (i + 0.5) * ZR_ITEM - mid) / ZR_ITEM;
-const a = Math.max(-1, Math.min(1, dist / 3));
-items[i].style.transform = 'rotateX(' + (-a * 62).toFixed(1) + 'deg) scale(' + (1 - Math.abs(a) * 0.12).toFixed(3) + ')';
-items[i].style.opacity = (1 - Math.min(0.8, Math.abs(dist) * 0.3)).toFixed(2);
-items[i].classList.toggle('on', Math.abs(dist) < 0.5);
-}
-col.setAttribute('aria-valuenow', zrColIndex(col));
-}
- 
-function zrEnsureModal() {
-let m = document.getElementById('zrModal');
-if (m) return m;
-m = document.createElement('div');
-m.id = 'zrModal';
-m.className = 'zr-modal fixed inset-0 hidden';
-m.setAttribute('data-keep-scroll', '');
-m.setAttribute('data-no-wheel', '');
-m.innerHTML = `<div class="zr-dialog" role="dialog" aria-modal="true" aria-labelledby="zrTitle">
-      <div id="zrTitle" class="zr-title"></div>
-      <input id="zrText" class="zr-text" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" />
-      <p id="zrErr" class="zr-err" aria-live="polite"></p>
-      <div id="zrWheels" class="zr-wheels"></div>
-      <div class="zr-foot">
-        <button type="button" id="zrClear" class="zr-btn zr-link"></button>
-        <button type="button" id="zrNow" class="zr-btn zr-link"></button>
-        <span class="zr-fill"></span>
-        <button type="button" id="zrCancel" class="zr-btn"></button>
-        <button type="button" id="zrOk" class="zr-btn zr-primary"></button>
-      </div>
-    </div>`;
-document.body.appendChild(m);
-m.addEventListener('click', (e) => { if (e.target === m) zrClose(); });
-m.addEventListener('keydown', (e) => {
-if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); zrClose(); }
-});
-document.getElementById('zrCancel').addEventListener('click', zrClose);
-document.getElementById('zrOk').addEventListener('click', zrConfirm);
-document.getElementById('zrClear').addEventListener('click', () => zrCommit(''));
-document.getElementById('zrNow').addEventListener('click', () => { zrSetParts(zrFromValue(zrState.kind, '', true), true); zrSyncText(); });
-const text = document.getElementById('zrText');
-
-document.getElementById('zrWheels').addEventListener('pointerdown', () => { if (document.activeElement === text) text.blur(); });
-text.addEventListener('blur', () => { if (zrState && zrReadText()) zrSyncText(); });
-text.addEventListener('input', () => {
-const o = zrReadText();
-document.getElementById('zrErr').textContent = '';
-if (o) zrSetParts(o, true);
-});
-text.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); zrConfirm(); } });
-return m;
-}
-
-function zrReadText() {
-if (!zrState) return null;
-const t = document.getElementById('zrText').value;
-if (zrState.kind === 'duration') return zrParseDur(t);
-const cur = zrCurrent();
-if (zrState.kind === 'time') { const x = zrParseTime(t); return x ? Object.assign(cur, x) : null; }
-if (zrState.kind === 'date') { const x = zrParseDate(t, zrState.fmt); return x ? Object.assign(cur, x) : null; }
-const parts = t.trim().split(/\s+/);
-const d = zrParseDate(parts[0], zrState.fmt);
-const tm = zrParseTime(parts.slice(1).join(''));
-return d && tm ? Object.assign(cur, d, tm) : null;
-}
-function zrCurrent() {
-const c = zrState.cols;
-if (zrState.kind === 'duration') return { h: zrColIndex(c.h), min: zrColIndex(c.min), s: zrColIndex(c.s) };
-const o = zrFromValue(zrState.kind, '');
-if (c.d) { o.d = zrColIndex(c.d) + 1; o.m = zrColIndex(c.m) + 1; o.y = zrState.years[zrColIndex(c.y)]; }
-if (c.h) { o.h = zrColIndex(c.h); o.min = zrColIndex(c.min); }
-if (c.d) o.d = Math.min(o.d, zrDaysIn(o.y, o.m));
-return o;
-}
-function zrSetParts(o, smooth) {
-const c = zrState.cols;
-if (c.s) zrColSet(c.s, o.s || 0, smooth);
-if (c.d) {
-const yi = zrState.years.indexOf(o.y);
-zrColSet(c.d, o.d - 1, smooth); zrColSet(c.m, o.m - 1, smooth); zrColSet(c.y, yi < 0 ? 0 : yi, smooth);
-}
-if (c.h) { zrColSet(c.h, o.h, smooth); zrColSet(c.min, o.min, smooth); }
-if (!smooth) Object.values(c).forEach(zrPaint);
-}
-function zrText(o) {
-if (zrState.kind === 'duration') return zrFmtDur(o);
-if (zrState.kind === 'time') return zrFmtTime(o);
-if (zrState.kind === 'date') return zrFmtDate(o, zrState.fmt);
-return zrFmtDate(o, zrState.fmt) + ' ' + zrFmtTime(o);
-}
-
-function zrSyncText() {
-const t = document.getElementById('zrText');
-if (document.activeElement === t) return;
-t.value = zrText(zrCurrent());
-}
-function zrTitleOf(input, kind) {
-let label = '';
-if (input.id) { const l = document.querySelector('label[for="' + CSS.escape(input.id) + '"]'); if (l) label = l.textContent; }
-if (!label) label = input.getAttribute('aria-label') || input.title || '';
-if (!label) { const l = input.closest('label'); if (l) label = l.textContent; }
-if (!label) {
-const box = input.parentElement;
-const prev = box && box.querySelector('label');
-if (prev && prev.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING) label = prev.textContent;
-}
-label = String(label || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-return label || tk(kind === 'time' ? 'zr.time' : (kind === 'date' ? 'zr.date' : 'zr.dateTime'));
-}
-function zrOpen(input) {
-if (!zrIsTarget(input)) return;
-const m = zrEnsureModal();
-const kind = input.type === 'datetime-local' ? 'datetime' : input.type;
-const fmt = zrDateFormat();
-const o = zrFromValue(kind, input.value);
-const minY = /^\d{4}/.test(input.min || '') ? Number(input.min.slice(0, 4)) : Math.min(o.y, new Date().getFullYear() - 110);
-const maxY = /^\d{4}/.test(input.max || '') ? Number(input.max.slice(0, 4)) : Math.max(o.y, new Date().getFullYear() + 15);
-const years = [];
-for (let y = minY; y <= maxY; y++) years.push(y);
-zrState = { input, kind, fmt, years, cols: {} };
-const months = [];
-for (let i = 0; i < 12; i++) months.push(new Date(2026, i, 1).toLocaleDateString(zrLocale(), { month: 'short' }).replace(/\.$/, ''));
-const days = [];
-for (let i = 1; i <= 31; i++) days.push(String(i));
-const hours = [], mins = [];
-for (let i = 0; i < 24; i++) hours.push(zrPad(i));
-for (let i = 0; i < 60; i++) mins.push(zrPad(i));
-
-const dateCols = { d: zrColHtml('d', days, true, tk('zr.day')), m: zrColHtml('m', months, true, tk('zr.month')), y: zrColHtml('y', years.map(String), false, tk('zr.year')) };
-let html = '<div class="zr-band" aria-hidden="true"></div>';
-if (kind !== 'time') html += '<div class="zr-group">' + fmt.order.map(k => dateCols[k]).join('') + '</div>';
-if (kind !== 'date') html += '<div class="zr-group">' + zrColHtml('h', hours, true, tk('zr.hour')) + '<span class="zr-sep" aria-hidden="true">:</span>' + zrColHtml('min', mins, true, tk('zr.minute')) + '</div>';
-const wheels = document.getElementById('zrWheels');
-wheels.innerHTML = html;
-wheels.className = 'zr-wheels is-' + kind;
-wheels.querySelectorAll('.zr-col').forEach(col => { zrState.cols[col.dataset.key] = col; zrWireCol(col); });
-document.getElementById('zrTitle').textContent = zrTitleOf(input, kind);
-const text = document.getElementById('zrText');
-text.placeholder = kind === 'time' ? '18:30' : (kind === 'date' ? zrFmtDate({ d: 24, m: 12, y: 2026 }, fmt) : zrFmtDate({ d: 24, m: 12, y: 2026 }, fmt) + ' 18:30');
-text.setAttribute('aria-label', tk('zr.typeHint'));
-document.getElementById('zrErr').textContent = '';
-const clear = document.getElementById('zrClear');
-clear.textContent = tk('zr.clear');
-clear.classList.toggle('hidden', !!input.required);
-const nowBtn = document.getElementById('zrNow');
-nowBtn.textContent = tk(kind === 'date' ? 'common.today' : 'zr.now');
-nowBtn.classList.remove('hidden');
-document.getElementById('zrCancel').textContent = tk('common.cancel');
-document.getElementById('zrOk').textContent = tk('zr.ok');
-m.classList.remove('hidden');
-zrSetParts(o, false);
-text.value = zrText(o);
-
-if (zrFinePointer()) { text.focus(); text.select(); } else (document.getElementById('zrOk')).focus({ preventScroll: true });
-}
-function zrWireCol(col) {
-let frame = 0, settle = 0;
-col.addEventListener('scroll', () => {
-if (!frame) frame = requestAnimationFrame(() => { frame = 0; zrPaint(col); if (zrState) zrSyncText(); });
-clearTimeout(settle);
-settle = setTimeout(() => {
-if (!zrState) return;
-
-if (col.dataset.loop === '1') {
-const n = Number(col.dataset.n), i = zrColIndex(col);
-if (Math.abs(col.scrollTop - (Math.floor(ZR_COPIES / 2) * n + i) * ZR_ITEM) > n * ZR_ITEM / 2) zrColSet(col, i, false);
-}
-
-const c = zrState.cols;
-if (c.d) {
-const o = zrCurrent();
-const di = zrColIndex(c.d) + 1;
-if (di > zrDaysIn(o.y, o.m)) zrColSet(c.d, zrDaysIn(o.y, o.m) - 1, true);
-}
-}, 160);
-}, { passive: true });
-col.addEventListener('click', (ev) => {
-const it = ev.target.closest('.zr-item');
-if (it) col.scrollTo({ top: Array.prototype.indexOf.call(col.children, it) * ZR_ITEM, behavior: 'smooth' });
-});
-col.addEventListener('keydown', (ev) => {
-if (ev.key === 'Enter') { ev.preventDefault(); zrConfirm(); return; }
-if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
-ev.preventDefault();
-const n = Number(col.dataset.n);
-let i = zrColIndex(col) + (ev.key === 'ArrowUp' ? -1 : 1);
-i = col.dataset.loop === '1' ? (i + n) % n : Math.max(0, Math.min(n - 1, i));
-zrColSet(col, i, true);
-});
-}
-function zrClose() {
-const m = document.getElementById('zrModal');
-if (m) m.classList.add('hidden');
-const input = zrState && zrState.input;
-zrState = null;
-
-if (input && document.contains(input) && zrFinePointer()) { try { input.focus({ preventScroll: true }); } catch (e) {   } }
-}
-function zrFinePointer() { return !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches); }
-
-function zrOpenDuration(opts) {
-opts = opts || {};
-zrEnsureModal();
-const m = document.getElementById('zrModal');
-const secs = Math.max(0, Math.round(Number(opts.secs) || 600));
-const o = { h: Math.min(23, Math.floor(secs / 3600)), min: Math.floor(secs / 60) % 60, s: secs % 60 };
-zrState = { input: null, kind: 'duration', cols: {}, onDone: typeof opts.onDone === 'function' ? opts.onDone : null };
-const hours = [], sixty = [];
-for (let i = 0; i < 24; i++) hours.push(String(i));
-for (let i = 0; i < 60; i++) sixty.push(zrPad(i));
-const wheels = document.getElementById('zrWheels');
-wheels.innerHTML = '<div class="zr-band" aria-hidden="true"></div><div class="zr-group">' + zrColHtml('h', hours, true, tk('zr.hour'))
-+ '<span class="zr-sep" aria-hidden="true">:</span>' + zrColHtml('min', sixty, true, tk('zr.minute'))
-+ '<span class="zr-sep" aria-hidden="true">:</span>' + zrColHtml('s', sixty, true, tk('zr.second')) + '</div>';
-wheels.className = 'zr-wheels is-duration';
-wheels.querySelectorAll('.zr-col').forEach(col => { zrState.cols[col.dataset.key] = col; zrWireCol(col); });
-document.getElementById('zrTitle').textContent = String(opts.title || tk('zr.duration')).slice(0, 60);
-const text = document.getElementById('zrText');
-text.placeholder = '0:10:00';
-text.setAttribute('aria-label', tk('zr.typeHint'));
-document.getElementById('zrErr').textContent = '';
-document.getElementById('zrClear').classList.add('hidden');
-document.getElementById('zrNow').classList.add('hidden');
-document.getElementById('zrCancel').textContent = tk('common.cancel');
-document.getElementById('zrOk').textContent = tk('zr.ok');
-m.classList.remove('hidden');
-zrSetParts(o, false);
-text.value = zrText(o);
-if (zrFinePointer()) { text.focus(); text.select(); } else document.getElementById('zrOk').focus({ preventScroll: true });
-}
-function zrConfirm() {
-if (!zrState) return;
-const text = document.getElementById('zrText');
-let o = zrCurrent();
-
-if (text.value.trim() && text.value !== zrText(o)) {
-const t = zrReadText();
-if (!t) {
-document.getElementById('zrErr').textContent = tk('zr.invalid', { example: text.placeholder });
-return;
-}
-o = t;
-}
-if (zrState.kind === 'duration') {
-const done = zrState.onDone;
-const secs = o.h * 3600 + o.min * 60 + o.s;
-if (!secs) { document.getElementById('zrErr').textContent = tk('zr.invalid', { example: text.placeholder }); return; }
-zrClose();
-if (done) done(secs);
-return;
-}
-let v = zrToValue(zrState.kind, o);
-const input = zrState.input;
-
-if (input.min && v < input.min) v = input.min;
-if (input.max && v > input.max) v = input.max;
-zrCommit(v);
-}
-function zrCommit(v) {
-if (!zrState) return;
-const input = zrState.input;
-const changed = input.value !== v;
-input.value = v;
-zrClose();
-if (changed) {
-input.dispatchEvent(new Event('input', { bubbles: true }));
-input.dispatchEvent(new Event('change', { bubbles: true }));
-}
-}
- 
-function zrPrepare(root) {
-const list = root && root.nodeType === 1 ? (zrIsTarget(root) ? [root] : Array.from(root.querySelectorAll('input[type="date"], input[type="time"], input[type="datetime-local"]'))) : [];
-list.forEach(el => {
-if (el.dataset.zr === '1' || !zrIsTarget(el)) return;
-el.dataset.zr = '1';
-el.readOnly = true; 
-el.classList.add('zr-field');
-});
-}
-function zrFromEvent(e) {
-const el = e.target && e.target.closest ? e.target.closest('input') : null;
-return el && el.dataset.zr === '1' && zrIsTarget(el) ? el : null;
-}
-document.addEventListener('click', (e) => {
-const el = zrFromEvent(e);
-if (!el) return;
-e.preventDefault();
-zrOpen(el);
-}, true);
-
-let zrTouch = null;
-document.addEventListener('touchstart', (e) => {
-const el = zrFromEvent(e);
-const t = e.touches && e.touches[0];
-zrTouch = el && t ? { el, x: t.clientX, y: t.clientY } : null;
-}, { capture: true, passive: true });
-document.addEventListener('touchend', (e) => {
-if (!zrTouch) return;
-const start = zrTouch;
-zrTouch = null;
-const t = e.changedTouches && e.changedTouches[0];
-if (!t || zrFromEvent(e) !== start.el || Math.abs(t.clientX - start.x) > 10 || Math.abs(t.clientY - start.y) > 10) return;
-e.preventDefault();
-zrOpen(start.el);
-}, { capture: true, passive: false });
-
-document.addEventListener('focusin', (e) => {
-const el = zrFromEvent(e);
-if (el && !zrFinePointer()) el.blur();
-}, true);
-document.addEventListener('keydown', (e) => {
-const el = zrFromEvent(e);
-if (!el || !['Enter', ' ', 'ArrowDown'].includes(e.key)) return;
-e.preventDefault();
-zrOpen(el);
-}, true);
-if (document.body) {
-zrPrepare(document.body);
-new MutationObserver((list) => {
-list.forEach(m => {
-if (m.type === 'childList') m.addedNodes.forEach(n => zrPrepare(n));
-else if (m.type === 'attributes' && zrIsTarget(m.target)) zrPrepare(m.target);
-});
-}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'disabled'] });
-}
-window.pinnTimeWheel = {
-isOn: () => true,
-open: (input) => zrOpen(input),
-duration: (opts) => zrOpenDuration(opts),
-newSlot: (dayIso, minutes) => zrNewSlot(dayIso, minutes),
-};
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('timewheel');
-
-;
-/* js/connection.js */
+;/* js/connection.js */
 
 
 
@@ -2625,8 +2257,7 @@ location.reload();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('connection');
 
-;
-/* js/user.js */
+;/* js/user.js */
 
 
 
@@ -2745,8 +2376,49 @@ return mid ? (memberById(mid) || null) : null;
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('user');
 
-;
-/* js/alerts.js */
+;/* js/viewregistry.js */
+
+
+(function (root) {
+'use strict';
+var E = [
+{ id: 'pantry', section: 'pantrySection', icon: '🥫', key: 'nav.pantry', navOrder: 60, menuOrder: 40, guests: 'allow', kids: 'allow', render: 'renderPantry',
+keywords: 'lebensmittel lager vorratskammer', former: ['vorrat'], css: 'recipes,lists,globalextras,winterlook', i18n: 'lists,recipes,extras', lazy: 'pantryref', js: 'pantry,pantry2,pantryref' },
+{ id: 'documents', section: 'documentsSection', icon: '🗂️', key: 'nav.documents', navOrder: 90, menuOrder: 90, guests: 'locked', kids: 'locked', render: 'renderDocuments', after: ['loadDocuments', 'docFlush'],
+keywords: 'unterlagen belege rechnungen', former: ['dokumente'], css: 'finance,globalextras,winterlook', i18n: 'lists,finance,people,extras', lazy: '', js: 'documents,docoutbox' }
+];
+var B = {};
+E.forEach(v => { B[v.id] = v; });
+var O = { overview: 10, calendar: 20, tasks: 30, family: 40, recipes: 50, lists: 70, finance: 80 };
+function ord(id) { return (B[id] && B[id].navOrder) || O[id] || 1000; }
+function all() { return E.slice(); }
+function render(v) {
+if (!v || root.currentView !== v.id) return;
+var f = typeof v.render === 'function' ? v.render : root[v.render];
+if (typeof f !== 'function') return;
+root.safeRender(v.id, f);
+(v.after || []).forEach(n => { if (typeof root[n] === 'function') root[n](); });
+}
+function sync() {
+var s = document.getElementById('sidebarScroll');
+if (!s) return;
+var slot = s.querySelector('[data-nav-slot="home"]');
+all().sort((a, b) => ord(a.id) - ord(b.id)).forEach(v => {
+if (v.nav === false) return;
+var b = s.querySelector('[data-view="lists"]').cloneNode(false);
+b.dataset.tk = v.key; b.dataset.view = v.id;
+var r = [...s.querySelectorAll('.nav-item[data-view]')].find(x => ord(x.dataset.view) > ord(v.id));
+s.insertBefore(b, r || slot);
+});
+}
+var api = { byId: B, all: all, render: render };
+if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+root.PinnViews = api;
+if (typeof document !== 'undefined') sync();
+(root.PINN_PARTS = root.PINN_PARTS || []).push('viewregistry');
+})(typeof window !== 'undefined' ? window : this);
+
+;/* js/alerts.js */
 
 
 
@@ -2877,7 +2549,7 @@ const LS_PUSH_SETTINGS = 'pinn.pushSettings';
 const PUSH_FORMER_KEYS = { termine: 'events', vorlauf: 'lead', ohneZuweisung: 'unassigned', tagesuebersicht: 'dailySummary',
 uhrzeit: 'summaryTime', tagesHaushalt: 'dailyHousehold', zuweisungen: 'assignments', alleErledigt: 'allDone', kindAufgabe: 'kidTask',
 kindAlle: 'kidAllDone', pwAlle: 'boardAll', pwMich: 'boardMe', pwAntworten: 'boardReplies', pwErinnerung: 'boardReminder',
-vorrat: 'pantry' };
+vorrat: PinnViews.byId.pantry.id };
 function pushSettingsNew(st) {
 if (!st || typeof st !== 'object') return st;
 const out = {};
@@ -3378,8 +3050,7 @@ info.textContent = e.message;
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('alerts');
 
-;
-/* js/apikeys.js */
+;/* js/apikeys.js */
 
 
 (function (root) {
@@ -3484,8 +3155,7 @@ root.PINN_FORMER_READS = reads;
 }
 })(typeof window !== 'undefined' ? window : this);
 
-;
-/* js/vocab.js */
+;/* js/vocab.js */
 
 
 (function (root) {
@@ -3817,6 +3487,13 @@ defaultViewScopeDesktop: 'view', defaultViewScopeMobile: 'view' },
 };
 
 var LINK_VALUES = { outlook: 'outlookLink', pantry: 'pantryLink', google: 'googleLink', page: 'view', health: 'healthLink' };
+
+
+if (root && root.PinnViews && VOCAB.view) {
+root.PinnViews.all().forEach(function (rv) {
+(rv.former || []).forEach(function (alias) { VOCAB.view[alias] = rv.id; });
+});
+}
 function own(map, k) { return !!map && Object.prototype.hasOwnProperty.call(map, k); }
 function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
 var INVERSE = {};
@@ -4115,8 +3792,7 @@ if (fixed !== loc.pathname + loc.search) root.history.replaceState(root.history.
 }
 })(typeof window !== 'undefined' ? window : this);
 
-;
-/* js/servermessages.js */
+;/* js/servermessages.js */
 
 
 (function (root) {
@@ -4613,8 +4289,7 @@ root.PINN_SERVER_MESSAGES = api;
 }
 })(typeof window !== 'undefined' ? window : this);
 
-;
-/* js/serveraccess.js */
+;/* js/serveraccess.js */
 
 
 
@@ -4681,8 +4356,7 @@ localStorage.removeItem(LS_SESSION_ONLY);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('serveraccess');
 
-;
-/* js/keyboard.js */
+;/* js/keyboard.js */
 
 
 
@@ -4818,154 +4492,7 @@ if (getKeyboardState().open) ensureKeyboardFieldVisible(field);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('keyboard');
 
-;
-/* js/tabarrows.js */
-
-
-(function () {
-var SELECTOR = '[role="tablist"], .ls-tabs, .wx-tabs, .fz-type-row, .pw-chips, .fam-chip-row';
-var SIZE = 28; 
-var EDGE = 4; 
-var state = new WeakMap(); 
-var scanTimer = null;
-function makeArrow(dir) {
-var b = document.createElement('button');
-b.type = 'button';
-b.className = 'tp-arrow tp-' + dir + ' tp-hide';
-b.tabIndex = -1;
-b.setAttribute('aria-hidden', 'true');
-b.textContent = dir === 'l' ? '‹' : '›';
-return b;
-}
-
-function update(bar) {
-var s = state.get(bar);
-if (!s) return;
-var max = bar.scrollWidth - bar.clientWidth;
-var visible = bar.offsetWidth > 0 && bar.offsetHeight > 0 && max > 4;
-if (!visible && !s.l) return; 
-if (!s.l) {
-var parent = bar.parentNode;
-if (!parent) return;
-if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-s.l = makeArrow('l'); s.r = makeArrow('r');
-s.l.addEventListener('click', function (e) { e.preventDefault(); scrollBar(bar, -1); });
-s.r.addEventListener('click', function (e) { e.preventDefault(); scrollBar(bar, 1); });
-parent.appendChild(s.l); parent.appendChild(s.r);
-}
-if (!s.l.isConnected && bar.parentNode) { bar.parentNode.appendChild(s.l); bar.parentNode.appendChild(s.r); }
-var top = bar.offsetTop + Math.max(0, (bar.offsetHeight - SIZE) / 2);
-s.l.style.top = s.r.style.top = top + 'px';
-s.l.style.left = (bar.offsetLeft + EDGE) + 'px';
-s.r.style.left = (bar.offsetLeft + bar.offsetWidth - SIZE - EDGE) + 'px';
-s.l.classList.toggle('tp-hide', !(visible && bar.scrollLeft > 2));
-s.r.classList.toggle('tp-hide', !(visible && bar.scrollLeft < max - 2));
-}
-
-function scrollBar(bar, dir) {
-var kids = Array.prototype.filter.call(bar.children, function (c) { return c.offsetWidth > 0 && !c.classList.contains('tp-arrow'); });
-var br = bar.getBoundingClientRect(), cur = bar.scrollLeft, pad = 6;
-var target;
-if (kids.length) {
-var pos = kids.map(function (c) { var r = c.getBoundingClientRect(); return { l: r.left - br.left + cur, r: r.right - br.left + cur }; });
-var padL = parseFloat(getComputedStyle(bar).paddingLeft) || 0;
-var lo = pos[0].l - padL - 12 <= 0 ? 0 : pos[0].l - pad;
-var hi = Math.max(lo, Math.min(bar.scrollWidth - bar.clientWidth, pos[pos.length - 1].r - bar.clientWidth + pad + 12));
-if (dir > 0) {
-var next = pos.filter(function (q) { return q.r > cur + bar.clientWidth + 1; })[0];
-target = next ? next.l - pad : hi;
-} else {
-var prev = pos.filter(function (q) { return q.l < cur - 1; });
-var last = prev[prev.length - 1];
-target = last ? last.r - bar.clientWidth + pad : lo;
-}
-target = Math.min(hi, Math.max(lo, target));
-} else {
-target = cur + dir * Math.max(80, Math.round(bar.clientWidth * 0.66));
-}
-try { bar.scrollTo({ left: target, behavior: 'smooth' }); } catch (e) { bar.scrollLeft = target; }
-}
-
-function keepActiveVisible(bar) {
-var a = bar.querySelector('[aria-selected="true"], .active, .is-active, .on');
-if (!a || a.parentNode !== bar) return;
-var br = bar.getBoundingClientRect(), ar = a.getBoundingClientRect();
-var left = ar.left - br.left + bar.scrollLeft, right = left + ar.width;
-var pad = SIZE + EDGE + 4;
-if (left < bar.scrollLeft + pad) bar.scrollTo({ left: Math.max(0, left - pad), behavior: 'smooth' });
-else if (right > bar.scrollLeft + bar.clientWidth - pad) bar.scrollTo({ left: right - bar.clientWidth + pad, behavior: 'smooth' });
-}
-function enhance(bar) {
-if (state.has(bar)) return;
-
-if (bar.matches('.biz-tabs, [data-no-tab-arrows]')) return;
-state.set(bar, { l: null, r: null });
-bar.classList.add('tp-bar');
-var upd = function () { update(bar); };
-bar.addEventListener('scroll', upd, { passive: true });
-bar.addEventListener('click', function () { setTimeout(function () { keepActiveVisible(bar); upd(); }, 60); });
-if (window.ResizeObserver) new ResizeObserver(upd).observe(bar);
-new MutationObserver(function () { requestAnimationFrame(upd); }).observe(bar, { childList: true, subtree: true, characterData: true });
-upd();
-setTimeout(upd, 400); 
-}
-
-
-
-var BLEED_SELECTOR = SELECTOR + ', .pw-tile-strip, .kz-grid.one-row, .ov-fam-row, #recipeWeekSlider, #recipeCookSlider, #recipeFavSlider';
-function bleedOne(el, force) {
-var on = el.classList.contains('tp-bleed');
-if (on && !force && el.getAttribute('data-bleed-w') === String(window.innerWidth)) return;
-if (on) el.classList.remove('tp-bleed');
-var r = el.getBoundingClientRect();
-if (r.width < 50) return;
-var l = r.left, rt = window.innerWidth - r.right;
-if (l < 0.5 || rt < 0.5 || l > 40 || rt > 40) return;
-el.style.setProperty('--bl', Math.round(l) + 'px');
-el.style.setProperty('--br', Math.round(rt) + 'px');
-el.setAttribute('data-bleed-w', String(window.innerWidth));
-el.classList.add('tp-bleed');
-}
-
-
-var bleedWatch = window.ResizeObserver ? new ResizeObserver(function (entries) {
-if (!document.body.classList.contains('mobile-mode')) return;
-for (var k = 0; k < entries.length; k++) bleedOne(entries[k].target, false);
-}) : null;
-var bleedWatched = new WeakSet();
-function bleedAll(force) {
-var els = document.querySelectorAll(BLEED_SELECTOR);
-var phone = document.body.classList.contains('mobile-mode');
-for (var i = 0; i < els.length; i++) {
-if (bleedWatch && !bleedWatched.has(els[i])) { bleedWatched.add(els[i]); bleedWatch.observe(els[i]); }
-if (phone) bleedOne(els[i], force);
-else if (els[i].classList.contains('tp-bleed')) els[i].classList.remove('tp-bleed');
-}
-}
-function scan() {
-scanTimer = null;
-var bars = document.querySelectorAll(SELECTOR);
-for (var i = 0; i < bars.length; i++) enhance(bars[i]);
-bleedAll(false);
-}
-function scheduleScan() { if (!scanTimer) scanTimer = setTimeout(scan, 200); }
-function start() {
-scan();
-new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
-window.addEventListener('resize', function () {
-var bars = document.querySelectorAll('.tp-bar');
-for (var i = 0; i < bars.length; i++) update(bars[i]);
-bleedAll(true);
-for (var j = 0; j < bars.length; j++) update(bars[j]);
-});
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-})();
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('tabarrows');
-
-;
-/* js/loginscreen.js */
+;/* js/loginscreen.js */
 
 
  
@@ -5290,8 +4817,7 @@ setMode('family');
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('loginscreen');
 
-;
-/* js/dashboard.js */
+;/* js/dashboard.js */
 
 
 
@@ -5301,11 +4827,39 @@ const SS_DASH_ACTIVE = 'pinn.dashSession';
 const SS_DASH_FOREIGN = 'pinn.dashForeign'; 
 const SS_DASH_KID = 'pinn.dashKid'; 
 const DASH_DEFAULT_TIMEOUT = 5; 
-const GUEST_BLOCKED_VIEWS = ['finance', 'documents', 'home', 'settings']; 
+function _policyIds(kind, action, base) {
+const out = base.slice();
+PinnViews.all().forEach(v => {
+const p = v[kind];
+if (typeof p !== 'string') return;
+const i = out.indexOf(v.id);
+if (p === action) { if (i < 0) out.push(v.id); }
+else if (i >= 0) out.splice(i, 1);
+});
+return out;
+}
+function _viewPolicy(kind, view) {
+const e = PinnViews.byId[view];
+if (e && typeof e[kind] === 'string') return e[kind];
+if (kind === 'kids') return CHILD_BLOCKED_VIEWS.includes(view) ? 'locked' : 'allow';
+return GUEST_BLOCKED_VIEWS.includes(view) ? 'locked' : 'allow';
+}
+const GUEST_BLOCKED_VIEWS = _policyIds('guests', 'locked', ['finance', 'home', 'settings']); 
 
-const GUEST_SELECTABLE_VIEWS = ['overview', 'calendar', 'tasks', 'recipes', 'pantry', 'lists', 'family'];
+const GUEST_SELECTABLE_VIEWS = (() => {
+const base = ['overview', 'calendar', 'tasks', 'recipes', 'lists', 'family'];
+const order = { overview: 10, calendar: 20, tasks: 30, recipes: 40, lists: 60, family: 70 };
+const extra = PinnViews.all().filter(v => v.menu !== false && v.guests === 'allow' && v.selectable !== false)
+.sort((a, b) => (a.menuOrder || a.navOrder || 0) - (b.menuOrder || b.navOrder || 0));
+extra.forEach(v => {
+if (base.includes(v.id)) return;
+const at = base.findIndex(id => (order[id] || 1000) > (v.menuOrder || v.navOrder || 1000));
+if (at < 0) base.push(v.id); else base.splice(at, 0, v.id);
+});
+return base;
+})();
 
-const CHILD_BLOCKED_VIEWS = ['finance', 'documents', 'home'];
+const CHILD_BLOCKED_VIEWS = _policyIds('kids', 'locked', ['finance', 'home']);
 
 let lastOverviewCalendarHidden = null;
 function readDashboardConfig() {
@@ -5386,11 +4940,11 @@ if (view === 'account' || view === 'settings') return true;
 
 if (typeof paUnknownView === 'function' && paUnknownView(view)) return false; 
 
-if (CHILD_BLOCKED_VIEWS.includes(view) && childLockActive()) return false;
+if (_viewPolicy('kids', view) !== 'allow' && childLockActive()) return false;
 if (!isCurrentUserGuest()) return true;
 
 if (typeof paGuestReleased === 'function' && !paGuestReleased(view)) return false;
-return !GUEST_BLOCKED_VIEWS.includes(view) && !guestHiddenViews.includes(view);
+return _viewPolicy('guests', view) === 'allow' && !guestHiddenViews.includes(view);
 }
 
 const CHILD_LOCK_DELETE_BASE = [
@@ -5569,8 +5123,7 @@ location.reload();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('dashboard');
 
-;
-/* js/dashboardbackground.js */
+;/* js/dashboardbackground.js */
 
 
 
@@ -5774,8 +5327,7 @@ if (data) applyDashBackground(layer, screen, style, dashBgToObjectUrl(data));
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('dashboardbackground');
 
-;
-/* js/profilepicker.js */
+;/* js/profilepicker.js */
 
 
  
@@ -6137,8 +5689,7 @@ load();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('profilepicker');
 
-;
-/* js/pinentry.js */
+;/* js/pinentry.js */
 
 
  
@@ -6252,8 +5803,7 @@ else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); document
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('pinentry');
 
-;
-/* js/dashboardsession.js */
+;/* js/dashboardsession.js */
 
 
  
@@ -6381,8 +5931,7 @@ document.getElementById('guestMenuStatus').textContent = tk(hidden.length === GU
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('dashboardsession');
 
-;
-/* js/dashboardaccount.js */
+;/* js/dashboardaccount.js */
 
 
  

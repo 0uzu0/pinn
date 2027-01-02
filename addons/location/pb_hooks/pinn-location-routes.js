@@ -1,3 +1,4 @@
+const pinnApi = require(`${__hooks}/pinn-addonapi.js`).forAddon("location");
 // pb_hooks/pinn-location-routes.js
 // Not a *.pb.js -> only included via require() from the routes in location.pb.js and whereareyou.pb.js (add-on "location", since
 // add-on 2.0.0).
@@ -12,7 +13,7 @@ function empty(problem, extra) {
 
 function handle(e, action, former) {
     e.response.header().set("Cache-Control", "no-store");
-    const users = require(`${__hooks}/pinn-users.js`);
+    const users = pinnApi.users;
     const lib = require(`${__hooks}/pinn-location.js`);
     const reply = (status, out) => e.json(status, former ? lib.toFormer(out) : out);
     if (users.isGuest(e)) return reply(403, { error: "Not allowed.", code: "not_allowed" });

@@ -1190,8 +1190,7 @@ setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('pantry2');
 
-;
-/* js/savings.js */
+;/* js/savings.js */
 
 
 
@@ -2347,8 +2346,7 @@ wireModalOutsideClick('finPocketModal', closePocketModal);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('savings');
 
-;
-/* js/savingsetf.js */
+;/* js/savingsetf.js */
 
 
 
@@ -2631,8 +2629,7 @@ pane.querySelectorAll('.fin-etf-row').forEach(b => b.addEventListener('click', (
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('savingsetf');
 
-;
-/* js/allowance.js */
+;/* js/allowance.js */
 
 
 const finOpenKidMoves = new Set(); 
@@ -3033,20 +3030,19 @@ return '';
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('allowance');
 
-;
-/* js/financeimport.js */
+;/* js/financeimport.js */
 
 
 
 
 const FIN_IMPORT_FIELDS = [
-{ id: 'date', label: tk('fin.date'), re: /^(datum|date|buchungstag|buchungsdatum|handelstag|handelsdatum|ausf(\u00fc|ue)hrungs(tag|datum)|schlusstag|valuta|zeit|time|timestamp|ausf(\u00fc|ue)hrung)/ },
+{ id: 'date', get label() { return tk('fin.date'); }, re: /^(datum|date|buchungstag|buchungsdatum|handelstag|handelsdatum|ausf(\u00fc|ue)hrungs(tag|datum)|schlusstag|valuta|zeit|time|timestamp|ausf(\u00fc|ue)hrung)/ },
 { id: 'isin', label: 'ISIN', re: /isin/ },
-{ id: 'shares', label: tk('depot.shares'), re: /(st(\u00fc|ue)ck|anzahl|anteile|shares|quantity|menge|nominal)/ },
-{ id: 'amount', label: tk('depot.amount'), re: /(betrag|value|amount|kurswert|gesamt|total|summe|umsatz|^wert$|endbetrag|investiert)/ },
-{ id: 'fee', label: tk('depot.fees'), re: /(geb(\u00fc|ue)hr|fee|provision|entgelt|kosten|commission)/ },
-{ id: 'price', label: tk('depot.price2'), re: /(kurs|preis|price)/ },
-{ id: 'type', label: tk('contract.kind'), re: /(typ|type|^art|gesch(\u00e4|ae)ftsart|buchungsart|transaktion|vorgang|kategorie|category|richtung|action)/ },
+{ id: 'shares', get label() { return tk('depot.shares'); }, re: /(st(\u00fc|ue)ck|anzahl|anteile|shares|quantity|menge|nominal)/ },
+{ id: 'amount', get label() { return tk('depot.amount'); }, re: /(betrag|value|amount|kurswert|gesamt|total|summe|umsatz|^wert$|endbetrag|investiert)/ },
+{ id: 'fee', get label() { return tk('depot.fees'); }, re: /(geb(\u00fc|ue)hr|fee|provision|entgelt|kosten|commission)/ },
+{ id: 'price', get label() { return tk('depot.price2'); }, re: /(kurs|preis|price)/ },
+{ id: 'type', get label() { return tk('contract.kind'); }, re: /(typ|type|^art|gesch(\u00e4|ae)ftsart|buchungsart|transaktion|vorgang|kategorie|category|richtung|action)/ },
 { id: 'name', label: tk('common.name'), re: /(name|wertpapier|bezeichnung|instrument|titel|security|asset|beschreibung|description|note|notiz|verwendungszweck)/ },
 ];
 let finImport = null;
@@ -3658,8 +3654,7 @@ return g ? 'position:' + g.id : (e.link || '');
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('financeimport');
 
-;
-/* js/contractdocs.js */
+;/* js/contractdocs.js */
 
 
  
@@ -3988,7 +3983,7 @@ renderExpenseDocs();
 }
 });
 
-viewPoll(['finance', 'documents'], () => {
+viewPoll(['finance', PinnViews.byId.documents.id], () => {
 if (!document.querySelector('a.fin-doc-link')) return;
 ensureFinDocToken(true).then(refreshDocLinks);
 }, 60 * 1000);
@@ -4027,8 +4022,7 @@ if (docs.length) list.insertAdjacentHTML('beforeend', finDocStatusHint());
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('contractdocs');
 
-;
-/* js/contractdialogs.js */
+;/* js/contractdialogs.js */
 
 
  
@@ -4193,8 +4187,7 @@ vtAfterChange();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('contractdialogs');
 
-;
-/* js/contractform.js */
+;/* js/contractform.js */
 
 
  
@@ -4791,8 +4784,7 @@ finDeleteDocsFor('contract:' + c.id);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('contractform');
 
-;
-/* js/contracts.js */
+;/* js/contracts.js */
 
 
 
@@ -5565,8 +5557,7 @@ return `
     </div>`;
 }
 
-;
-/* js/formwindow.js */
+;/* js/formwindow.js */
 
 
 function fzMonthName(i, style) {
@@ -5682,8 +5673,7 @@ function hsDecInput(v, dec = 2) { if (v === '' || v == null || !isFinite(Number(
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('formwindow');
 
-;
-/* js/docoutbox.js */
+;/* js/docoutbox.js */
 
 
  
@@ -5949,8 +5939,7 @@ apiFetch('/api/pinn/documents/check', { method: 'POST' }).catch(() => {   });
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('docoutbox');
 
-;
-/* js/documents.js */
+;/* js/documents.js */
 
 
 

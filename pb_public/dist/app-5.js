@@ -529,7 +529,8 @@ document.getElementById('colorPine').value = themeColors.pine;
 document.getElementById('colorMustard').value = themeColors.mustard;
 savePersonalDesign();
 });
-initLanguageSettings();
+if (typeof lazyWhenTextsReady === 'function') lazyWhenTextsReady(initLanguageSettings);
+else initLanguageSettings();
 
 
 
@@ -572,150 +573,7 @@ location.reload();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('settings');
 
-;
-/* js/qrcode.js */
-
-
-
-const QR_BLOCKS = [null, [10, 1, 16], [16, 1, 28], [26, 1, 44], [18, 2, 32], [24, 2, 43], [16, 4, 27], [18, 4, 31], [22, 2, 38, 2, 39],
-[22, 3, 36, 2, 37], [26, 4, 43, 1, 44], [30, 1, 50, 4, 51], [22, 6, 36, 2, 37]];
-const QR_ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58]];
-const QR_EXP = [], QR_LOG = [];
-for (let i = 0, x = 1; i < 255; i++) { QR_EXP[i] = x; QR_LOG[x] = i; x = (x << 1) ^ (x & 128 ? 285 : 0); }
-function qrMul(a, b) { return a && b ? QR_EXP[(QR_LOG[a] + QR_LOG[b]) % 255] : 0; }
-function qrCorrection(data, n) {
-let gen = [1];
-for (let i = 0; i < n; i++) {
-const next = new Array(gen.length + 1).fill(0);
-gen.forEach((g, k) => { next[k] ^= g; next[k + 1] ^= qrMul(g, QR_EXP[i]); });
-gen = next;
-}
-const rest = data.concat(new Array(n).fill(0));
-for (let i = 0; i < data.length; i++) {
-const f = rest[i];
-if (f) gen.forEach((g, k) => { rest[i + k] ^= qrMul(g, f); });
-}
-return rest.slice(data.length);
-}
-function qrDataWords(v) { const b = QR_BLOCKS[v]; return b[1] * b[2] + (b[3] || 0) * (b[4] || 0); }
-function qrWords(bytes, v) {
-const bits = [];
-const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
-put(4, 4);
-put(bytes.length, v < 10 ? 8 : 16);
-bytes.forEach(b => put(b, 8));
-const total = qrDataWords(v) * 8;
-put(0, Math.min(4, total - bits.length));
-while (bits.length % 8) bits.push(0);
-const words = [];
-for (let i = 0; i < bits.length; i += 8) words.push(bits.slice(i, i + 8).reduce((a, b) => a * 2 + b, 0));
-for (let pad = 236; words.length < total / 8; pad ^= 253) words.push(pad);
-const [ec, n1, d1, n2 = 0, d2 = 0] = QR_BLOCKS[v];
-const data = [], corr = [];
-let at = 0;
-for (let i = 0; i < n1 + n2; i++) { const len = i < n1 ? d1 : d2; data.push(words.slice(at, at + len)); at += len; corr.push(qrCorrection(data[i], ec)); }
-const out = [];
-for (let i = 0; i < Math.max(d1, d2); i++) data.forEach(b => { if (i < b.length) out.push(b[i]); });
-for (let i = 0; i < ec; i++) corr.forEach(b => out.push(b[i]));
-return out;
-}
-const QR_MASKS = [(r, c) => (r + c) % 2 === 0, (r) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
-(r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => (r * c) % 2 + (r * c) % 3 === 0,
-(r, c) => ((r * c) % 2 + (r * c) % 3) % 2 === 0, (r, c) => ((r + c) % 2 + (r * c) % 3) % 2 === 0];
-function qrBch(val, poly, len) { let d = val << len; for (let i = 31; i >= len; i--) if ((d >>> i) & 1) d ^= poly << (i - len); return (val << len) | d; }
-function qrPenalty(m) {
-const n = m.length;
-let p = 0, dark = 0;
-const line = get => {
-for (let a = 0; a < n; a++) {
-let run = 1, hist = '';
-for (let b = 0; b < n; b++) {
-const v = get(a, b);
-hist += v ? '1' : '0';
-if (b && v === get(a, b - 1)) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1;
-}
-for (let i = hist.indexOf('1011101'); i >= 0; i = hist.indexOf('1011101', i + 1)) if (('0000' + hist).slice(i, i + 4) === '0000' || (hist + '0000').slice(i + 7, i + 11) === '0000') p += 40;
-}
-};
-line((r, c) => m[r][c]);
-line((c, r) => m[r][c]);
-for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-if (m[r][c]) dark++;
-if (r && c && m[r][c] === m[r - 1][c] && m[r][c] === m[r][c - 1] && m[r][c] === m[r - 1][c - 1]) p += 3;
-}
-return p + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
-}
-function qrMatrix(text) {
-const bytes = Array.from(new TextEncoder().encode(text));
-let v = 1;
-while (v < QR_BLOCKS.length && bytes.length + (v < 10 ? 2 : 3) > qrDataWords(v)) v++;
-if (v >= QR_BLOCKS.length) throw new Error('Text too long for a QR code');
-const n = 17 + 4 * v;
-const m = [...Array(n)].map(() => new Array(n).fill(false)), fixed = [...Array(n)].map(() => new Array(n).fill(false));
-const set = (r, c, on) => { if (r >= 0 && c >= 0 && r < n && c < n) { m[r][c] = !!on; fixed[r][c] = true; } };
-[[3, 3], [3, n - 4], [n - 4, 3]].forEach(([R, C]) => {
-for (let r = -4; r <= 4; r++) for (let c = -4; c <= 4; c++) { const d = Math.max(Math.abs(r), Math.abs(c)); set(R + r, C + c, d !== 2 && d !== 4); }
-});
-const al = QR_ALIGN[v];
-al.forEach(R => al.forEach(C => {
-if (fixed[R][C]) return;
-for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) set(R + r, C + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
-}));
-for (let i = 8; i < n - 8; i++) { if (!fixed[6][i]) set(6, i, i % 2 === 0); if (!fixed[i][6]) set(i, 6, i % 2 === 0); }
-const format = (mask) => { 
-const f = qrBch(mask, 0x537, 10) ^ 0x5412;
-for (let i = 0; i < 15; i++) {
-const on = (f >> i) & 1;
-if (i < 6) set(i, 8, on); else if (i < 8) set(i + 1, 8, on); else set(n - 15 + i, 8, on);
-if (i < 8) set(8, n - 1 - i, on); else if (i === 8) set(8, 7, on); else set(8, 14 - i, on);
-}
-set(n - 8, 8, true);
-};
-format(0);
-if (v >= 7) { const f = qrBch(v, 0x1F25, 12); for (let i = 0; i < 18; i++) { const on = (f >> i) & 1, a = Math.floor(i / 3), b = n - 11 + i % 3; set(a, b, on); set(b, a, on); } }
-const words = qrWords(bytes, v);
-let i = 0;
-for (let right = n - 1, up = true; right > 0; right -= 2, up = !up) {
-if (right === 6) right = 5;
-for (let k = 0; k < n; k++) for (let j = 0; j < 2; j++) {
-const r = up ? n - 1 - k : k, c = right - j;
-if (fixed[r][c]) continue;
-m[r][c] = i < words.length * 8 && !!((words[i >> 3] >> (7 - (i & 7))) & 1);
-i++;
-}
-}
-let best = null, bestP = Infinity;
-QR_MASKS.forEach((fn, mask) => {
-format(mask);
-const t = m.map((row, r) => row.map((on, c) => (fixed[r][c] ? on : on !== fn(r, c))));
-const p = qrPenalty(t);
-if (p < bestP) { bestP = p; best = t; }
-});
-return best;
-}
-function qrSvg(text) {
-const m = qrMatrix(text), n = m.length;
-const NS = 'http://www.w3.org/2000/svg';
-const svg = document.createElementNS(NS, 'svg');
-svg.setAttribute('viewBox', `0 0 ${n + 8} ${n + 8}`);
-svg.setAttribute('shape-rendering', 'crispEdges');
-const bg = document.createElementNS(NS, 'rect');
-bg.setAttribute('width', n + 8);
-bg.setAttribute('height', n + 8);
-bg.setAttribute('fill', '#fff');
-const path = document.createElementNS(NS, 'path');
-let d = '';
-m.forEach((row, r) => row.forEach((on, c) => { if (on) d += `M${c + 4} ${r + 4}h1v1h-1z`; }));
-path.setAttribute('d', d);
-path.setAttribute('fill', '#000');
-svg.append(bg, path);
-return svg;
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('qrcode');
-
-;
-/* js/invites.js */
+;/* js/invites.js */
 
 
 const INVITE_RE = /^#invite=([A-Za-z0-9]{32})$/;
@@ -821,8 +679,7 @@ window.addEventListener('hashchange', () => { if (inviteKeyFromUrl()) location.r
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('invites');
 
-;
-/* js/autodark.js */
+;/* js/autodark.js */
 
 
 var darkAuto = 'off'; 
@@ -949,721 +806,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) dark
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('autodark');
 
-;
-/* js/winterlook.js */
-
-
-var seasonFx = true; 
-var SEASON_PARTS = ['snow', 'flurry', 'land', 'lights', 'deco', 'santa'];
-var SEASON_DEFAULT = { winter: '12-01|01-06', xmas: '12-01|12-26' };
-var seasonOff = {}; 
-var seasonRange = { winter: SEASON_DEFAULT.winter, xmas: SEASON_DEFAULT.xmas };
-var seasonPreviewUntil = 0; 
-var seasonPreviewTimer = null;
-var seasonSantaTimer = null;
-var seasonDayTimer = null;
-var seasonLiveTimer = null;
-var seasonLayer = null;
-var seasonHiddenAt = 0;
-var seasonStarted = false; 
-var seasonLastFlurry = 0;
-var SEASON_DEVICE_KEY = 'pinn.season'; 
-var SEASON_SANTA_KEY = 'pinn.season.santa'; 
-var SEASON_PARTS_KEY = 'pinn.season.parts'; 
-var SEASON_FLURRY_MS = 32000; 
-var SEASON_BREAK_MS = 20 * 60 * 1000; 
-
-function seasonCleanRange(v, fallback) {
-var m = /^(\d{2})-(\d{2})\|(\d{2})-(\d{2})$/.exec(String(v || ''));
-if (!m) return fallback;
-var ok = function (mo, d) { return mo >= 1 && mo <= 12 && d >= 1 && d <= 31; };
-return ok(+m[1], +m[2]) && ok(+m[3], +m[4]) ? String(v) : fallback;
-}
-function seasonInRange(md, range) {
-var p = range.split('|');
-return p[0] <= p[1] ? (md >= p[0] && md <= p[1]) : (md >= p[0] || md <= p[1]);
-}
-
-function seasonPhase(now) {
-var md = ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
-var xmas = seasonInRange(md, seasonRange.xmas);
-return {
-winter: seasonInRange(md, seasonRange.winter),
-xmas: xmas,
-eve: xmas && md === '12-24',
-};
-}
-function seasonPreviewing() { return Date.now() < seasonPreviewUntil; }
-
-function seasonOn(part) { return seasonPreviewing() || !seasonOff[part]; }
-function seasonSnowOn() { return seasonOn('snow'); }
-
-function seasonCurrent() {
-if (seasonPreviewing()) return { winter: true, xmas: true, eve: false };
-if (!seasonFx) return { winter: false, xmas: false, eve: false };
-return seasonPhase(new Date());
-}
-function seasonReduceMotion() {
-return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-function seasonIdle() { return document.documentElement.classList.contains('pinn-idle'); }
-function seasonCanMove() { return !document.hidden && !seasonIdle() && !seasonReduceMotion(); }
-
-function seasonApply() {
-var p = seasonCurrent();
-var root = document.documentElement;
-root.classList.toggle('pinn-winter', p.winter);
-root.classList.toggle('pinn-xmas', p.xmas);
-root.classList.toggle('pinn-nosnow', p.winter && !seasonOn('snow'));
-root.classList.toggle('pinn-noland', p.winter && !seasonOn('land'));
-root.classList.toggle('pinn-nolights', p.xmas && !seasonOn('lights'));
-root.classList.toggle('pinn-nodeco', p.xmas && !seasonOn('deco'));
-if (!p.winter) {
-seasonStopMotion();
-seasonSnowStop();
-} else {
-if (seasonSnowOn()) seasonSnowStart();
-else seasonSnowStop();
-if (!seasonStarted) {
-seasonStarted = true;
-setTimeout(function () { seasonFlurry(); }, 1200);
-}
-seasonScheduleSanta();
-}
-seasonScheduleDayChange();
-}
-function seasonStopMotion() {
-if (seasonSantaTimer) { clearTimeout(seasonSantaTimer); seasonSantaTimer = null; }
-if (seasonLiveTimer) { clearTimeout(seasonLiveTimer); seasonLiveTimer = null; }
-document.documentElement.classList.remove('pinn-season-live');
-if (seasonLayer) { seasonLayer.remove(); seasonLayer = null; }
-}
-
-function seasonScheduleDayChange() {
-if (seasonDayTimer) clearTimeout(seasonDayTimer);
-var now = new Date();
-var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
-seasonDayTimer = setTimeout(function () { seasonDayTimer = null; seasonApply(); }, Math.min(next - now, 24 * 3600 * 1000));
-}
-
-function seasonGetLayer() {
-if (!seasonLayer || !seasonLayer.isConnected) {
-seasonLayer = document.createElement('div');
-seasonLayer.className = 'pinn-season-layer';
-seasonLayer.setAttribute('aria-hidden', 'true');
-document.body.appendChild(seasonLayer);
-}
-var front = ['loginScreen', 'dashboardScreen'].some(function (id) {
-var el = document.getElementById(id);
-return el && !el.classList.contains('hidden');
-});
-seasonLayer.style.zIndex = front ? '401' : '150';
-return seasonLayer;
-}
-function seasonLayerTidy() {
-if (seasonLayer && !seasonLayer.firstChild) { seasonLayer.remove(); seasonLayer = null; }
-}
-
-function seasonFlurry() {
-if (!seasonCurrent().winter || !seasonOn('flurry') || !seasonCanMove()) return;
-var now = Date.now();
-if (now - seasonLastFlurry < 4000) return;
-seasonLastFlurry = now;
-var layer = seasonGetLayer();
-var narrow = window.innerWidth < 640;
-var count = narrow ? 16 : 28;
-for (var i = 0; i < count; i++) {
-var flake = document.createElement('span');
-flake.className = 'pinn-season-flake';
-var dur = 7 + Math.random() * 6;
-var wait = Math.random() * 6;
-var rounds = Math.max(1, Math.round((SEASON_FLURRY_MS / 1000 - wait) / dur));
-flake.style.setProperty('--x', (Math.random() * 100).toFixed(1) + 'vw');
-flake.style.setProperty('--s', (3 + Math.random() * 4).toFixed(1) + 'px');
-flake.style.setProperty('--o', (0.55 + Math.random() * 0.4).toFixed(2));
-flake.style.setProperty('--d', dur.toFixed(2) + 's');
-flake.style.setProperty('--w', wait.toFixed(2) + 's');
-flake.style.setProperty('--n', String(rounds));
-flake.style.setProperty('--dx', ((Math.random() - 0.5) * 70).toFixed(0) + 'px');
-flake.addEventListener('animationend', function (e) { e.target.remove(); seasonLayerTidy(); });
-layer.appendChild(flake);
-}
-
-document.documentElement.classList.add('pinn-season-live');
-if (seasonLiveTimer) clearTimeout(seasonLiveTimer);
-seasonLiveTimer = setTimeout(function () {
-seasonLiveTimer = null;
-document.documentElement.classList.remove('pinn-season-live');
-}, SEASON_FLURRY_MS);
-}
-
-var SEASON_SANTA_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 62">'
-+ '<g fill="none" stroke="#8a6a3c" stroke-width="1"><path d="M70 38 Q100 30 128 33 Q150 30 172 28"/><path d="M70 41 Q105 40 136 39"/></g>'
-
-+ '<g fill="#8b5a2b" stroke="#6d4420" stroke-width=".6">'
-+ '<ellipse cx="112" cy="36" rx="12" ry="5.5"/><path d="M121 33 L126 26 L129 27 L126 34Z"/><ellipse cx="129" cy="25" rx="4.2" ry="2.8"/>'
-+ '<ellipse cx="150" cy="33" rx="12" ry="5.5"/><path d="M159 30 L164 23 L167 24 L164 31Z"/><ellipse cx="167" cy="22" rx="4.2" ry="2.8"/>'
-+ '<ellipse cx="186" cy="30" rx="12" ry="5.5"/><path d="M195 27 L200 20 L203 21 L200 28Z"/><ellipse cx="203" cy="19" rx="4.2" ry="2.8"/>'
-+ '</g>'
-+ '<g stroke="#6d4420" stroke-width="1.6" stroke-linecap="round">'
-+ '<path d="M104 40 L99 47 M108 41 L106 48 M118 40 L123 46 M121 39 L127 44"/>'
-+ '<path d="M142 37 L137 44 M146 38 L144 45 M156 37 L161 43 M159 36 L165 41"/>'
-+ '<path d="M178 34 L173 41 M182 35 L180 42 M192 34 L197 40 M195 33 L201 38"/>'
-+ '</g>'
-+ '<g fill="none" stroke="#c9a46a" stroke-width="1.1" stroke-linecap="round">'
-+ '<path d="M127 23 L125 17 M125 19 L122 17 M129 23 L131 17 M131 19 L134 17"/>'
-+ '<path d="M165 20 L163 14 M163 16 L160 14 M167 20 L169 14 M169 16 L172 14"/>'
-+ '<path d="M201 17 L199 11 M199 13 L196 11 M203 17 L205 11 M205 13 L208 11"/>'
-+ '</g>'
-+ '<circle cx="207.4" cy="19.4" r="1.9" fill="#ff2a2a"/><circle cx="207.4" cy="19.4" r="3.4" fill="#ff2a2a" opacity=".25"/>'
-
-+ '<path d="M16 34 Q30 30 46 33" fill="#7a4a24"/><ellipse cx="22" cy="31" rx="9" ry="7" fill="#8a5a2e"/>'
-+ '<circle cx="51" cy="22" r="5" fill="#f3d2b5"/><path d="M45 21 Q51 9 58 17 L56 21Z" fill="#c8102e"/><circle cx="58.5" cy="17" r="1.8" fill="#fff"/>'
-+ '<path d="M45.5 21.5 H57" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>'
-+ '<path d="M51 24 Q55 33 59 26 Q57 24 51 24Z" fill="#fff"/>'
-+ '<path d="M42 27 Q50 22 58 27 L60 38 H42Z" fill="#c8102e"/><path d="M57 29 L66 31" stroke="#c8102e" stroke-width="3.2" stroke-linecap="round"/>'
-+ '<path d="M10 33 Q12 45 24 46 H64 Q74 46 74 36 Q70 40 64 40 H30 Q22 40 20 33Z" fill="#b5122b"/>'
-+ '<path d="M14 40 Q20 44 28 44 H66" fill="none" stroke="#f2c94c" stroke-width="1.2"/>'
-+ '<path d="M14 50 H70 Q78 50 80 44" fill="none" stroke="#d4a43a" stroke-width="2.2" stroke-linecap="round"/>'
-+ '<path d="M26 46 V50 M58 46 V50" stroke="#d4a43a" stroke-width="1.6"/>'
-+ '</svg>';
-function seasonSanta() {
-if (!seasonCurrent().xmas || !seasonOn('santa') || !seasonCanMove()) return false;
-var layer = seasonGetLayer();
-if (layer.querySelector('.pinn-santa')) return false;
-var santa = document.createElement('div');
-santa.className = 'pinn-santa' + (Math.random() < 0.5 ? ' rtl' : '');
-santa.style.setProperty('--y', 'calc(env(safe-area-inset-top, 0px) + ' + Math.round(14 + Math.random() * 46) + 'px)');
-santa.style.setProperty('--d', (window.innerWidth < 640 ? 8 : 12) + 's');
-santa.innerHTML = SEASON_SANTA_SVG; 
-santa.addEventListener('animationend', function (e) {
-if (e.target !== santa) return;
-santa.remove();
-seasonLayerTidy();
-});
-layer.appendChild(santa);
-try { localStorage.setItem(SEASON_SANTA_KEY, String(Date.now())); } catch (e) {   }
-return true;
-}
-
-function seasonScheduleSanta() {
-if (seasonSantaTimer) { clearTimeout(seasonSantaTimer); seasonSantaTimer = null; }
-var p = seasonCurrent();
-if (!p.xmas || !seasonOn('santa') || seasonReduceMotion()) return;
-var last = 0;
-try { last = Number(localStorage.getItem(SEASON_SANTA_KEY)) || 0; } catch (e) { last = 0; }
-var gap = p.eve ? (4 + Math.random() * 2) * 60000 : (10 + Math.random() * 8) * 60000;
-var wait = Math.max(9000, last + gap - Date.now());
-seasonSantaTimer = setTimeout(function () {
-seasonSantaTimer = null;
-seasonSanta();
-seasonScheduleSanta();
-}, wait);
-}
-
-var SEASON_TEXT_SNOW = '#mainGrid h2.font-head:not(.truncate), #mainGrid h3.font-head:not(.truncate), .nt-famname, '
-+ '#dashboardScreen .dash-head h1, #dashClock';
-var SEASON_TILE_SNOW = '#dashTiles .dash-tile';
-var SEASON_NO_HOLLY = '.nt-famname, #dashClock'; 
-var seasonSnowKeys = new WeakMap(); 
-var seasonSnowMO = null;
-var seasonSnowIO = null;
-var seasonSnowTimer = null;
-var seasonSnowCanvas = null;
-
-var SEASON_SNOW_LETTER = (function () {
-try { return new RegExp('[\\p{L}\\p{N}]', 'u'); } catch (e) { return /[0-9A-Za-z\u00C0-\u024F\u0370-\u052F\u0590-\u06FF\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/; }
-})();
-
-var SEASON_CJK_TEXT = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
-function seasonSnowStart() {
-if (seasonSnowMO || typeof MutationObserver !== 'function') { seasonSnowScanSoon(); return; }
-seasonSnowMO = new MutationObserver(function (records) {
-for (var i = 0; i < records.length; i++) {
-var rec = records[i], t = rec.target;
-if (rec.type === 'attributes') { seasonSnowScanSoon(); return; }
-
-if (seasonLayer && (t === seasonLayer || seasonLayer.contains(t))) continue;
-var changed = Array.prototype.slice.call(rec.addedNodes).concat(Array.prototype.slice.call(rec.removedNodes));
-if (t === document.body && changed.length && changed.every(function (nd) {
-return nd.classList && nd.classList.contains('pinn-season-layer');
-})) continue;
-seasonSnowScanSoon();
-return;
-}
-});
-seasonSnowMO.observe(document.body, { childList: true, subtree: true, characterData: true });
-
-seasonSnowMO.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-if (typeof IntersectionObserver === 'function') {
-seasonSnowIO = new IntersectionObserver(function (entries) {
-entries.forEach(function (e) { if (e.isIntersecting) seasonSnowUpdate(e.target); });
-});
-}
-window.addEventListener('resize', seasonSnowScanSoon);
-if (document.fonts) {
-if (document.fonts.ready) document.fonts.ready.then(seasonSnowRedoAll);
-if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', seasonSnowRedoAll);
-}
-seasonSnowScanSoon();
-}
-function seasonSnowStop() {
-if (seasonSnowMO) { seasonSnowMO.disconnect(); seasonSnowMO = null; }
-if (seasonSnowIO) { seasonSnowIO.disconnect(); seasonSnowIO = null; }
-if (seasonSnowTimer) { clearTimeout(seasonSnowTimer); seasonSnowTimer = null; }
-window.removeEventListener('resize', seasonSnowScanSoon);
-if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', seasonSnowRedoAll);
-document.querySelectorAll('.pinn-snowy').forEach(function (el) {
-el.classList.remove('pinn-snowy');
-['--pinn-snow', '--pinn-snow-pad', '--pinn-snow-w', '--pinn-snow-h'].forEach(function (v) { el.style.removeProperty(v); });
-});
-seasonSnowKeys = new WeakMap();
-}
-function seasonSnowRedoAll() {
-seasonSnowKeys = new WeakMap();
-seasonSnowScanSoon();
-}
-function seasonSnowScanSoon() {
-if (seasonSnowTimer) clearTimeout(seasonSnowTimer);
-seasonSnowTimer = setTimeout(seasonSnowScan, 250);
-}
-function seasonSnowScan() {
-seasonSnowTimer = null;
-if (!seasonCurrent().winter || !seasonSnowOn()) return;
-document.querySelectorAll(SEASON_TEXT_SNOW + ', ' + SEASON_TILE_SNOW).forEach(function (el) {
-if (seasonSnowIO) seasonSnowIO.observe(el); 
-seasonSnowUpdate(el);
-});
-}
-
-function seasonRandom(text) {
-var h = 2166136261;
-for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-return function () {
-h += 0x6D2B79F5;
-var t = h;
-t = Math.imul(t ^ (t >>> 15), t | 1);
-t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-}
-function seasonSnowUpdate(el) {
-if (!seasonCurrent().winter || !seasonSnowOn() || !el.isConnected) return;
-var tile = el.matches(SEASON_TILE_SNOW);
-
-if (!tile && SEASON_CJK_TEXT.test(el.textContent || '')) {
-if (el.classList.contains('pinn-snowy') || el.style.getPropertyValue('--pinn-snow')) {
-el.classList.remove('pinn-snowy');
-['--pinn-snow', '--pinn-snow-pad', '--pinn-snow-w', '--pinn-snow-h'].forEach(function (v) { el.style.removeProperty(v); });
-}
-return;
-}
-var box = el.getBoundingClientRect();
-if (box.width < 2 || box.height < 2) return; 
-var dark = document.documentElement.classList.contains('dark');
-var xmas = seasonCurrent().xmas && seasonOn('deco');
-var key = [tile ? 'tile' : el.textContent, Math.round(box.width), Math.round(box.height), dark, xmas,
-tile ? '' : getComputedStyle(el).font].join('|');
-if (seasonSnowKeys.get(el) === key && el.classList.contains('pinn-snowy')) return;
-seasonSnowKeys.set(el, key);
-var res = tile ? seasonTileSnow(el, box, dark) : seasonTextSnow(el, box, dark, xmas && !el.matches(SEASON_NO_HOLLY));
-if (!res) {
-el.classList.remove('pinn-snowy');
-return;
-}
-el.style.setProperty('--pinn-snow', 'url("data:image/svg+xml,' + encodeURIComponent(res.svg) + '")');
-el.style.setProperty('--pinn-snow-pad', res.pad + 'px');
-el.style.setProperty('--pinn-snow-w', res.w + 'px');
-el.style.setProperty('--pinn-snow-h', res.h + 'px');
-el.classList.add('pinn-snowy');
-}
-
-
-
-function seasonSnowPath(tops, step, hMax, rnd, sink) {
-var n = tops.length, h = new Array(n).fill(0), i, j;
-var ph1 = rnd() * 6.28, ph2 = rnd() * 6.28, f1 = 0.55 + rnd() * 0.5, f2 = 1.6 + rnd() * 0.9;
-var k = Math.max(1, Math.round(1.2 / step));
-for (i = 0; i < n; i++) {
-if (tops[i] === null) continue;
-var l = i, r = i;
-for (j = 1; j <= k; j++) { if (i - j >= 0 && tops[i - j] !== null) l = i - j; else break; }
-for (j = 1; j <= k; j++) { if (i + j < n && tops[i + j] !== null) r = i + j; else break; }
-var slope = r > l ? Math.abs(tops[r] - tops[l]) / ((r - l) * step) : 1;
-var flat = Math.max(0, 1 - slope / 0.9);
-flat = flat * flat * (3 - 2 * flat);
-var x = i * step / Math.max(hMax, 1);
-var bump = 0.8 + 0.2 * Math.sin(x * f1 + ph1) + 0.12 * Math.sin(x * f2 + ph2);
-h[i] = hMax * flat * bump;
-}
-
-var rad = Math.max(1, Math.round(hMax * 0.7 / step)), soft = h.slice();
-for (i = 0; i < n; i++) {
-if (tops[i] === null) continue;
-var sum = 0, cnt = 0;
-for (j = -rad; j <= rad; j++) {
-var q = i + j;
-if (q < 0 || q >= n || tops[q] === null) continue;
-sum += h[q]; cnt++;
-}
-soft[i] = Math.min(h[i] * 1.15 + 0.2, sum / cnt);
-}
-
-var minH = Math.max(0.35, hMax * 0.12), d = '', edge = '';
-i = 0;
-while (i < n) {
-if (tops[i] === null || soft[i] < minH) { i++; continue; }
-var a = i;
-while (i < n && tops[i] !== null && soft[i] >= minH * 0.6) i++;
-var b = i - 1;
-var pts = [];
-var over = function (from, dir) {
-var m = Math.round(Math.min(soft[from] * 0.5, 1.6) / step);
-var res = [];
-for (var s2 = 1; s2 <= m; s2++) {
-var q2 = from + dir * s2;
-if (q2 < 0 || q2 >= n || tops[q2] !== null) break;
-res.push({ x: q2, t: tops[from] + s2 * step * 0.6, h: soft[from] * (1 - s2 / (m + 1)) });
-}
-return res;
-};
-var left = over(a, -1).reverse(), right = over(b, 1);
-left.forEach(function (p) { pts.push(p); });
-for (j = a; j <= b; j++) pts.push({ x: j, t: tops[j], h: soft[j] });
-right.forEach(function (p) { pts.push(p); });
-if (pts.length < 2) continue;
-var every = Math.max(1, Math.round(1 / step)), top = [], bottom = [];
-for (j = 0; j < pts.length; j++) {
-if (j % every && j !== pts.length - 1) continue;
-var px = (pts[j].x * step + step / 2).toFixed(1);
-top.push(px + ' ' + (pts[j].t - pts[j].h).toFixed(1));
-bottom.push(px + ' ' + (pts[j].t + sink).toFixed(1));
-}
-d += 'M' + top.join('L') + 'L' + bottom.reverse().join('L') + 'Z';
-edge += 'M' + top.join('L');
-}
-return { d: d, edge: edge, h: soft };
-}
-var SEASON_HOLLY = '<path d="M12 11C9 7 4 6 1 8C3 9 3 11 2 13C5 12 6 14 7 15C9 13 11 13 12 11Z" fill="#2f7a43"/>'
-+ '<path d="M12 11C15 7 20 6 23 8C21 9 21 11 22 13C19 12 18 14 17 15C15 13 13 13 12 11Z" fill="#276b39"/>'
-+ '<circle cx="10" cy="7" r="2.6" fill="#d1263b"/><circle cx="14.2" cy="6.4" r="2.6" fill="#e23447"/>'
-+ '<circle cx="12.2" cy="3.4" r="2.4" fill="#c41d33"/><circle cx="13" cy="2.7" r=".7" fill="#fff" opacity=".7"/>';
-
-
-
-function seasonSnowSvg(w, h, paths, edge, extra, dark, fill) {
-var line = '<path d="' + paths + '" fill="none" stroke="' + (dark ? '#9fb6ca' : '#8aa6bf') + '" stroke-width=".75" stroke-linejoin="round"/>';
-var shade = fill ? '' : '<path d="' + paths + '" fill="url(#ps)"/>';
-var defs = fill ? '' : '<defs><linearGradient id="ps" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>'
-+ '<stop offset="1" stop-color="#c9dae9"/></linearGradient></defs>';
-return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">' + defs
-+ '<path d="' + paths + '" fill="' + (fill || '#ffffff') + '"/>' + shade + line + (extra || '') + '</svg>';
-}
-
-function seasonTextSnow(el, box, dark, holly) {
-var cs = getComputedStyle(el);
-var size = parseFloat(cs.fontSize) || 16;
-var pad = Math.ceil(size * 0.45);
-var w = Math.ceil(box.width) + 2, h = Math.ceil(box.height) + pad;
-if (w > 2400 || h > 600) return null;
-var S = 2;
-if (!seasonSnowCanvas) seasonSnowCanvas = document.createElement('canvas');
-var cv = seasonSnowCanvas;
-cv.width = w * S; cv.height = h * S;
-var ctx = cv.getContext('2d', { willReadFrequently: true });
-if (!ctx) return null;
-ctx.setTransform(S, 0, 0, S, 0, 0);
-ctx.clearRect(0, 0, w, h);
-ctx.fillStyle = '#000';
-ctx.textBaseline = 'alphabetic';
-var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-var range = document.createRange();
-var lines = [], node, count = 0;
-while ((node = walker.nextNode()) && count < 120) {
-var pcs = getComputedStyle(node.parentElement);
-if (pcs.visibility === 'hidden') continue;
-ctx.font = pcs.fontStyle + ' ' + pcs.fontWeight + ' ' + pcs.fontSize + ' ' + pcs.fontFamily;
-var upper = pcs.textTransform === 'uppercase';
-var text = node.data;
-for (var i = 0; i < text.length && count < 120; i++) {
-var code = text.charCodeAt(i);
-var len = (code >= 0xD800 && code <= 0xDBFF) ? 2 : 1;
-var ch = text.substr(i, len);
-i += len - 1;
-if (/\s/.test(ch) || !SEASON_SNOW_LETTER.test(ch)) continue;
-range.setStart(node, i - len + 1); range.setEnd(node, i + 1);
-var rects = range.getClientRects();
-if (!rects.length || rects[0].width < 0.5) continue;
-var rc = rects[0];
-var m = ctx.measureText(upper ? ch.toUpperCase() : ch);
-var asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
-var base = (asc && desc) ? rc.top + rc.height * asc / (asc + desc) : rc.top + rc.height * 0.8;
-var x = rc.left - box.left, y = base - box.top + pad;
-ctx.fillText(upper ? ch.toUpperCase() : ch, x, y);
-count++;
-
-var line = null;
-for (var L = 0; L < lines.length; L++) if (Math.abs(lines[L].base - y) < size * 0.4) { line = lines[L]; break; }
-if (!line) { line = { base: y, top: rc.top - box.top + pad, x0: x, x1: x + rc.width, glyphs: [] }; lines.push(line); }
-line.glyphs.push([x, x + rc.width]);
-line.top = Math.min(line.top, rc.top - box.top + pad);
-line.x0 = Math.min(line.x0, x); line.x1 = Math.max(line.x1, x + rc.width);
-}
-}
-if (!count) return null;
-var img = ctx.getImageData(0, 0, cv.width, cv.height).data;
-var cols = w * S, step = 1 / S, rnd = seasonRandom(el.textContent);
-var hMax = size * 0.2, d = '', edge = '', extra = '';
-lines.forEach(function (line, li) {
-var tops = new Array(cols).fill(null);
-var y0 = Math.max(0, Math.floor(line.top * S)), y1 = Math.min(cv.height, Math.ceil((line.base + size * 0.35) * S));
-var c0 = Math.max(0, Math.floor(line.x0 * S) - 2), c1 = Math.min(cols, Math.ceil(line.x1 * S) + 2);
-for (var c = c0; c < c1; c++) {
-for (var y = y0; y < y1; y++) {
-if (img[(y * cols + c) * 4 + 3] > 110) { tops[c] = y / S; break; }
-}
-}
-
-
-line.glyphs.forEach(function (g) {
-var a = Math.max(c0, Math.floor(g[0] * S)), b = Math.min(c1, Math.ceil(g[1] * S));
-var hi = Infinity, q;
-for (q = a; q < b; q++) if (tops[q] !== null && tops[q] < hi) hi = tops[q];
-if (hi === Infinity) return;
-for (q = a; q < b; q++) if (tops[q] !== null && tops[q] > hi + size * 0.3) tops[q] = null;
-});
-var res = seasonSnowPath(tops, step, hMax, rnd, 0.6);
-d += res.d;
-edge += res.edge;
-if (holly && li === 0) {
-
-var best = -1, bh = 0, lim = c0 + (c1 - c0) * 0.6;
-for (var q = c0; q < lim; q++) if (tops[q] !== null && res.h[q] > bh) { bh = res.h[q]; best = q; }
-if (best >= 0 && bh > hMax * 0.4) {
-var hs = size * 0.55 / 24;
-var hx = best * step - 12 * hs, hy = tops[best] - res.h[best] - 12 * hs;
-extra = '<g transform="translate(' + hx.toFixed(1) + ' ' + hy.toFixed(1) + ') scale(' + hs.toFixed(3) + ')">' + SEASON_HOLLY + '</g>';
-}
-}
-});
-if (!d) return null;
-return { svg: seasonSnowSvg(w, h, d, edge, extra, dark), pad: pad, w: w, h: h };
-}
-
-function seasonTileSnow(el, box, dark) {
-var w = Math.round(box.width), radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-var pad = 22, h = pad + Math.min(radius, 30) + 12, step = 0.5;
-var idx = Array.prototype.indexOf.call(el.parentNode ? el.parentNode.children : [], el);
-var rnd = seasonRandom('tile' + idx + (el.textContent || '').trim().slice(0, 20));
-var n = Math.round(w / step), tops = new Array(n);
-for (var i = 0; i < n; i++) {
-var x = i * step + step / 2, t = 0;
-if (x < radius) t = radius - Math.sqrt(Math.max(0, radius * radius - (radius - x) * (radius - x)));
-else if (x > w - radius) t = radius - Math.sqrt(Math.max(0, radius * radius - (x - (w - radius)) * (x - (w - radius))));
-tops[i] = t + pad;
-}
-var res = seasonSnowPath(tops, step, 10 + rnd() * 7, rnd, 1.5);
-if (!res.d) return null;
-
-var drops = '', count = 1 + Math.floor(rnd() * 3);
-for (var k = 0; k < count; k++) {
-var dx = radius + rnd() * Math.max(10, w - 2 * radius);
-var len = 3 + rnd() * 6, y = pad + 1;
-drops += 'M' + (dx - 2.6).toFixed(1) + ' ' + y + 'Q' + (dx - 2.4).toFixed(1) + ' ' + (y + len).toFixed(1) + ' ' + dx.toFixed(1)
-+ ' ' + (y + len + 1.8).toFixed(1) + 'Q' + (dx + 2.4).toFixed(1) + ' ' + (y + len).toFixed(1) + ' ' + (dx + 2.6).toFixed(1) + ' ' + y + 'Z';
-}
-var defs = '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (dark ? '#ffffff' : '#f2f7fb') + '"/>'
-+ '<stop offset=".55" stop-color="' + (dark ? '#ffffff' : '#eaf1f7') + '"/><stop offset="1" stop-color="#d5e2ee"/></linearGradient></defs>';
-var dropsSvg = '<path d="' + drops + '" fill="#ffffff" stroke="#a9bfd1" stroke-width=".7"/>';
-var svg = seasonSnowSvg(w, h, res.d, res.edge, dropsSvg, dark, 'url(#g)').replace('<path', defs + '<path');
-return { svg: svg, pad: pad, w: w, h: h };
-}
-
-function seasonReadParts(off, winter, xmas) {
-seasonOff = {};
-String(off || '').split(',').forEach(function (k) { if (SEASON_PARTS.indexOf(k) >= 0) seasonOff[k] = true; });
-seasonRange = { winter: seasonCleanRange(winter, SEASON_DEFAULT.winter), xmas: seasonCleanRange(xmas, SEASON_DEFAULT.xmas) };
-}
-function seasonOffText() { return SEASON_PARTS.filter(function (k) { return seasonOff[k]; }).join(','); }
-function seasonStoreDevice() {
-try {
-localStorage.setItem(SEASON_DEVICE_KEY, seasonFx ? '1' : '0');
-localStorage.setItem(SEASON_PARTS_KEY, JSON.stringify({ off: seasonOffText(), winter: seasonRange.winter, xmas: seasonRange.xmas }));
-} catch (e) {   }
-}
-
-function seasonLoad(w) {
-seasonFx = !(w && w.seasonFx === false);
-seasonReadParts(w && w.seasonOff, w && w.seasonWinter, w && w.seasonXmas);
-seasonStoreDevice();
-seasonApply();
-seasonSyncInputs();
-}
-
-function seasonDesignValues() {
-return { seasonFx: seasonFx, seasonOff: seasonOffText(), seasonWinter: seasonRange.winter, seasonXmas: seasonRange.xmas };
-}
-function seasonSyncInputs() {
-var t = document.getElementById('seasonFxToggle');
-if (t) t.checked = seasonFx;
-var box = document.getElementById('seasonBtns');
-if (box) box.style.opacity = seasonFx ? '' : '0.5';
-
-var fmt = function (range) {
-var p = range.split('|');
-var d = function (md) {
-var x = new Date(2000, Number(md.slice(0, 2)) - 1, Number(md.slice(3, 5)));
-try { return x.toLocaleDateString(typeof sysLocale === 'function' ? sysLocale() : undefined, { day: 'numeric', month: 'short' }); }
-catch (e) { return md.slice(3, 5) + '.' + md.slice(0, 2) + '.'; }
-};
-return d(p[0]) + ' – ' + d(p[1]);
-};
-var w = document.getElementById('seasonWinterRange');
-if (w) w.textContent = fmt(seasonRange.winter);
-var x = document.getElementById('seasonXmasRange');
-if (x) x.textContent = fmt(seasonRange.xmas);
-}
- 
-var seasonModalKind = '';
-var SEASON_MODAL_PARTS = { winter: ['snow', 'flurry', 'land'], xmas: ['lights', 'deco', 'santa'] };
-
-function seasonFillSelects() {
-var monthSel = ['seasonFromM', 'seasonToM'], daySel = ['seasonFromD', 'seasonToD'];
-daySel.forEach(function (id) {
-var el = document.getElementById(id);
-if (!el || el.options.length) return;
-for (var d = 1; d <= 31; d++) el.add(new Option(String(d), ('0' + d).slice(-2)));
-});
-monthSel.forEach(function (id) {
-var el = document.getElementById(id);
-if (!el || el.options.length) return;
-for (var m = 1; m <= 12; m++) {
-var name = String(m);
-try { name = new Date(2000, m - 1, 1).toLocaleDateString(typeof sysLocale === 'function' ? sysLocale() : undefined, { month: 'long' }); } catch (e) { name = String(m); }
-el.add(new Option(name, ('0' + m).slice(-2)));
-}
-});
-}
-function seasonOpenModal(kind) {
-seasonModalKind = kind;
-seasonFillSelects();
-var range = seasonRange[kind].split('|');
-document.getElementById('seasonModalTitle').textContent = tk(kind === 'winter' ? 'settings.season.winter' : 'settings.season.xmas');
-document.getElementById('seasonFromM').value = range[0].slice(0, 2);
-document.getElementById('seasonFromD').value = range[0].slice(3, 5);
-document.getElementById('seasonToM').value = range[1].slice(0, 2);
-document.getElementById('seasonToD').value = range[1].slice(3, 5);
-document.querySelectorAll('#seasonModal [data-season-part]').forEach(function (row) {
-var part = row.getAttribute('data-season-part');
-var mine = SEASON_MODAL_PARTS[kind].indexOf(part) >= 0;
-row.classList.toggle('hidden', !mine);
-var input = row.querySelector('input');
-if (input) input.checked = !seasonOff[part];
-});
-pinnModalToTop('seasonModal').classList.remove('hidden');
-}
-function seasonCloseModal() {
-var m = document.getElementById('seasonModal');
-if (m) m.classList.add('hidden');
-seasonModalKind = '';
-}
-function seasonSaveModal() {
-var kind = seasonModalKind;
-if (!kind) return;
-var v = function (id) { return document.getElementById(id).value; };
-seasonRange[kind] = seasonCleanRange(v('seasonFromM') + '-' + v('seasonFromD') + '|' + v('seasonToM') + '-' + v('seasonToD'), SEASON_DEFAULT[kind]);
-SEASON_MODAL_PARTS[kind].forEach(function (part) {
-var input = document.querySelector('#seasonModal [data-season-part="' + part + '"] input');
-if (!input) return;
-if (input.checked) delete seasonOff[part];
-else seasonOff[part] = true;
-});
-seasonStoreDevice();
-seasonLastFlurry = 0;
-seasonSnowRedoAll();
-seasonApply();
-seasonSyncInputs();
-if (typeof savePersonalDesign === 'function') savePersonalDesign();
-seasonCloseModal();
-}
-function seasonResetModal() {
-var kind = seasonModalKind;
-if (!kind) return;
-var range = SEASON_DEFAULT[kind].split('|');
-document.getElementById('seasonFromM').value = range[0].slice(0, 2);
-document.getElementById('seasonFromD').value = range[0].slice(3, 5);
-document.getElementById('seasonToM').value = range[1].slice(0, 2);
-document.getElementById('seasonToD').value = range[1].slice(3, 5);
-document.querySelectorAll('#seasonModal [data-season-part] input').forEach(function (input) { input.checked = true; });
-}
-function seasonPreview() {
-seasonPreviewUntil = Date.now() + 60000;
-seasonLastFlurry = 0;
-seasonApply();
-seasonFlurry();
-setTimeout(seasonSanta, 1500);
-if (seasonPreviewTimer) clearTimeout(seasonPreviewTimer);
-seasonPreviewTimer = setTimeout(function () {
-seasonPreviewTimer = null;
-seasonPreviewUntil = 0;
-seasonApply();
-}, 60500);
-}
-
-function seasonLogoTap() {
-if (!seasonCurrent().winter) return;
-seasonLastFlurry = 0;
-seasonFlurry();
-if (seasonCurrent().xmas && seasonOn('santa') && Math.random() < 0.5) setTimeout(seasonSanta, 900);
-}
-(function seasonInit() {
-try { seasonFx = localStorage.getItem(SEASON_DEVICE_KEY) !== '0'; } catch (e) { seasonFx = true; }
-try {
-var dev = JSON.parse(localStorage.getItem(SEASON_PARTS_KEY) || 'null') || {};
-seasonReadParts(dev.off, dev.winter, dev.xmas);
-} catch (e) { seasonReadParts('', '', ''); }
-var toggle = document.getElementById('seasonFxToggle');
-if (toggle) {
-toggle.addEventListener('change', function () {
-seasonFx = !!toggle.checked;
-seasonStoreDevice();
-seasonLastFlurry = 0;
-seasonStarted = false;
-seasonApply();
-seasonSyncInputs();
-if (typeof savePersonalDesign === 'function') savePersonalDesign();
-});
-}
-var wBtn = document.getElementById('seasonWinterBtn');
-if (wBtn) wBtn.addEventListener('click', function () { seasonOpenModal('winter'); });
-var xBtn = document.getElementById('seasonXmasBtn');
-if (xBtn) xBtn.addEventListener('click', function () { seasonOpenModal('xmas'); });
-var save = document.getElementById('seasonModalSave');
-if (save) save.addEventListener('click', seasonSaveModal);
-var cancel = document.getElementById('seasonModalCancel');
-if (cancel) cancel.addEventListener('click', seasonCloseModal);
-var reset = document.getElementById('seasonModalReset');
-if (reset) reset.addEventListener('click', seasonResetModal);
-var modal = document.getElementById('seasonModal');
-if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) seasonCloseModal(); });
-var btn = document.getElementById('seasonPreviewBtn');
-if (btn) btn.addEventListener('click', seasonPreview);
-document.querySelectorAll('.pinn-logo-wrap').forEach(function (el) { el.addEventListener('click', seasonLogoTap); });
-document.addEventListener('visibilitychange', function () {
-if (document.hidden) { seasonHiddenAt = Date.now(); return; }
-var away = seasonHiddenAt ? Date.now() - seasonHiddenAt : 0;
-seasonHiddenAt = 0;
-seasonApply();
-if (away >= SEASON_BREAK_MS) seasonFlurry();
-});
-seasonApply();
-seasonSyncInputs();
-})();
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('winterlook');
-
-;
-/* js/calsync.js */
+;/* js/calsync.js */
 
 
  
@@ -2128,8 +1271,7 @@ renderTasks();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('calsync');
 
-;
-/* js/calendaraccount.js */
+;/* js/calendaraccount.js */
 
 
 
@@ -3162,8 +2304,7 @@ msg: result === 'connected'
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('calendaraccount');
 
-;
-/* js/calendarservice.js */
+;/* js/calendarservice.js */
 
 
 let calServiceOpen = false; 
@@ -3309,8 +2450,7 @@ openPinnCalModal(null, { source: 'google', service: true });
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('calendarservice');
 
-;
-/* js/financeexpense.js */
+;/* js/financeexpense.js */
 
 
  
@@ -3610,8 +2750,7 @@ return r;
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('financeexpense');
 
-;
-/* js/finrec.js */
+;/* js/finrec.js */
 
 
  
@@ -3772,8 +2911,7 @@ return real.concat(finRecurringEntries(startIso, endIso));
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('finrec');
 
-;
-/* js/toast.js */
+;/* js/toast.js */
 
 
 let finToastTimer = null;
@@ -3789,8 +2927,7 @@ finToastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 5000 : 35
 window.PinnToast = { show: finShowToast };
 (window.PINN_PARTS = window.PINN_PARTS || []).push('toast');
 
-;
-/* js/finance.js */
+;/* js/finance.js */
 
 
 
@@ -5094,8 +4231,7 @@ return ' ' + (rest >= 0 ? tk('fin.toast.budgetLeft', { amount: fmtEur(rest) }) :
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('finance');
 
-;
-/* js/funds.js */
+;/* js/funds.js */
 
 
 
@@ -6203,8 +5339,7 @@ updateCheckoutBudgetHint();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('funds');
 
-;
-/* js/pantry.js */
+;/* js/pantry.js */
 
 
 
@@ -6775,8 +5910,7 @@ if (last) setTimeout(() => last.focus(), 30);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('pantry');
 
-;
-/* js/barcodescan.js */
+;/* js/barcodescan.js */
 
 
  
@@ -7043,7 +6177,7 @@ function closePantryScan() {
 pantryScanStopCamera();
 document.getElementById('pantryScanModal').classList.add('hidden');
 pantryScan.current = null;
-if (currentView === 'pantry') renderPantry();
+PinnViews.render(PinnViews.byId.pantry);
 }
 function pantryScanModalOpen() { return !document.getElementById('pantryScanModal').classList.contains('hidden'); }
 async function pantryScanStartCamera() {

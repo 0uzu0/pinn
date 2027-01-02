@@ -448,7 +448,7 @@ async function abRenderWeek(body, mondayIso) {
       });
     });
   }
-  const pantry = isViewAllowed('pantry') ? pantryItems.filter(p => { const d = pantryExpiryDays(p); return d !== null && d <= daysBetweenDateStrs(todayIso, endIso); })
+  const pantry = isViewAllowed(PinnViews.byId.pantry.id) ? pantryItems.filter(p => { const d = pantryExpiryDays(p); return d !== null && d <= daysBetweenDateStrs(todayIso, endIso); })
     .sort((a, b) => String(a.bestBefore).localeCompare(String(b.bestBefore))) : [];
 
   // Household per day

@@ -1,6 +1,6 @@
 {
   "id": "voice",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "minCore": "2.0.3",
   "former": {
     "id": "sprache",
@@ -42,11 +42,11 @@
   "files": [
     {
       "path": "pb_hooks/pinn-voice.js",
-      "sha256": "57f627691d066ca6b1b87bcabd1d3af21d2e14d5ba6b811d41813e58c28759be"
+      "sha256": "bcfc53101437177c35ac043a3586e061cc60a95ffee56ff19a8fc884febcbf5d"
     },
     {
       "path": "pb_hooks/voice.pb.js",
-      "sha256": "ad32cce3edbb432854d7a6ae7770019350f65eb951a7c7012e61150679763c8c"
+      "sha256": "90717870c78b2cf3fe8b0f06f8c189ab9461e6dd92cd5ea4de98e2611df2e51c"
     },
     {
       "path": "pb_public/i18n/voice.zh.js",
@@ -56,5 +56,10 @@
       "path": "pb_public/js/voice.js",
       "sha256": "3789f45073b43d9ac548208b0c223b36b852feae009120030c2cbdad0f21c46b"
     }
+  ],
+  "permissions": [
+    "push",
+    "tasks",
+    "calendar"
   ]
 }

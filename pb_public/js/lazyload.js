@@ -1,4 +1,4 @@
-﻿/* pinn. – lazy script groups (js/lazyload.js)
+/* pinn. – lazy script groups (js/lazyload.js)
    Some feature modules are not part of the startup bundle any more: src/frame.html lists them in
    <!-- @lazy <group>: <files> views=<views> deps=<groups> --> markers, src/bundle.js builds them into
    dist/lazy-<group>.js and writes window.PINN_LAZY = { group: { src, files, views, deps } } into the page.
@@ -9,7 +9,12 @@
 (function () {
   'use strict';
   var groups = window.PINN_LAZY || {};
+  var viewAssets = window.PINN_VIEW_ASSETS || { css: { groups: {}, views: {} }, i18n: { packs: {}, views: {} } };
   var state = {};   // group name -> { status: 'loading' | 'done', promise }
+  var cssState = {};
+  var i18nState = {};
+  var textsReady = false;
+  var textWaiters = [];
   var viewSeq = 0;  // only the latest navigation is followed
 
   function lazyIsLoaded(name) {
@@ -75,6 +80,97 @@
     return Promise.all(lazyGroupsForView(view).map(lazyEnsureGroup));
   }
 
+  function lazyCssForView(view) {
+    var css = viewAssets.css || {};
+    return ((css.views || {})[view] || []).filter(function (name) { return !!(css.groups || {})[name]; });
+  }
+
+  function lazyI18nForView(view) {
+    if (window.PINN_I18N && PINN_I18N.current !== 'zh') return [];
+    var i18n = viewAssets.i18n || {};
+    return ((i18n.views || {})[view] || []).filter(function (name) { return !!(i18n.packs || {})[name]; });
+  }
+
+  function ensureCss(name) {
+    var css = viewAssets.css || {};
+    var def = (css.groups || {})[name];
+    if (!def) return Promise.reject(new Error('unknown view stylesheet: ' + name));
+    if (cssState[name]) {
+      if (cssState[name].status === 'done') return Promise.resolve(name);
+      return cssState[name].promise;
+    }
+    var st = cssState[name] = { status: 'loading', promise: null };
+    st.promise = new Promise(function (resolve, reject) {
+      var el = document.createElement('link');
+      el.rel = 'stylesheet';
+      el.href = def.src;
+      el.setAttribute('data-view-css', name);
+      el.onload = function () { resolve(name); };
+      el.onerror = function () { el.remove(); delete cssState[name]; reject(new Error('view stylesheet failed: ' + def.src)); };
+      // View page styles go before the theme overrides (dark mode), so their cascade still wins.
+      // A theme layer (winter look) is appended after the theme block to keep its former cascade order.
+      var theme = document.querySelector('style[data-pinn-app="app-theme"]');
+      var head = theme && theme.parentNode ? theme.parentNode : document.head;
+      if (def.afterTheme && theme) head.insertBefore(el, theme.nextSibling);
+      else head.insertBefore(el, theme || null);
+    }).then(function () { st.status = 'done'; st.promise = null; return name; });
+    return st.promise;
+  }
+
+  function ensureI18n(name) {
+    var i18n = viewAssets.i18n || {};
+    var def = (i18n.packs || {})[name];
+    if (!def) return Promise.reject(new Error('unknown i18n pack: ' + name));
+    if (i18nState[name]) {
+      if (i18nState[name].status === 'done') return Promise.resolve(name);
+      return i18nState[name].promise;
+    }
+    var st = i18nState[name] = { status: 'loading', promise: null };
+    st.promise = new Promise(function (resolve, reject) {
+      var el = document.createElement('script');
+      el.src = def.src;
+      el.async = true;
+      el.setAttribute('data-i18n-pack', name);
+      el.onload = function () {
+        if (window.PINN_I18N && typeof PINN_I18N.apply === 'function') PINN_I18N.apply(document);
+        resolve(name);
+      };
+      el.onerror = function () { el.remove(); delete i18nState[name]; reject(new Error('i18n pack failed: ' + def.src)); };
+      document.head.appendChild(el);
+    }).then(function () { st.status = 'done'; st.promise = null; return name; });
+    return st.promise;
+  }
+
+  function lazyEnsureAssets(view) {
+    var css = lazyCssForView(view);
+    var i18n = lazyI18nForView(view);
+    var work = css.map(ensureCss).concat(i18n.map(ensureI18n));
+    return Promise.all(work);
+  }
+
+  // The shell renders a few translated labels during boot before setView() loads the first view.
+  // Fetch that view's text packs first so none of those early labels falls back to a raw key.
+  function lazyEnsureViewTexts(view) {
+    return Promise.all(lazyI18nForView(view).map(ensureI18n)).then(function (result) {
+      if (view === 'overview' && !textsReady) {
+        textsReady = true;
+        var pending = textWaiters;
+        textWaiters = [];
+        pending.forEach(function (fn) {
+          try { fn(); } catch (err) { try { console.warn('[pinn.] deferred text init failed', err); } catch (e) { /* no console */ } }
+        });
+      }
+      return result;
+    });
+  }
+
+  // Startup modules that build translated DOM immediately defer that work until the first text packs exist.
+  function lazyWhenTextsReady(fn) {
+    if (typeof fn !== 'function') return;
+    if (textsReady) { fn(); return; }
+    textWaiters.push(fn);
+  }
+
   function lazyLoadFailed() {
     var text = typeof tk === 'function' ? tk('lazy.loadFailed') : '加载失败，请检查网络后重试。';
     var box = document.getElementById('lazyLoadNotice');
@@ -101,10 +197,14 @@
   function lazyRequestView(view) {
     var seq = ++viewSeq;
     var names = lazyGroupsForView(view);
-    var pending = names.filter(function (n) { return !lazyIsLoaded(n); });
+    var cssNames = lazyCssForView(view);
+    var packNames = lazyI18nForView(view);
+    var pending = names.filter(function (n) { return !lazyIsLoaded(n); })
+      .concat(cssNames.filter(function (n) { return !(cssState[n] && cssState[n].status === 'done'); }))
+      .concat(packNames.filter(function (n) { return !(i18nState[n] && i18nState[n].status === 'done'); }));
     if (!pending.length) { lazyBusy(false); return false; }
     lazyBusy(true);
-    Promise.all(names.map(lazyEnsureGroup)).then(function () {
+    Promise.all([Promise.all(names.map(lazyEnsureGroup)), lazyEnsureAssets(view)]).then(function () {
       if (seq !== viewSeq) return; // the user navigated somewhere else in the meantime
       lazyBusy(false);
       if (typeof setView === 'function') setView(view);
@@ -142,6 +242,8 @@
   window.lazyGroupsForView = lazyGroupsForView;
   window.lazyEnsureGroup = lazyEnsureGroup;
   window.lazyEnsureView = lazyEnsureView;
+  window.lazyEnsureViewTexts = lazyEnsureViewTexts;
+  window.lazyWhenTextsReady = lazyWhenTextsReady;
   window.lazyRequestView = lazyRequestView;
   window.lazyPrefetchAll = lazyPrefetchAll;
   window.lazyLoadFailed = lazyLoadFailed;

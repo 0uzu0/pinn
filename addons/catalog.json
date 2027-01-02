@@ -69,8 +69,8 @@
     },
     {
       "id": "health",
-      "version": "2.0.1",
-      "tag": "addon-health-2.0.1",
+      "version": "2.0.2",
+      "tag": "addon-health-2.0.2",
       "minCore": "2.0.4",
       "icon": "❤️",
       "name": {
@@ -81,7 +81,7 @@
         "en": "A health page for every person: drinking, medication with supply, vaccinations, doctor's appointments, check-ups and more – with shortcuts and push reminders. The emergency card always stays.",
         "zh": "为每位成员提供健康页面：饮水、药物及库存、疫苗、就诊预约、体检等——附带快捷方式和推送提醒。急救卡始终保留。"
       },
-      "sha256": "a1a37c668ebc442765413a5b9c48a48a4433551722a4cf7de33e9ae5580df27b",
+      "sha256": "23b09c2637e505f3d94b233e24b460579402dcb0470365964b494bffeda8ea94",
       "former": "gesundheit"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "id": "location",
-      "version": "2.1.1",
-      "tag": "addon-location-2.1.1",
+      "version": "2.1.2",
+      "tag": "addon-location-2.1.2",
       "minCore": "2.0.4",
       "icon": "📍",
       "name": {
@@ -165,7 +165,7 @@
         "en": "Family map with live locations, places with push on arrival and departure, “I’m on my way home”, “Where are you?”, shops with an address and GPS trackers – SOS stays in pinn.",
         "zh": "家庭地图：实时位置、到达和离开时推送的地点、“我在回家路上”、“你在哪？”、带地址的商店和 GPS 定位器——SOS 仍留在 pinn. 中。"
       },
-      "sha256": "2cba62840c8d32cd08fee3010aac1702f29be46f78b31944707c85e8bce4e318",
+      "sha256": "ef2ce88f88b944e88e4b1079746f5b1f6c6b9aa3ad209154bc04ad81818fb7cc",
       "former": "ortung"
     },
     {
@@ -289,8 +289,8 @@
     },
     {
       "id": "voice",
-      "version": "2.0.1",
-      "tag": "addon-voice-2.0.1",
+      "version": "2.0.2",
+      "tag": "addon-voice-2.0.2",
       "minCore": "2.0.3",
       "icon": "🎙️",
       "name": {
@@ -301,7 +301,7 @@
         "en": "Siri and Android shortcuts (“milk on the shopping list”), widgets for iPhone and Android and the Apple Watch – through a personal link.",
         "zh": "Siri 和 Android 快捷指令（“把牛奶加到购物清单”）、iPhone 和 Android 小组件以及 Apple Watch——通过个人链接。"
       },
-      "sha256": "7f40638871231d48da4dcd325d1d3c6fe693a23872bb2764bb9657e9d7259743",
+      "sha256": "dd5d122ef79bf083410a64c3d59b286299f12dbe48d09b0508903a5a6c17329d",
       "former": "sprache"
     }
   ]

@@ -26,12 +26,23 @@
      results and activities of the bell (mlsHidden, since 1.168.0). The SOS shortcut and the way home stay. */
 
 var MLS_KEY = 'pinn.menuLock';
-var MLS_VIEWS = [
-  ['overview', 'nav.overview'], ['calendar', 'nav.calendar'],
-  ['tasks', 'nav.tasks'], ['family', 'nav.family'], ['recipes', 'nav.recipes'], ['pantry', 'nav.pantry'],
-  ['lists', 'nav.lists'], ['finance', 'nav.finance'], ['documents', 'nav.documents'],
+var MLS_LEGACY_VIEWS = [
+  ['overview', 'nav.overview', 10], ['calendar', 'nav.calendar', 20],
+  ['tasks', 'nav.tasks', 30], ['family', 'nav.family', 40], ['recipes', 'nav.recipes', 50],
+  ['lists', 'nav.lists', 70], ['finance', 'nav.finance', 80],
   // 'home' (Home) comes from the add-on "home" since 1.179.0 (until 2.0.2 the view "haus"; its areas through lockSubs)
 ];
+var MLS_VIEWS = (function () {
+  var list = MLS_LEGACY_VIEWS.map(function (x) { return x.slice(); });
+  try {
+    PinnViews.all().forEach(v => {
+      if (v.menu === false || v.menuLock === false) return;
+      if (!list.some(x => x[0] === v.id)) list.push([v.id, v.key, v.navOrder || 1000]);
+    });
+  } catch (e) { /* keep the legacy list */ }
+  list.sort((a, b) => a[2] - b[2]);
+  return list.map(x => [x[0], x[1]]);
+})();
 var MLS_AWAY_KEY = 'pinn.menuLock.away';
 var mlsOpenUntil = 0;                // unlocked until (timestamps), for "after n minutes"
 var mlsOpenView = '';                // unlocked view for "immediately"

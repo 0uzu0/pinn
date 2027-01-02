@@ -24,6 +24,6 @@ node src/build.js --check    # 仅检查 pb_public/index.html 是否与 src/ 一
 
 - 仅包含 `<!-- @include path/file.html -->` 的行会被该文件替换（路径相对于 `src/parts/`，缩进保持部件文件中的原样）。部件可以包含其他部件；`src/parts/` 下的每个文件必须被恰好使用一次。
 - `{{VERSION}}` 会被替换为 `version.txt` 中的版本号（生成 `APP_VERSION` 以及每个 `js/` 和 `css/` 文件的 `?v=` 参数，使浏览器在更新后获取新文件）。
-- 启动检查的清单（`PINN_APP_PARTS`、`PINN_APP_STYLES`）由构建脚本根据 `<script src="js/…">` 和 `<link rel="stylesheet" href="css/…">` 行自动填写。`pb_public/js/` 或 `pb_public/css/` 中的新文件既需要在 `frame.html` 中有对应行，也需要在 `pinn-setup.sh`（函数 `target_of`）中登记名称——缺少任一项时构建会报错停止。
+- 启动检查的清单（`PINN_APP_PARTS`、`PINN_APP_STYLES`）由构建脚本根据 `<script src="js/…">` 和 `<link rel="stylesheet" href="css/…">` 行自动填写；构建还会从同一组脚本/样式行重写 `pinn-setup.sh` 中 `target_of()` 的 `# >>> app file targets` … `# <<< app file targets` 安装名单生成区（勿手改，`node src/build.js --check` 会校验一致性）。新增 `pb_public/js/` 或 `pb_public/css/` 文件只需在 `src/frame.html` 加对应行（JS 另需在文件末尾注册 `PINN_PARTS`），无需手动编辑 `pinn-setup.sh`。
 - 元素 ID 被 `pb_public/js/` 中的脚本使用——移动 HTML 时请保持它们不变。
 - 代码注释使用英文；应用文字保持原样（文字在运行时翻译，参见 `js/languages.js`）。

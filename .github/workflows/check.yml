@@ -8,10 +8,14 @@
 #   5. clean-up list of pinn-setup.sh: never names a file the app still needs, the shell block works (since 1.102.1)
 #   6. text keys (i18n/, since 1.111.0; the old dictionaries in lang/ were removed in 1.119.3)
 #   7. every code comment is English (since 1.129.1)
+#   8. family data keys: server AREAS and client defaultFamilyData match (check-areas.js)
+#   9. ratchet ceilings: CSS !important, hardcoded hex colours, JS timers without clearInterval (check-ratchet.js)
 # Job "windows" repeats the two checks that line endings can break (build --check, add-on checksums) on a
 # real Windows runner, where a CRLF checkout used to fail 34 add-on checks.
 # Job "pocketbase" starts a real PocketBase (version from docker-compose.yaml) with an empty, temporary database,
 # pb_hooks/ and pb_public/, and sends a request to every route.
+# Job "browser-e2e" installs Playwright outside the repository and runs the five real-browser smoke flows
+# against a fresh temporary PocketBase with a temporary /pb_data alias.
 # Every step of "check" runs even if an earlier one failed, so one run shows all problems.
 # Only Node.js and the official PocketBase download are used – nothing is installed elsewhere or deployed.
 
@@ -58,6 +62,10 @@ jobs:
         if: success() || failure()
         run: node .github/scripts/check-hooks.js --list
 
+      - name: Family data fields (single source, generated copies, defaults)
+        if: success() || failure()
+        run: node .github/scripts/check-areas.js
+
       - name: Setup clean-up list (pinn-setup.sh)
         if: success() || failure()
         run: node .github/scripts/check-setup.js
@@ -77,6 +85,10 @@ jobs:
       - name: Add-on API (no new direct requires of internal modules)
         if: success() || failure()
         run: node .github/scripts/check-addonapi.js
+
+      - name: Ratchet (no new !important, hardcoded hex colours or uncleared setInterval)
+        if: success() || failure()
+        run: node .github/scripts/check-ratchet.js
 
       - name: Content security policy (hashes match the inline scripts)
         if: success() || failure()
@@ -136,6 +148,50 @@ jobs:
 
       - name: Start PocketBase with the hooks and try every route
         run: node .github/scripts/smoke-pocketbase.js "$RUNNER_TEMP/pb/pocketbase"
+
+  browser-e2e:
+    name: Browser smoke test (Playwright, fresh database)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Download PocketBase (version from docker-compose.yaml, checksum verified)
+        run: |
+          V=$(sed -n 's/^x-pocketbase-version: *&pb-version *"\([^"]*\)".*/\1/p' docker-compose.yaml)
+          if [ -z "$V" ]; then echo "::error::x-pocketbase-version not found in docker-compose.yaml"; exit 1; fi
+          echo "PocketBase $V"
+          Z="pocketbase_${V}_linux_amd64.zip"
+          U="https://github.com/pocketbase/pocketbase/releases/download/v${V}"
+          mkdir -p "$RUNNER_TEMP/pb"
+          cd "$RUNNER_TEMP/pb"
+          curl -fsSLO "$U/$Z"
+          curl -fsSLO "$U/checksums.txt"
+          grep " $Z\$" checksums.txt | sha256sum -c -
+          unzip -o -q "$Z" pocketbase
+          ./pocketbase --version
+
+      - name: Install Playwright outside the repository
+        run: |
+          mkdir -p "$RUNNER_TEMP/pinn-e2e-pw"
+          npm install --prefix "$RUNNER_TEMP/pinn-e2e-pw" --no-save playwright@1.65.1
+          "$RUNNER_TEMP/pinn-e2e-pw/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Prepare temporary /pb_data alias for the hooks
+        run: |
+          mkdir -p "$RUNNER_TEMP/pinn-e2e-pb-data"
+          sudo ln -s "$RUNNER_TEMP/pinn-e2e-pb-data" /pb_data
+
+      - name: Run browser smoke flows on a fresh database
+        env:
+          NODE_PATH: ${{ runner.temp }}/pinn-e2e-pw/node_modules
+        run: node .github/scripts/check-e2e.js "$RUNNER_TEMP/pb/pocketbase"
 
   commit-message:
     name: Commit message convention

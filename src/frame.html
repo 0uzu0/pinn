@@ -67,6 +67,8 @@
   // Lazy script groups (since 2.9.10.0): { group: { src, files, views, deps } }, filled in by src/bundle.js from
   // the @lazy markers at the script list and loaded on demand by js/lazyload.js.
   var PINN_LAZY = {};
+  // View resources filled in by the build: stylesheet groups and i18n namespace packs loaded on demand.
+  var PINN_VIEW_ASSETS = {};
   // Boot splash: covers the static HTML shell until scripts, lock check and auth decide what to show.
   // Invariants kept in sync on DOM changes and page lifecycle events:
   // - When a full-screen surface (sign-in, family picker, invite, forced password, main admin, app lock,
@@ -609,17 +611,19 @@ const APP_VERSION = '{{VERSION}}';
 
 </script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
-     outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
-     in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->
+     outlook.js must come last – it starts the app (bootApp). New file: add its line here;
+     src/build.js fills in PINN_APP_PARTS and the target_of lists in pinn-setup.sh by itself. -->
 <!-- Lazy groups (since 2.9.10.0): the scripts stay in the normal list below, but src/bundle.js leaves them out of
      the startup chunks and builds them into dist/lazy-<group>.js instead. views= are the pages that need the group
      before they render; deps= are groups that must be loaded first. js/lazyload.js loads a group on demand and
-     prefetches the rest when the page is idle. Every lazy file must still be listed in pinn-setup.sh. -->
+     prefetches the rest when the page is idle. Lazy files stay in this list, so the build writes them to setup too. -->
 <!-- @lazy receipts: receipts.js views=lists -->
 <!-- @lazy cooking: recipeplus.js cookmode.js views=recipes deps=receipts -->
 <!-- @lazy bankimport: bankimport.js views=finance -->
-<!-- @lazy settingsmenu: settingsmenu.js views=settings -->
+<!-- @lazy settingsmenu: settingsmenu.js extensioncard.js trash.js qrcode.js views=settings -->
 <!-- @lazy pantryref: pantryref.js views=pantry -->
+<!-- @lazy calendarviews: calendarlanes.js views=calendar -->
+<!-- @lazy globalextras: winterlook.js returnkey.js pullrefresh.js tabarrows.js oldnames.js streaks.js timewheel.js views=overview,calendar,recipes,tasks,household,lists,pantry,finance,documents,family,settings -->
 <script defer src="js/weathericons.js?v={{VERSION}}"></script>
 <script defer src="js/symbols.js?v={{VERSION}}"></script>
 <script defer src="js/symbols2.js?v={{VERSION}}"></script>
@@ -636,6 +640,7 @@ const APP_VERSION = '{{VERSION}}';
 <script defer src="js/timewheel.js?v={{VERSION}}"></script>
 <script defer src="js/connection.js?v={{VERSION}}"></script>
 <script defer src="js/user.js?v={{VERSION}}"></script>
+<script defer src="js/viewregistry.js?v={{VERSION}}"></script>
 <script defer src="js/alerts.js?v={{VERSION}}"></script>
 <script defer src="js/apikeys.js?v={{VERSION}}"></script>
 <script defer src="js/vocab.js?v={{VERSION}}"></script>
@@ -657,6 +662,7 @@ const APP_VERSION = '{{VERSION}}';
 <script defer src="js/login.js?v={{VERSION}}"></script>
 <script defer src="js/account.js?v={{VERSION}}"></script>
 <script defer src="js/profiles.js?v={{VERSION}}"></script>
+<script defer src="js/familyfields.js?v={{VERSION}}"></script>
 <script defer src="js/state.js?v={{VERSION}}"></script>
 <script defer src="js/uistate.js?v={{VERSION}}"></script>
 <script defer src="js/routeparams.js?v={{VERSION}}"></script>

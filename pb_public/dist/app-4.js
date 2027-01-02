@@ -490,8 +490,7 @@ else registerOfflineWorker();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('offline');
 
-;
-/* js/taskextras.js */
+;/* js/taskextras.js */
 
 
 
@@ -566,8 +565,7 @@ openEditTaskModal({ id });
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('taskextras');
 
-;
-/* js/appbadge.js */
+;/* js/appbadge.js */
 
 
 
@@ -623,8 +621,7 @@ window.addEventListener('pageshow', () => { appBadgeLast = null; updateAppBadge(
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('appbadge');
 
-;
-/* js/trips.js */
+;/* js/trips.js */
 
 
 
@@ -685,8 +682,7 @@ try { return (familyLists || []).find(l => l && l.type === 'pack' && lsVisible(l
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('trips');
 
-;
-/* js/taskdata.js */
+;/* js/taskdata.js */
 
 
 
@@ -761,8 +757,7 @@ return timeStr ? `${dateLabel}, ${tk('cal.timeAt', { time: timeStr })}` : dateLa
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('taskdata');
 
-;
-/* js/household.js */
+;/* js/household.js */
 
 
 
@@ -1411,8 +1406,7 @@ btn.textContent = originalText;
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('household');
 
-;
-/* js/rotation.js */
+;/* js/rotation.js */
 
 
 
@@ -1524,8 +1518,7 @@ renderHouseholdFairness(true);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('rotation');
 
-;
-/* js/tasksteps.js */
+;/* js/tasksteps.js */
 
 
 const TS_MAX = 50;
@@ -1702,8 +1695,7 @@ catch (err) { document.getElementById('taskFormStatus').textContent = err.messag
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('tasksteps');
 
-;
-/* js/tasks.js */
+;/* js/tasks.js */
 
 
 function renderTasks() {
@@ -2068,8 +2060,7 @@ notifyIfQueuedOffline();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('tasks');
 
-;
-/* js/smarthome.js */
+;/* js/smarthome.js */
 
 
 
@@ -3405,8 +3396,7 @@ renderTasks();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('smarthome');
 
-;
-/* js/events.js */
+;/* js/events.js */
 
 
 
@@ -3738,8 +3728,7 @@ notifyIfQueuedOffline();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('events');
 
-;
-/* js/clashes.js */
+;/* js/clashes.js */
 
 
 const EV_CLASH_DAYS = 12;
@@ -3906,8 +3895,7 @@ document.getElementById('eventAssigneeChips').addEventListener('click', evCheckS
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('clashes');
 
-;
-/* js/quickentry.js */
+;/* js/quickentry.js */
 
 
 const LS_QUICK_CAL = 'pinn.quickCalendar'; 
@@ -4265,8 +4253,7 @@ document.getElementById('eventCalendarSelect').addEventListener('change', (e) =>
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('quickentry');
 
-;
-/* js/views.js */
+;/* js/views.js */
 
 
 
@@ -4360,8 +4347,6 @@ const taskSection = document.getElementById('taskSection');
 const householdSection = document.getElementById('householdSection');
 const shoppingSection = document.getElementById('shoppingSection');
 const financeSection = document.getElementById('financeSection');
-const pantrySection = document.getElementById('pantrySection');
-const documentsSection = document.getElementById('documentsSection');
 const familySection = document.getElementById('familySection');
 const recipeControls = document.getElementById('recipeControls');
 const calendarModeToggle = document.getElementById('calendarModeToggle');
@@ -4415,10 +4400,7 @@ shoppingSection.classList.add('hidden');
 shoppingSection.classList.remove('flex');
 financeSection.classList.add('hidden');
 financeSection.classList.remove('flex');
-pantrySection.classList.add('hidden');
-pantrySection.classList.remove('flex');
-documentsSection.classList.add('hidden');
-documentsSection.classList.remove('flex');
+PinnViews.all().forEach(v => { const sec = v.section && document.getElementById(v.section); if (sec) { sec.classList.add('hidden'); sec.classList.remove('flex'); } });
 familySection.classList.add('hidden');
 familySection.classList.remove('flex');
 if (view !== 'family') famStopPolling();
@@ -4449,7 +4431,20 @@ sec.classList.remove('shrink-0', 'border-t', 'border-l');
 taskSection.classList.add('border-l');
 
 if (view !== 'overview') overviewUndock();
-if (view === 'calendar' || calHost) {
+const viewEntry = PinnViews.byId[view];
+if (viewEntry) {
+
+
+mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
+mainGrid.classList.add('grid-cols-1');
+[taskSection, calendarSection, recipeSection].forEach(sec => sec.classList.add('hidden'));
+const section = document.getElementById(viewEntry.section);
+if (section) { section.classList.remove('hidden'); section.classList.add('flex'); }
+calendarModeToggle.classList.add('hidden');
+calendarModeToggle.classList.remove('flex');
+if (typeof viewEntry.onEnter === 'function') viewEntry.onEnter(viewEntry);
+PinnViews.render(viewEntry);
+} else if (view === 'calendar' || calHost) {
 mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
 mainGrid.classList.add('grid-cols-1');
 calendarSection.classList.remove('hidden', 'border-r');
@@ -4511,17 +4506,6 @@ shoppingBackToPlanTaskId = null;
 listsDetailId = null;
 }
 safeRender('shopping', renderShoppingList);
-} else if (view === 'pantry') {
-mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
-mainGrid.classList.add('grid-cols-1');
-taskSection.classList.add('hidden');
-calendarSection.classList.add('hidden');
-recipeSection.classList.add('hidden');
-pantrySection.classList.remove('hidden');
-pantrySection.classList.add('flex');
-calendarModeToggle.classList.add('hidden');
-calendarModeToggle.classList.remove('flex');
-safeRender('pantry', renderPantry);
 } else if (view === 'finance') {
 mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
 mainGrid.classList.add('grid-cols-1');
@@ -4535,19 +4519,6 @@ calendarModeToggle.classList.remove('flex');
 if (isNavigatingToNewView) { finOffset = 0; finCategoryFilter = null; }
 safeRender('finance', renderFinance);
 loadExpenses();
-} else if (view === 'documents') {
-mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
-mainGrid.classList.add('grid-cols-1');
-taskSection.classList.add('hidden');
-calendarSection.classList.add('hidden');
-recipeSection.classList.add('hidden');
-documentsSection.classList.remove('hidden');
-documentsSection.classList.add('flex');
-calendarModeToggle.classList.add('hidden');
-calendarModeToggle.classList.remove('flex');
-safeRender('documents', renderDocuments);
-loadDocuments();
-docFlush();
 } else if (view === 'family') {
 mainGrid.classList.remove('lg:grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.1fr_0.8fr_0.8fr]', 'grid-cols-[1.3fr_1fr]', 'grid-cols-[1.3fr_minmax(0,1fr)]');
 mainGrid.classList.add('grid-cols-1');
@@ -4602,7 +4573,8 @@ if (perfStart) PinnPerf.viewDone(view, perfStart);
 
 
 
-const PINN_VIEW_ENTER = { overview: 'mainGrid', calendar: 'calendarSection', recipes: 'recipeSection', tasks: 'taskSection', household: 'householdSection', lists: 'shoppingSection', pantry: 'pantrySection', finance: 'financeSection', documents: 'documentsSection', family: 'familySection', settings: 'settingsView' };
+const PINN_VIEW_ENTER = { overview: 'mainGrid', calendar: 'calendarSection', recipes: 'recipeSection', tasks: 'taskSection', household: 'householdSection', lists: 'shoppingSection', finance: 'financeSection', family: 'familySection', settings: 'settingsView' };
+PinnViews.all().forEach(v => { const target = v.enter || v.section; if (target) PINN_VIEW_ENTER[v.id] = target; });
 function playViewEnter(view, addonView) {
 if (addonView) return;
 const el = document.getElementById(PINN_VIEW_ENTER[view] || '');
@@ -4774,8 +4746,7 @@ el.classList.add(dx < 0 ? 'cal-swipe-l' : 'cal-swipe-r');
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('views');
 
-;
-/* js/versioncheck.js */
+;/* js/versioncheck.js */
 
 
 document.getElementById('sidebarVersionDisplay').textContent = APP_VERSION;
@@ -4873,8 +4844,7 @@ checkForAppUpdate(false);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('versioncheck');
 
-;
-/* js/backups.js */
+;/* js/backups.js */
 
 
 
@@ -5592,8 +5562,7 @@ document.getElementById('sysDevInstallBtn').addEventListener('click', sysStartPr
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('backups');
 
-;
-/* js/devices.js */
+;/* js/devices.js */
 
 
 
@@ -5880,8 +5849,7 @@ loadDevModal();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('devices');
 
-;
-/* js/unlock.js */
+;/* js/unlock.js */
 
 
 var BIO_KEY = 'pinn.unlock';
@@ -6407,17 +6375,27 @@ try { if (typeof mlsHideGate === 'function') mlsHideGate(); } catch (e2) {   }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('unlock');
 
-;
-/* js/menulock.js */
+;/* js/menulock.js */
 
 
 var MLS_KEY = 'pinn.menuLock';
-var MLS_VIEWS = [
-['overview', 'nav.overview'], ['calendar', 'nav.calendar'],
-['tasks', 'nav.tasks'], ['family', 'nav.family'], ['recipes', 'nav.recipes'], ['pantry', 'nav.pantry'],
-['lists', 'nav.lists'], ['finance', 'nav.finance'], ['documents', 'nav.documents'],
+var MLS_LEGACY_VIEWS = [
+['overview', 'nav.overview', 10], ['calendar', 'nav.calendar', 20],
+['tasks', 'nav.tasks', 30], ['family', 'nav.family', 40], ['recipes', 'nav.recipes', 50],
+['lists', 'nav.lists', 70], ['finance', 'nav.finance', 80],
 
 ];
+var MLS_VIEWS = (function () {
+var list = MLS_LEGACY_VIEWS.map(function (x) { return x.slice(); });
+try {
+PinnViews.all().forEach(v => {
+if (v.menu === false || v.menuLock === false) return;
+if (!list.some(x => x[0] === v.id)) list.push([v.id, v.key, v.navOrder || 1000]);
+});
+} catch (e) {   }
+list.sort((a, b) => a[2] - b[2]);
+return list.map(x => [x[0], x[1]]);
+})();
 var MLS_AWAY_KEY = 'pinn.menuLock.away';
 var mlsOpenUntil = 0; 
 var mlsOpenView = ''; 
@@ -6803,8 +6781,7 @@ if (!valid) { mlsHideGate(); mlsOpenUntil = 0; mlsOpenView = ''; }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('menulock');
 
-;
-/* js/errorlog.js */
+;/* js/errorlog.js */
 
 
 
@@ -7043,8 +7020,7 @@ const btn = document.getElementById('netCheckBtn');
 if (btn) btn.addEventListener('click', netCheckRun);
 })();
 
-;
-/* js/versionlog.js */
+;/* js/versionlog.js */
 
 
 

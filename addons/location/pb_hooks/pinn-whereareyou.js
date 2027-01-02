@@ -1,3 +1,4 @@
+const pinnApi = require(`${__hooks}/pinn-addonapi.js`).forAddon("location");
 // pb_hooks/pinn-whereareyou.js
 // Not a *.pb.js file -> it is NOT loaded automatically as a hook, only pulled in via require().
 //
@@ -45,7 +46,7 @@ module.exports = { ask, answer, listFor, toNew, toFormer };
 
 function readAll() {
     try {
-        const o = require(`${__hooks}/pinn-datafiles.js`).readJson(FILE, FILE_FORMER, toNew);
+        const o = pinnApi.datafiles.readJson(FILE, FILE_FORMER, toNew);
         if (Array.isArray(o)) return o.filter(x => x && x.id && Date.now() - Number(x.time || 0) < KEEP_MS);
     } catch (e) { /* no file yet */ }
     return [];
@@ -56,7 +57,7 @@ function writeAll(list) {
 function newId() { return "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function cleanName(v) { return String(v || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 40); }
 
-function langOf(u) { return require(`${__hooks}/pinn-pushtext.js`).langOfUser(u); }
+function langOf(u) { return pinnApi.pushtext.langOfUser(u); }
 const CODE_TEXT = {
     de: { home: "🏠 Bin zu Hause", on_way: "🚶 Bin unterwegs", soon: "⏱️ Bin gleich da", good: "👍 Alles gut", call: "📞 Ruf mich an" },
     en: { home: "🏠 I'm at home", on_way: "🚶 I'm on the move", soon: "⏱️ Almost there", good: "👍 All good", call: "📞 Call me" },
@@ -139,7 +140,7 @@ function ask(e, body) {
     const fam = u.getString("family");
     if (!fam || u.getString("role") === "guest") throw fail("not_allowed", "Not allowed.");
     let enabled = true;
-    try { enabled = require(`${__hooks}/pinn-addons.js`).isOn("location"); } catch (err) { enabled = true; }
+    try { enabled = pinnApi.addons.isOn("location"); } catch (err) { enabled = true; }
     if (!enabled) throw fail("off", "The add-on \"Location\" is switched off.");
     const to = String((body && body.to) || "").trim().slice(0, 100);
     if (!to) throw fail("no_member", "Please choose a person.");
@@ -158,7 +159,7 @@ function ask(e, body) {
     writeAll(list);
     let sent = 0;
     try {
-        const push = require(`${__hooks}/pinn-push.js`);
+        const push = pinnApi.push;
         targets.forEach(t => {
             const msg = askMessage(langOf(t), item.byName);
             try { sent += push.notifyUser(t.id, { title: msg.title, text: msg.text, url: "/?whereAreYou=" + item.id, tag: "whereareyou-" + item.id, urgency: "high", raw: true }) || 0; } catch (err) { /* next profile */ }
@@ -198,7 +199,7 @@ function answer(e, body) {
     try {
         const asker = $app.findRecordById("profiles", item.by);
         const msg = answerMessage(langOf(asker), item.toName, a);
-        sent = require(`${__hooks}/pinn-push.js`).notifyUser(item.by, { title: msg.title, text: msg.text, url: "/?whereAreYou=" + item.id, tag: "whereareyou-" + item.id, urgency: "high", raw: true }) || 0;
+        sent = pinnApi.push.notifyUser(item.by, { title: msg.title, text: msg.text, url: "/?whereAreYou=" + item.id, tag: "whereareyou-" + item.id, urgency: "high", raw: true }) || 0;
     } catch (err) {
         console.log("[Where are you] Push of the answer: " + err.message);
     }

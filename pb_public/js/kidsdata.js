@@ -143,9 +143,9 @@ function kidIsDone(m, taskId, today) { return !!(m.kidDone && m.kidDone[taskId] 
 // (former 'tausch'), s 'open' / 'ok' / 'declined' (former 'offen' / 'nein') – an add-on not adapted to 2.0 may still
 // write the former values, so the checks below accept both
 const KID_REWARD_TYPES = [
-  { id: 'money', label: tk('depot.pocketMoney'), icon: '💶' },
-  { id: 'screen', label: tk('stars.screenTime'), icon: '📺' },
-  { id: 'wish', label: tk('stars.wish'), icon: '🎁' },
+  { id: 'money', get label() { return tk('depot.pocketMoney'); }, icon: '💶' },
+  { id: 'screen', get label() { return tk('stars.screenTime'); }, icon: '📺' },
+  { id: 'wish', get label() { return tk('stars.wish'); }, icon: '🎁' },
 ];
 function kidStarIs(e, field, kind, value) { return !!e && PINN_VOCAB.value(kind, e[field]) === value; }
 function normalizeKidStars(s) {

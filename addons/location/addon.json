@@ -1,6 +1,6 @@
 {
   "id": "location",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "minCore": "2.0.4",
   "former": {
     "id": "ortung",
@@ -67,23 +67,23 @@
   "files": [
     {
       "path": "pb_hooks/location.pb.js",
-      "sha256": "c97d2d2f285386f4e8297160e30a3e78bfb52525944ba68485a3bdf9651c3b5e"
+      "sha256": "4e20884276ba1357ed0e7abce60b19bcface330e3ce4f240e231acfd1f3c7f4a"
     },
     {
       "path": "pb_hooks/pinn-location-routes.js",
-      "sha256": "c078dcd35595dec396d9b33b71944e2a313289088f5d610dfe161291620b11b7"
+      "sha256": "0bc31ca16d51781d9c5e6aa76e679194e2a7ac8cad8461520eaf6ee6d81b6ec7"
     },
     {
       "path": "pb_hooks/pinn-location-use.js",
-      "sha256": "a123d4adb08a9df81029d1efe4d38cd743ee41dbcf96b1db4d45b7bf5bc70e13"
+      "sha256": "25f5e6196b07031b5db454cd2054a622de6d8e8bc460c6b3ee2b56914ed5b7a3"
     },
     {
       "path": "pb_hooks/pinn-location.js",
-      "sha256": "08fc49cc1c77f5473b09b48d42c9794615af456c6ae7f6f902cf83ca651a372b"
+      "sha256": "6555aa65d4df1bc7a059c3bea9de1974628d261731bdbfd14b57c37866b7cf47"
     },
     {
       "path": "pb_hooks/pinn-whereareyou.js",
-      "sha256": "90babfcbb6c578da6165a856f9f74ea8f12502c19b4de4a744e151e32f65c90c"
+      "sha256": "f5ccb904ac5eb629b697b9cf9f0d6223227bba9bbf7f4d016b3bbcfc110b1ff0"
     },
     {
       "path": "pb_hooks/whereareyou.pb.js",
@@ -121,5 +121,11 @@
       "path": "pb_public/js/whereareyou.js",
       "sha256": "7d463f7e8a981bb7ededd82ef11b9db2c551fac1bfb84064e5a3912e91f54689"
     }
+  ],
+  "permissions": [
+    "push",
+    "tasks",
+    "network",
+    "location"
   ]
 }

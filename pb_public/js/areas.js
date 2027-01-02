@@ -42,7 +42,7 @@ function areaFamily() { return (currentUser() && currentUser().family) || ''; }
    no change that is still waiting (offline during the update) gets lost. Runs when this file loads (also on the
    profile selection of the family dashboard) and again before every read – it costs nothing once moved. */
 const AREA_FORMER_NAMES = {
-  rezepte: 'recipes', essensplan: 'meal_plan', einkauf: 'shopping', vorrat: 'pantry', pinnwand: 'pinboard',
+  rezepte: 'recipes', essensplan: 'meal_plan', einkauf: 'shopping', vorrat: PinnViews.byId.pantry.id, pinnwand: 'pinboard',
   listen: 'lists', schule: 'school', haustiere: 'pets', ausleihe: 'loans', abstimmung: 'polls', zuhause: 'home',
   mitglieder: 'members', notfall: 'emergency', einstellungen: 'settings', aufgaben: 'tasks', haushalt: 'household',
   kalender: 'calendar',

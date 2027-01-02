@@ -50,7 +50,7 @@
 
 onBootstrap((e) => {
     e.next();
-    try { require(`${__hooks}/pinn-schema.js`).ensureCurrent(); } catch (err) { console.log("[Location] App schema check failed: " + err.message); }
+    try { require(`${__hooks}/pinn-addonapi.js`).forAddon("location").schema.ensureCurrent(); } catch (err) { console.log("[Location] App schema check failed: " + err.message); }
     try { require(`${__hooks}/pinn-location.js`).ensureSchema(); } catch (err) { console.log("[Location] Set-up failed: " + err.message); }
 });
 

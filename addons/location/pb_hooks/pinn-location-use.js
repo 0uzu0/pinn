@@ -1,3 +1,4 @@
+const pinnApi = require(`${__hooks}/pinn-addonapi.js`).forAddon("location");
 // pb_hooks/pinn-location-use.js
 // Not a *.pb.js -> only included via require() (pinn-location.js, pinn-location-routes.js; add-on "location", since add-on 2.1.0).
 //
@@ -20,7 +21,7 @@
 const MAX = 400;
 const RULES = ["off", "on", "self"];
 function loc() { return require(`${__hooks}/pinn-location.js`); }
-function core() { return require(`${__hooks}/pinn-addons.js`); }
+function core() { return pinnApi.addons; }
 function fail(code, text) { const e = new Error(text); e.code = code; return e; }
 
 // Switched-on add-ons with the permission "location": [{ id, name, icon, author, personal, network }] - null on a pinn. before 2.8.0
@@ -45,7 +46,7 @@ function ageOf(birth) {
 function people(familyId) {
     let members = [], passes = {}, profiles = [];
     try {
-        const d = require(`${__hooks}/pinn-areas.js`).readMany(familyId, ["members", "emergency"]);
+        const d = pinnApi.areas.readMany(familyId, ["members", "emergency"]);
         members = Array.isArray(d.members) ? d.members : [];
         passes = d.emergencyPasses || {};
     } catch (e) { /* nobody known: nothing is passed on */ }
@@ -129,7 +130,7 @@ function forStatus(familyId, cfg, me, admin) {
 
 // body: { addon, allow } = my own answer · { addon, who, rule } = an admin for a child or a tracker
 function set(e, body) {
-    const users = require(`${__hooks}/pinn-users.js`);
+    const users = pinnApi.users;
     const familyId = users.familyOf(e);
     if (!familyId) throw fail("no_family", "No family.");
     const info = infoOf(String(body.addon || ""));
@@ -184,7 +185,7 @@ function set(e, body) {
     if (rule && told.kind === "child" && told.changed) {
         const who = e.auth.getString("username"), id = told.who.slice(2);
         try {
-            const T = require(`${__hooks}/pinn-pushtext.js`), nameFor = (u) => { try { return info.name[T.langOfUser(u)] || info.name.en || info.id; } catch (x) { return info.name.en || info.id; } };
+            const T = pinnApi.pushtext, nameFor = (u) => { try { return info.name[T.langOfUser(u)] || info.name.en || info.id; } catch (x) { return info.name.en || info.id; } };
             folk.userIds(id).filter(u => u !== e.auth.id).forEach(u => L.sendPush(u, {
                 title: "📍 " + T.text("push.addonUse.title"), text: T.text("push.addonUse." + rule, { name: who, addon: nameFor(u) }),
                 url: "/?family=" + encodeURIComponent(id), tag: "location-addon-" + info.id,

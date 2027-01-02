@@ -1,3 +1,4 @@
+const pinnApi = require(`${__hooks}/pinn-addonapi.js`).forAddon("location");
 // pb_hooks/pinn-location.js
 // Not a *.pb.js file -> it is NOT loaded automatically as a hook, only pulled in via require().
 //
@@ -154,7 +155,7 @@ const VALUES = {
 // Objects whose keys are IDs of devices or lists, not names
 const BY_ID = { onWay: "", open: "list", visited: "list", reminded: "list" };
 function listIdNew(id) {
-    try { return require(`${__hooks}/pinn-vocab.js`).value("shoppingList", String(id)); } catch (e) { return id; }
+    try { return pinnApi.vocab.value("shoppingList", String(id)); } catch (e) { return id; }
 }
 function convert(v, keys, values, back) {
     if (Array.isArray(v)) return v.map(x => convert(x, keys, values, back));
@@ -214,10 +215,10 @@ function parseJson(res) {
     return null;
 }
 function readText(path) {
-    try { return require(`${__hooks}/calendar-sync.js`).bytesToText($os.readFile(path)); } catch (e) { return ""; }
+    try { return pinnApi.calendarSync.bytesToText($os.readFile(path)); } catch (e) { return ""; }
 }
 function readJsonFile(path) {
-    if (FORMER_FILES[path]) return require(`${__hooks}/pinn-datafiles.js`).readJson(path, FORMER_FILES[path], o => fileToNew(path, o));
+    if (FORMER_FILES[path]) return pinnApi.datafiles.readJson(path, FORMER_FILES[path], o => fileToNew(path, o));
     try {
         const o = JSON.parse(readText(path));
         return (o && typeof o === "object") ? o : null;
@@ -265,14 +266,14 @@ function distM(lat1, lon1, lat2, lon2) {
 }
 function homeOf(familyId) {
     if (!familyId) return null;
-    try { return require(`${__hooks}/pinn-residence.js`).get(familyId); } catch (e) { return null; }
+    try { return pinnApi.residence.get(familyId); } catch (e) { return null; }
 }
 function memberOf(e) {
     try { return e.auth ? e.auth.getString("member") : ""; } catch (err) { return ""; }
 }
 // Add-on switched on? (Settings → Add-ons) - switched off, nothing is checked, sent or stored
 function isOn() {
-    try { return require(`${__hooks}/pinn-addons.js`).isOn("location"); } catch (e) { return true; }
+    try { return pinnApi.addons.isOn("location"); } catch (e) { return true; }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -281,7 +282,7 @@ function isOn() {
 function ensureSchema() {
     if (findCol(COL)) return true;
     // the collection "ortung" of an installation from before 2.0.0 gets its English name first (pinn-addons.js, manifest "former")
-    try { if (findCol(COL_FORMER) && require(`${__hooks}/pinn-addons.js`).adoptFormerData("location") && findCol(COL)) return true; } catch (err) { console.log("[Location] Renaming the former collection failed: " + err.message); }
+    try { if (findCol(COL_FORMER) && pinnApi.addons.adoptFormerData("location") && findCol(COL)) return true; } catch (err) { console.log("[Location] Renaming the former collection failed: " + err.message); }
     if (findCol(COL_FORMER)) { console.log("[Location] The collection \"" + COL_FORMER + "\" still has its former name - set up again after the next update of the add-on."); return false; }
     try {
         $app.save(new Collection({
@@ -395,7 +396,7 @@ function withLock(key, fn) {
 // ---------------------------------------------------------------------------------------------
 // Name of a new place "Home" in the language of the family (it can be renamed in the app)
 function homeName(familyId) {
-    try { const P = require(`${__hooks}/pinn-pushtext.js`); return P.tk(P.langOfFamily(familyId), "push.word.home", {}, false) || "Home"; } catch (e) { return "Home"; }
+    try { const P = pinnApi.pushtext; return P.tk(P.langOfFamily(familyId), "push.word.home", {}, false) || "Home"; } catch (e) { return "Home"; }
 }
 function applyHome(cfg, home, familyId) {
     if (!home || !isFinite(home.lat) || !isFinite(home.lon)) return { changed: false, moved: false, id: "" };
@@ -534,7 +535,7 @@ function api(method, path, body) {
 // ---------------------------------------------------------------------------------------------
 function uidKey(uid) { return String(uid == null ? "" : uid).replace(/\s+/g, "").toLowerCase().slice(0, 64); }
 function trackPath(uid) {
-    require(`${__hooks}/pinn-datafiles.js`).adoptDir(TRACK_DIR, TRACK_DIR_FORMER);
+    pinnApi.datafiles.adoptDir(TRACK_DIR, TRACK_DIR_FORMER);
     return TRACK_DIR + "/" + uidKey(uid).replace(/[^a-z0-9._-]/g, "_") + ".json";
 }
 function ownPositions() {
@@ -712,8 +713,8 @@ function addonPlaces(familyId) {
 function tellAddons(familyId, uid, row) {
     if (!row) return;
     try {
-        const addons = require(`${__hooks}/pinn-addons.js`);
-        if (!addons.LOCATION_CONSENT) return; // pinn. before 2.8.0 would pass it on without asking
+        const addons = pinnApi.addons;
+        if (!addons.locationConsent()) return; // pinn. before 2.8.0 would pass it on without asking
         const list = use().addons();
         if (!list || !list.length) return;
         const cfg = loadCfg(familyId);
@@ -757,7 +758,7 @@ function placeAt(cfg, pos) {
 }
 
 function status(e) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     const admin = lib.isAdmin(e) && !!familyId;
     const me = memberOf(e);
@@ -778,7 +779,7 @@ function status(e) {
         addonUse: (() => { try { return use().forStatus(familyId, cfg, me, admin); } catch (err) { console.log("[Location] Add-ons and locations: " + err.message); return null; } })(),
         traccarAuto: !credentials().fromEnv,
         traccar: traccarDisabled() ? "off" : (traccarPaused() ? "away" : "on"),
-        sos: (() => { try { return require(`${__hooks}/pinn-sos.js`).activeBrief(familyId); } catch (err) { return []; } })(),
+        sos: (() => { try { return pinnApi.sos.activeBrief(familyId); } catch (err) { return []; } })(),
     };
     let positions = [];
     if (cfg.devices.length) {
@@ -833,7 +834,7 @@ function status(e) {
 // Devices (family admins only)
 // ---------------------------------------------------------------------------------------------
 function saveDevice(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId || !lib.isAdmin(e)) throw fail("not_allowed", "Admins only.");
     const cfg = loadCfg(familyId);
@@ -881,7 +882,7 @@ function saveDevice(e, body) {
     return { id: g.id };
 }
 function deleteDevice(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId || !lib.isAdmin(e)) throw fail("not_allowed", "Admins only.");
     const cfg = loadCfg(familyId);
@@ -900,7 +901,7 @@ function deleteDevice(e, body) {
 
 // Location sharing on/off (the person themselves or an admin)
 function setSharing(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId) throw fail("no_family", "No family.");
     const cfg = loadCfg(familyId);
@@ -975,7 +976,7 @@ function untilText(until, endAtHome) {
 }
 // Start/stop sharing. body: { on, minutes (0 = until I end it), home (ends on arrival), push, lat, lon, accuracy, ... }
 function shareStart(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     useClockOf(familyId);
     const me = memberOf(e);
@@ -1028,7 +1029,7 @@ function shareStart(e, body) {
 // If the person shares permanently anyway, it is simply a new location. body: { lat, lon, accuracy, push }
 const ONCE_MS = 60 * 60 * 1000;
 function shareOnce(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     useClockOf(familyId);
     const me = memberOf(e);
@@ -1059,7 +1060,7 @@ function shareOnce(e, body) {
 // New location from the opened pinn. app (live, as long as the share is running). Does not change the
 // family data - only the position store.
 function sharePosition(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     const me = memberOf(e);
     if (!familyId || !me) return { ok: false };
@@ -1102,7 +1103,7 @@ function expireShares(list, now) {
 // ---------------------------------------------------------------------------------------------
 function boolOr(v, def) { return v === undefined || v === null ? !!def : !!v; }
 function savePlace(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId) throw fail("no_family", "No family.");
     const cfg = loadCfg(familyId);
@@ -1182,7 +1183,7 @@ function savePlace(e, body) {
 //    sending again after a connection loss does not create duplicates), missing ones are removed.
 //  - Radius, persons, recipients and "leaving" per branch are kept (adjustable under Family → Places).
 function saveShop(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId) throw fail("no_family", "No family.");
     const cfg = loadCfg(familyId);
@@ -1251,7 +1252,7 @@ function saveShop(e, body) {
     return { ok: true, ids: ids };
 }
 function deletePlace(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId) throw fail("no_family", "No family.");
     const cfg = loadCfg(familyId);
@@ -1299,7 +1300,7 @@ function endWayHome(cfg, deviceId, reason, now) {
     return h;
 }
 function setOnWay(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     const me = memberOf(e);
     if (!familyId || !me) throw fail("not_linked", "Your profile is not linked to a family member.");
@@ -1342,7 +1343,7 @@ function setOnWay(e, body) {
 // Planned shopping trips (from the app): open "plan shopping" tasks with their stores
 // ---------------------------------------------------------------------------------------------
 function syncPlans(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId) throw fail("no_family", "No family.");
     const cfg = loadCfg(familyId);
@@ -1409,7 +1410,7 @@ function completePlans(familyId, cfg, getUsers, now) {
         const users = getUsers();
         const u = users.find(x => x.member === p.visitor) || users[0] || null;
         try {
-            require(`${__hooks}/pinn-tasks.js`).setDone(familyId, p.task, true, u ? u.id : "");
+            pinnApi.tasks.setDone(familyId, p.task, true, u ? u.id : "");
         } catch (err) {
             // Task not (yet) on the server, e.g. created offline -> try again later
             p.attempts = Number(p.attempts || 0) + 1;
@@ -1445,7 +1446,7 @@ function completePlans(familyId, cfg, getUsers, now) {
 // Trail (history) of a device
 // ---------------------------------------------------------------------------------------------
 function track(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     const cfg = loadCfg(familyId);
     const g = cfg.devices.find(x => x.id === cleanId(body.device));
@@ -1528,7 +1529,7 @@ const STRANGER_WINDOW_MS = 15 * 60 * 1000;
 const STRANGER_BLOCK_MS = 60 * 60 * 1000;
 function strangerKey(e) {
     try {
-        const network = require(`${__hooks}/pinn-network.js`);
+        const network = pinnApi.network;
         return network.fromOutside(e) ? network.lockKey(e) : "";
     } catch (err) { return ""; }
 }
@@ -1551,7 +1552,7 @@ function strangerCount(key, e) {
         f = { n: 0, start: now, until: now + STRANGER_BLOCK_MS };
         // Security warning to all admins with the visitor details (since 1.152.0)
         try {
-            require(`${__hooks}/pinn-alarm.js`).report(e, "location", { count: STRANGER_MAX });
+            pinnApi.alarm.report(e, "location", { count: STRANGER_MAX });
         } catch (err) { /* ignore */ }
     }
     try { $app.store().set(STRANGER_PREFIX + key, f.n + "|" + f.start + "|" + f.until); } catch (err) { /* ignore */ }
@@ -1675,12 +1676,12 @@ function usersOfFamily(familyId) {
     return recs.filter(r => r.getString("role") !== "guest").map(r => ({ id: r.id, member: r.getString("member"), name: r.getString("username") }));
 }
 // Push texts are built in English and shown in the language of the recipient (pinn-pushtext.js). msg.raw: already in that language
-function pt(key, vals) { return require(`${__hooks}/pinn-pushtext.js`).text(key, vals); }
+function pt(key, vals) { return pinnApi.pushtext.text(key, vals); }
 function sendPush(userId, msg) {
     try {
         const m = { title: msg.title, text: msg.text, url: msg.url || "/", tag: msg.tag || "", urgency: "high" };
         if (msg.raw) m.raw = true;
-        require(`${__hooks}/pinn-push.js`).notifyUser(userId, m);
+        pinnApi.push.notifyUser(userId, m);
     } catch (e) { console.log("[Location] Push failed: " + e.message); }
 }
 
@@ -1798,12 +1799,12 @@ function livePos(g) {
 }
 
 // Short address ("Musterstraße 5, 12345 Musterstadt"), wait 5 seconds at most
-function shortAddress(lat, lon) { return require(`${__hooks}/pinn-map.js`).shortAddress(lat, lon); }
+function shortAddress(lat, lon) { return pinnApi.map.shortAddress(lat, lon); }
 
 function memberName(familyId, memberId, fallback) {
     try {
-        const lib = require(`${__hooks}/pinn-users.js`);
-        const members = (lib.loadFamilyDataFor(familyId) || {}).members || [];
+        const lib = pinnApi.users;
+        const members = (lib.data(familyId) || {}).members || [];
         const m = members.find(x => x.id === memberId);
         if (m && m.name) return String(m.name);
     } catch (e) { /* device name */ }
@@ -1829,7 +1830,7 @@ function hhmm(ms) {
 function triggerSos(familyId, deviceId, pos, source) {
     const g = loadCfg(familyId).devices.find(x => x.id === deviceId);
     if (!g) return "";
-    return require(`${__hooks}/pinn-sos.js`).trigger(familyId, { memberId: g.memberId, device: g.id, name: g.name, pos: pos, source: source });
+    return pinnApi.sos.trigger(familyId, { memberId: g.memberId, device: g.id, name: g.name, pos: pos, source: source });
 }
 
 // Safety net: alarm events "sos" from Traccar (sent directly or GPS tracker)
@@ -1979,11 +1980,11 @@ function shopsHere(familyId, cfg, me, now) {
     return out;
 }
 // Address of the current location: only look it up again if the person has moved (spares Nominatim)
-function currentAddress(key, lat, lon) { return require(`${__hooks}/pinn-map.js`).currentAddress(key, lat, lon); }
+function currentAddress(key, lat, lon) { return pinnApi.map.currentAddress(key, lat, lon); }
 
 // Log of the latest reports of the own devices (admins only)
 function osmandLog(e) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId || !lib.isAdmin(e)) throw fail("not_allowed", "Admins only.");
     const cfg = loadCfg(familyId);
@@ -1999,13 +2000,13 @@ function osmandLog(e) {
 
 // SOS test (admins only): same procedure as a real distress call, but push and popup only for me
 function sosTest(e, body) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     const familyId = lib.familyOf(e);
     if (!familyId || !lib.isAdmin(e)) throw fail("not_allowed", "Admins only.");
     const cfg = loadCfg(familyId);
     const g = cfg.devices.find(x => x.id === cleanId(body.device)) || cfg.devices[0];
     if (!g) throw fail("no_device", "No device is set up yet.");
-    return require(`${__hooks}/pinn-sos.js`).addTest(familyId, e.auth.id, { memberId: g.memberId, device: g.id, name: g.name, pos: livePos(g) });
+    return pinnApi.sos.addTest(familyId, e.auth.id, { memberId: g.memberId, device: g.id, name: g.name, pos: livePos(g) });
 }
 
 
@@ -2018,7 +2019,7 @@ function sosTest(e, body) {
 // "Are you going shopping?" - push on arriving at the store (in the profile's language)
 // ---------------------------------------------------------------------------------------------
 function langOfUser(userId) {
-    try { return require(`${__hooks}/pinn-pushtext.js`).langOfUser($app.findRecordById(USERS, userId)); } catch (e) { return "en"; }
+    try { return pinnApi.pushtext.langOfUser($app.findRecordById(USERS, userId)); } catch (e) { return "en"; }
 }
 const SHOP_TEXT = {
     de: { at: "Du bist bei {shop}", ask: "gehst du einkaufen?", item1: "1 Artikel auf der Liste", items: "{n} Artikel auf der Liste",
@@ -2340,7 +2341,7 @@ function runCronInner() {
 let clockFamily = "";
 function useClockOf(familyId) { clockFamily = String(familyId || ""); }
 function tzOffset(utcMs) {
-    const Z = require(`${__hooks}/pinn-time.js`);
+    const Z = pinnApi.time;
     return (clockFamily ? Z.clockOfFamily(clockFamily) : Z.berlinClock()).offsetMs(utcMs);
 }
 

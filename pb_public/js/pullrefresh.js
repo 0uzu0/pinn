@@ -56,7 +56,7 @@ async function pullRefreshPage(view) {
       add(() => loadFinDocs(true));
     }
     if (view === 'finance') add(() => loadEtfQuotes(false));
-    if (view === 'documents' || addonPage) add(() => loadDocuments(true));
+    if (view === PinnViews.byId.documents.id || addonPage) add(() => loadDocuments(true));
   }
   paCallAll('page.refresh', view).forEach(p => add(() => p));
   try { window.dispatchEvent(new Event('online')); } catch (e) { /* optional */ }

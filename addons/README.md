@@ -325,13 +325,14 @@ window.PINN_I18N && window.PINN_I18N.addKeys('zh', {
 ```js
 onBootstrap((e) => {
     e.next();
-    try { require(`${__hooks}/pinn-schema.js`).ensureCurrent(); } catch (err) { console.log("[Garden] App schema check failed: " + err.message); }
+    try { require(`${__hooks}/pinn-addonapi.js`).forAddon("garden").schema.ensureCurrent(); } catch (err) { console.log("[Garden] App schema check failed: " + err.message); }
     try { require(`${__hooks}/pinn-garden.js`).ensureSchema(); } catch (err) { console.log("[Garden] Set-up failed: " + err.message); }
 });
 
 cronAdd("pinnGarden", "*/10 * * * *", () => {
+    const api = require(`${__hooks}/pinn-addonapi.js`).forAddon("garden");
     try {
-        if (!require(`${__hooks}/pinn-addons.js`).isOn("garden")) return;   // quiet while switched off
+        if (!api.isOn()) return;   // quiet while switched off
         require(`${__hooks}/pinn-garden.js`).runCron();
     } catch (err) { console.log("[Garden] Schedule error: " + err.message); }
 });
@@ -341,7 +342,7 @@ cronAdd("pinnGarden", "*/10 * * * *", () => {
   公开路由在插件关闭时一律回答"未开启"。
 - 清单中的 `server.module`：pinn. 可以调用你模块的这些导出函数——`afterAreaSave(area, familyId, saved, userId)`
   （你的某个数据区被保存）和 `bellAfterSave(oldData, newData, ctx)`（铃铛条目）。提醒时间一律用用户时区：
-  `require(`${__hooks}/pinn-time.js`).clockOfUser(profileId, familyId).wall()`。
+  `require(`${__hooks}/pinn-addonapi.js`).forAddon("garden").time.clockOfUser(profileId, familyId).wall()`。
   自 2.4.0（接口 16）起还有 `birthdays(familyId)` → `null`（不负责）或 `{ updated, list: [{ n, m, d, y, c, member }] }`：你的列表会替换
   概览上来自联系人的生日（`c` = 你的人员 id，`member` = 所属家庭成员，避免重复出现；成员由 pinn. 自己补充）。
   拥有 `location` 权限时还有（自 2.7.1 起，**自 2.8.0 起仅限同意了你插件的人**）：
@@ -371,7 +372,7 @@ routerAdd("GET", "/api/pinn/garden/beds", (e) => {
   （推送 + 铃铛，权限 `push`，tag 前面会加上你的 id，插件关闭时不发送任何东西）、`api.smarthome()`（权限
   `smarthome`）、`api.log("error" | "warning" | "info", text, { familyId, userId, details })`（错误日志，"插件"区）。
 
-  `api.location()`（自 2.7.1 起，权限 `location`）→ 来自 `location` 插件的位置；该插件缺失、关闭或版本低于
+   `api.location()`（自 2.7.1 起，权限 `location`）→ 来自 `location` 插件的位置；该插件缺失、关闭或版本低于
   2.1.0 时为 `null`：`devices(familyId)` → `[{ id, memberId, name, type, allowed, sharing, placeId, position }]`、`places(familyId)` → `[{ id, name, emoji, lat, lon, radius,
   home, shop }]`、`distance(lat1, lon1, lat2, lon2)` → 米。`placeId` 是此人当前所在的位置。
   **同意（自 2.8.0 起）：** 每个人都会针对每个插件被询问，并可在 设置 → 家庭 → 位置 中更改。未同意时 `allowed` 为 `false`，
@@ -379,6 +380,83 @@ routerAdd("GET", "/api/pinn/garden/beds", (e) => {
   定位器由管理员决定。位置带 `sharing: false` = 家庭看不到。孩子满 18 岁时，答案重新从"未同意"开始，且不会
   调用 `locationRevoked`，因此使用已存位置前先检查 `allowed`。声明 `"minCore": "2.8.0"` 与 `"requires": { "location": "2.1.0" }`。
   登录校验始终用 `$apis.requireAuth("profiles")`；角色为 `main_admin`、`admin`、`member`、`guest`。
+
+### 5a. 服务端接口版本 20（自 pinn. 3.0.9 起）
+
+接口版本为 **20**。除上面的 `isOn`、`user`、`family`、`clock`、`notify`、`smarthome`、`location`、`log`、`deny`、`off` 外，
+`forAddon("<id>")` 提供以下命名空间。所有返回值都是普通对象、字符串、数字、布尔或数组的**副本**，不暴露 PocketBase 记录、
+内部模块对象或可写的数据引用；唯一的例外是 `areas.updateArea` 的受控回调（见表格）。需要清单权限的函数缺少权限时会抛出
+包含权限名和调用名的错误，与 `api.can()` / `api.deny()` 的声明模型一致。
+
+| 命名空间与函数 | 权限 | 边界与用途 |
+|---|---|---|
+| `users.isGuest(e)`、`isAdmin(e)`、`isMainAdmin(e)`、`familyOf(e)`、`cleanMemberId(v)` | 无额外权限 | 判断当前登录账号/清理成员 id；参数仍是 `e` 或普通值，返回布尔/字符串，不返回记录对象。`familyOf` 失败返回 `""`。 |
+| `users.data(familyId)` | 无额外权限 | 返回该家庭完整数据的深副本（只读快照）。调用方必须先用 `api.user(e)` 或自己的路由校验家庭归属；不得写回副本。 |
+| `push.notifyUser(userId, msg)` | `push` | 给单个账号推送底层消息；`msg` 允许 `title/text/url/tag/urgent/raw/timed/until`，其余字段丢弃，`url` 仅站内相对路径，tag 清洗并限长。插件关闭时返回 0。 |
+| `pushtext.langOfUser(u)`、`langOfFamily(familyId)`、`tk(code, key, vals, wg)`、`text(key, vals)` | 无额外权限 | 只读核心推送文案表；`u` 可传账号记录或 id。返回字符串/`null`，不返回内部字典。 |
+| `time.clockOfUser(userId, familyId)`、`clockOfFamily(familyId)`、`berlinClock()` | 无额外权限 | 返回只读时钟对象，仅 `wall(utcMs?)` 与 `offsetMs(utcMs)`；不暴露可修改时区配置的对象。 |
+| `tasks.listAll(familyId)`、`saveTask(body, actorUserId, familyId)`、`setDone(familyId, taskId, done, actorUserId)` | `tasks` | 输入和输出均深拷贝；只经核心任务服务写入，不走数据库集合。`actorUserId` 必须来自已校验的登录/授权上下文。 |
+| `errorlog.error(area, text, opts)`、`warning`、`info`、`entry(area, level, text, opts)` | 无额外权限 | 仅写错误/安全日志；`opts` 只取 `familyId/family/userId/user/details`，核心会限制区域与长度；写日志失败不会抛出。 |
+| `schema.ensureCurrent()` | 无额外权限 | 幂等执行核心表结构升级，返回副本；不会替代插件自己的 `ensureSchema()`。 |
+| `addons.isOn(name?)`、`adoptFormerData()` | 无额外权限 | 只查询/迁移调用者自己：`isOn()` 无参或传自己的 id，其他 id 抛错；`adoptFormerData()` 固定当前插件，不能替别的插件迁移。 |
+| `addons.locationConsent()`、`locationAddons()`、`tellAddon(target, event, payload)`、`positionSaved(position, ids)` | 仅 `location` 插件可用 | 这四个函数检查 `forAddon("location")` 身份，其他插件调用抛错；payload/返回均拷贝，不能读取内部回调函数。 |
+| `areas.readMany(familyId, list)`、`ensureMoved(familyId)`、`updateArea(familyId, area, fn)` | 无额外权限 | `readMany` 返回深副本；`updateArea` 是唯一受控可变回调：`fn(data)` 只在核心的原子更新流程中获得本次修改副本，可原地修改并返回是否 changed，返回 `{ changed, before, after }` 副本；不能保存 `data` 引用。调用方必须校验家庭归属。 |
+| `notices.afterSave(familyId, before, after, auth)`、`taskCreated(familyId, task, auth)` | 无额外权限 | 仅用于真实保存/创建后的通知入口；`before/after/task` 会拷贝，`auth` 用于通知归属；核心按用户偏好决定是否推送，不会让插件任意伪造通知。 |
+| `calendars.icsAllForFamily(familyId)` | `calendar` | 返回整份 ICS 文本副本。 |
+| `calendarSync.bytesToText(raw)`、`parseRecordData(raw)` | 无额外权限 | 纯解析辅助，不读数据库、不返回模块引用。 |
+| `calendarSync.readCalendarText(familyId)` | `calendar` | 读取该家庭合并后的日历文本副本。 |
+| `datafiles.readJson(path, former?, convert?)`、`adoptDir(dir, former)` | 无额外权限，但按插件归属校验路径 | 只允许 `/pb_data/pinn_<id>*`（含清单 `former.id`）；`location` 额外拥有核心旧定位文件（positions/tracks/Traccar/whereareyou）；拒绝 `..`、其他插件与核心文件。用于插件自己的持久化/旧文件名迁移。 |
+| `vocab.value(kind, v)` | 无额外权限 | 只读词表规范化，返回字符串。 |
+| `residence.get(familyId)`、`weather(familyId)` | `location` | 家庭住址/天气属于位置数据；返回深副本，需声明 `location` 权限。 |
+| `sos.activeBrief(familyId)`、`trigger(familyId, info)`、`addTest(familyId, userId, info)` | 仅 `location` 插件可用 | 检查 `forAddon("location")` 身份；`info` 与返回均普通副本，不暴露 SOS 记录对象。 |
+| `network.fromOutside(e)`、`lockKey(e)` | `network` | 网络来源/锁定键判断，返回布尔/字符串，不返回内部网络对象。 |
+| `alarm.report(e, kind, opts)`、`countAndReport(e, kind, max, windowMs, opts)` | 无额外权限 | 安全告警入口；`kind` 限 `[a-z][a-z0-9_-]{0,30}`，`opts` 拷贝；`countAndReport` 的 `max` 限 1–1000、`windowMs` 限 1 秒–24 小时，返回次数。 |
+| `map.shortAddress(lat, lon, language)`、`currentAddress(key, lat, lon, language)` | `network` | 地址反查；坐标必须是有限值且在经纬度范围内，`key` 截断到 100 字符，返回字符串。 |
+
+**插件作者权限提示**：使用上面任何一个有权限列的函数，都要在 `addon.json` 的 `permissions` 中声明对应权限；否则调用会抛错并在
+`check-addons.js` / 运行时暴露问题。`users.data`、`areas.*`、`notices.*` 没有额外权限，是因为它们只扩展“已按家庭授权”的业务，
+调用方仍必须先做登录与家庭归属校验，不能拿任意 `familyId` 批量读取。
+
+### 从直接 require 迁到 forAddon（对照表）
+
+迁移目标：让插件钩子不再直接 `require` 核心内部模块，同时保持对外路由、推送文案与数据格式不变。步骤：
+
+1. 在 `addon.json` 声明实际使用的权限（如 `push`、`tasks`、`calendar`、`location`、`network`）。权限列表会展示给管理员；
+   不要为了省事声明未使用的权限。
+2. 在共享模块（`pinn-<id>.js`）顶部或函数内用
+   `const api = require(`${__hooks}/pinn-addonapi.js`).forAddon("<id>");`
+   初始化门面；`*.pb.js` 入口文件按该插件约定**不要放顶层声明**，在回调/handler 内调用 `forAddon`（或只从自有模块 require）。
+3. 保留插件自有模块的 `require`（例如 `pinn-location.js`、`pinn-location-routes.js`、`pinn-location-use.js`）；它们不是核心内部模块，
+   不进入 `check-addonapi` 基线。只替换 `pinn-users.js`、`pinn-push.js`、`pinn-time.js` 等核心模块的 require。
+4. 按下面的对照表替换调用；逐函数检查参数顺序与返回形状，必要时把“记录对象”改成 id/普通对象（门面会做拷贝和校验）。
+5. 递增插件 `VERSION` 与 `addon.json` 的 `version`，运行 `node .github/scripts/check-addons.js --write`；
+   再运行 `node .github/scripts/check-addonapi.js`，只有在数量下降时用 `--write` 冻结基线。
+6. 运行 `node .github/scripts/check-all.js`、真实 PocketBase `smoke-pocketbase.js` 与 e2e，确认路由、定时任务和旧数据迁移仍正常。
+
+| 迁移前（直接 require 核心） | 迁移后（`api = forAddon("<id>")`） | 注意事项 |
+|---|---|---|
+| `require(`${__hooks}/pinn-users.js`)` | `api.users` | `.loadFamilyDataFor(familyId)` → `api.users.data(familyId)`；只拿副本，不拿 PocketBase 记录。 |
+| `require(`${__hooks}/pinn-push.js`)` | `api.push` | `.notifyUser(userId, msg)` 需要 `push` 权限；msg 只保留允许的字段。 |
+| `require(`${__hooks}/pinn-pushtext.js`)` | `api.pushtext` | `langOfUser/langOfFamily/tk/text` 纯读；不要拿内部词表对象。 |
+| `require(`${__hooks}/pinn-time.js`)` | `api.time` | `.clockOfUser(...).wall()` / `.offsetMs(ms)` 保留；门面不暴露时区写入接口。 |
+| `require(`${__hooks}/pinn-tasks.js`)` | `api.tasks` | `listAll/saveTask/setDone` 需要 `tasks` 权限；输入输出都是副本。 |
+| `require(`${__hooks}/pinn-errorlog.js`)` | `api.errorlog` | `.entry(area, level, text, opts)`；`.error(area, text, opts)` 是便捷方法。 |
+| `require(`${__hooks}/pinn-schema.js`)` | `api.schema` | 只调用 `.ensureCurrent()`；插件自己的表仍由自有 `ensureSchema()` 创建。 |
+| `require(`${__hooks}/pinn-addons.js`)` | `api.addons` | 自己的 `isOn()`/`adoptFormerData()` 可直接用；location 专用函数只有 `location` 可调用。 |
+| `require(`${__hooks}/pinn-areas.js`)` | `api.areas` | `readMany/ensureMoved/updateArea`；`updateArea` 回调内修改的是核心提供的本次副本。 |
+| `require(`${__hooks}/pinn-notices.js`)` | `api.notices` | `afterSave/taskCreated` 只应在真实保存后调用，传入的 `auth` 仍是本次请求身份。 |
+| `require(`${__hooks}/pinn-calendars.js`)` | `api.calendars` | `.icsAllForFamily(familyId)` 需要 `calendar` 权限。 |
+| `require(`${__hooks}/calendar-sync.js`)` | `api.calendarSync` | `bytesToText/parseRecordData` 无权限；`readCalendarText` 需要 `calendar`。 |
+| `require(`${__hooks}/pinn-datafiles.js`)` | `api.datafiles` | 只用自己插件的 `/pb_data/pinn_<id>*` 路径；旧文件名通过第二个参数传入。 |
+| `require(`${__hooks}/pinn-vocab.js`)` | `api.vocab` | `.value(kind, value)`。 |
+| `require(`${__hooks}/pinn-residence.js`)` | `api.residence` | `.get/.weather` 需要 `location` 权限；返回住址/天气副本。 |
+| `require(`${__hooks}/pinn-sos.js`)` | `api.sos` | 仅 `location` 插件可调用 `activeBrief/trigger/addTest`。 |
+| `require(`${__hooks}/pinn-network.js`)` | `api.network` | `.fromOutside/.lockKey` 需要 `network` 权限。 |
+| `require(`${__hooks}/pinn-alarm.js`)` | `api.alarm` | `.report/.countAndReport`；保留 kind 与限流参数。 |
+| `require(`${__hooks}/pinn-map.js`)` | `api.map` | `.shortAddress/.currentAddress` 需要 `network` 权限；坐标范围会被校验。 |
+
+迁移完成后，`check-addonapi.js` 的基线数字应只降不升；已迁移的三个样板插件把 location、voice、health 的直接 require 全部清零
+（插件自有模块之间仍可互相 require，不计入核心依赖）。
 
 ## 6. 规则与检查
 

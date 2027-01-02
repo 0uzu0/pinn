@@ -110,7 +110,7 @@ window.PINN_LANGUAGES = [
 
   // Raise with every change to a text file in i18n/, otherwise devices keep using the old file.
   // .github/scripts/check-keys.js makes sure it matches src/version.txt.
-  var FILE_VERSION = '3.0.9';
+  var FILE_VERSION = '3.1.0';
 
   // Invisible until the texts are in place (no short flash of placeholder texts).
   // The markup of index.html already carries the Chinese texts, so only a page that is shown in another
@@ -194,8 +194,9 @@ window.PINN_LANGUAGES = [
   api.apply = function (root) { applyKeys(root, false); };
   // Called by i18n/<code>.i18n.js with all texts of the language
   api.keys = function (c, data) {
-    if (c !== lang.code || KEYS) return;
-    KEYS = data || {};
+    if (c !== lang.code || !data) return;
+    if (!KEYS) KEYS = {};
+    for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) KEYS[k] = data[k];
   };
   // Texts of an add-on (i18n/<name>.zh.js, loaded by js/extensions.js, since 1.172.0): added to the chosen
   // language. Keys of the core always win.

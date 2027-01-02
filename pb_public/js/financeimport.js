@@ -22,13 +22,13 @@
    expenses (e.g. the monthly savings instalment) only count for this goal after that day - so nothing is
    counted twice and future purchases simply continue via the savings instalment. */
 const FIN_IMPORT_FIELDS = [
-  { id: 'date', label: tk('fin.date'), re: /^(datum|date|buchungstag|buchungsdatum|handelstag|handelsdatum|ausf(\u00fc|ue)hrungs(tag|datum)|schlusstag|valuta|zeit|time|timestamp|ausf(\u00fc|ue)hrung)/ },
+  { id: 'date', get label() { return tk('fin.date'); }, re: /^(datum|date|buchungstag|buchungsdatum|handelstag|handelsdatum|ausf(\u00fc|ue)hrungs(tag|datum)|schlusstag|valuta|zeit|time|timestamp|ausf(\u00fc|ue)hrung)/ },
   { id: 'isin', label: 'ISIN', re: /isin/ },
-  { id: 'shares', label: tk('depot.shares'), re: /(st(\u00fc|ue)ck|anzahl|anteile|shares|quantity|menge|nominal)/ },
-  { id: 'amount', label: tk('depot.amount'), re: /(betrag|value|amount|kurswert|gesamt|total|summe|umsatz|^wert$|endbetrag|investiert)/ },
-  { id: 'fee', label: tk('depot.fees'), re: /(geb(\u00fc|ue)hr|fee|provision|entgelt|kosten|commission)/ },
-  { id: 'price', label: tk('depot.price2'), re: /(kurs|preis|price)/ },
-  { id: 'type', label: tk('contract.kind'), re: /(typ|type|^art|gesch(\u00e4|ae)ftsart|buchungsart|transaktion|vorgang|kategorie|category|richtung|action)/ },
+  { id: 'shares', get label() { return tk('depot.shares'); }, re: /(st(\u00fc|ue)ck|anzahl|anteile|shares|quantity|menge|nominal)/ },
+  { id: 'amount', get label() { return tk('depot.amount'); }, re: /(betrag|value|amount|kurswert|gesamt|total|summe|umsatz|^wert$|endbetrag|investiert)/ },
+  { id: 'fee', get label() { return tk('depot.fees'); }, re: /(geb(\u00fc|ue)hr|fee|provision|entgelt|kosten|commission)/ },
+  { id: 'price', get label() { return tk('depot.price2'); }, re: /(kurs|preis|price)/ },
+  { id: 'type', get label() { return tk('contract.kind'); }, re: /(typ|type|^art|gesch(\u00e4|ae)ftsart|buchungsart|transaktion|vorgang|kategorie|category|richtung|action)/ },
   { id: 'name', label: tk('common.name'), re: /(name|wertpapier|bezeichnung|instrument|titel|security|asset|beschreibung|description|note|notiz|verwendungszweck)/ },
 ];
 let finImport = null;

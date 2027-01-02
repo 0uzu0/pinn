@@ -13,21 +13,34 @@
 /* ==========================================================
    Chapters (one per menu). detail texts: one line per topic, "Title::Text"
    ========================================================== */
-const HLP_CHAPTERS = [
-  { id: 'overview', view: 'overview', icon: '🏠', title: 'nav.overview', quick: 'help.ch.overview.quick', detail: 'help.ch.overview.detail' },
-  { id: 'calendar', view: 'calendar', icon: '📅', title: 'nav.calendar', quick: 'help.ch.calendar.quick', detail: 'help.ch.calendar.detail' },
-  { id: 'recipes', view: 'recipes', icon: '🍽', title: 'nav.recipes', quick: 'help.ch.recipes.quick', detail: 'help.ch.recipes.detail' },
-  { id: 'pantry', view: 'pantry', icon: '🥫', title: 'nav.pantry', quick: 'help.ch.pantry.quick', detail: 'help.ch.pantry.detail' },
-  { id: 'lists', view: 'lists', icon: '📝', title: 'nav.lists', quick: 'help.ch.lists.quick', detail: 'help.ch.lists.detail' },
-  { id: 'tasks', view: 'tasks', icon: '✅', title: 'nav.tasks', quick: 'help.ch.tasks.quick', detail: 'help.ch.tasks.detail' },
-  { id: 'family', view: 'family', icon: 'fam', title: 'nav.family', quick: 'help.ch.family.quick', detail: 'help.ch.family.detail' },
-  { id: 'finance', view: 'finance', icon: '💶', title: 'nav.finance', quick: 'help.ch.finance.quick', detail: 'help.ch.finance.detail' },
-  { id: 'documents', view: 'documents', icon: '🗂️', title: 'nav.documents', quick: 'help.ch.documents.quick', detail: 'help.ch.documents.detail' },
-  { id: 'search', view: null, icon: '🔍', title: 'help.ch.search.title', quick: 'help.ch.search.quick', detail: 'help.ch.search.detail' },
-  // since 1.186.0: what add-ons are and where to switch them on
-  { id: 'addons', view: null, icon: '🧩', title: 'help.ch.addons.title', quick: 'help.ch.addons.quick', detail: 'help.ch.addons.detail' },
-  { id: 'settings', view: 'settings', icon: '⚙️', title: 'nav.settings', quick: 'help.ch.settings.quick', detail: 'help.ch.settings.detail' },
-];
+const HLP_REGISTERED_KEYS = {
+  pantry: ['help.ch.pantry.quick', 'help.ch.pantry.detail'],
+  documents: ['help.ch.documents.quick', 'help.ch.documents.detail'],
+};
+const HLP_CHAPTERS = (function () {
+  const list = [
+    { id: 'overview', view: 'overview', icon: '🏠', title: 'nav.overview', quick: 'help.ch.overview.quick', detail: 'help.ch.overview.detail', _o: 10 },
+    { id: 'calendar', view: 'calendar', icon: '📅', title: 'nav.calendar', quick: 'help.ch.calendar.quick', detail: 'help.ch.calendar.detail', _o: 20 },
+    { id: 'recipes', view: 'recipes', icon: '🍽', title: 'nav.recipes', quick: 'help.ch.recipes.quick', detail: 'help.ch.recipes.detail', _o: 30 },
+    { id: 'lists', view: 'lists', icon: '📝', title: 'nav.lists', quick: 'help.ch.lists.quick', detail: 'help.ch.lists.detail', _o: 50 },
+    { id: 'tasks', view: 'tasks', icon: '✅', title: 'nav.tasks', quick: 'help.ch.tasks.quick', detail: 'help.ch.tasks.detail', _o: 60 },
+    { id: 'family', view: 'family', icon: 'fam', title: 'nav.family', quick: 'help.ch.family.quick', detail: 'help.ch.family.detail', _o: 70 },
+    { id: 'finance', view: 'finance', icon: '💶', title: 'nav.finance', quick: 'help.ch.finance.quick', detail: 'help.ch.finance.detail', _o: 80 },
+    { id: 'search', view: null, icon: '🔍', title: 'help.ch.search.title', quick: 'help.ch.search.quick', detail: 'help.ch.search.detail', _o: 95 },
+    // since 1.186.0: what add-ons are and where to switch them on
+    { id: 'addons', view: null, icon: '🧩', title: 'help.ch.addons.title', quick: 'help.ch.addons.quick', detail: 'help.ch.addons.detail', _o: 96 },
+    { id: 'settings', view: 'settings', icon: '⚙️', title: 'nav.settings', quick: 'help.ch.settings.quick', detail: 'help.ch.settings.detail', _o: 200 },
+  ];
+  PinnViews.all().forEach(v => {
+    if (v.help === false) return;
+    const hk = v.help || HLP_REGISTERED_KEYS[v.id];
+    if (!hk) return;
+    list.push({ id: v.id, view: v.id, icon: v.icon, title: v.key, quick: hk[0], detail: hk[1], _o: v.menuOrder || 1000 });
+  });
+  list.sort((a, b) => a._o - b._o);
+  list.forEach(x => { delete x._o; });
+  return list;
+})();
 
 // Tutorial steps: the page that is shown behind the card (null = stay where you are);
 // menu: true = the side menu is opened behind the card for this step (and closed again afterwards)

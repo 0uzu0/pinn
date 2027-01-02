@@ -32,7 +32,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { ROOT, rel, read, exists, walk, reporter } = require('./common');
-const { languages, loadKeys, I18N_DIR, serverMessagesSource, MSG_APP, MSG_HOOK } = require('./i18n-keys');
+const { languages, loadKeys, loadPack, I18N_DIR, SOURCE_DIR, serverMessagesSource, MSG_APP, MSG_HOOK } = require('./i18n-keys');
 
 const r = reporter('Text keys');
 const warnings = [];
@@ -85,7 +85,7 @@ else if (version && fv !== version) r.fail('js/languages.js', "FILE_VERSION is '
 const langs = languages();
 const data = {};
 for (const lang of langs) {
-  const file = path.join(I18N_DIR, lang.code + '.i18n.js');
+  const file = lang.code === 'zh' ? path.join(SOURCE_DIR, 'zh.i18n.js') : path.join(I18N_DIR, lang.code + '.i18n.js');
   if (!exists(file)) { if (!lang.hidden) r.fail(rel(file), 'missing'); continue; }
   try {
     const got = loadKeys(lang.code);
@@ -98,15 +98,58 @@ for (const f of fs.existsSync(I18N_DIR) ? fs.readdirSync(I18N_DIR) : []) {
   // js/versionlog.js – they are not text-key files and are checked by the syntax step only.
   if (/^versionlog\.[a-z]{2}\.js$/.test(f)) continue;
   const m = /^([a-z]{2})\.i18n\.js$/.exec(f);
-  // zh.i18n.js stays in the repository as a working copy/backup even though the app offers only Chinese
+  // zh.i18n.js is the generated core pack; zh-<name>.i18n.js are the generated on-demand packs.
   if (f === 'zh.i18n.js') continue;
-  if (!m) r.fail('pb_public/i18n/' + f, 'unexpected file name in pb_public/i18n (only <code>.i18n.js and versionlog.<code>.js belong here)');
+  if (/^zh-[a-z0-9]+\.i18n\.js$/.test(f)) continue;
+  if (!m) r.fail('pb_public/i18n/' + f, 'unexpected file name in pb_public/i18n (only <code>.i18n.js, zh-<name>.i18n.js and versionlog.<code>.js belong here)');
 }
 
 /* 4. against Chinese (the reference) */
 const names = s => new Set((String(s).match(/\{(\w+)\}/g) || []).map(t => t.slice(1, -1)));
 const namesOf = e => { const out = new Set(); if (typeof e === 'string') names(e).forEach(n => out.add(n)); else for (const f of Object.keys(e)) names(e[f]).forEach(n => out.add(n)); return out; };
 const en = data.zh;
+// The reference source is split at build time: core zh.i18n.js + all zh-*.i18n.js packs must be an exact,
+// duplicate-free partition of the canonical texts, with identical values.
+let zhCore = null;
+{
+  const coreFile = path.join(I18N_DIR, 'zh.i18n.js');
+  if (!exists(coreFile)) r.fail('pb_public/i18n/zh.i18n.js', 'missing – run  node src/build.js');
+  else {
+    try {
+      const calls = [];
+      const window = { PINN_I18N: { keys: (c, d) => calls.push({ code: c, data: d }) } };
+      vm.runInNewContext(read(coreFile), { window }, { filename: coreFile, timeout: 10000 });
+      if (calls.length !== 1) r.fail('pb_public/i18n/zh.i18n.js', 'needs exactly one PINN_I18N.keys(…) call, found ' + calls.length);
+      else if (calls[0].code !== 'zh') r.fail('pb_public/i18n/zh.i18n.js', 'language code is "' + calls[0].code + '"');
+      else zhCore = calls[0].data || {};
+    } catch (e) { r.fail('pb_public/i18n/zh.i18n.js', e.message); }
+  }
+  if (zhCore && en) {
+    const merged = {};
+    const where = {};
+    const add = (key, value, file) => {
+      if (Object.prototype.hasOwnProperty.call(merged, key)) r.fail(file, 'key ' + key + ' also appears in ' + where[key]);
+      else { merged[key] = value; where[key] = file; }
+    };
+    for (const key of Object.keys(zhCore)) add(key, zhCore[key], 'pb_public/i18n/zh.i18n.js');
+    const packFiles = fs.readdirSync(I18N_DIR).filter(f => /^zh-[a-z0-9]+\.i18n\.js$/.test(f));
+    for (const f of packFiles) {
+      try {
+        const got = loadPack(path.join(I18N_DIR, f));
+        if (got.code !== 'zh') r.fail('pb_public/i18n/' + f, 'language code is "' + got.code + '"');
+        for (const key of Object.keys(got.data || {})) add(key, got.data[key], 'pb_public/i18n/' + f);
+      } catch (e) { r.fail('pb_public/i18n/' + f, e.message); }
+    }
+    const missing = Object.keys(en).filter(k => !Object.prototype.hasOwnProperty.call(merged, k));
+    const extra = Object.keys(merged).filter(k => !Object.prototype.hasOwnProperty.call(en, k));
+    if (missing.length) r.fail('pb_public/i18n/zh.i18n.js', missing.length + ' canonical key(s) missing from the generated core+packs: ' + missing.slice(0, 6).join(', '));
+    if (extra.length) r.fail('pb_public/i18n/zh.i18n.js', extra.length + ' generated key(s) not in src/i18n/zh.i18n.js: ' + extra.slice(0, 6).join(', '));
+    for (const key of Object.keys(en)) {
+      if (Object.prototype.hasOwnProperty.call(merged, key) && JSON.stringify(merged[key]) !== JSON.stringify(en[key]))
+        r.fail('pb_public/i18n/zh.i18n.js', key + ': generated text differs from src/i18n/zh.i18n.js');
+    }
+  }
+}
 if (!en) r.fail('pb_public/i18n/zh.i18n.js', 'missing – Chinese is the reference');
 else {
   for (const lang of langs) {
@@ -299,7 +342,8 @@ function simulate(opts) {
 }
 if (K && en && data.zh) {
   try {
-    const key = Object.keys(en).find(k => !k.includes('#') && typeof en[k] === 'string' && !/\{/.test(en[k]) && typeof data.zh[k] === 'string');
+    const coreData = zhCore || data.zh;
+    const key = Object.keys(coreData).find(k => !k.includes('#') && typeof en[k] === 'string' && !/\{/.test(en[k]) && typeof data.zh[k] === 'string');
     const zh = simulate({ storage: { 'pinn.language': 'zh' }, elements: [{ attrs: { 'data-tk': key, 'data-tk-attr': 'title:' + key }, text: en[key] }] });
     if (zh.src[0] !== 'i18n/zh.i18n.js') r.fail('js/languages.js', 'Chinese does not load i18n/zh.i18n.js first (got ' + JSON.stringify(zh.src) + ')');
     if (zh.src.length !== 1) r.fail('js/languages.js', 'Chinese should load only its key file, got ' + JSON.stringify(zh.src));
@@ -307,6 +351,16 @@ if (K && en && data.zh) {
     if (zh.els[0].textContent !== data.zh[key] || zh.els[0].attrs.title !== data.zh[key]) r.fail('js/languages.js', 'data-tk / data-tk-attr not applied');
     if (zh.waiting) r.fail('js/languages.js', 'the page stays hidden after the texts are in place (Chinese)');
     if (zh.ctx.tk('no.such.key') !== 'no.such.key') r.fail('js/languages.js', 'a missing key should show the key itself');
+    const packFile = fs.readdirSync(I18N_DIR).find(f => /^zh-[a-z0-9]+\.i18n\.js$/.test(f));
+    if (packFile) {
+      const pack = loadPack(path.join(I18N_DIR, packFile));
+      const packKey = Object.keys(pack.data).find(k => !k.includes('#'));
+      if (zh.ctx.PINN_I18N && typeof zh.ctx.PINN_I18N.addKeys === 'function') {
+        zh.ctx.PINN_I18N.addKeys('zh', pack.data);
+        if (zh.ctx.tk(packKey) !== data.zh[packKey]) r.fail('js/languages.js', 'addKeys() does not merge view pack ' + packFile);
+        if (zh.ctx.tk(key) !== data.zh[key]) r.fail('js/languages.js', 'a view pack overwrote a core text (' + key + ')');
+      } else r.fail('js/languages.js', 'PINN_I18N.addKeys() is missing for view packs');
+    }
     const def = simulate({ elements: [{ attrs: { 'data-tk': key }, text: '' }] });
     if (def.api.current !== 'zh' || def.src[0] !== 'i18n/zh.i18n.js' || def.src.length !== 1) r.fail('js/languages.js', 'Chinese should be the default and load only i18n/zh.i18n.js (got ' + JSON.stringify(def.src) + ')');
     if (def.ctx.tk(key) !== en[key] || def.els[0].textContent !== en[key] || def.waiting) r.fail('js/languages.js', 'Chinese texts are not applied');

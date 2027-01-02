@@ -7,10 +7,11 @@
 
    What is checked:
      - pb_public/index.html (the shell: inline styles, inline head scripts, markup)     ≤ indexHtmlKiB
-     - pb_public/i18n/zh.i18n.js (the reference language, loaded on every start)        ≤ zhI18nKiB
+     - pb_public/i18n/zh.i18n.js (the core reference language pack, on every start)   ≤ zhI18nKiB
      - every startup chunk named in index.html (dist/app-N.js)                           ≤ startupChunkKiB
      - the sum of all startup chunks                                                     ≤ startupTotalKiB
-   Lazy chunks (dist/lazy-*.js) are not part of the start and are not counted. The startup total may
+   Lazy chunks (dist/lazy-*.js), on-demand view styles and i18n packs (i18n/zh-*.i18n.js) are not
+   part of the start and are not counted. The startup total may
    only go down: startupTotalKiB must never be set above baselineTotalKiB, and when a change leaves the
    measured total clearly below the budget the check reminds you to lower the number.
 

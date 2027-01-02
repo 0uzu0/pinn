@@ -1205,8 +1205,7 @@ if (files.length) importRecipeFromPhotos(files);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('pdfreader');
 
-;
-/* js/resume.js */
+;/* js/resume.js */
 
 
 const SS_RESUME = 'pinn.resume'; 
@@ -1219,7 +1218,7 @@ const RESUME_SCROLL_DELAY_MS = 700;
 
 const RESUME_URL_TARGETS = ['page', 'sos', 'wayHome', 'notices', 'list', 'fund', 'contract', 'document',
 'family', 'system', 'stars', 'google', 'packingList', 'whereAreYou', 'health', 'gesundheit', 'birthday', 'pet', 'trip',
-'weather', 'outlook', 'expense', 'vehicle', 'member', 'task', 'event', 'recipe', 'meals', 'pantry', 'lists',
+'weather', 'outlook', 'expense', 'vehicle', 'member', 'task', 'event', 'recipe', 'meals', PinnViews.byId.pantry.id, 'lists',
 'shopping', 'account', 'loan', 'poll', 'leihe', 'abstimmung'];
 function resumeOnDashboard() {
 try { return isDashboardDevice(); } catch (e) { return false; }
@@ -1412,8 +1411,7 @@ window.addEventListener('pagehide', resumeRemember);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('resume');
 
-;
-/* js/appstart.js */
+;/* js/appstart.js */
 
 
 
@@ -1518,6 +1516,13 @@ if (!currentUser() || !currentUser().family) {
 bootStatusCardShow(tk('app.profileDoesntBelongAny'), true, function () { pb.authStore.clear(); location.reload(); });
 return;
 }
+if (typeof lazyEnsureViewTexts === 'function') {
+try {
+await lazyEnsureViewTexts('overview');
+} catch (err) {
+try { console.warn('[pinn.] text packs failed to load', err); } catch (e) {   }
+}
+}
 if (!(await bootLoadFamilyWithRetry())) return;
 if (window.PinnPerf) PinnPerf.measure('boot:family', 'boot:start');
 await bootAppReady();
@@ -1604,8 +1609,7 @@ migrateEmbeddedRecipeImages();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('appstart');
 
-;
-/* js/listpopups.js */
+;/* js/listpopups.js */
 
 
  
@@ -2119,8 +2123,7 @@ document.getElementById('lsShopModal').classList.remove('hidden');
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('listpopups');
 
-;
-/* js/lists.js */
+;/* js/lists.js */
 
 
 
@@ -3371,8 +3374,7 @@ if (!document.getElementById('lsListModal').classList.contains('hidden')) attemp
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('lists');
 
-;
-/* js/globalsearch.js */
+;/* js/globalsearch.js */
 
 
 
@@ -3386,15 +3388,14 @@ overview: 'start home dashboard wetter',
 pinnwand: 'nachrichten zettel notizen umfrage',
 calendar: 'termine kalender woche monat',
 recipes: 'essen kochen gerichte',
-pantry: 'lebensmittel lager vorratskammer',
 lists: 'einkauf einkaufsliste einkaufen laden listen packliste packen koffer urlaub geschenke wunschzettel w\u00fcnsche checkliste ideen',
 tasks: 'todo erledigen',
 household: 'putzen r\u00e4ume m\u00fcll m\u00fclltonnen',
 finance: 'ausgaben budget sparen depot etf vertr\u00e4ge taschengeld geld',
-documents: 'unterlagen belege rechnungen',
 fahrzeuge: 'auto fahrrad tanken t\u00fcv hu',
 family: 'notfall notfallpass ortung standort karte live gps tracker hund katze haustiere tiere tierarzt impfung gassi f\u00fcttern unterwegs heimweg zuhause blutgruppe allergien medikamente',
 };
+PinnViews.all().forEach(v => { GS_MENU_KEYWORDS[v.id] = v.keywords || ''; });
 
 const GS_TYPE_CAP = { menu: 4, settings: 4, account: 3, event: 6, task: 5, recipe: 6, precipe: 3, list: 4, item: 5, pantry: 5, pin: 4, doc: 5, contract: 4, recurring: 3, expense: 5, vehicle: 3, room: 3, member: 3, birthday: 3 };
 const GS_TYPE_BIAS = { menu: 0, account: 1, settings: 2, member: 3, event: 4, task: 5, recipe: 6, list: 7, item: 8, pantry: 9, pin: 10, doc: 11, contract: 12, vehicle: 13, room: 14, birthday: 15, recurring: 16, expense: 17, precipe: 18 };
@@ -3611,25 +3612,27 @@ run: () => { setView('lists'); lsOpenList(l.id); },
 });
 });
 
-if (allowed('pantry')) safe(() => {
+const pantryView = PinnViews.byId.pantry;
+if (allowed(pantryView.id)) safe(() => {
 pantryItems.forEach(p => {
 if (!p || !p.name) return;
 const loc = typeof pantryLocation === 'function' ? pantryLocation(p.location) : null;
 const qty = [p.qty, p.unit].filter(x => x !== '' && x != null).join(' ');
-add('pantry', {
-icon: '🥫', typeLabel: tk('pantry.title'), sub: [qty, loc ? loc.label : ''].filter(Boolean).join(' · ') || tk('search.pantryItem'),
-run: () => { setView('pantry'); openPantryItemModal(p.id); },
+add(pantryView.id, {
+icon: pantryView.icon, typeLabel: tk('pantry.title'), sub: [qty, loc ? loc.label : ''].filter(Boolean).join(' · ') || tk('search.pantryItem'),
+run: () => { setView(pantryView.id); openPantryItemModal(p.id); },
 }, p.name, [p.note, loc ? loc.label : ''].join(' '));
 });
 });
 
-if (allowed('documents') && !guest) safe(() => {
+const documentsView = PinnViews.byId.documents;
+if (allowed(documentsView.id) && !guest) safe(() => {
 docAll().forEach(d => {
 if (!d) return;
 const cat = docCategory(d.category);
 add('doc', {
-icon: cat.icon || '🗂️', typeLabel: tk('search.type.doc'), sub: [i18nT(cat.label), d.issuer, vtFmt(d.date)].filter(Boolean).join(' · '),
-run: () => { setView('documents'); openDocDetail(d.id); },
+icon: cat.icon || documentsView.icon, typeLabel: tk('search.type.doc'), sub: [i18nT(cat.label), d.issuer, vtFmt(d.date)].filter(Boolean).join(' · '),
+run: () => { setView(documentsView.id); openDocDetail(d.id); },
 }, d.title || tk('search.type.doc'), [d.issuer, d.note, i18nT(cat.label), ...(d.files || [])].join(' '));
 });
 });
@@ -3693,8 +3696,8 @@ if (out.length > before) out[out.length - 1].tie = days;
 
 if (typeof mlsHidden === 'function') {
 const lockOf = {
-event: 'calendar', task: 'tasks', recipe: 'recipes', precipe: 'recipes', list: 'lists', item: 'lists', pantry: 'pantry',
-doc: 'documents', contract: ['finance', 'finance:contracts'], recurring: ['finance', 'finance:expenses'],
+event: 'calendar', task: 'tasks', recipe: 'recipes', precipe: 'recipes', list: 'lists', item: 'lists', pantry: PinnViews.byId.pantry.id,
+doc: PinnViews.byId.documents.id, contract: ['finance', 'finance:contracts'], recurring: ['finance', 'finance:expenses'],
 expense: ['finance', 'finance:expenses'], vehicle: 'vehicles', member: 'family', birthday: 'family',
 };
 for (let i = out.length - 1; i >= 0; i--) if (lockOf[out[i].type] && mlsHidden(lockOf[out[i].type])) out.splice(i, 1);
@@ -3895,8 +3898,7 @@ if (gsOpen) closeGlobalSearch(); else openGlobalSearch();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('globalsearch');
 
-;
-/* js/familymap.js */
+;/* js/familymap.js */
 
 
 
@@ -4271,8 +4273,7 @@ return `<button type="button" class="fam-person${sosA ? ' sos' : ''}" data-${sos
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('familymap');
 
-;
-/* js/familysos.js */
+;/* js/familysos.js */
 
 
 
@@ -4675,8 +4676,7 @@ sosBusy = false;
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('familysos');
 
-;
-/* js/emergencycard.js */
+;/* js/emergencycard.js */
 
 
  
@@ -4949,8 +4949,7 @@ renderFamily();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('emergencycard');
 
-;
-/* js/family.js */
+;/* js/family.js */
 
 
 
@@ -5234,7 +5233,9 @@ return `<div class="fam-card">${head}
 }
 
 
-var WX_DESC = {
+var WX_DESC = null;
+function wxDesc(code) {
+if (!WX_DESC) WX_DESC = {
 0: tk('wx.clear'), 1: tk('wx.mostlySunny'), 2: tk('wx.partlyCloudy'), 3: tk('wx.overcast'), 45: tk('wx.fog'), 48: tk('wx.freezingFog'),
 51: tk('wx.lightDrizzle'), 53: tk('wx.drizzle'), 55: tk('wx.heavyDrizzle'), 56: tk('wx.freezingDrizzle'), 57: tk('wx.freezingDrizzle'),
 61: tk('wx.lightRain'), 63: tk('wx.rain'), 65: tk('wx.heavyRain'), 66: tk('wx.freezingRain'), 67: tk('wx.freezingRain'),
@@ -5242,6 +5243,8 @@ var WX_DESC = {
 80: tk('wx.rainShowers'), 81: tk('wx.rainShowers'), 82: tk('wx.violentRainShowers'), 85: tk('wx.snowShowers'), 86: tk('wx.snowShowers'),
 95: tk('wx.thunderstorm'), 96: tk('wx.thunderstormHail'), 99: tk('wx.thunderstormHail'),
 };
+return WX_DESC[code] || '';
+}
 var LS_TRIP_WX = 'pinn.tripWeather';
 var TRIP_FORMER_SOURCE = { prognose: 'forecast', klima: 'climate' };
 var TRIP_WX_TTL = 3 * 60 * 60 * 1000;
@@ -5321,7 +5324,6 @@ if (v <= 200) return { label: tk('wx.aqiHeavy'), color: '#ef4444', level: 4 };
 if (v <= 300) return { label: tk('wx.aqiVery'), color: '#a855f7', level: 5 };
 return { label: tk('wx.aqiSevere'), color: '#7e22ce', level: 6 };
 }
-function wxDesc(code) { return WX_DESC[code] || ''; }
 function wxSky(code) {
 if (code === 0 || code === 1) return 'sun';
 if (code === 2) return 'part';
@@ -6157,8 +6159,7 @@ wireModalOutsideClick('famModal2', famCloseModal2);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('family');
 
-;
-/* js/timezone.js */
+;/* js/timezone.js */
 
 
 const TIME_KEY = 'pinn.timeSync';
@@ -6190,8 +6191,7 @@ finally { timeSyncing = false; }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('timezone');
 
-;
-/* js/shortcuts.js */
+;/* js/shortcuts.js */
 
 
 
@@ -6218,7 +6218,7 @@ g: '<path d="M4 11h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M3 11h18M9 7c0
 { id: 'cleaning', group: 'home', c: ['#5CCAD8', '#228C9C'], view: 'tasks',
 g: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 16.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>' },
 
-{ id: 'pantry', group: 'home', c: ['#A98BE0', '#6A47B5'], view: 'pantry',
+{ id: PinnViews.byId.pantry.id, group: 'home', c: ['#A98BE0', '#6A47B5'], view: PinnViews.byId.pantry.id,
 g: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>' },
 { id: 'expense', group: 'finance', c: ['#F0706B', '#C23631'], view: 'finance', finance: true,
 g: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>' },
@@ -6345,7 +6345,7 @@ if (typeof after === 'function') after();
 }
 
 
-var KZ_TAP_SHEET = ['shopping', 'cook', 'cleaning', 'pantry', 'sos'];
+var KZ_TAP_SHEET = ['shopping', 'cook', 'cleaning', PinnViews.byId.pantry.id, 'sos'];
 function kzRun(id) {
 id = PINN_VOCAB.value('shortcut', id); 
 const a = kzApp(id);
@@ -6373,7 +6373,7 @@ case 'task': kzGo('tasks'); break;
 case 'event': kzGo('calendar'); break;
 case 'cook': kzGo('recipes'); break;
 case 'cleaning': kzGo('household'); break;
-case 'pantry': kzGo('pantry'); break;
+case PinnViews.byId.pantry.id: kzGo(PinnViews.byId.pantry.id); break;
 case 'expense': case 'income': case 'finance': kzGo('finance'); break;
 case 'sos': kzGo('family', () => famSetTab(famAddonTab('location') ? 'location' : 'overview')); break;
 }
@@ -6450,8 +6450,7 @@ resizeTimer = setTimeout(() => { if (kzRowsShown && kzRowMode() !== kzRowsShown)
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('shortcuts');
 
-;
-/* js/quickwindows.js */
+;/* js/quickwindows.js */
 
 
 var kzSheetApp = '';
@@ -6687,8 +6686,7 @@ Object.keys(keep).forEach(id => { const i = document.getElementById(id); if (i) 
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('quickwindows');
 
-;
-/* js/menubar.js */
+;/* js/menubar.js */
 
 
 const NB_MIN = 3;

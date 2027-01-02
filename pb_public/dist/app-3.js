@@ -1,4 +1,1957 @@
-/* js/kidsdata.js */
+/* js/calendarsources.js */
+
+
+
+
+function unfoldICS(text) {
+if (!text) return '';
+
+return text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '');
+}
+function unescapeICSText(s) {
+return (s || '').replace(/\\n/gi, ' ').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
+}
+const ICS_EVENT_COLOR = '#3E7CA6'; 
+
+
+function hexToRgba(hex, alpha) {
+const clean = hex.replace('#', '');
+const r = parseInt(clean.substring(0, 2), 16);
+const g = parseInt(clean.substring(2, 4), 16);
+const b = parseInt(clean.substring(4, 6), 16);
+return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+
+const PINN_CAL_PREFIX = 'pinn:';
+const PINN_CAL_COLORS = ['#2F4B41', '#3E7CA6', '#7A5C8E', '#B85C5C', '#B9842E', '#5C8A3E', '#2A9D8F', '#C0567A', '#D9822B', '#546E7A'];
+let pinnCals = [];
+function isPinnCalName(n) { return typeof n === 'string' && /^pinn:[a-z0-9]{15}$/.test(n); }
+function pinnCalByName(n) { return isPinnCalName(n) ? (pinnCals.find(c => PINN_CAL_PREFIX + c.id === n) || null) : null; }
+function readPinnCalsFromIcs(text) {
+const list = [];
+String(text || '').split(/\r?\n/).forEach(line => {
+if (line.indexOf('X-PINN-KALENDER:') !== 0) return;
+try { const c = JSON.parse(line.slice(16)); if (c && c.id) list.push(c); } catch (e) {   }
+});
+return list;
+}
+function setPinnCals(list) {
+
+const next = (Array.isArray(list) ? list : []).map(c => (window.PINN_API_KEYS ? PINN_API_KEYS.toNew(c) : c));
+const changed = JSON.stringify(next) !== JSON.stringify(pinnCals);
+pinnCals = next;
+if (changed) { try { renderPinnCalSettings(); } catch (e) {   } }
+}
+
+
+function pinnCalForSelected(c) { return !!(c && !c.shared && Array.isArray(c.members) && c.members.length); }
+function pinnCalMark(c) { return c.shared ? '' : pinnCalForSelected(c) ? '👥' : '🔒'; }
+
+function pinnCalViewOnly(name) { const c = pinnCalByName(name); return !!(c && c.viewOnly); }
+
+function calendarLabel(name) {
+const c = pinnCalByName(name);
+if (c) return c.name + (pinnCalMark(c) ? ' ' + pinnCalMark(c) : '') + (c.source === 'apple' ? ' · iCloud' : c.source === 'google' ? ' · Google' : '');
+return isPinnCalName(name) ? tk('cal.ownCalendar') : (name || '');
+}
+function calendarCount() { return appleCalendar.selectedCalendars.length + pinnCals.length; }
+
+function isMinorCalEvent(ev) { return !!(ev && (ev.pinnHoliday === 'schoolHoliday' || ev.pinnHoliday === 'school' || ev.pinnHoliday === 'schule')); }
+
+function calTopRank(ev) { return isMinorCalEvent(ev) || (ev && ev.pinnHoliday === 'trip') ? 1 : 0; }
+function minorSortWeight(a, b) { return calTopRank(b) - calTopRank(a); }
+
+function calEventStartMin(ev) {
+if (!ev || ev.fullDayFiller || !ev.time) return -1;
+const m = String(ev.time).match(/(\d{1,2})\D?(\d{2})/);
+return m ? (+m[1]) * 60 + (+m[2]) : -1;
+}
+function calEventEndMin(ev) {
+if (!ev || !ev.endTime) return 24 * 60;
+const m = String(ev.endTime).match(/(\d{1,2})\D?(\d{2})/);
+return m ? (+m[1]) * 60 + (+m[2]) : 24 * 60;
+}
+
+
+
+function calListCompare(a, b) {
+const w = minorSortWeight(a, b);
+if (w) return w;
+const sa = calEventStartMin(a), sb = calEventStartMin(b);
+if (sa !== sb) return sa - sb;
+const ea = calEventEndMin(a), eb = calEventEndMin(b);
+if (ea !== eb) return ea - eb;
+return String(a.title || '').localeCompare(String(b.title || ''));
+}
+
+
+function colorForCalendarEvent(ev) {
+if (ev && (ev.pinnHoliday === 'school' || ev.pinnHoliday === 'schule')) return ev.pinnColor || '#8E5BB5'; 
+if (ev && ev.pinnHoliday === 'trip') return ev.pinnColor || '#D9822B'; 
+if (ev && ev.pinnHoliday === 'addon') return ev.pinnColor || ICS_EVENT_COLOR; 
+if (ev && ev.pinnHoliday) return ev.pinnHoliday === 'schoolHoliday' ? '#2E9C7A' : '#C0392B'; 
+const pc = ev && pinnCalByName(ev.pinnCalName); 
+if (pc) return pc.color || ICS_EVENT_COLOR;
+if (ev && ev.pinnCalName && appleCalendar.calendarColors[ev.pinnCalName]) {
+return appleCalendar.calendarColors[ev.pinnCalName];
+}
+return ICS_EVENT_COLOR;
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('calendarsources');
+
+;/* js/icsparser.js */
+
+
+function parseICSDateField(line) {
+const idx = line.indexOf(':');
+if (idx === -1) return null;
+const params = line.slice(0, idx);
+const value = line.slice(idx + 1).trim();
+const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+if (!m) return null;
+const [, y, mo, d, hh, mi, ss, isUtc] = m;
+if (hh === undefined || /VALUE=DATE(?!-TIME)/.test(params)) {
+return { date: `${y}-${mo}-${d}`, time: null };
+}
+if (isUtc) {
+
+const dt = new Date(Date.UTC(+y, +mo - 1, +d, +hh, +mi, +(ss || 0)));
+const pad = n => String(n).padStart(2, '0');
+return { date: `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`, time: `${pad(dt.getHours())}:${pad(dt.getMinutes())}` };
+}
+
+
+
+return { date: `${y}-${mo}-${d}`, time: `${hh}:${mi}` };
+}
+function parseICSDuration(str) {
+
+const m = (str || '').match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/);
+if (!m) return 60;
+const days = parseInt(m[1] || '0', 10), hours = parseInt(m[2] || '0', 10), mins = parseInt(m[3] || '0', 10);
+return days * 1440 + hours * 60 + mins;
+}
+function toMinutes(hhmm) { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; }
+function pad2(n) { return String(n).padStart(2, '0'); }
+function parseRRule(str) {
+const rule = {};
+str.split(';').forEach(kv => { const [k, v] = kv.split('='); if (k) rule[k] = v; });
+return rule;
+}
+
+
+
+
+
+
+function expandRecurrence(base) {
+const rule = parseRRule(base.rrule);
+const freq = rule.FREQ;
+if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(freq)) return [base];
+const interval = parseInt(rule.INTERVAL || '1', 10) || 1;
+const count = rule.COUNT ? parseInt(rule.COUNT, 10) : null;
+let untilDate = null;
+if (rule.UNTIL) { const u = parseICSDateField('X:' + rule.UNTIL); if (u) untilDate = u.date; }
+const windowStart = new Date(); windowStart.setFullYear(windowStart.getFullYear() - 1);
+const windowEnd = new Date(); windowEnd.setFullYear(windowEnd.getFullYear() + 2);
+const [y, mo, d] = base.startDate.split('-').map(Number);
+let cur = new Date(y, mo - 1, d);
+const results = [];
+let n = 0;
+while (cur <= windowEnd && n < 500 && (!count || n < count)) {
+const curISO = `${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}-${pad2(cur.getDate())}`;
+if (untilDate && curISO > untilDate) break;
+const isExcluded = base.exdates && base.exdates.has(curISO);
+if (cur >= windowStart && !isExcluded) results.push({ ...base, startDate: curISO });
+n++;
+if (freq === 'DAILY') cur.setDate(cur.getDate() + interval);
+else if (freq === 'WEEKLY') cur.setDate(cur.getDate() + 7 * interval);
+else if (freq === 'MONTHLY') cur.setMonth(cur.getMonth() + interval);
+else if (freq === 'YEARLY') cur.setFullYear(cur.getFullYear() + interval);
+}
+return results;
+}
+function daysBetweenDateStrs(d1, d2) {
+const a = new Date(d1 + 'T00:00:00');
+const b = new Date(d2 + 'T00:00:00');
+return Math.round((b - a) / 86400000);
+}
+function addDaysToDateStr(dateStr, n) {
+const d = new Date(dateStr + 'T00:00:00');
+d.setDate(d.getDate() + n);
+return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+
+function expandMultiDaySpan(occ, spanDays, lastDayEndTime) {
+if (spanDays <= 0) return [occ];
+const results = [];
+for (let i = 0; i <= spanDays; i++) {
+const date = addDaysToDateStr(occ.startDate, i);
+let time, endTime, fullDayFiller = false;
+if (i === 0) {
+
+
+if (occ.time) { time = occ.time; endTime = '23:59'; }
+else { time = '06:00'; endTime = '22:00'; fullDayFiller = true; } 
+} else if (i === spanDays) {
+if (lastDayEndTime) { time = '00:00'; endTime = lastDayEndTime; }
+else { time = '06:00'; endTime = '22:00'; fullDayFiller = true; } 
+} else {
+
+
+
+
+
+time = '06:00';
+endTime = '22:00';
+fullDayFiller = true;
+}
+results.push({ ...occ, startDate: date, time, endTime, fullDayFiller });
+}
+return results;
+}
+function parseICS(icsText) {
+const lines = unfoldICS(icsText).split('\n');
+const bases = [];
+let cur = null;
+let inAlarm = false; 
+for (const rawLine of lines) {
+const line = rawLine.trim();
+if (line === 'BEGIN:VEVENT') { cur = {}; inAlarm = false; continue; }
+if (line === 'BEGIN:VALARM') { inAlarm = true; continue; }
+if (line === 'END:VALARM') { inAlarm = false; continue; }
+if (line === 'END:VEVENT') {
+if (cur && cur.dt) {
+const startMin = cur.dt.time ? toMinutes(cur.dt.time) : null;
+const startDateStr = cur.dt.date;
+const isAllDay = !cur.dt.time;
+let endDateStr = cur.dtend ? cur.dtend.date : startDateStr;
+
+
+
+if (isAllDay && cur.dtend && !cur.dtend.time && endDateStr !== startDateStr) {
+endDateStr = addDaysToDateStr(endDateStr, -1);
+}
+
+const spanDays = Math.max(0, Math.min(daysBetweenDateStrs(startDateStr, endDateStr), 13));
+const lastDayEndTime = (cur.dtend && cur.dtend.time) ? cur.dtend.time : null;
+let endTime = null;
+if (spanDays === 0) {
+if (cur.dtend && cur.dtend.time) endTime = cur.dtend.time;
+else if (cur.durationMin != null && startMin != null) {
+const endMin = Math.min(startMin + cur.durationMin, 1439);
+endTime = `${pad2(Math.floor(endMin / 60))}:${pad2(endMin % 60)}`;
+}
+}
+const base = {
+uid: cur.uid || (startDateStr + '-' + (cur.summary || '')),
+startDate: startDateStr,
+time: cur.dt.time,
+endTime,
+title: cur.summary || tk('common.untitled'),
+rrule: cur.rrule || null,
+exdates: cur.exdates || null,
+location: cur.location || '',
+description: cur.description || '',
+pinnHref: cur.pinnHref || '',
+pinnCalName: cur.pinnCalName || '',
+};
+const recurrences = base.rrule ? expandRecurrence(base) : [base];
+recurrences.forEach(occ => {
+expandMultiDaySpan(occ, spanDays, lastDayEndTime).forEach(o => {
+bases.push({
+id: 'ics-' + o.uid + '-' + o.startDate,
+date: o.startDate,
+time: o.time || '',
+endTime: o.endTime || null,
+title: o.title,
+memberId: null,
+location: o.location || '',
+description: o.description || '',
+fullDayFiller: o.fullDayFiller || false,
+pinnHref: o.pinnHref || '',
+pinnCalName: o.pinnCalName || '',
+isRecurring: !!o.rrule,
+});
+});
+});
+}
+cur = null;
+continue;
+}
+if (!cur) continue;
+if (inAlarm) continue; 
+if (line.startsWith('SUMMARY')) cur.summary = unescapeICSText(line.slice(line.indexOf(':') + 1));
+else if (line.startsWith('UID')) cur.uid = line.slice(line.indexOf(':') + 1);
+else if (line.startsWith('DTSTART')) cur.dt = parseICSDateField(line);
+else if (line.startsWith('DTEND')) cur.dtend = parseICSDateField(line);
+else if (line.startsWith('DURATION')) cur.durationMin = parseICSDuration(line.slice(line.indexOf(':') + 1));
+else if (line.startsWith('RRULE')) cur.rrule = line.slice(line.indexOf(':') + 1);
+else if (line.startsWith('EXDATE')) {
+const idx = line.indexOf(':');
+if (idx !== -1) {
+const paramsPart = line.slice(0, idx);
+const valuesPart = line.slice(idx + 1);
+if (!cur.exdates) cur.exdates = new Set();
+valuesPart.split(',').forEach(v => {
+const parsed = parseICSDateField(paramsPart + ':' + v.trim());
+if (parsed) cur.exdates.add(parsed.date);
+});
+}
+}
+else if (line.startsWith('LOCATION')) cur.location = unescapeICSText(line.slice(line.indexOf(':') + 1));
+else if (line.startsWith('DESCRIPTION')) cur.description = unescapeICSText(line.slice(line.indexOf(':') + 1));
+else if (line.startsWith('X-PINN-HREF')) cur.pinnHref = line.slice(line.indexOf(':') + 1).trim();
+else if (line.startsWith('X-PINN-CALNAME')) cur.pinnCalName = line.slice(line.indexOf(':') + 1).trim();
+}
+
+
+return bases;
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('icsparser');
+
+;/* js/timelayout.js */
+
+
+const CAL_STACK_STEP = 14; 
+const CAL_STACK_SPAN = 56; 
+let calLayoutSeq = 0; 
+ 
+function computeEventLayout(dayEvents) {
+const timed = dayEvents.filter(e => e.time).map(e => ({
+...e, startMin: toMinutes(e.time), endMin: e.endTime ? toMinutes(e.endTime) : Math.min(toMinutes(e.time) + 60, 1439),
+})).sort((a, b) => (a.startMin - b.startMin) || ((b.endMin - b.startMin) - (a.endMin - a.startMin)));
+const clusters = [];
+let current = [], currentEnd = -1;
+timed.forEach(ev => {
+ev._key = 'c' + (++calLayoutSeq);
+if (current.length === 0 || ev.startMin < currentEnd) {
+current.push(ev);
+currentEnd = Math.max(currentEnd, ev.endMin);
+} else {
+clusters.push(current);
+current = [ev];
+currentEnd = ev.endMin;
+}
+});
+if (current.length) clusters.push(current);
+clusters.forEach(cluster => {
+const placed = [];
+cluster.forEach(ev => {
+const under = placed.filter(p => p.startMin < ev.endMin && ev.startMin < p.endMin);
+ev._lvl = under.length ? Math.max(...under.map(p => p._lvl)) + 1 : 0;
+ev._under = under.map(p => p._key);
+placed.push(ev);
+});
+const depth = placed.reduce((n, ev) => Math.max(n, ev._lvl + 1), 1);
+
+cluster.forEach(ev => { ev._lvlCount = depth; ev._col = ev._lvl; ev._colCount = depth; });
+});
+return timed;
+}
+
+function calStackBox(ev) {
+const n = ev._lvlCount || 1;
+const step = n > 1 ? Math.min(CAL_STACK_STEP, CAL_STACK_SPAN / (n - 1)) : 0;
+const left = (ev._lvl || 0) * step;
+return { left, width: 100 - left };
+}
+
+function calStackCss(ev, gapPx, tint, line) {
+const box = calStackBox(ev);
+let css = `left:${box.left}%;width:calc(${box.width}% - ${gapPx}px);z-index:${1 + (ev._lvl || 0)};`;
+if (ev._lvl) css += `--cal-tint:${tint};--cal-line:${line};`;
+return css;
+}
+function calStackAttrs(ev) {
+return `data-cal-key="${ev._key}" data-cal-lvl="${ev._lvl || 0}" data-cal-under="${(ev._under || []).join(' ')}"`;
+}
+
+function calStackApply(block, ev, gapPx, tint, line) {
+block.style.cssText += ';' + calStackCss(ev, gapPx, tint, line);
+block.dataset.calKey = ev._key;
+block.dataset.calLvl = String(ev._lvl || 0);
+block.dataset.calUnder = (ev._under || []).join(' ');
+if (ev._lvl) block.classList.add('cal-stack');
+}
+
+
+
+function calStackTexts(root) {
+if (!root || !root.offsetHeight) return;
+const blocks = Array.from(root.querySelectorAll('[data-cal-key]'));
+if (!blocks.some(b => b.dataset.calUnder)) return;
+const byKey = new Map(blocks.map(b => [b.dataset.calKey, b]));
+const textBottom = (b) => {
+let max = 0;
+b.querySelectorAll('.cal-ev-txt').forEach(t => { max = Math.max(max, t.offsetTop + t.offsetHeight); });
+return max;
+};
+blocks
+.filter(b => b.dataset.calUnder)
+.sort((a, b) => Number(a.dataset.calLvl) - Number(b.dataset.calLvl))
+.forEach(b => {
+if (b.offsetParent === null) return;
+let need = 0;
+b.dataset.calUnder.split(' ').forEach(k => {
+const a = byKey.get(k);
+if (!a || a.offsetParent !== b.offsetParent) return;
+need = Math.max(need, a.offsetTop + textBottom(a) - b.offsetTop);
+});
+if (need <= 1) return;
+const cs = getComputedStyle(b);
+const pad = parseFloat(cs.paddingTop) || 0;
+const radius = parseFloat(cs.borderTopLeftRadius) || 6;
+const cut = Math.ceil(need + 1);
+b.style.paddingTop = (cut + pad) + 'px';
+b.style.clipPath = `inset(${cut}px 0 0 0 round ${radius}px)`;
+b.style.setProperty('--cal-push', cut + 'px');
+b.classList.add('cal-pushed');
+
+const want = textBottom(b) + (parseFloat(cs.paddingBottom) || 0) + 1;
+if (b.offsetHeight < want) b.style.height = want + 'px';
+});
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('timelayout');
+
+;/* js/eventdetails.js */
+
+
+
+
+let expandedEventEl = null;
+function attachLongPress(el, getEvent) {
+let timer = null;
+let startX = 0, startY = 0, moved = false;
+let fired = false;
+let ended = false; 
+const HOLD_MS = 480;
+const TOLERANCE = 12;
+el.addEventListener('pointerdown', (e) => {
+moved = false;
+fired = false;
+ended = false;
+startX = e.clientX; startY = e.clientY;
+clearTimeout(timer);
+ctArm(getEvent, el, e, () => { ended = true; fired = false; moved = true; clearTimeout(timer); });
+timer = setTimeout(() => {
+if (!moved) {
+fired = true;
+showEventDetail(getEvent(), el);
+ctHold(getEvent(), el, e);
+}
+}, HOLD_MS);
+});
+el.addEventListener('pointermove', (e) => {
+if (ended) return;
+if (Math.abs(e.clientX - startX) > TOLERANCE || Math.abs(e.clientY - startY) > TOLERANCE) {
+if (ctTryDrag(getEvent(), el, e, fired)) { ended = true; fired = false; }
+moved = true;
+clearTimeout(timer);
+}
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
+el.addEventListener(type, () => {
+clearTimeout(timer);
+
+
+
+if (fired) { armCloseOnNextInteraction(); fired = false; }
+});
+});
+
+el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function outsidePopoverPointerDown(e) {
+
+
+if (e.target.closest('#eventDetailPopover')) return;
+document.removeEventListener('pointerdown', outsidePopoverPointerDown, true);
+closeEventDetail();
+}
+function armCloseOnNextInteraction() {
+document.removeEventListener('pointerdown', outsidePopoverPointerDown, true);
+setTimeout(() => {
+document.addEventListener('pointerdown', outsidePopoverPointerDown, { capture: true });
+}, 80);
+}
+let eventDetailHideTimer = null;
+let currentDetailEvent = null;
+function showEventDetail(ev, anchorEl) {
+currentDetailEvent = ev;
+
+
+clearTimeout(eventDetailHideTimer);
+if (expandedEventEl && expandedEventEl !== anchorEl) expandedEventEl.classList.remove('event-expanded');
+expandedEventEl = anchorEl;
+anchorEl.classList.add('event-expanded');
+document.getElementById('eventDetailTitle').textContent = ev.title;
+const dateObj = new Date(ev.date + 'T00:00:00');
+const dateStr = dateObj.toLocaleDateString(sysLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const timeStr = ev.fullDayFiller || !ev.time ? tk('cal.allDay')
+: (ev.endTime ? tk('cal.timeRange', { from: ev.time, to: ev.endTime }) : tk('cal.timeAt', { time: ev.time }));
+document.getElementById('eventDetailWhen').textContent = `${dateStr} · ${timeStr}`;
+const locEl = document.getElementById('eventDetailLocation');
+if (ev.location) { locEl.textContent = '📍 ' + ev.location; locEl.classList.remove('hidden'); }
+else locEl.classList.add('hidden');
+const calNameEl = document.getElementById('eventDetailCalName');
+const viewOnly = pinnCalViewOnly(ev.pinnCalName); 
+if (ev.pinnCalName && (calendarCount() > 1 || viewOnly)) {
+calNameEl.textContent = '🗓 ' + calendarLabel(ev.pinnCalName) + (viewOnly ? ' · ' + tk('calForm.viewOnly') : '');
+calNameEl.classList.remove('hidden');
+} else {
+calNameEl.classList.add('hidden');
+}
+const descEl = document.getElementById('eventDetailDescription');
+if (ev.description) { descEl.textContent = localizeNotes(ev.description); descEl.classList.remove('hidden'); }
+else descEl.classList.add('hidden');
+
+
+const calDate = new Date(ev.date + 'T' + (ev.time || '00:00') + ':00');
+const coreDataSeconds = Math.floor(calDate.getTime() / 1000) - 978307200;
+document.getElementById('eventDetailCalendarLink').href = 'calshow:' + coreDataSeconds;
+const deleteBtn = document.getElementById('eventDetailDeleteBtn');
+const deleteStatus = document.getElementById('eventDetailDeleteStatus');
+deleteStatus.textContent = '';
+deleteBtn.disabled = false;
+deleteBtn.textContent = tk('event.delete');
+deleteBtn.classList.toggle('hidden', !ev.pinnHref || viewOnly);
+
+const isHoliday = !!ev.pinnHoliday;
+if (isHoliday) {
+calNameEl.textContent = ev.pinnBadge ? String(ev.pinnBadge) : ev.pinnHoliday === 'schoolHoliday' ? tk('event.badge.schoolHolidays') : ev.pinnHoliday === 'schule' ? tk('event.badge.school') : ev.pinnHoliday === 'trip' ? tk('event.badge.trip') : tk('event.badge.holiday');
+calNameEl.classList.remove('hidden');
+}
+renderEventDetailLinks(ev);
+const linkedApple = !!(pinnCalByName(ev.pinnCalName) && pinnCalByName(ev.pinnCalName).source === 'apple');
+document.getElementById('eventDetailCalendarLink').classList.toggle('hidden', isHoliday || (isPinnCalName(ev.pinnCalName) && !linkedApple)); 
+const editBtn = document.getElementById('eventDetailEditBtn');
+
+let evChatBtn = document.getElementById('eventDetailChatBtn');
+if (!evChatBtn && editBtn.parentElement) {
+evChatBtn = document.createElement('button'); evChatBtn.id = 'eventDetailChatBtn'; evChatBtn.type = 'button';
+evChatBtn.className = 'text-xs text-pine hover:underline font-medium mr-3';
+editBtn.parentElement.insertBefore(evChatBtn, editBtn);
+}
+if (evChatBtn) {
+evChatBtn.textContent = '💬 ' + tk('chat.discuss');
+evChatBtn.classList.toggle('hidden', isHoliday || !(typeof paCanShare === 'function' && paCanShare()));
+evChatBtn.onclick = () => paShare({ k: 'event', id: ev.date + '|' + (ev.title || ''), ti: (ev.title || '') + ' · ' + dateStr }, closeEventDetail);
+}
+editBtn.classList.toggle('hidden', isHoliday || viewOnly);
+const noButtons = isHoliday || (viewOnly && (!evChatBtn || evChatBtn.classList.contains('hidden')));
+if (editBtn.parentElement) editBtn.parentElement.classList.toggle('hidden', noButtons);
+const popover = document.getElementById('eventDetailPopover');
+popover.classList.remove('hidden');
+popover.scrollTop = 0;
+const rect = anchorEl.getBoundingClientRect();
+const popW = 288;
+let left = rect.left + rect.width / 2 - popW / 2;
+left = Math.max(8, Math.min(left, window.innerWidth - popW - 8));
+let top = rect.bottom + 10;
+
+const height = popover.offsetHeight;
+if (top + height > window.innerHeight - 8) top = rect.top - 10 - height; 
+top = Math.max(8, Math.min(top, window.innerHeight - height - 8));
+popover.style.left = left + 'px';
+popover.style.top = top + 'px';
+requestAnimationFrame(() => popover.classList.add('open'));
+}
+
+
+function renderEventDetailLinks(ev) {
+const box = document.getElementById('eventDetailLinks');
+if (!box) return;
+const links = [];
+const canLists = isViewAllowed('lists') && !isCurrentUserGuest();
+if (ev.pinnHoliday === 'trip' && ev.pinnTripList) {
+if (canLists) links.push(['list', tk('event.link.packList'), ev.pinnTripList]);
+links.push(['wx', tk('event.link.tripWeather'), ev.pinnTripList]);
+} else if (!ev.pinnHoliday && canLists && calTravelKind(ev.title)) {
+const r = calEventRange(ev);
+const have = calPackListForRange(r.from, r.to);
+if (have) links.push(['list', tk('event.link.packList'), have.id]);
+else links.push(['new', tk('event.link.newPackList'), '']);
+}
+
+const own = typeof paCallAll === 'function' ? paCallAll('event.links', ev).flat().filter(x => x && x.label && (x.href || typeof x.run === 'function')) : [];
+box.innerHTML = links.map(([k, label, id]) => `<button type="button" class="ev-link-btn" data-evlink="${k}" data-id="${escapeHtml(id)}">${escapeHtml(label)}</button>`).join('')
++ own.map((x, i) => (x.href ? `<a class="ev-link-btn" href="${famAttr(x.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.label)}</a>` : `<button type="button" class="ev-link-btn" data-evown="${i}">${escapeHtml(x.label)}</button>`)).join('');
+box.classList.toggle('hidden', !links.length && !own.length);
+box.querySelectorAll('[data-evown]').forEach(b => b.addEventListener('click', () => { closeEventDetail(); own[Number(b.dataset.evown)].run(); }));
+box.querySelectorAll('[data-evlink]').forEach(b => b.addEventListener('click', () => {
+const k = b.dataset.evlink, id = b.dataset.id;
+closeEventDetail();
+if (k === 'list') { setView('lists'); lsOpenList(id); }
+else if (k === 'wx') wxOpen(id);
+else if (k === 'new') {
+const r = calEventRange(ev);
+lsStartPackFromEvent({ title: ev.title, from: r.from, until: r.to, place: ev.location || '', kind: calTravelKind(ev.title) });
+}
+}));
+}
+function closeEventDetail() {
+const popover = document.getElementById('eventDetailPopover');
+popover.classList.remove('open');
+document.removeEventListener('pointerdown', outsidePopoverPointerDown, true);
+clearTimeout(eventDetailHideTimer);
+eventDetailHideTimer = setTimeout(() => popover.classList.add('hidden'), 160);
+if (expandedEventEl) { expandedEventEl.classList.remove('event-expanded'); expandedEventEl = null; }
+}
+document.getElementById('closeEventDetailBtn').addEventListener('click', (e) => {
+e.stopPropagation();
+closeEventDetail();
+});
+document.getElementById('eventDetailDeleteBtn').addEventListener('click', async (e) => {
+e.stopPropagation();
+const ev = currentDetailEvent;
+if (!ev || !ev.pinnHref || pinnCalViewOnly(ev.pinnCalName)) return;
+
+if (ev.isRecurring && !confirm(tk('event.confirmDeleteSeries', { title: ev.title }))) return;
+undoBegin(ev.title);
+
+
+
+queueEventDelete(ev.pinnHref);
+closeEventDetail();
+rebuildEvents();
+renderCalendar();
+renderTasks();
+await flushOutbox();
+notifyIfQueuedOffline();
+});
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('eventdetails');
+
+;/* js/calendarfile.js */
+
+
+var icsLastParsedAt = 0;
+async function syncAppleCalendarFile(showErrors) {
+try {
+const res = await apiFetch(ICS_URL + '?t=' + Date.now(), { cache: 'no-store' });
+if (!res.ok) throw new Error('HTTP ' + res.status);
+const text = await res.text();
+
+
+if (!showErrors && text === icsCacheText && icsLastParsedAt && Date.now() - icsLastParsedAt < 10 * 60 * 1000) {
+lastIcsSync = new Date();
+updateCalendarSyncStatus();
+return;
+}
+eventsServer = parseICS(text);
+setPinnCals(readPinnCalsFromIcs(text));
+icsLastParsedAt = Date.now();
+if (text !== icsCacheText) { icsCacheText = text; writeIcsCache(text); }
+rebuildEvents();
+lastIcsSync = new Date();
+updateCalendarSyncStatus();
+renderCalendar();
+renderTasks();
+} catch (err) {
+console.error('Import of the Apple calendar failed', err);
+
+if (!icsCacheText) {
+const cached = await readIcsCache();
+if (cached) {
+icsCacheText = cached;
+try { eventsServer = parseICS(cached); } catch (e) { eventsServer = []; }
+setPinnCals(readPinnCalsFromIcs(cached));
+}
+}
+rebuildEvents();
+renderCalendar();
+renderTasks();
+if (showErrors) updateCalendarSyncStatus(err);
+}
+}
+
+
+var calOpenSyncAt = 0;
+async function calSyncOnOpen() {
+if (document.visibilityState !== 'visible' || navigator.onLine === false || Date.now() - calOpenSyncAt < 3 * 60 * 1000) return;
+calOpenSyncAt = Date.now();
+try {
+const res = await apiFetch('/api/pinn/calendar/opened', { method: 'POST' });
+const body = res.ok ? await res.json() : {};
+if (body.synced) await syncAppleCalendarFile(false);
+} catch (err) {   }
+}
+function updateCalendarSyncStatus(err) {
+const el = document.getElementById('icsSyncStatus');
+if (!el) return;
+if (err) {
+el.textContent = tk('cal.icsFailed', { error: err.message });
+el.classList.add('text-red-500');
+} else {
+el.textContent = lastIcsSync
+? tk('cal.icsLoaded', { time: lastIcsSync.toLocaleTimeString(sysLocale(), { hour: '2-digit', minute: '2-digit' }), n: events.length })
+: tk('common.notLoadedYet');
+el.classList.remove('text-red-500');
+}
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('calendarfile');
+
+;/* js/weather.js */
+
+
+var weatherLoading = false;
+
+var LS_WX_PLACES = 'pinn.weatherPlaces';
+var wxPlaces = []; 
+var wxCityWeather = {}; 
+
+
+var WX_FORMER_ROW_KEYS = { auf: 'sunrise', unter: 'sunset', tag: 'isDay' };
+function wxDataNew(v) {
+const K = window.PINN_API_KEYS;
+const fix = (x) => {
+if (Array.isArray(x)) return x.map(fix);
+if (!x || typeof x !== 'object') return x;
+const out = {};
+Object.keys(x).forEach(k => { const n = Object.prototype.hasOwnProperty.call(WX_FORMER_ROW_KEYS, k) ? WX_FORMER_ROW_KEYS[k] : k; out[n] = fix(x[k]); });
+return out;
+};
+try { return fix(K ? K.deepNew(v) : v); } catch (e) { return v; }
+}
+async function fetchWeather() {
+if (weatherLoading) return;
+const loggedIn = !!(pb && pb.authStore && pb.authStore.token);
+const payload = {};
+if (!loggedIn) {
+const dash = readDashboardConfig();
+if (!dash) return;
+payload.key = dash.key;
+}
+let fallback = null;
+try { fallback = weatherLocation; } catch (e) { fallback = null; }
+if (!homeInfo && fallback && fallback.lat != null && fallback.lon != null) {
+payload.lat = fallback.lat;
+payload.lon = fallback.lon;
+}
+weatherLoading = true;
+try {
+const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+const res = loggedIn ? await apiFetch('/api/pinn/residence/weather', opts) : await fetch('/api/pinn/residence/weather', opts);
+if (res.status === 404) throw new Error(tk('weather.hookMissing'));
+const data = await res.json();
+
+if (data.noPlace) {
+weatherNoLocation = true;
+weatherData = null;
+} else if (data.error || !data.current) {
+throw new Error(data.error || tk('weather.noWeatherData'));
+} else {
+const c = data.current;
+weatherData = c.temp != null ? { temp: c.temp, code: c.code, uv: c.uv, feels: c.feels, wind: c.wind, humidity: c.humidity } : null;
+
+weatherDaily = wxBuildDaily(data, (fallback && fallback.label) || '');
+paCall('house.weatherChanged'); 
+try { localStorage.setItem(LS_WEATHER_DAILY, JSON.stringify(weatherDaily)); } catch (e) {   }
+weatherNoLocation = false;
+}
+} catch (err) {
+console.error('Weather request failed', err);
+} finally {
+weatherLoading = false;
+}
+tickClock();
+if (dashClockTimer) tickDashboardClock();
+renderWeatherTile();
+try { const ov = document.getElementById('wxOverlay'); if (ov && !ov.classList.contains('hidden') && wxState.place === 'home') wxRender(); } catch (e) {   }
+}
+
+
+
+
+
+function wxBuildDaily(data, label) {
+const d = data || {};
+const c = d.current || null;
+return {
+label: d.city || label || '',
+ts: Date.now(),
+source: 'qweather',
+current: c ? { temp: c.temp, code: c.code, uv: c.uv, feels: c.feels, wind: c.wind, humidity: c.humidity } : null,
+days: (Array.isArray(d.days) ? d.days : []).map(x => Object.assign({}, x, { date: String(x.date) })),
+past: (Array.isArray(d.past) ? d.past : []).map(x => ({ date: String(x.date), mm: x.mm, max: x.max, min: x.min })),
+aqi: (d.aqi && typeof d.aqi === 'object') ? d.aqi : null,
+warnings: (Array.isArray(d.warnings) ? d.warnings : []).filter(w => w && (w.title || w.text || w.headline || w.description || w.instruction)).slice(0, 4),
+pastSince: d.pastSince || '',
+attribution: d.attribution || 'QWeather',
+};
+}
+
+function wxNormalizeDaily(d) {
+if (!d) return d;
+if (!Array.isArray(d.days)) d.days = [];
+if (!Array.isArray(d.past)) d.past = [];
+d.aqi = (d.aqi && typeof d.aqi === 'object') ? d.aqi : null;
+d.warnings = (Array.isArray(d.warnings) ? d.warnings : []).filter(w => w && (w.title || w.text || w.headline || w.description || w.instruction)).slice(0, 4);
+d.pastSince = d.pastSince || '';
+d.attribution = d.attribution || 'QWeather';
+d.source = 'qweather';
+return d;
+}
+ 
+async function fetchWeatherCity(place) {
+if (!place || place.lat == null || place.lon == null) return null;
+const id = String(place.id != null ? place.id : (place.lat + ',' + place.lon));
+const old = wxCityWeather[id];
+if (old && Date.now() - (Number(old.ts) || 0) < 30 * 60 * 1000) return old;
+const res = await apiFetch('/api/pinn/residence/weather', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: place.lat, lon: place.lon }) });
+const body = await res.json().catch(() => ({}));
+if (!res.ok || body.error || !body.current) throw new Error(body.error || tk('weather.noWeatherData'));
+const daily = wxBuildDaily(body, place.title || '');
+daily.label = daily.label || place.title || '';
+wxCityWeather[id] = daily;
+return daily;
+}
+
+
+function wxPlacesRead() {
+try {
+const c = JSON.parse(localStorage.getItem(LS_WX_PLACES) || 'null');
+if (Array.isArray(c)) wxPlaces = c.filter(p => p && p.title);
+} catch (e) { wxPlaces = []; }
+return wxPlaces;
+}
+function wxPlacesWrite(list) {
+wxPlaces = (Array.isArray(list) ? list : []).filter(p => p && p.title).map(p => Object.assign({}, p, {
+id: String(p.id != null ? p.id : (p.lat + ',' + p.lon)),
+}));
+try { localStorage.setItem(LS_WX_PLACES, JSON.stringify(wxPlaces)); } catch (e) {   }
+return wxPlaces;
+}
+async function wxPlacesLoad() {
+wxPlacesRead();
+try {
+const res = await apiFetch('/api/pinn/residence/weather-places', { cache: 'no-store' });
+if (res.status === 404) return wxPlaces; 
+const body = await res.json().catch(() => ({}));
+if (Array.isArray(body.places)) wxPlacesWrite(body.places);
+} catch (e) {   }
+return wxPlaces;
+}
+async function wxPlacesAdd(place) {
+const res = await apiFetch('/api/pinn/residence/weather-places', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: place.title, addition: place.addition || '', lat: place.lat, lon: place.lon, country: place.country || '' }) });
+const body = await res.json().catch(() => ({}));
+
+if (res.status === 404) {
+const id = String(place.id != null ? place.id : (place.lat + ',' + place.lon));
+const list = wxPlacesRead().filter(p => String(p.id) !== id);
+list.push(Object.assign({}, place, { id: id }));
+wxPlacesWrite(list);
+return wxPlaces;
+}
+if (!res.ok || body.error) throw new Error(body.error || tk('common.saveFailed'));
+if (Array.isArray(body.places)) wxPlacesWrite(body.places);
+else await wxPlacesLoad();
+return wxPlaces;
+}
+async function wxPlacesRemove(id) {
+const res = await apiFetch('/api/pinn/residence/weather-places/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
+const body = await res.json().catch(() => ({}));
+if (res.status === 404) return wxPlacesWrite(wxPlacesRead().filter(p => String(p.id) !== String(id)));
+if (!res.ok || body.error) throw new Error(body.error || tk('common.removeFailed'));
+if (Array.isArray(body.places)) wxPlacesWrite(body.places);
+else await wxPlacesLoad();
+return wxPlaces;
+}
+
+function initWeather() {
+fetchWeather();
+wxPlacesLoad();
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('weather');
+
+;/* js/residence.js */
+
+
+
+
+var LS_HOME = 'pinn.home'; 
+var LS_HOME_STATE = 'pinn.homeState'; 
+var homeInfo = null; 
+var homeOptions = null; 
+var homeCanEdit = false;
+var homeServerMissing = false;
+var homeLoading = false;
+
+var HOME_STATES_CN = {
+'CN-AH': ['安徽省', 'Anhui'], 'CN-BJ': ['北京市', 'Beijing'], 'CN-CQ': ['重庆市', 'Chongqing'], 'CN-FJ': ['福建省', 'Fujian'],
+'CN-GD': ['广东省', 'Guangdong'], 'CN-GS': ['甘肃省', 'Gansu'], 'CN-GX': ['广西壮族自治区', 'Guangxi'], 'CN-GZ': ['贵州省', 'Guizhou'],
+'CN-HA': ['河南省', 'Henan'], 'CN-HB': ['湖北省', 'Hubei'], 'CN-HE': ['河北省', 'Hebei'], 'CN-HI': ['海南省', 'Hainan'],
+'CN-HK': ['香港特别行政区', 'Hong Kong'], 'CN-HL': ['黑龙江省', 'Heilongjiang'], 'CN-HN': ['湖南省', 'Hunan'],
+'CN-JL': ['吉林省', 'Jilin'], 'CN-JS': ['江苏省', 'Jiangsu'], 'CN-JX': ['江西省', 'Jiangxi'], 'CN-LN': ['辽宁省', 'Liaoning'],
+'CN-MO': ['澳门特别行政区', 'Macao'], 'CN-NM': ['内蒙古自治区', 'Inner Mongolia'], 'CN-NX': ['宁夏回族自治区', 'Ningxia'],
+'CN-QH': ['青海省', 'Qinghai'], 'CN-SC': ['四川省', 'Sichuan'], 'CN-SD': ['山东省', 'Shandong'], 'CN-SH': ['上海市', 'Shanghai'],
+'CN-SN': ['陕西省', 'Shaanxi'], 'CN-SX': ['山西省', 'Shanxi'], 'CN-TJ': ['天津市', 'Tianjin'], 'CN-TW': ['台湾省', 'Taiwan'],
+'CN-XJ': ['新疆维吾尔自治区', 'Xinjiang'], 'CN-XZ': ['西藏自治区', 'Tibet'], 'CN-YN': ['云南省', 'Yunnan'], 'CN-ZJ': ['浙江省', 'Zhejiang'],
+};
+
+
+function homeStatesOfCountry() {
+return homeCountry() === 'CN' ? HOME_STATES_CN : {};
+}
+
+var HOME_COUNTRIES = (function () {
+var all = {};
+Object.keys(HOME_STATES_CN).forEach(function (k) { all[k] = HOME_STATES_CN[k][0]; });
+if (typeof Proxy !== 'function') return all;
+
+return new Proxy(all, {
+ownKeys: function () { return Object.keys(homeStatesOfCountry()); },
+getOwnPropertyDescriptor: function (t, k) {
+if (Object.prototype.hasOwnProperty.call(all, k)) return { value: all[k], enumerable: true, configurable: true, writable: true };
+return undefined;
+},
+get: function (t, k) { return all[k]; },
+});
+})();
+
+function homeCountry() {
+const c = String((homeInfo && homeInfo.country) || '').toUpperCase();
+if (c) return c;
+try { if (window.PINN_REGION && PINN_REGION.countryCode) return String(PINN_REGION.countryCode).toUpperCase(); } catch (e) {   }
+return '';
+}
+
+var HOME_FORMER_KEYS = { calendar: 'kalender' };
+
+function homeWithFormer(o) {
+try { if (o && window.PINN_API_KEYS) PINN_API_KEYS.formerGetters(o, 0, HOME_FORMER_KEYS); } catch (e) {   }
+return o;
+}
+
+function homeCacheNew(c) {
+if (!c || typeof c !== 'object' || c.family !== undefined || c.familie === undefined) return c;
+const K = window.PINN_API_KEYS;
+const conv = (o) => {
+if (!o || !K) return o || null;
+
+const c = Object.assign({}, o);
+if (c.kalender && !c.calendar) { c.calendar = c.kalender; delete c.kalender; }
+return K.deepNew(c);
+};
+return { family: c.familie, home: conv(c.zuhause), options: conv(c.optionen), canEdit: !!c.darf, ts: c.ts };
+}
+function homeLoadCache(familyId) {
+homeInfo = null;
+homeOptions = null;
+if (!familyId) return;
+try {
+const c = homeCacheNew(JSON.parse(localStorage.getItem(LS_HOME) || 'null'));
+if (c && c.family === familyId) {
+homeInfo = homeWithFormer(c.home || null);
+homeOptions = homeWithFormer(c.options || null);
+homeCanEdit = !!c.canEdit;
+}
+} catch (e) {   }
+}
+function homeWriteCache(familyId) {
+try { localStorage.setItem(LS_HOME, JSON.stringify({ family: familyId, home: homeInfo, options: homeOptions, canEdit: homeCanEdit, ts: Date.now() })); } catch (e) {   }
+}
+function homeState() {
+const s = (homeOptions && homeOptions.state) || (homeInfo && homeInfo.state) || '';
+if (s) return s;
+
+return homeLocalState();
+}
+
+function homeLocalState() {
+try {
+const o = JSON.parse(localStorage.getItem(LS_HOME_STATE) || 'null');
+if (o && typeof o.state === 'string' && o.state) return o.state;
+} catch (e) {   }
+return '';
+}
+function homeSaveLocalState(code) {
+try {
+if (code) localStorage.setItem(LS_HOME_STATE, JSON.stringify({ state: code, ts: Date.now() }));
+else localStorage.removeItem(LS_HOME_STATE);
+} catch (e) {   }
+}
+
+function homeApply(body, familyId) {
+const before = JSON.stringify([homeInfo, homeOptions]);
+homeInfo = homeWithFormer(body && body.home ? body.home : null);
+homeOptions = homeWithFormer(body && body.options ? body.options : null);
+if (body && typeof body.canEdit === 'boolean') homeCanEdit = body.canEdit;
+
+const st = (homeOptions && homeOptions.state) || (homeInfo && homeInfo.state) || '';
+if (st) homeSaveLocalState(st);
+homeWriteCache(familyId);
+if (before !== JSON.stringify([homeInfo, homeOptions])) homeChanged();
+else { try { renderHomeSettings(); } catch (e) {   } }
+}
+
+document.addEventListener('change', (ev) => {
+const el = ev.target;
+if (!el || el.id !== 'homeStateSelect') return;
+homeSaveLocalState(String(el.value || ''));
+hcInvalidate();
+try { rebuildEvents(); renderCalendar(); } catch (e) {   }
+});
+function homeChanged() {
+initWeather();
+hcInvalidate();
+hcLoadSchoolHolidays(false);
+try { rebuildEvents(); renderCalendar(); } catch (e) {   }
+try { renderHomeSettings(); } catch (e) {   }
+try { renderWeatherTile(); } catch (e) {   }
+try { if (kidPageMemberId) renderKidPage(); } catch (e) {   }
+try { paCall('location.homeChanged'); } catch (e) {   }
+}
+async function loadHome() {
+const fam = outboxFamily();
+if (!fam || homeLoading) return;
+homeLoading = true;
+try {
+const res = await apiFetch('/api/pinn/residence', { cache: 'no-store' });
+if (res.status === 404) { homeServerMissing = true; try { renderHomeSettings(); } catch (e) {   } return; }
+if (!res.ok) return;
+const body = await res.json();
+homeServerMissing = false;
+homeApply(body, fam);
+} catch (e) {
+ 
+} finally {
+homeLoading = false;
+}
+}
+ 
+function sunTimesFor(date, lat, lon) {
+const rad = Math.PI / 180;
+const noonMs = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+const n = Math.round(noonMs / 86400000 + 2440587.5 - 2451545.0);
+const jStar = n - lon / 360;
+const M = ((357.5291 + 0.98560028 * jStar) % 360 + 360) % 360;
+const Mr = M * rad;
+const C = 1.9148 * Math.sin(Mr) + 0.02 * Math.sin(2 * Mr) + 0.0003 * Math.sin(3 * Mr);
+const L = (M + C + 180 + 102.9372) % 360;
+const Lr = L * rad;
+const jTransit = 2451545.0 + jStar + 0.0053 * Math.sin(Mr) - 0.0069 * Math.sin(2 * Lr);
+const sinD = Math.sin(Lr) * Math.sin(23.4397 * rad);
+const cosD = Math.cos(Math.asin(sinD));
+const cosW = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * sinD) / (Math.cos(lat * rad) * cosD);
+if (cosW > 1 || cosW < -1) return { sunrise: null, sunset: null, polar: cosW > 1 ? 'night' : 'day' };
+const w = Math.acos(cosW) / rad;
+const toDate = (J) => new Date((J - 2440587.5) * 86400000);
+return { sunrise: toDate(jTransit - w / 360), sunset: toDate(jTransit + w / 360) };
+}
+function homeSunTimes(date) {
+if (!homeInfo || !isFinite(homeInfo.lat) || !isFinite(homeInfo.lon)) return null;
+const st = sunTimesFor(date || new Date(), Number(homeInfo.lat), Number(homeInfo.lon));
+
+Object.defineProperties(st, { auf: { get() { return this.sunrise; } }, unter: { get() { return this.sunset; } } });
+return st;
+}
+function homeFmtTime(d) { return d ? d.toLocaleTimeString(PINN_I18N.language.locale, { hour: '2-digit', minute: '2-digit' }) : '–'; }
+function homeSunLine(date) {
+const st = homeSunTimes(date);
+if (!st || !st.sunrise) return '';
+return `🌅 ${homeFmtTime(st.sunrise)} · 🌇 ${homeFmtTime(st.sunset)}`;
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('residence');
+
+;/* js/holidays.js */
+
+
+ 
+var hcSig = '';
+var hcList = [];
+var hcLoadingSchool = false;
+function hcInvalidate() { hcSig = ''; }
+ 
+
+var HC_LUNAR = [
+0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
+0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,0x0d520,
+];
+
+var HC_TERMS = [0,21208,42467,63836,85337,107014,128867,150921,173149,195551,218072,240693,263343,285989,308563,331033,353350,375494,397447,419210,440795,462224,483532,504758];
+function hcLunarLeapMonth(y) { return HC_LUNAR[y - 1900] & 0xf; }
+function hcLunarLeapDays(y) { return hcLunarLeapMonth(y) ? ((HC_LUNAR[y - 1900] & 0x10000) ? 30 : 29) : 0; }
+function hcLunarMonthDays(y, m) { return (HC_LUNAR[y - 1900] & (0x10000 >> m)) ? 30 : 29; }
+function hcLunarYearDays(y) {
+let sum = 348;
+for (let i = 0x8000; i > 0x8; i >>= 1) sum += (HC_LUNAR[y - 1900] & i) ? 1 : 0;
+return sum + hcLunarLeapDays(y);
+}
+
+function hcLunarToSolar(y, m, d, leap) {
+if (y < 1900 || y > 2100) return '';
+let offset = 0;
+for (let i = 1900; i < y; i++) offset += hcLunarYearDays(i);
+const lm = hcLunarLeapMonth(y);
+for (let i = 1; i < m; i++) {
+offset += hcLunarMonthDays(y, i);
+if (lm > 0 && i === lm) offset += hcLunarLeapDays(y);
+}
+if (leap) offset += hcLunarMonthDays(y, m);
+offset += d - 1;
+const t = new Date(Date.UTC(1900, 0, 31) + offset * 86400000);
+return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
+}
+
+function hcTermDay(y, n) {
+const t = new Date((31556925974.7 * (y - 1900) + HC_TERMS[n] * 60000) + Date.UTC(1900, 0, 6, 2, 5));
+return t.getUTCDate();
+}
+
+function hcShift(iso, n) {
+const p = String(iso).split('-');
+const t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) + n * 86400000);
+return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
+}
+
+function hcAppIsZh() {
+try { return !!(window.PINN_I18N && PINN_I18N.current === 'zh'); } catch (e) { return false; }
+}
+
+
+function hcCnPublicHolidays(y) {
+if (y < 1901 || y > 2100) return [];
+const zh = hcAppIsZh();
+const nm = (a, b) => (zh ? a : b);
+const cny = hcLunarToSolar(y, 1, 1, false);
+if (!cny) return [];
+const rows = [
+[y + '-01-01', nm('元旦', "New Year's Day")],
+[hcShift(cny, -1), nm('除夕', "Chinese New Year's Eve")],
+[cny, nm('春节', 'Spring Festival')],
+[hcShift(cny, 1), nm('春节', 'Spring Festival')],
+[hcShift(cny, 2), nm('春节', 'Spring Festival')],
+[y + '-04-' + pad2(hcTermDay(y, 6)), nm('清明节', 'Qingming Festival')],
+[y + '-05-01', nm('劳动节', 'Labour Day')],
+[y + '-05-02', nm('劳动节', 'Labour Day')],
+[hcLunarToSolar(y, 5, 5, false), nm('端午节', 'Dragon Boat Festival')],
+[hcLunarToSolar(y, 8, 15, false), nm('中秋节', 'Mid-Autumn Festival')],
+[y + '-10-01', nm('国庆节', 'National Day')],
+[y + '-10-02', nm('国庆节', 'National Day')],
+[y + '-10-03', nm('国庆节', 'National Day')],
+];
+
+const byDate = new Map();
+rows.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r[0])).forEach(r => {
+const old = byDate.get(r[0]);
+byDate.set(r[0], old ? { date: r[0], name: old.name + ' · ' + r[1], regional: false } : { date: r[0], name: r[1], regional: false });
+});
+return Array.from(byDate.values()).sort((a, b) => (a.date < b.date ? -1 : (a.date > b.date ? 1 : 0)));
+}
+
+function hcHolidayData(y) {
+try {
+const list = typeof paCall === 'function' ? paCall('cnfest.holidays', y) : undefined;
+if (Array.isArray(list) && list.length) {
+
+return list.filter(h => h && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date || '')) && h.isOff !== false)
+.map(h => ({ date: h.date, name: String(h.name || ''), regional: false }));
+}
+} catch (e) {   }
+return hcCnPublicHolidays(y);
+}
+function hcPublicHolidays(y) {
+return hcHolidayData(y);
+}
+
+function hcMakeupWorkdays(y) {
+try {
+const list = typeof paCall === 'function' ? paCall('cnfest.makeupWorkdays', y) : undefined;
+if (Array.isArray(list)) return list.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)));
+} catch (e) {   }
+return [];
+}
+
+
+
+function hcSchoolBreaks(y) {
+const zh = hcAppIsZh();
+return [
+{ name: zh ? '寒假（估算）' : 'Winter break (est.)', from: y + '-01-15', until: y + '-02-15' },
+{ name: zh ? '暑假（估算）' : 'Summer break (est.)', from: y + '-07-01', until: y + '-08-31' },
+];
+}
+
+
+
+async function hcLoadSchoolHolidays(force) {
+hcLoadingSchool = false;
+hcInvalidate();
+return undefined;
+}
+function hcFmtDate(d) {
+const p = String(d).split('-');
+if (p.length !== 3) return d;
+try { return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(sysLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return `${p[2]}.${p[1]}.${p[0]}`; }
+}
+
+function homeStateLabel(bl) {
+
+if (typeof HOME_STATES_CN !== 'undefined' && HOME_STATES_CN[bl]) {
+return hcAppIsZh() ? HOME_STATES_CN[bl][0] : HOME_STATES_CN[bl][1];
+}
+return ((typeof HOME_COUNTRIES !== 'undefined' && HOME_COUNTRIES[bl]) || bl);
+}
+
+function hcCountry() {
+if (typeof homeCountry === 'function') { const c = homeCountry(); if (c) return c; }
+
+const bl = homeState();
+if (bl && /^CN-/.test(bl)) return 'CN';
+try { if (window.PINN_REGION && PINN_REGION.countryCode) return String(PINN_REGION.countryCode).toUpperCase(); } catch (e) {   }
+return '';
+}
+
+function homeCalendarEvents() {
+const bl = homeState();
+const country = hcCountry();
+const isCn = country === 'CN';
+
+if (!bl && !isCn) return [];
+const o = homeOptions || {};
+const showHol = o.holidays !== false, showSchool = o.schoolHolidays !== false;
+if (!showHol && !showSchool) return [];
+const y = new Date().getFullYear();
+const sig = [bl, country, showHol, showSchool, y].join('|');
+if (sig === hcSig) return hcList;
+const land = homeStateLabel(bl);
+
+const descHol = isCn
+? (hcAppIsZh() ? '中国法定假日' : 'Statutory holidays of China')
+: '';
+const descSchool = isCn
+? (hcAppIsZh() ? '寒暑假估算，非官方校历' : 'Estimated winter/summer break, not an official school calendar')
+: '';
+const mk = (id, date, title, desc, kind) => ({
+id, date, time: '', endTime: null, title, memberId: null, location: '', description: desc,
+fullDayFiller: false, pinnHref: '', pinnCalName: '', isRecurring: false, pinnHoliday: kind,
+});
+const out = [];
+if (showHol) {
+for (let yy = y - 1; yy <= y + 2; yy++) {
+const list = isCn ? hcPublicHolidays(yy) : [];
+list.forEach(h => out.push(mk('pinn-ft-' + h.date, h.date, h.name, descHol, 'publicHoliday')));
+}
+}
+if (showSchool && isCn) {
+const seen = new Set();
+for (let yy = y - 1; yy <= y + 2; yy++) {
+hcSchoolBreaks(yy).forEach(f => {
+const sk = f.from + '|' + f.name;
+if (seen.has(sk) || !f.from || !f.until) return;
+seen.add(sk);
+const desc = tk('holiday.school', { state: land, from: hcFmtDate(f.from), to: hcFmtDate(f.until) });
+let d = f.from, guard = 0;
+while (d <= f.until && guard++ < 120) {
+out.push(mk('pinn-sf-' + d + '-' + sk, d, f.name, desc, 'schoolHoliday'));
+d = addDaysToDateStr(d, 1);
+}
+});
+}
+}
+hcSig = sig;
+hcList = out;
+return out;
+}
+
+
+
+document.addEventListener('pinn-cnfest-updated', function () {
+hcSig = '';
+try { rebuildEvents(); renderCalendar(); } catch (e) {   }
+});
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('holidays');
+
+;/* js/members.js */
+
+
+
+
+function memberById(id) { return members.find(m => m.id === id); }
+
+
+function assignLang() { try { return (PINN_I18N.language && PINN_I18N.language.code) || 'zh'; } catch (e) { return 'zh'; } }
+function parseAssignLine(text) { return PINN_TEXTKERN.assign.parse(text); }
+
+function buildAssignLine(names) { return PINN_TEXTKERN.assign.line(assignLang(), names); }
+
+function membersOfAssignLine(text) {
+const a = parseAssignLine(text);
+if (!a.found) return [];
+if (a.all) return members;
+return members.filter(m => a.names.includes(String(memberLabelRaw(m) || '').toLowerCase()) || a.names.includes(String(m.name || '').toLowerCase()));
+}
+
+
+function getAssignedMembersForEvent(ev) {
+if (!ev || !ev.description) return [];
+return membersOfAssignLine(ev.description);
+}
+
+
+function localizeNotes(text) {
+const raw = String(text || '');
+const a = parseAssignLine(raw);
+let out = raw;
+if (a.found) {
+const shown = a.raw.split(/[,\uFF0C\u3001]/).map(n => n.trim()).filter(Boolean)
+.map(n => PINN_TEXTKERN.assign.isAllWord(n) ? tk('tasks.everyone') : localizeOwnName(n)).join(', ');
+const rest = PINN_TEXTKERN.assign.strip(raw);
+out = (rest ? rest + '\n\n' : '') + tk('event.assignedLine', { names: shown });
+}
+
+const rides = PINN_TEXTKERN.rides.parse(out);
+['bring', 'pickup'].forEach(k => {
+if (!rides[k]) return;
+const mark = PINN_TEXTKERN.rides.line(k, '', '').split(' ')[0];
+out = out.split('\n').map(l => (l.trim().startsWith(mark) ? PINN_TEXTKERN.rides.line(k, tk('ride.' + k), localizeOwnName(rides[k])) : l)).join('\n');
+});
+return out
+.replace(/^Aus pinn\. → Fahrzeuge → (.+)$/m, (m, name) => tk('vehicle.task.fromStamp', { name }))
+.replace(/^Eingelagert:\s*(.+)$/m, (m, place) => tk('vehicle.task.storedAt', { place }));
+}
+
+function localizeOwnName(n) {
+let me = null;
+try { me = currentMember(); } catch (e) { me = null; }
+return me && n.toLowerCase() === String(memberLabelRaw(me) || '').toLowerCase() ? tk('member.me') : n;
+}
+
+function stripAssignedLine(text) {
+return PINN_TEXTKERN.assign.strip(text);
+}
+
+
+
+function assignedMembersBarHtml(ev) {
+const assigned = getAssignedMembersForEvent(ev);
+if (!assigned.length) return '';
+const segments = assigned.map(m => `<span class="flex-1" style="background:${escapeHtml(m.color)}"></span>`).join('');
+return `<div class="absolute left-0 top-0 bottom-0 w-1 flex flex-col overflow-hidden">${segments}</div>`;
+}
+
+function memberLabelRaw(m) { return (m.displayMode === 'role' && m.role) ? m.role : m.name; }
+
+function memberIsMe(m) {
+try { const me = currentMember(); return !!(m && me && me.id === m.id); } catch (e) { return false; }
+}
+
+
+function memberLabel(m) { return memberIsMe(m) ? tk('member.me') : memberLabelRaw(m); }
+
+
+function memberSelfTk(m, key, vals) {
+return memberIsMe(m) ? tk(key + 'Me', vals || {}) : tk(key, Object.assign({}, vals || {}, { name: memberLabelRaw(m) }));
+}
+function memberAvatarInnerHTML(m) {
+if (m.photo) return `<img src="${escapeHtml(m.photo)}" class="w-full h-full object-cover" alt="" />`;
+if (m.avatar) return `<span class="flex items-center justify-center w-full h-full text-base leading-none">${escapeHtml(m.avatar)}</span>`;
+const bg = (!m.color || m.color === 'transparent') ? '#9A9A92' : m.color;
+const initial = (m.name || '?').trim().charAt(0).toUpperCase() || '?';
+return `<span class="flex items-center justify-center w-full h-full text-white text-xs font-semibold" style="background:${escapeHtml(bg)}">${escapeHtml(initial)}</span>`;
+}
+function memberBorderColor(m) { return (!m.color || m.color === 'transparent') ? 'transparent' : m.color; }
+function renderMemberChips() {
+['memberChips', 'memberChipsTasks'].forEach(containerId => {
+const wrap = document.getElementById(containerId);
+if (!wrap) return;
+wrap.innerHTML = '';
+members.forEach(m => {
+const isDimmed = activeMemberFilter.size > 0 && !activeMemberFilter.has(m.id);
+const isActive = activeMemberFilter.has(m.id);
+const chip = document.createElement('button');
+chip.type = 'button';
+chip.className = 'inline-flex items-center gap-1.5 pl-0.5 pr-2.5 py-0.5 rounded-full text-xs font-medium bg-ink/5 transition ' + (isDimmed ? 'opacity-35' : '') + (isActive ? ' ring-2 ring-offset-1 ring-ink/70' : '');
+const avatarHtml = `<span class="w-6 h-6 rounded-full overflow-hidden border-2 shrink-0" style="border-color:${memberBorderColor(m)}">${memberAvatarInnerHTML(m)}</span>`;
+
+chip.innerHTML = `${avatarHtml}<span>${escapeHtml(memberLabel(m))}</span>`;
+chip.title = tk('member.clickHighlightOnlyPersons');
+chip.addEventListener('click', () => {
+if (activeMemberFilter.has(m.id)) activeMemberFilter.delete(m.id);
+else activeMemberFilter.add(m.id);
+renderMemberChips();
+renderCalendar();
+renderTasks();
+});
+wrap.appendChild(chip);
+});
+});
+try { renderFamilyTile(); } catch (e) {   }
+}
+function passesMemberFilter(memberId) {
+if (!memberId) return true; 
+return activeMemberFilter.size === 0 || activeMemberFilter.has(memberId);
+}
+
+
+
+function matchesActiveMemberFilter(item) {
+if (activeMemberFilter.size === 0) return true;
+return getAssignedMembersForEvent(item).some(m => activeMemberFilter.has(m.id));
+}
+
+
+function memberFilterSortWeight(item) {
+return matchesActiveMemberFilter(item) ? 0 : 1;
+}
+
+
+
+function isEventVisibleAsCalendarEntry(ev) {
+if (appleCalendar.taskCalendarName && ev.pinnCalName === appleCalendar.taskCalendarName && !appleCalendar.showTaskCalendarAsEvents) {
+return false;
+}
+return true;
+}
+function renderMemberAvatarPreview() {
+const el = document.getElementById('memberAvatarPreview');
+el.style.borderColor = memberBorderColor({ color: selectedMemberColor });
+el.innerHTML = memberAvatarInnerHTML({ photo: pendingMemberPhoto, avatar: pendingMemberAvatar, color: selectedMemberColor, name: document.getElementById('newMemberName').value });
+}
+function buildAvatarGrids() {
+Object.keys(AVATARS).forEach(group => {
+const wrap = document.querySelector(`.avatar-group[data-group="${group}"]`);
+wrap.innerHTML = '';
+AVATARS[group].forEach(([emoji, label]) => {
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.title = tk(label);
+btn.className = 'avatar-option w-9 h-9 rounded-full border-2 border-transparent bg-ink/5 grid place-items-center text-lg hover:border-pine transition';
+btn.textContent = emoji;
+btn.addEventListener('click', () => {
+pendingMemberAvatar = emoji;
+pendingMemberPhoto = null;
+document.getElementById('memberPhotoFile').value = '';
+document.querySelectorAll('.avatar-option').forEach(b => b.classList.remove('border-pine'));
+btn.classList.add('border-pine');
+renderMemberAvatarPreview();
+});
+wrap.appendChild(btn);
+});
+});
+}
+buildAvatarGrids();
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('members');
+
+;/* js/profilepicture.js */
+
+
+
+
+const AVATAR_MAX_PX = 320;
+const AVATAR_MAX_CHARS = 120000; 
+function shrinkAvatarImage(src) {
+return new Promise((resolve, reject) => {
+const img = new Image();
+img.onload = () => {
+const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+if (!w0 || !h0) { reject(new Error(tk('account.dashBg.unreadable'))); return; }
+let max = AVATAR_MAX_PX, quality = 0.82;
+for (let i = 0; i < 6; i++) {
+const scale = Math.min(1, max / Math.max(w0, h0));
+const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+const canvas = document.createElement('canvas');
+canvas.width = w; canvas.height = h;
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#ffffff';
+ctx.fillRect(0, 0, w, h);
+ctx.drawImage(img, 0, 0, w, h);
+const data = canvas.toDataURL('image/jpeg', quality);
+canvas.width = 0; canvas.height = 0; 
+if (/^data:image\/jpeg;base64,/.test(data) && data.length <= AVATAR_MAX_CHARS) { resolve(data); return; }
+if (quality > 0.6) quality -= 0.1; else max = Math.round(max * 0.8);
+}
+reject(new Error(tk('account.dashBg.unreadable')));
+};
+img.onerror = () => reject(new Error(tk('account.dashBg.unreadable')));
+img.src = src;
+});
+}
+
+
+
+function readAvatarPhotoFile(file) {
+if (!file || !/^image\//.test(file.type || 'image/')) return Promise.reject(new Error(tk('account.dashBg.notAnImage')));
+const url = URL.createObjectURL(file);
+return openAvatarCropper(url).then(data => shrinkAvatarImage(data)).finally(() => URL.revokeObjectURL(url));
+}
+
+
+const AVATAR_CROP_SRC_PX = 1600;
+const AVATAR_CROP_CIRCLE = 0.84; 
+let avatarCropOpen = false;
+function openAvatarCropper(src) {
+return new Promise((resolve, reject) => {
+const img = new Image();
+img.onerror = () => reject(new Error(tk('account.dashBg.unreadable')));
+img.onload = () => {
+const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+if (!w0 || !h0) { reject(new Error(tk('account.dashBg.unreadable'))); return; }
+const k = Math.min(1, AVATAR_CROP_SRC_PX / Math.max(w0, h0));
+const W = Math.max(1, Math.round(w0 * k)), H = Math.max(1, Math.round(h0 * k));
+const srcCanvas = document.createElement('canvas');
+srcCanvas.width = W; srcCanvas.height = H;
+const sctx = srcCanvas.getContext('2d');
+sctx.fillStyle = '#ffffff';
+sctx.fillRect(0, 0, W, H);
+sctx.drawImage(img, 0, 0, W, H);
+avatarCropUi(srcCanvas, resolve, reject);
+};
+img.src = src;
+});
+}
+function avatarCropUi(srcCanvas, resolve, reject) {
+const W = srcCanvas.width, H = srcCanvas.height;
+const wrap = document.createElement('div');
+wrap.id = 'avatarCropModal';
+wrap.className = 'fixed inset-0 bg-ink/30 backdrop-blur-sm grid place-items-center p-4';
+wrap.style.zIndex = '600'; 
+wrap.setAttribute('role', 'dialog');
+wrap.setAttribute('aria-modal', 'true');
+wrap.innerHTML = `
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm max-h-[90vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h3 class="font-head text-lg">${tk('recipe.edit.crop')}</h3>
+        <button type="button" data-avc="reset" class="text-xs text-ink/40 hover:text-pine transition">${tk('common.reset')}</button>
+      </div>
+      <div class="avc-stage" tabindex="0" aria-label="${escapeHtml(tk('recipe.edit.cropLabel'))}"><div class="avc-ring" aria-hidden="true"></div></div>
+      <div class="flex items-center gap-3 mt-3">
+        <span class="text-xs text-ink/40" aria-hidden="true">−</span>
+        <input data-avc="zoom" type="range" min="100" max="500" step="1" value="100" class="flex-1" style="accent-color: var(--c-pine);" aria-label="${escapeHtml(tk('recipe.edit.zoom'))}" />
+        <span class="text-sm text-ink/40" aria-hidden="true">+</span>
+      </div>
+      <p class="text-[11px] text-ink/40 mt-1.5">${tk('avatar.dragPictureMoveZoom')}</p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button type="button" data-avc="cancel" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${tk('common.cancel')}</button>
+        <button type="button" data-avc="ok" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium transition">${tk('common.apply')}</button>
+      </div>
+    </div>`;
+const stage = wrap.querySelector('.avc-stage');
+stage.insertBefore(srcCanvas, stage.firstChild);
+const zoomEl = wrap.querySelector('[data-avc="zoom"]');
+document.body.appendChild(wrap);
+avatarCropOpen = true;
+
+let cx = W / 2, cy = H / 2, zoom = 1;
+const ZMIN = 1, ZMAX = 5;
+const stageSize = () => stage.clientWidth || 280;
+const scale = () => (stageSize() * AVATAR_CROP_CIRCLE / Math.min(W, H)) * zoom; 
+function clamp() {
+const half = (stageSize() * AVATAR_CROP_CIRCLE / 2) / scale(); 
+cx = Math.min(W - half, Math.max(half, cx));
+cy = Math.min(H - half, Math.max(half, cy));
+}
+function draw() {
+clamp();
+const s = scale(), size = stageSize();
+const left = size / 2 - cx * s, top = size / 2 - cy * s;
+srcCanvas.style.width = W + 'px';
+srcCanvas.style.height = H + 'px';
+srcCanvas.style.transform = `translate(${left}px, ${top}px) scale(${s})`;
+zoomEl.value = String(Math.round(zoom * 100));
+}
+function setZoom(z) { zoom = Math.min(ZMAX, Math.max(ZMIN, z)); draw(); }
+function moveBy(dx, dy) { const s = scale(); cx -= dx / s; cy -= dy / s; draw(); }
+
+const pts = new Map();
+let pinch = null;
+stage.addEventListener('pointerdown', (e) => {
+stage.setPointerCapture && stage.setPointerCapture(e.pointerId);
+pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+stage.classList.add('is-dragging');
+if (pts.size === 2) {
+const [a, b] = Array.from(pts.values());
+pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom };
+}
+e.preventDefault();
+});
+stage.addEventListener('pointermove', (e) => {
+const prev = pts.get(e.pointerId);
+if (!prev) return;
+const cur = { x: e.clientX, y: e.clientY };
+pts.set(e.pointerId, cur);
+if (pts.size >= 2 && pinch) {
+const [a, b] = Array.from(pts.values());
+setZoom(pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / pinch.d);
+moveBy((cur.x - prev.x) / 2, (cur.y - prev.y) / 2);
+} else if (pts.size === 1) {
+moveBy(cur.x - prev.x, cur.y - prev.y);
+}
+e.preventDefault();
+});
+const up = (e) => {
+pts.delete(e.pointerId);
+if (pts.size < 2) pinch = null;
+if (!pts.size) stage.classList.remove('is-dragging');
+};
+stage.addEventListener('pointerup', up);
+stage.addEventListener('pointercancel', up);
+stage.addEventListener('wheel', (e) => {
+e.preventDefault();
+setZoom(zoom * Math.exp(-(e.deltaY || 0) * (e.ctrlKey ? 0.01 : 0.002)));
+}, { passive: false });
+
+let gz = 1;
+stage.addEventListener('gesturestart', (e) => { e.preventDefault(); gz = zoom; });
+stage.addEventListener('gesturechange', (e) => { e.preventDefault(); setZoom(gz * (e.scale || 1)); });
+stage.addEventListener('keydown', (e) => {
+const step = e.shiftKey ? 30 : 10;
+if (e.key === 'ArrowLeft') moveBy(step, 0);
+else if (e.key === 'ArrowRight') moveBy(-step, 0);
+else if (e.key === 'ArrowUp') moveBy(0, step);
+else if (e.key === 'ArrowDown') moveBy(0, -step);
+else if (e.key === '+' || e.key === '=') setZoom(zoom * 1.1);
+else if (e.key === '-' || e.key === '_') setZoom(zoom / 1.1);
+else return;
+e.preventDefault();
+});
+zoomEl.addEventListener('input', () => setZoom((Number(zoomEl.value) || 100) / 100));
+function close() {
+avatarCropOpen = false;
+window.removeEventListener('keydown', onKey, true);
+window.removeEventListener('resize', draw);
+wrap.remove();
+}
+function cancel() {
+close();
+srcCanvas.width = 0; srcCanvas.height = 0; 
+const err = new Error('');
+err.cancelled = true;
+reject(err);
+}
+function finish() {
+clamp();
+const side = (stageSize() * AVATAR_CROP_CIRCLE) / scale();
+const out = document.createElement('canvas');
+out.width = AVATAR_MAX_PX; out.height = AVATAR_MAX_PX;
+const octx = out.getContext('2d');
+octx.fillStyle = '#ffffff';
+octx.fillRect(0, 0, out.width, out.height);
+octx.imageSmoothingQuality = 'high';
+octx.drawImage(srcCanvas, cx - side / 2, cy - side / 2, side, side, 0, 0, out.width, out.height);
+const data = out.toDataURL('image/jpeg', 0.88);
+out.width = 0; out.height = 0;
+close();
+srcCanvas.width = 0; srcCanvas.height = 0;
+if (/^data:image\/jpeg;base64,/.test(data)) resolve(data);
+else reject(new Error(tk('account.dashBg.unreadable')));
+}
+
+function onKey(e) {
+if (e.key !== 'Escape') return;
+e.stopImmediatePropagation();
+e.preventDefault();
+cancel();
+}
+window.addEventListener('keydown', onKey, true);
+window.addEventListener('resize', draw);
+wrap.addEventListener('click', (e) => {
+const b = e.target.closest('[data-avc]');
+if (e.target === wrap) { cancel(); return; }
+if (!b) return;
+if (b.dataset.avc === 'cancel') cancel();
+else if (b.dataset.avc === 'ok') finish();
+else if (b.dataset.avc === 'reset') { cx = W / 2; cy = H / 2; setZoom(1); }
+});
+requestAnimationFrame(() => { draw(); try { stage.focus({ preventScroll: true }); } catch (e) {   } });
+}
+
+let avatarShrinkRunning = false;
+async function shrinkOversizedMemberPhotos() {
+if (avatarShrinkRunning || !Array.isArray(members)) return;
+const big = members.filter(m => m && typeof m.photo === 'string' && m.photo.startsWith('data:') && m.photo.length > AVATAR_MAX_CHARS);
+if (!big.length) return;
+avatarShrinkRunning = true;
+try {
+let changed = false;
+for (const m of big) {
+try { m.photo = await shrinkAvatarImage(m.photo); changed = true; }
+catch (e) { m.photo = null; changed = true; } 
+}
+if (changed) {
+try { renderMemberChips(); } catch (e) {   }
+await saveMembers();
+}
+} finally { avatarShrinkRunning = false; }
+}
+document.getElementById('memberPhotoFile').addEventListener('change', async (e) => {
+const input = e.target;
+const file = input.files[0];
+if (!file) return;
+const preview = document.getElementById('memberAvatarPreview');
+preview.style.opacity = '0.5';
+try {
+const data = await readAvatarPhotoFile(file);
+pendingMemberPhoto = data;
+pendingMemberAvatar = null;
+document.querySelectorAll('.avatar-option').forEach(b => b.classList.remove('border-pine'));
+} catch (err) {
+if (!(err && err.cancelled)) alert(err && err.message ? err.message : tk('account.dashBg.unreadable'));
+} finally {
+preview.style.opacity = '';
+input.value = '';
+renderMemberAvatarPreview();
+}
+});
+document.getElementById('memberRemoveImage').addEventListener('click', () => {
+pendingMemberPhoto = null;
+pendingMemberAvatar = null;
+document.getElementById('memberPhotoFile').value = '';
+document.querySelectorAll('.avatar-option').forEach(b => b.classList.remove('border-pine'));
+renderMemberAvatarPreview();
+});
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('profilepicture');
+
+;/* js/member.js */
+
+
+
+
+function canEditMember(m) {
+if (!m || isCurrentUserGuest()) return false;
+if (isCurrentUserAdmin()) return true;
+const me = currentMember();
+return !!(me && me.id === m.id && !m.childLock && !memberKidsOnly(m));
+}
+function openMemberModal(existingId = null) {
+if (isCurrentUserGuest()) return; 
+if (existingId && !canEditMember(memberById(existingId))) {
+const target = memberById(existingId);
+alert(target && (target.childLock || memberKidsOnly(target)) && currentMember() && currentMember().id === target.id
+? tk('member.onlyAdminCanEdit')
+: tk('member.canOnlyEditOwn'));
+return;
+}
+if (!existingId && !isCurrentUserAdmin()) {
+alert(tk('member.onlyAdminCanCreate'));
+return;
+}
+editingMemberId = existingId;
+const existing = existingId ? memberById(existingId) : null;
+document.getElementById('memberModalTitle').textContent = existing ? tk('member.editFamilyMember') : tk('member.addFamilyMember');
+document.getElementById('saveMember').textContent = existing ? tk('common.save') : tk('common.add');
+document.getElementById('newMemberName').value = existing ? existing.name : '';
+document.getElementById('newMemberRole').value = existing ? (existing.role || '') : '';
+document.getElementById('memberPhotoFile').value = '';
+selectedDisplayMode = existing ? existing.displayMode : 'name';
+document.querySelectorAll('.display-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.display === selectedDisplayMode));
+pendingMemberPhoto = existing ? (existing.photo || null) : null;
+pendingMemberAvatar = existing ? (existing.avatar || null) : null;
+document.querySelectorAll('.avatar-option').forEach(b => b.classList.toggle('border-pine', pendingMemberAvatar && b.textContent === pendingMemberAvatar));
+selectedMemberColor = existing ? (existing.color || PALETTE[0]) : PALETTE[members.length % PALETTE.length];
+const picker = document.getElementById('colorPicker');
+const customInput = document.getElementById('customColorInput');
+picker.innerHTML = '';
+PALETTE.forEach(c => {
+const dot = document.createElement('button');
+dot.type = 'button';
+dot.className = 'w-7 h-7 rounded-full border-2';
+dot.style.backgroundColor = c;
+dot.style.borderColor = c === selectedMemberColor ? '#25231F' : 'transparent';
+dot.addEventListener('click', () => {
+selectedMemberColor = c;
+[...picker.children].forEach(ch => ch.style.borderColor = 'transparent');
+dot.style.borderColor = '#25231F';
+customInput.style.borderColor = 'transparent';
+renderMemberAvatarPreview();
+});
+picker.appendChild(dot);
+});
+const transparentDot = document.createElement('button');
+transparentDot.type = 'button';
+transparentDot.title = tk('member.transparent');
+transparentDot.className = 'w-7 h-7 rounded-full border-2 bg-white relative overflow-hidden';
+transparentDot.style.backgroundImage = 'linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%), linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%)';
+transparentDot.style.backgroundSize = '8px 8px';
+transparentDot.style.backgroundPosition = '0 0, 4px 4px';
+transparentDot.style.borderColor = selectedMemberColor === 'transparent' ? '#25231F' : 'transparent';
+transparentDot.addEventListener('click', () => {
+selectedMemberColor = 'transparent';
+[...picker.children].forEach(ch => ch.style.borderColor = 'transparent');
+transparentDot.style.borderColor = '#25231F';
+customInput.style.borderColor = 'transparent';
+renderMemberAvatarPreview();
+});
+picker.appendChild(transparentDot);
+const isCustomColor = selectedMemberColor !== 'transparent' && !PALETTE.includes(selectedMemberColor);
+customInput.value = isCustomColor ? selectedMemberColor : selectedMemberColor === 'transparent' ? '#2F4B41' : selectedMemberColor;
+customInput.style.borderColor = isCustomColor ? '#25231F' : 'transparent';
+renderMemberAvatarPreview();
+renderMemberLoginSection(existing);
+initMemberKidSection(existing);
+document.getElementById('memberModal').classList.remove('hidden');
+document.getElementById('newMemberName').focus();
+armModalSnapshot('memberModal');
+}
+ 
+let memberLoginMode = 'new';
+let memberUsernameTouched = false;
+function applyMemberLoginMode() {
+document.querySelectorAll('.member-login-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.loginMode === memberLoginMode));
+
+document.getElementById('memberLoginNew').classList.toggle('hidden', memberLoginMode === 'existing');
+document.getElementById('memberLoginPasswordWrap').classList.toggle('hidden', memberLoginMode !== 'new');
+document.getElementById('memberLoginStartHint').classList.toggle('hidden', memberLoginMode !== 'new');
+document.getElementById('memberLoginInviteHint').classList.toggle('hidden', memberLoginMode !== 'invite');
+document.getElementById('memberLoginExisting').classList.toggle('hidden', memberLoginMode !== 'existing');
+}
+function renderMemberLoginSection(existing) {
+const section = document.getElementById('memberLoginSection');
+const linkedBox = document.getElementById('memberLoginLinked');
+const setupBox = document.getElementById('memberLoginSetup');
+const noAdmin = document.getElementById('memberLoginNoAdmin');
+const linked = existing ? profileForMember(existing.id) : null;
+document.getElementById('memberLoginStatus').textContent = '';
+linkedBox.classList.add('hidden');
+setupBox.classList.add('hidden');
+noAdmin.classList.add('hidden');
+section.classList.remove('hidden');
+if (linked) {
+document.getElementById('memberLoginLinkedName').textContent = linked.username + (linked.role === 'admin' ? (' ' + tk('member.admin')) : '');
+linkedBox.classList.remove('hidden');
+return;
+}
+if (!isCurrentUserAdmin()) {
+noAdmin.classList.remove('hidden');
+return;
+}
+setupBox.classList.remove('hidden');
+const free = unlinkedProfiles();
+const select = document.getElementById('memberLoginExistingSelect');
+select.innerHTML = free.length
+? free.map(p => `<option value="${p.id}">${escapeHtml(p.username)}${p.role === 'admin' ? (' ' + tk('member.admin')) : ''}</option>`).join('')
+: ('<option value="">' + tk('member.noFreeProfileAvailable') + '</option>');
+document.querySelector('.member-login-mode-btn[data-login-mode="existing"]').disabled = !free.length;
+document.querySelector('.member-login-mode-btn[data-login-mode="existing"]').classList.toggle('opacity-40', !free.length);
+memberUsernameTouched = false;
+document.getElementById('memberLoginUsername').value = existing ? existing.name : '';
+document.getElementById('memberLoginPassword').value = '';
+document.getElementById('memberLoginRole').value = 'member';
+memberLoginMode = 'invite';
+applyMemberLoginMode();
+}
+document.querySelectorAll('.member-login-mode-btn').forEach(btn => btn.addEventListener('click', () => {
+if (btn.disabled) return;
+memberLoginMode = btn.dataset.loginMode;
+applyMemberLoginMode();
+}));
+document.getElementById('memberLoginUsername').addEventListener('input', () => { memberUsernameTouched = true; });
+document.getElementById('newMemberName').addEventListener('input', (e) => {
+if (!memberUsernameTouched && !document.getElementById('memberLoginSetup').classList.contains('hidden')) {
+document.getElementById('memberLoginUsername').value = e.target.value.trim();
+}
+});
+document.getElementById('customColorInput').addEventListener('input', (e) => {
+selectedMemberColor = e.target.value;
+document.querySelectorAll('#colorPicker button').forEach(b => b.style.borderColor = 'transparent');
+e.target.style.borderColor = '#25231F';
+renderMemberAvatarPreview();
+});
+document.querySelectorAll('.display-mode-btn').forEach(btn => {
+btn.addEventListener('click', () => {
+selectedDisplayMode = btn.dataset.display;
+document.querySelectorAll('.display-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+});
+});
+document.getElementById('settingsAddMember').addEventListener('click', () => openMemberModal(null));
+function closeMemberModal() { document.getElementById('memberModal').classList.add('hidden'); }
+document.getElementById('cancelMember').addEventListener('click', () => attemptCloseModal('memberModal', closeMemberModal));
+wireModalOutsideClick('memberModal', closeMemberModal);
+document.getElementById('saveMember').addEventListener('click', async () => {
+const name = document.getElementById('newMemberName').value.trim();
+if (!name) return;
+const role = document.getElementById('newMemberRole').value.trim();
+const status = document.getElementById('memberLoginStatus');
+const btn = document.getElementById('saveMember');
+status.textContent = '';
+const existing = editingMemberId ? memberById(editingMemberId) : null;
+if (!existing && !isCurrentUserAdmin()) {
+status.textContent = tk('member.onlyAdminCanCreate2');
+return;
+}
+if (existing && !canEditMember(existing)) {
+status.textContent = tk('member.onlyAdminCanEdit2');
+return;
+}
+const memberId = existing ? existing.id : 'm' + Date.now();
+let inviteFor = '';
+
+if (isCurrentUserAdmin() && !profileForMember(memberId)) {
+btn.disabled = true;
+try {
+if (memberLoginMode === 'existing') {
+const profileId = document.getElementById('memberLoginExistingSelect').value;
+if (!profileId) throw new Error(tk('member.pleaseSelectProfile'));
+await postJson('/api/pinn/users/link', { id: profileId, member: memberId });
+} else {
+const username = document.getElementById('memberLoginUsername').value.trim();
+const invite = memberLoginMode === 'invite';
+const password = invite ? newRecordId() + newRecordId() : document.getElementById('memberLoginPassword').value; 
+const role = document.getElementById('memberLoginRole').value;
+if (!username) throw new Error(tk('member.pleaseEnterUsernameProfile'));
+if (password.length < 8) throw new Error(tk('member.startPasswordMustLeast'));
+const made = await postJson('/api/pinn/users/create', { username, password, role: role, member: memberId });
+if (invite) inviteFor = made.id;
+}
+await loadFamilyProfiles();
+} catch (e) {
+status.textContent = e.message;
+btn.disabled = false;
+return;
+}
+btn.disabled = false;
+}
+if (existing) {
+Object.assign(existing, { name, role, color: selectedMemberColor, displayMode: selectedDisplayMode, photo: pendingMemberPhoto, avatar: pendingMemberAvatar });
+if (pendingKidConfig) existing.kid = JSON.parse(JSON.stringify(pendingKidConfig));
+} else {
+const newMember = { id: memberId, name, role, color: selectedMemberColor, displayMode: selectedDisplayMode, photo: pendingMemberPhoto, avatar: pendingMemberAvatar };
+if (pendingKidConfig && (pendingKidConfig.enabled || pendingKidConfig.tasks.length)) newMember.kid = JSON.parse(JSON.stringify(pendingKidConfig));
+members.push(newMember);
+}
+saveMembers();
+renderMemberChips();
+renderCalendar();
+if (currentView === 'settings' || currentView === 'account') renderSettings();
+document.getElementById('memberModal').classList.add('hidden');
+if (inviteFor) openInvite(inviteFor);
+if (kidPageMemberId) renderKidPage();
+});
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('member');
+
+;/* js/kidsdata.js */
 
 
 
@@ -123,9 +2076,9 @@ function kidIsDone(m, taskId, today) { return !!(m.kidDone && m.kidDone[taskId] 
 
 
 const KID_REWARD_TYPES = [
-{ id: 'money', label: tk('depot.pocketMoney'), icon: '💶' },
-{ id: 'screen', label: tk('stars.screenTime'), icon: '📺' },
-{ id: 'wish', label: tk('stars.wish'), icon: '🎁' },
+{ id: 'money', get label() { return tk('depot.pocketMoney'); }, icon: '💶' },
+{ id: 'screen', get label() { return tk('stars.screenTime'); }, icon: '📺' },
+{ id: 'wish', get label() { return tk('stars.wish'); }, icon: '🎁' },
 ];
 function kidStarIs(e, field, kind, value) { return !!e && PINN_VOCAB.value(kind, e[field]) === value; }
 function normalizeKidStars(s) {
@@ -302,8 +2255,7 @@ else kidGateTimer = setTimeout(() => { try { if (typeof paFetch === 'function') 
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('kidsdata');
 
-;
-/* js/calendarview.js */
+;/* js/calendarview.js */
 
 
 
@@ -1155,480 +3107,7 @@ if (currentView === 'overview') renderRecipesForCurrentView();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('calendarview');
 
-;
-/* js/calendarlanes.js */
-
-
-
-const CLN_MODES = [
-['timeline', '🗓', 'cal.view.calendar'],
-['list', '📋', 'cal.view.list'],
-['rows', '🛤', 'cal.view.rows'],
-['split', '🎛', 'cal.view.split'],
-];
-const CLN_LANE_ALL = '__all__';
-let clnScrollMem = { key: '', left: 0, top: 0 }; 
-let clnTimer = 0;
-function clnIsLaneMode(mode) { return mode === 'rows' || mode === 'split'; }
-function clnModeInfo(mode) { return CLN_MODES.find(x => x[0] === mode) || CLN_MODES[0]; }
-
-function clnSyncModeBtn() {
-const btn = document.getElementById('dayListToggleBtn');
-if (!btn) return;
-if (!CLN_MODES.some(x => x[0] === dayViewDisplayMode)) dayViewDisplayMode = 'timeline';
-const info = clnModeInfo(dayViewDisplayMode);
-if (btn.dataset.clnMode !== info[0]) {
-btn.dataset.clnMode = info[0];
-btn.textContent = info[1];
-}
-const label = tk('cal.view.switch', { name: tk(info[2]) });
-btn.title = label;
-btn.setAttribute('aria-label', label);
-}
-function clnCycleMode() {
-const i = CLN_MODES.findIndex(x => x[0] === dayViewDisplayMode);
-dayViewDisplayMode = CLN_MODES[(i + 1) % CLN_MODES.length][0];
-calViewRemember('display', dayViewDisplayMode);
-clnSyncModeBtn();
-renderCalendar();
-}
-
-function clnLaneMembers() {
-const all = Array.isArray(members) ? members : [];
-return activeMemberFilter.size ? all.filter(m => activeMemberFilter.has(m.id)) : all.slice();
-}
-
-function clnLanesOf(ev, laneIds) {
-const assigned = getAssignedMembersForEvent(ev);
-const total = Array.isArray(members) ? members.length : 0;
-if (!assigned.length || (total > 1 && assigned.length >= total)) return [CLN_LANE_ALL];
-return assigned.map(m => m.id).filter(id => laneIds.has(id));
-}
-function clnIsAllDay(ev) { return !ev.time || !!ev.fullDayFiller; }
-
-function clnBuildLanes(list) {
-const ms = clnLaneMembers();
-const laneIds = new Set(ms.map(m => m.id));
-const lanes = [{ id: CLN_LANE_ALL, member: null, label: tk('tasks.everyone'), items: [] }]
-.concat(ms.map(m => ({ id: m.id, member: m, label: memberLabel(m), items: [] })));
-const byId = new Map(lanes.map(l => [l.id, l]));
-list.forEach(ev => clnLanesOf(ev, laneIds).forEach(id => { const l = byId.get(id); if (l) l.items.push(ev); }));
-if (!lanes[0].items.length && ms.length) lanes.shift();
-return lanes;
-}
-function clnAvatarHtml(lane, cls) {
-if (!lane.member) {
-const ico = (window.PINN_I18N && PINN_I18N.famIcon) ? PINN_I18N.famIcon() : '👪';
-return `<span class="cln-ava cln-ava-all ${cls || ''}">${escapeHtml(ico)}</span>`;
-}
-return `<span class="cln-ava ${cls || ''}" style="border-color:${escapeHtml(memberBorderColor(lane.member))}">${memberAvatarInnerHTML(lane.member)}</span>`;
-}
-function clnNowMin() { const n = new Date(); return n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60; }
-function clnFmtMin(min) { const m = Math.round(min); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
-
-function clnRange(dayEvents, isToday) {
-let { start, end } = computeTimeRange(dayEvents);
-if (isToday) {
-const now = clnNowMin();
-start = Math.min(start, now - 60);
-end = Math.max(end, now + 60);
-}
-start = Math.max(0, Math.floor(start / 60) * 60);
-end = Math.min(1440, Math.ceil(end / 60) * 60);
-if (end - start < 180) end = Math.min(1440, start + 180);
-if (end - start < 180) start = Math.max(0, end - 180);
-return { start, end };
-}
-function clnEventStyle(ev, strong) {
-const c = colorForCalendarEvent(ev);
-return `background:${hexToRgba(c, strong ? 0.3 : 0.2)};border-color:${hexToRgba(c, 0.6)}`;
-}
-function clnTimeLabel(ev) {
-return clnIsAllDay(ev) ? tk('cal.allDay') : `${ev.time}${ev.endTime ? '–' + ev.endTime : ''}`;
-}
-
-function clnTimedLayout(items) {
-const timed = computeEventLayout(items.filter(e => !clnIsAllDay(e)));
-const lanesUsed = timed.reduce((n, e) => Math.max(n, e._colCount || 1), 1);
-return { timed, lanesUsed };
-}
-
-function clnUpcoming() {
-const now = clnNowMin();
-const todayISO = isoDate(new Date());
-const ok = ev => isEventVisibleAsCalendarEntry(ev) && matchesActiveMemberFilter(ev) && ev.time && !ev.fullDayFiller;
-const endOf = ev => ev.endTime ? toMinutes(ev.endTime) : Math.min(toMinutes(ev.time) + 60, 1439);
-const running = events.filter(ev => ev.date === todayISO && ok(ev) && toMinutes(ev.time) <= now && endOf(ev) > now)
-.sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
-
-const limit = new Date(); limit.setDate(limit.getDate() + 14);
-const limitISO = isoDate(limit);
-const later = events.filter(ev => ok(ev) && ev.date >= todayISO && ev.date <= limitISO && (ev.date > todayISO || toMinutes(ev.time) > now))
-.sort((a, b) => (a.date === b.date ? toMinutes(a.time) - toMinutes(b.time) : (a.date < b.date ? -1 : 1)));
-const next = later.length ? later.filter(ev => ev.date === later[0].date && ev.time === later[0].time) : [];
-return { running, next, now, todayISO };
-}
-function clnRelative(ev, info) {
-let rtf = null;
-try { rtf = new Intl.RelativeTimeFormat(sysLocale(), { numeric: 'auto', style: 'short' }); } catch (e) { rtf = null; }
-if (ev.date === info.todayISO) {
-const diff = toMinutes(ev.time) - info.now;
-if (!rtf) return '';
-return diff < 60 ? rtf.format(Math.max(1, Math.round(diff)), 'minute') : rtf.format(Math.round(diff / 60), 'hour');
-}
-const d0 = new Date(info.todayISO + 'T00:00:00');
-const d1 = new Date(ev.date + 'T00:00:00');
-const days = Math.round((d1 - d0) / 86400000);
-const day = days <= 6 && rtf ? rtf.format(days, 'day')
-: d1.toLocaleDateString(sysLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
-return day;
-}
-function clnNextItemHtml(ev, kind, info) {
-const c = colorForCalendarEvent(ev);
-const people = getAssignedMembersForEvent(ev).slice(0, 3)
-.map(m => `<span class="cln-ava cln-ava-s" style="border-color:${escapeHtml(memberBorderColor(m))}">${memberAvatarInnerHTML(m)}</span>`).join('');
-const meta = kind === 'now'
-? (ev.endTime ? tk('cal.lanes.until', { time: ev.endTime }) : ev.time)
-: `${escapeHtml(clnRelative(ev, info))} · ${ev.time}${ev.endTime ? '–' + ev.endTime : ''}`;
-return `<div class="cln-next-item" data-cln-ev="${escapeHtml(ev.id)}" style="border-left-color:${escapeHtml(c)};background:${hexToRgba(c, 0.12)}">
-    <span class="cln-next-badge ${kind === 'now' ? 'is-now' : ''}">${tk(kind === 'now' ? 'cal.lanes.now' : 'cal.lanes.next')}</span>
-    <span class="cln-next-main"><span class="cln-next-title">${escapeHtml(ev.title)}</span>
-      <span class="cln-next-meta">${meta}${ev.location ? ' · 📍 ' + escapeHtml(ev.location) : ''}</span></span>
-    ${people ? `<span class="cln-next-people">${people}</span>` : ''}
-  </div>`;
-}
-
-function clnNextMax() { return isMobile() ? 2 : 3; }
-function clnNextBoxHtml() {
-const info = clnUpcoming();
-const all = info.running.map(ev => [ev, 'now']).concat(info.next.map(ev => [ev, 'next']));
-if (!all.length) return `<div class="cln-next cln-next-empty">${tk('cal.lanes.nothingLeft')}</div>`;
-const shown = all.slice(0, clnNextMax());
-const rest = all.length - shown.length;
-return `<div class="cln-next">${shown.map(x => clnNextItemHtml(x[0], x[1], info)).join('')}
-    ${rest > 0 ? `<div class="cln-next-more">${tk('cal.lanes.more', { n: rest })}</div>` : ''}</div>`;
-}
-function clnNextSignature() {
-const info = clnUpcoming();
-return info.running.map(e => e.id).join(',') + '|' + info.next.map(e => e.id).join(',');
-}
-function clnWireNext(root) {
-root.querySelectorAll('[data-cln-ev]').forEach(el => {
-const ev = events.find(x => x.id === el.dataset.clnEv);
-if (ev) attachLongPress(el, () => ev);
-});
-}
-
-function clnAllDayStripHtml(list) {
-const items = list.filter(clnIsAllDay).sort(minorSortWeight);
-if (!items.length) return '';
-return `<div class="cln-allday"><span class="cln-allday-label">${tk('cal.allDay')}</span><div class="cln-allday-items">${items.map(ev => {
-    const people = getAssignedMembersForEvent(ev).slice(0, 3)
-      .map(m => `<i style="background:${escapeHtml(memberBorderColor(m) === 'transparent' ? '#9A9A92' : m.color)}"></i>`).join('');
-    return `<span class="cln-allday-chip${isMinorCalEvent(ev) ? ' is-minor' : ''}" data-cln-ev="${escapeHtml(ev.id)}" style="${clnEventStyle(ev, false)}">${people ? `<span class="cln-dots">${people}</span>` : ''}${escapeHtml(ev.title)}</span>`;
-  }).join('')}</div></div>`;
-}
-
-function clnSaveScroll(body) {
-const sc = body && body.querySelector('.cln-scroll');
-if (sc && sc.dataset.key) clnScrollMem = { key: sc.dataset.key, left: sc.scrollLeft, top: sc.scrollTop };
-}
-function clnRestoreScroll(sc, autoLeft, autoTop) {
-if (sc.dataset.key === clnScrollMem.key) { sc.scrollLeft = clnScrollMem.left; sc.scrollTop = clnScrollMem.top; return; }
-if (autoLeft != null) sc.scrollLeft = Math.max(0, autoLeft);
-if (autoTop != null) sc.scrollTop = Math.max(0, autoTop);
-clnScrollMem = { key: sc.dataset.key, left: sc.scrollLeft, top: sc.scrollTop };
-}
-function clnHourMarks(start, end) {
-const out = [];
-for (let h = Math.ceil(start / 60); h <= Math.floor(end / 60); h++) out.push(h);
-return out;
-}
-
-
-function clnRenderDay(wrap, dISO, dayEvents) {
-const isToday = dISO === isoDate(new Date());
-const list = dayEvents.filter(isEventVisibleAsCalendarEntry);
-const lanes = clnBuildLanes(list);
-const { start, end } = clnRange(list.filter(e => !clnIsAllDay(e)), isToday);
-const span = end - start;
-const hours = clnHourMarks(start, end);
-const now = clnNowMin();
-const nowFrac = isToday && now >= start && now <= end ? (now - start) / span : -1;
-const mode = dayViewDisplayMode;
-const key = mode + ':' + dISO;
-let html = '';
-if (mode === 'rows') {
-const pxPerMin = isMobile() ? 1.6 : 1.2;
-
-
-
-const rowsHtml = lanes.map(lane => {
-const timed = lane.items.filter(e => !clnIsAllDay(e)).map(ev => {
-const st = toMinutes(ev.time);
-const en = ev.endTime ? toMinutes(ev.endTime) : st + 60;
-return { ev, st, en: en > st ? en : st + 30 };
-}).sort((a, b) => a.st - b.st || b.en - a.en);
-const blocks = timed.map(({ ev, st, en }) => {
-const c = colorForCalendarEvent(ev);
-const l = Math.max(0, (st - start) / span * 100);
-const r = Math.min(100, (en - start) / span * 100);
-const w = Math.max(r - l, 0.8);
-return `<div class="cln-ev-bar" data-bar="${escapeHtml(ev.id)}" style="left:${l}%;width:calc(${w}% - 2px);background:${hexToRgba(c, 0.3)}"></div>
-          <div class="cln-ev" data-cln-ev="${escapeHtml(ev.id)}" title="${escapeHtml(ev.title + ' · ' + clnTimeLabel(ev))}"
-          style="left:${l}%;min-width:calc(${w}% - 2px);border-color:${hexToRgba(c, 0.65)}">
-          <span class="cln-ev-time">${ev.time}</span><span class="cln-ev-t">${escapeHtml(ev.title)}</span></div>`;
-}).join('');
-return `<div class="cln-row" data-lane="${escapeHtml(lane.id)}">
-        <div class="cln-name">${clnAvatarHtml(lane)}<span class="cln-name-t">${escapeHtml(lane.label)}</span></div>
-        <div class="cln-track" style="height:48px">${blocks}</div></div>`;
-}).join('');
-
-const inner = hours.filter(h => h * 60 > start && h * 60 < end);
-const axis = inner.map(h => `<span class="cln-hour" style="left:${(h * 60 - start) / span * 100}%">${String(h % 24).padStart(2, '0')}</span>`).join('');
-const grid = inner.map(h => `<i style="left:${(h * 60 - start) / span * 100}%"></i>`).join('');
-html = `<div class="cln-root cln-rows" data-day="${dISO}" data-today="${isToday ? 1 : 0}" data-start="${start}" data-end="${end}">
-      ${isToday ? `<div class="cln-next-wrap" data-sig="${escapeHtml(clnNextSignature())}">${clnNextBoxHtml()}</div>` : ''}
-      ${clnAllDayStripHtml(list)}
-      <div class="cln-scroll" data-key="${escapeHtml(key)}">
-        <div class="cln-grid" style="min-width:calc(var(--cln-name) + ${Math.round(span * pxPerMin)}px)">
-          <div class="cln-axis"><div class="cln-name cln-name-head"></div><div class="cln-axis-track">${axis}<span class="cln-now-t${nowFrac < 0 ? ' hidden' : ''}" style="left:${Math.max(nowFrac, 0) * 100}%">${clnFmtMin(now)}</span></div></div>
-          <div class="cln-body">
-            <div class="cln-lines">${grid}</div>
-            ${rowsHtml}
-            <div class="cln-now${nowFrac < 0 ? ' hidden' : ''}" style="left:calc(var(--cln-name) + (100% - var(--cln-name)) * ${Math.max(nowFrac, 0)})"></div>
-          </div>
-        </div>
-      </div>
-    </div>`;
-} else {
-const minCol = isMobile() ? 84 : 150; 
-const cols = lanes.map(lane => {
-const { timed } = clnTimedLayout(lane.items);
-const blocks = timed.map(ev => {
-const t = Math.max(0, (ev.startMin - start) / span * 100);
-const b = Math.min(100, (ev.endMin - start) / span * 100);
-const c = colorForCalendarEvent(ev);
-const strong = (ev._lvl || 0) % 2 === 0;
-
-return `<div class="cln-ev cln-ev-v${ev._lvl ? ' cal-stack' : ''}" data-cln-ev="${escapeHtml(ev.id)}" ${calStackAttrs(ev)} title="${escapeHtml(ev.title + ' · ' + clnTimeLabel(ev))}"
-          style="top:${t}%;height:${Math.max(b - t, 2.5)}%;${calStackCss(ev, 3, hexToRgba(c, strong ? 0.3 : 0.2), hexToRgba(c, 0.6))}${clnEventStyle(ev, strong)}">
-          <span class="cln-ev-t cal-ev-txt">${escapeHtml(ev.title)}</span><span class="cln-ev-time cal-ev-txt">${clnTimeLabel(ev)}</span></div>`;
-}).join('');
-return `<div class="cln-col" data-lane="${escapeHtml(lane.id)}">${blocks}</div>`;
-}).join('');
-const heads = lanes.map(lane => `<div class="cln-colhead">${clnAvatarHtml(lane)}<span class="cln-name-t">${escapeHtml(lane.label)}</span></div>`).join('');
-const allDayCells = lanes.map(lane => {
-const ad = lane.items.filter(clnIsAllDay);
-return `<div class="cln-colday">${ad.map(ev => `<span class="cln-allday-chip${isMinorCalEvent(ev) ? ' is-minor' : ''}" data-cln-ev="${escapeHtml(ev.id)}" style="${clnEventStyle(ev, false)}">${escapeHtml(ev.title)}</span>`).join('')}</div>`;
-}).join('');
-const hasAllDay = list.some(clnIsAllDay);
-const gutter = hours.map(h => `<span class="cln-hour" style="top:${(h * 60 - start) / span * 100}%">${String(h % 24).padStart(2, '0')}:00</span>`).join('');
-const grid = hours.map(h => `<i style="top:${(h * 60 - start) / span * 100}%"></i>`).join('');
-html = `<div class="cln-root cln-split" data-day="${dISO}" data-today="${isToday ? 1 : 0}" data-start="${start}" data-end="${end}">
-      <div class="cln-scroll" data-key="${escapeHtml(key)}">
-        <div class="cln-sgrid" style="--cln-cols:${lanes.length};min-width:calc(var(--cln-gutter) + ${lanes.length * minCol}px)">
-          <div class="cln-shead"><div class="cln-gutter-head"></div>${heads}</div>
-          ${hasAllDay ? `<div class="cln-sday" title="${escapeHtml(tk('cal.allDay'))}"><div class="cln-gutter-head"></div>${allDayCells}</div>` : ''}
-          <div class="cln-sbody" style="min-height:${Math.round(span / 60 * 44)}px">
-            <div class="cln-gutter"><div class="cln-gutter-in">${gutter}<span class="cln-now-t${nowFrac < 0 ? ' hidden' : ''}" style="top:${Math.max(nowFrac, 0) * 100}%">${clnFmtMin(now)}</span></div></div>
-            <div class="cln-cols"><div class="cln-lines">${grid}</div>${cols}
-              <div class="cln-now${nowFrac < 0 ? ' hidden' : ''}" style="top:${Math.max(nowFrac, 0) * 100}%"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>`;
-}
-wrap.innerHTML = html;
-const root = wrap.querySelector('.cln-root');
-
-root.querySelectorAll('.cln-row').forEach(r => ctMark(r.querySelector('.cln-track'), dISO, start, end, 'x', r.dataset.lane));
-root.querySelectorAll('.cln-col').forEach(c => ctMark(c, dISO, start, end, 'y', c.dataset.lane));
-if (mode === 'rows') clnLayoutRows(root);
-else calStackTexts(root);
-clnWireNext(root);
-attachDayDropTarget(root.querySelector('.cln-scroll'), dISO);
-if (!list.length) {
-const p = document.createElement('p');
-p.className = 'cln-empty';
-p.textContent = tk('cal.noEvents');
-root.querySelector('.cln-scroll').prepend(p);
-}
-const sc = root.querySelector('.cln-scroll');
-let autoLeft = null;
-if (mode === 'rows' && nowFrac >= 0) {
-const nameW = (root.querySelector('.cln-name') || {}).offsetWidth || 0;
-const trackW = sc.scrollWidth - nameW;
-autoLeft = nameW + trackW * nowFrac - (sc.clientWidth - nameW) / 3 - nameW;
-}
-clnRestoreScroll(sc, autoLeft, null);
-clnStartTimer();
-}
-
-
-
-const CLN_LINE = 26;
-function clnLayoutRows(root) {
-if (!root) return;
-root.querySelectorAll('.cln-track').forEach(track => {
-const labels = Array.from(track.querySelectorAll('.cln-ev'));
-const ends = [];
-labels.sort((a, b) => a.offsetLeft - b.offsetLeft).forEach(el => {
-const left = el.offsetLeft;
-const right = left + el.offsetWidth + 4;
-let line = ends.findIndex(e => e <= left);
-if (line < 0) { line = ends.length; ends.push(right); } else ends[line] = right;
-const top = 5 + line * CLN_LINE;
-el.style.top = top + 'px';
-const bar = track.querySelector('[data-bar="' + CSS.escape(el.dataset.clnEv) + '"]');
-if (bar) bar.style.top = top + 'px';
-});
-track.style.height = Math.max(48, ends.length * CLN_LINE + 10) + 'px';
-});
-if (!root.__clnRo && typeof ResizeObserver === 'function') {
-let w = 0;
-root.__clnRo = new ResizeObserver(entries => {
-const nw = Math.round(entries[0].contentRect.width);
-if (w && nw !== w) clnLayoutRows(root);
-w = nw;
-});
-const grid = root.querySelector('.cln-grid');
-if (grid) root.__clnRo.observe(grid);
-}
-}
-
-function clnCellHtml(items) {
-if (!items.length) return '';
-return items.sort(calListCompare).map(ev => `<div class="cln-chip${isMinorCalEvent(ev) ? ' is-minor' : ''}${clnIsAllDay(ev) ? ' is-allday' : ''}" data-cln-ev="${escapeHtml(ev.id)}" style="${clnEventStyle(ev, false)}">
-    <span class="cln-chip-time">${clnIsAllDay(ev) ? tk('cal.allDay') : ev.time}</span><span class="cln-chip-t">${escapeHtml(ev.title)}</span></div>`).join('');
-}
-
-
-
-
-function clnRenderWeek(days, todayISO, opts) {
-opts = opts || {};
-const month = !!opts.month;
-const body = document.getElementById('calendarBody');
-const isos = days.map(isoDate);
-const isoSet = new Set(isos);
-const list = events.filter(e => isoSet.has(e.date) && isEventVisibleAsCalendarEntry(e));
-const lanes = clnBuildLanes(list);
-const loc = sysLocale();
-const dayHead = (d, iso) => {
-const we = d.getDay() === 0 || d.getDay() === 6;
-return `<button type="button" class="cln-dayhead${iso === todayISO ? ' is-today' : ''}${month && we ? ' is-weekend' : ''}${calWeekendCls(d)}" data-open-day="${iso}" title="${escapeHtml(tk('cal.openDayView'))}">
-    <span class="cln-dayhead-wd">${d.toLocaleDateString(loc, { weekday: 'short' }).replace(/\.$/, '')}</span><span class="cln-dayhead-n">${d.getDate()}</span></button>`;
-};
-
-const mealHead = `<div class="cln-wname cln-wmeal-head"><span class="cln-ava cln-ava-all">🍽</span><span class="cln-name-t">${escapeHtml(tk('cal.meals'))}</span></div>`;
-const laneHead = lane => `<div class="cln-wname">${clnAvatarHtml(lane)}<span class="cln-name-t">${escapeHtml(lane.label)}</span></div>`;
-const cellCls = iso => 'cln-wcell' + (iso === todayISO ? ' is-today' : '') + calWeekendCls(days[isos.indexOf(iso)]);
-const meals = typeof calShowMeals !== 'function' || calShowMeals(); 
-const n = days.length;
-let html;
-if (dayViewDisplayMode === 'rows') {
-
-const colMin = month ? '6.5rem' : '7.5rem';
-
-html = `<div class="cln-week cln-week-rows${month ? ' cln-month' : ''}" style="min-width:calc(var(--cln-name) + ${n} * ${colMin});grid-template-columns:var(--cln-name) repeat(${n}, minmax(${colMin}, 1fr));grid-template-rows:max-content repeat(${lanes.length}, minmax(3.2rem, auto))${meals ? ' max-content' : ''}">
-      <div class="cln-wcorner"></div>${days.map((d, i) => dayHead(d, isos[i])).join('')}
-      ${lanes.map(lane => laneHead(lane) + isos.map(iso => `<div class="${cellCls(iso)}" data-cell-day="${iso}">${clnCellHtml(lane.items.filter(e => e.date === iso))}</div>`).join('')).join('')}
-      ${meals ? mealHead + isos.map(iso => `<div class="${cellCls(iso)} cln-wmeal cal-meals-cell" data-meal-day="${iso}">${calMealsCellHtml(iso, todayISO)}</div>`).join('') : ''}
-    </div>`;
-} else {
-
-const colMin = isMobile() ? '4.6rem' : '9rem';
-const colW = 'minmax(' + colMin + ', 1fr)';
-const gutter = isMobile() ? '2.6rem' : '4.5rem';
-html = `<div class="cln-week cln-week-split${month ? ' cln-month' : ''}" style="min-width:calc(${gutter} + ${lanes.length + (meals ? 1 : 0)} * ${colMin});grid-template-columns:${gutter} repeat(${lanes.length}, ${colW})${meals ? ' ' + colW : ''};grid-template-rows:max-content repeat(${n}, minmax(3.2rem, auto))">
-      <div class="cln-wcorner"></div>${lanes.map(laneHead).join('')}${meals ? mealHead : ''}
-      ${days.map((d, i) => dayHead(d, isos[i]) + lanes.map(lane => `<div class="${cellCls(isos[i])}" data-cell-day="${isos[i]}">${clnCellHtml(lane.items.filter(e => e.date === isos[i]))}</div>`).join('')
-        + (meals ? `<div class="${cellCls(isos[i])} cln-wmeal cal-meals-cell" data-meal-day="${isos[i]}">${calMealsCellHtml(isos[i], todayISO)}</div>` : '')).join('')}
-    </div>`;
-}
-body.innerHTML = `<div class="cln-root cln-weekwrap${month ? ' cln-monthwrap' : ''}"><div class="cln-scroll">${html}</div></div>`;
-
-body.querySelectorAll('[data-open-day]').forEach(btn => btn.addEventListener('click', () => {
-const mode = dayViewDisplayMode;
-jumpToDayView(btn.dataset.openDay);
-if (dayViewDisplayMode !== mode) { dayViewDisplayMode = mode; renderCalendar(); }
-}));
-clnWireNext(body);
-body.querySelectorAll('.cln-dayhead').forEach(el => attachDayDropTarget(el, el.dataset.openDay));
-body.querySelectorAll('[data-meal-day]').forEach(el => attachDayDropTarget(el, el.dataset.mealDay));
-calWireMeals(body);
-if (month || isMobile()) clnMonthScroll(body, todayISO, isos); 
-}
-
-function clnMonthScroll(body, todayISO, isos) {
-const sc = body.querySelector('.cln-scroll');
-if (!sc) return;
-const key = 'days:' + isos.length + ':' + dayViewDisplayMode + ':' + isos[0];
-if (clnScrollMem.key === key) {
-sc.scrollLeft = clnScrollMem.left;
-sc.scrollTop = clnScrollMem.top;
-} else {
-const target = isos.includes(todayISO) ? todayISO : isos[0];
-const head = sc.querySelector('.cln-dayhead[data-open-day="' + target + '"]');
-if (head && dayViewDisplayMode === 'rows') {
-const nameW = (sc.querySelector('.cln-wcorner') || {}).offsetWidth || 0;
-sc.scrollLeft = Math.max(0, head.offsetLeft - nameW - 8);
-} else if (head) {
-const top = (sc.querySelector('.cln-wname') || {}).offsetHeight || 0;
-sc.scrollTop = Math.max(0, head.offsetTop - top - 4);
-}
-}
-clnScrollMem = { key, left: sc.scrollLeft, top: sc.scrollTop };
-sc.dataset.key = key; 
-}
-
-function clnTick() {
-if (document.hidden) return;
-const root = document.querySelector('#calendarBody .cln-root[data-today]');
-if (!root || !clnIsLaneMode(dayViewDisplayMode)) return;
-const todayISO = isoDate(new Date());
-
-if (root.dataset.today === '1' && root.dataset.day !== todayISO) { renderCalendar(); return; }
-if (root.dataset.today !== '1') return;
-const start = Number(root.dataset.start), end = Number(root.dataset.end);
-const now = clnNowMin();
-if (now > end || now < start) { renderCalendar(); return; }
-const frac = (now - start) / (end - start);
-const rows = root.classList.contains('cln-rows');
-const line = root.querySelector('.cln-now');
-if (line) {
-if (rows) line.style.left = `calc(var(--cln-name) + (100% - var(--cln-name)) * ${frac})`;
-else line.style.top = (frac * 100) + '%';
-line.classList.remove('hidden');
-}
-const label = root.querySelector('.cln-now-t');
-if (label) {
-if (rows) label.style.left = (frac * 100) + '%';
-else label.style.top = (frac * 100) + '%';
-label.textContent = clnFmtMin(now);
-label.classList.remove('hidden');
-}
-const box = root.querySelector('.cln-next-wrap');
-if (box) {
-const sig = clnNextSignature();
-if (box.dataset.sig !== sig) {
-box.dataset.sig = sig;
-box.innerHTML = clnNextBoxHtml();
-clnWireNext(box);
-}
-}
-}
-function clnStartTimer() {
-if (clnTimer) return;
-clnTimer = viewPoll('calendar', clnTick, 30000);
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('calendarlanes');
-
-;
-/* js/calendartouch.js */
+;/* js/calendartouch.js */
 
 
 const CT_STEP = 15;
@@ -1773,8 +3252,7 @@ function ctHold(ev, el, e) { ctHeld = e.pointerType !== 'mouse' && ctCanDrag(ev,
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('calendartouch');
 
-;
-/* js/mealplan.js */
+;/* js/mealplan.js */
 
 
  
@@ -2023,8 +3501,7 @@ document.getElementById('mealPantrySuggestBtn').addEventListener('click', () => 
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('mealplan');
 
-;
-/* js/recipeparser.js */
+;/* js/recipeparser.js */
 
 
 
@@ -2077,8 +3554,7 @@ return { title: title.trim(), ingredients, steps };
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipeparser');
 
-;
-/* js/recipedialog.js */
+;/* js/recipedialog.js */
 
 
 
@@ -2332,8 +3808,7 @@ renderRecipesForCurrentView();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipedialog');
 
-;
-/* js/recipeframe.js */
+;/* js/recipeframe.js */
 
 
 
@@ -2461,8 +3936,7 @@ applyRecipeFrameEditor();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipeframe');
 
-;
-/* js/recipeamounts.js */
+;/* js/recipeamounts.js */
 
 
 function totalTime(r) { return (r.prepTime || 0) + (r.cookTime || 0); }
@@ -2800,8 +4274,7 @@ document.getElementById('rServingsPlusBtn').addEventListener('click', () => setF
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipeamounts');
 
-;
-/* js/shopping.js */
+;/* js/shopping.js */
 
 
 
@@ -3539,8 +5012,7 @@ return moved;
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('shopping');
 
-;
-/* js/shoppinglists.js */
+;/* js/shoppinglists.js */
 
 
 
@@ -4911,8 +6383,7 @@ e.target.value = '';
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('shoppinglists');
 
-;
-/* js/shoppinginput.js */
+;/* js/shoppinginput.js */
 
 
  
@@ -5557,8 +7028,7 @@ try { await navigator.share({ title, text }); } catch (e) {   }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('shoppinginput');
 
-;
-/* js/recipes.js */
+;/* js/recipes.js */
 
 
 function isPlannedThisWeek(recipeId) {
@@ -6560,8 +8030,7 @@ document.getElementById('openRecipeSettingsBtn').addEventListener('click', () =>
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipes');
 
-;
-/* js/recipeactions.js */
+;/* js/recipeactions.js */
 
 
 const RECIPE_TRASH_DAYS = 30; 
@@ -6852,174 +8321,3 @@ if (e.key === 'Escape' && !document.getElementById('mealActionsModal').classList
 });
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipeactions');
-
-;
-/* js/trash.js */
-
-
-let trashList = [];
-let trashFilter = ''; 
-let trashBusy = false;
-
-const TRASH_GROUPS = {
-task: ['✅', 'nav.tasks'], event: ['📅', 'nav.calendar'], expense: ['💶', 'nav.finance'], document: ['📄', 'nav.documents'],
-receipt: ['🧾', 'nav.finance'], recipe: ['🍽️', 'nav.recipes'], recipeCollections: ['🍽️', 'nav.recipes'], mealPlan: ['🍝', 'nav.recipes'],
-shoppingItems: ['🛒', 'nav.lists'], shoppingLists: ['🛒', 'nav.lists'], shoppingPlans: ['🛒', 'nav.lists'], shoppingIngredientRules: ['🛒', 'nav.lists'],
-familyLists: ['📝', 'nav.lists'], listTemplates: ['📝', 'nav.lists'], loans: ['🤝', 'nav.lists'],
-pantryItems: ['🥫', 'nav.pantry'], pantryCategories: ['🥫', 'nav.pantry'], pantryLocations: ['🥫', 'nav.pantry'],
-pinboard: ['📌', 'nav.board'], eventPolls: ['📊', 'nav.calendar'], houseMaintenance: ['🏠', 'nav.home'],
-rooms: ['🧹', 'nav.tasks'], roomSchedules: ['🧹', 'nav.tasks'], trashBins: ['🗑️', 'nav.tasks'], smartDevices: ['💡', 'nav.tasks'],
-schoolProfiles: ['🎒', 'nav.family'], schoolHomework: ['📚', 'nav.family'], schoolLetters: ['✉️', 'nav.family'], schoolClosures: ['🏫', 'nav.family'],
-pets: ['🐾', 'nav.family'], petLog: ['🐾', 'nav.family'], homes: ['🏠', 'nav.home'],
-};
-function trashGroup(x) { return TRASH_GROUPS[String(x.kind).split('.')[0]] || (x.source === 'fund' ? ['💶', 'nav.finance'] : ['📦', 'contract.docType.other']); }
-function trashAllowed() { try { return !!currentUser() && !isCurrentUserGuest() && !childLockActive(); } catch (e) { return false; } }
-async function trashLoad() {
-const body = document.getElementById('trashBody');
-try {
-const res = await apiFetch('/api/pinn/trash', { cache: 'no-store' });
-const r = await res.json().catch(() => ({}));
-if (!res.ok || !Array.isArray(r.entries)) throw new Error(r.error || tk('common.error'));
-trashList = r.entries;
-} catch (e) {
-trashList = [];
-if (body) { body.textContent = tk('common.noConnection'); body.dataset.state = 'error'; }
-return;
-}
-const me = currentUser();
-recipeTrashEntries().forEach(x => {
-if (x.by !== me.username && !isCurrentUserAdmin()) return;
-trashList.push({ id: 'recipe:' + x.id, kind: 'recipe', title: x.recipe.title || tk('meal.noTitle'), source: 'recipe', by: x.by || '', mine: x.by === me.username, at: Number(x.deletedAt) || 0, files: 0, parent: '' });
-});
-trashList.sort((a, b) => b.at - a.at);
-trashDraw();
-}
-function trashEl(tag, cls, text) {
-const el = document.createElement(tag);
-if (cls) el.className = cls;
-if (text !== undefined) el.textContent = text;
-return el;
-}
-function trashButton(cls, label, run) {
-const b = trashEl('button', cls, label);
-b.type = 'button';
-b.addEventListener('click', run);
-return b;
-}
-function trashDraw() {
-const body = document.getElementById('trashBody');
-const chips = document.getElementById('trashChips');
-if (!body) return;
-delete body.dataset.state;
-const groups = [...new Set(trashList.map(x => trashGroup(x)[1]))];
-if (!groups.includes(trashFilter)) trashFilter = '';
-chips.replaceChildren();
-if (groups.length > 1) ['', ...groups].forEach(g => {
-chips.append(trashButton('trash-chip' + (trashFilter === g ? ' is-on' : ''), g ? tk(g) : tk('lists.filterAll'), () => { trashFilter = g; trashDraw(); }));
-});
-document.getElementById('trashEmptyBtn').classList.toggle('hidden', !trashList.length);
-const list = trashList.filter(x => !trashFilter || trashGroup(x)[1] === trashFilter);
-body.replaceChildren();
-if (!list.length) { body.append(trashEl('p', 'trash-none', tk('recipe.trash.empty'))); return; }
-const now = Date.now();
-let day = '';
-list.forEach(x => {
-const d = new Date(x.at);
-const label = d.toLocaleDateString(sysLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-if (label !== day) { day = label; body.append(trashEl('h4', 'trash-day', label)); }
-const g = trashGroup(x);
-const row = trashEl('div', 'trash-row');
-const text = trashEl('div', 'trash-text');
-text.append(trashEl('div', 'trash-title', x.title || tk('trash.unnamed')));
-const sub = [tk(g[1])];
-if (x.parent) sub.push(x.parent);
-if (!x.mine && x.by) sub.push(x.by);
-sub.push(tk('recipe.trash.daysLeft', { n: Math.max(1, Math.ceil((x.at + RECIPE_TRASH_MS - now) / RECIPE_TRASH_DAY_MS)) }));
-text.append(trashEl('div', 'trash-sub', sub.join(' · ')));
-const del = trashButton('trash-x', '×', () => trashDelete(x));
-del.setAttribute('aria-label', tk('recipe.trash.deleteForever'));
-del.title = tk('recipe.trash.deleteForever');
-row.append(trashEl('span', 'trash-ico', g[0]), text, trashButton('trash-back', tk('recipe.trash.restore'), () => trashRestore(x)), del);
-body.append(row);
-});
-}
-async function trashCall(url, payload) {
-const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-const r = await res.json().catch(() => ({}));
-if (!res.ok || r.error) throw new Error(r.error || tk('common.error'));
-return r;
-}
-async function trashRestore(x) {
-if (trashBusy) return;
-trashBusy = true;
-try {
-if (x.kind === 'recipe') restoreRecipeFromTrash(x.id.slice(7));
-else {
-await areasSettle();
-const r = await trashCall('/api/pinn/trash/restore', { id: x.id });
-if (r.event) trashEventBack(r.event);
-await trashReload(x);
-}
-trashList = trashList.filter(y => y !== x);
-trashDraw();
-finShowToast(tk('trash.restored', { name: x.title || tk('trash.unnamed') }));
-} catch (e) { finShowToast(e.message, true); }
-finally { trashBusy = false; }
-}
-
-function trashEventBack(ev) {
-const p = parseRawEventForEdit(ev.ics);
-const known = calWritableCalendars().filter(c => c.group !== 'viewOnly').map(c => c.value);
-const calendarName = known.includes(ev.calendarName) ? ev.calendarName : known[0];
-if (!calendarName) throw new Error(tk('event.setupCalendarFirst'));
-const names = p.assigneeIds.map(id => memberLabelRaw(memberById(id))).filter(Boolean);
-queueEventCreate({ title: p.title, calendarName, allDay: p.allDay, startDate: p.startDate, startTime: p.startTime, endDate: p.endDate || p.startDate, endTime: p.endTime,
-location: p.location, notes: names.length ? (p.notes ? p.notes + '\n\n' : '') + buildAssignLine(names) : p.notes, url: p.url,
-repeat: p.repeat, repeatInterval: p.repeatInterval, repeatEnd: p.repeatEnd, repeatCount: p.repeatCount, repeatUntil: p.repeatUntil, alert: p.alert });
-rebuildEvents();
-renderCalendar();
-flushOutbox();
-}
-
-async function trashReload(x) {
-if (x.source === 'area') { areaLoadedAt = 0; await areasRefresh(); }
-else if (x.source === 'fund') { fundsLoadedAt = 0; await fundsLoad(true); }
-else if (x.kind === 'task') await loadTaskRecords();
-else if (x.kind === 'event') { await syncAppleCalendarFile(false); }
-else if (x.kind === 'expense') await loadExpenses();
-else if (x.kind === 'document') await loadDocuments(true);
-else if (x.kind === 'receipt') { await loadFinDocs(true); finDocsChanged(); }
-}
-async function trashDelete(x) {
-if (!confirm(tk('recipe.trash.confirmForever', { name: x.title || tk('trash.unnamed') }))) return;
-try {
-if (x.kind === 'recipe') removeRecipeForever(x.id.slice(7));
-else await trashCall('/api/pinn/trash/delete', { id: x.id });
-trashList = trashList.filter(y => y !== x);
-trashDraw();
-} catch (e) { finShowToast(e.message, true); }
-}
-async function trashEmptyAll() {
-if (!confirm(tk('trash.confirmEmpty'))) return;
-try {
-await trashCall('/api/pinn/trash/empty', {});
-trashList.filter(x => x.kind === 'recipe').forEach(x => removeRecipeForever(x.id.slice(7)));
-trashList = [];
-trashDraw();
-} catch (e) { finShowToast(e.message, true); }
-}
-function openTrash() {
-if (!trashAllowed()) return;
-undoCommit();
-document.getElementById('trashModal').classList.remove('hidden');
-document.getElementById('trashBody').textContent = tk('common.loading');
-
-Promise.all([areasSettle(), flushOutbox()]).catch(() => {}).then(trashLoad);
-}
-function closeTrash() { document.getElementById('trashModal').classList.add('hidden'); }
-document.getElementById('openTrashBtn').addEventListener('click', openTrash);
-document.getElementById('closeTrashBtn').addEventListener('click', closeTrash);
-document.getElementById('trashEmptyBtn').addEventListener('click', trashEmptyAll);
-document.getElementById('trashModal').addEventListener('click', (e) => { if (e.target.id === 'trashModal') closeTrash(); });
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('trash');

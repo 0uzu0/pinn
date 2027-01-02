@@ -50,10 +50,10 @@ jsFiles.forEach(file => {
   const re = new RegExp("PINN_PARTS\\s*\\|\\|\\s*\\[\\]\\)\\.push\\(\\s*['\"]" + name.replace(/[^a-z0-9]/gi, '\\$&') + "['\"]\\s*\\)", 'g');
   const n = (text.match(re) || []).length;
   if (n !== 1) r.fail(rel(file), n ? 'registers itself ' + n + ' times' : "does not register itself – add  (window.PINN_PARTS = window.PINN_PARTS || []).push('" + name + "');  at the end");
-  if (!listedJs.has(path.basename(file))) r.fail(rel(file), 'not loaded – add its <script src> line to src/frame.html (and the name to pinn-setup.sh)');
+  if (!listedJs.has(path.basename(file))) r.fail(rel(file), 'not loaded – add its <script src> line to src/frame.html');
 });
 filesIn('pb_public/css', n => n.endsWith('.css')).forEach(file => {
-  if (!listedCss.has(path.basename(file))) r.fail(rel(file), 'not loaded – add its <link> line to src/frame.html (and the name to pinn-setup.sh)');
+  if (!listedCss.has(path.basename(file))) r.fail(rel(file), 'not loaded – add its <link> line to src/frame.html');
 });
 r.info(jsFiles.length + ' app files in pb_public/js/');
 

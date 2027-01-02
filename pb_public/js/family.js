@@ -339,14 +339,18 @@ function famPassSummaryHtml(m) {
    - Cached on the device (3 h), so that the tile, packing list and weekly preview do not
      ask again every time.
    ========================================================== */
-var WX_DESC = {
-  0: tk('wx.clear'), 1: tk('wx.mostlySunny'), 2: tk('wx.partlyCloudy'), 3: tk('wx.overcast'), 45: tk('wx.fog'), 48: tk('wx.freezingFog'),
-  51: tk('wx.lightDrizzle'), 53: tk('wx.drizzle'), 55: tk('wx.heavyDrizzle'), 56: tk('wx.freezingDrizzle'), 57: tk('wx.freezingDrizzle'),
-  61: tk('wx.lightRain'), 63: tk('wx.rain'), 65: tk('wx.heavyRain'), 66: tk('wx.freezingRain'), 67: tk('wx.freezingRain'),
-  71: tk('wx.lightSnow'), 73: tk('wx.snow'), 75: tk('wx.heavySnow'), 77: tk('wx.snowGrains'),
-  80: tk('wx.rainShowers'), 81: tk('wx.rainShowers'), 82: tk('wx.violentRainShowers'), 85: tk('wx.snowShowers'), 86: tk('wx.snowShowers'),
-  95: tk('wx.thunderstorm'), 96: tk('wx.thunderstormHail'), 99: tk('wx.thunderstormHail'),
-};
+var WX_DESC = null;
+function wxDesc(code) {
+  if (!WX_DESC) WX_DESC = {
+    0: tk('wx.clear'), 1: tk('wx.mostlySunny'), 2: tk('wx.partlyCloudy'), 3: tk('wx.overcast'), 45: tk('wx.fog'), 48: tk('wx.freezingFog'),
+    51: tk('wx.lightDrizzle'), 53: tk('wx.drizzle'), 55: tk('wx.heavyDrizzle'), 56: tk('wx.freezingDrizzle'), 57: tk('wx.freezingDrizzle'),
+    61: tk('wx.lightRain'), 63: tk('wx.rain'), 65: tk('wx.heavyRain'), 66: tk('wx.freezingRain'), 67: tk('wx.freezingRain'),
+    71: tk('wx.lightSnow'), 73: tk('wx.snow'), 75: tk('wx.heavySnow'), 77: tk('wx.snowGrains'),
+    80: tk('wx.rainShowers'), 81: tk('wx.rainShowers'), 82: tk('wx.violentRainShowers'), 85: tk('wx.snowShowers'), 86: tk('wx.snowShowers'),
+    95: tk('wx.thunderstorm'), 96: tk('wx.thunderstormHail'), 99: tk('wx.thunderstormHail'),
+  };
+  return WX_DESC[code] || '';
+}
 var LS_TRIP_WX = 'pinn.tripWeather';
 var TRIP_FORMER_SOURCE = { prognose: 'forecast', klima: 'climate' };
 var TRIP_WX_TTL = 3 * 60 * 60 * 1000;
@@ -428,7 +432,6 @@ function wxAqiInfo(raw) {
   return { label: tk('wx.aqiSevere'), color: '#7e22ce', level: 6 };
 }
 
-function wxDesc(code) { return WX_DESC[code] || ''; }
 function wxSky(code) {
   if (code === 0 || code === 1) return 'sun';
   if (code === 2) return 'part';

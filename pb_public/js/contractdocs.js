@@ -336,7 +336,7 @@ document.addEventListener('click', async (ev) => {
   }
 });
 // Keep the file token fresh as long as a document list is visible
-viewPoll(['finance', 'documents'], () => {
+viewPoll(['finance', PinnViews.byId.documents.id], () => {
   if (!document.querySelector('a.fin-doc-link')) return;
   ensureFinDocToken(true).then(refreshDocLinks);
 }, 60 * 1000);

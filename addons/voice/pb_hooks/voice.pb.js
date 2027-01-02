@@ -68,7 +68,7 @@ routerAdd("GET", "/api/pinn/widget", (e) => {
     const status = r.status || 200;
     delete r.status;
     // invalid link from the internet: counted for the security warning (since 1.152.0)
-    if (status === 403 && r.code === "invalid_link") { try { require(`${__hooks}/pinn-alarm.js`).countAndReport(e, "key", 20, 15 * 60 * 1000); } catch (err) { /* ignore */ } }
+    if (status === 403 && r.code === "invalid_link") { try { require(`${__hooks}/pinn-addonapi.js`).forAddon("voice").alarm.countAndReport(e, "key", 20, 15 * 60 * 1000); } catch (err) { /* ignore */ } }
     if (format === "text") {
         e.response.header().set("Content-Type", "text/plain; charset=utf-8");
         return e.string(status, String(r.ok ? r.text : (r.error || "")));
@@ -91,7 +91,7 @@ routerAdd("GET", "/api/pinn/widget", (e) => {
     const status = r.status || 200;
     delete r.status;
     // invalid link from the internet: counted for the security warning (since 1.152.0)
-    if (status === 403 && r.code === "invalid_link") { try { require(`${__hooks}/pinn-alarm.js`).countAndReport(e, "key", 20, 15 * 60 * 1000); } catch (err) { /* ignore */ } }
+    if (status === 403 && r.code === "invalid_link") { try { require(`${__hooks}/pinn-addonapi.js`).forAddon("voice").alarm.countAndReport(e, "key", 20, 15 * 60 * 1000); } catch (err) { /* ignore */ } }
     return e.json(status, r);
 }));
 
@@ -137,7 +137,7 @@ routerAdd("GET", "/api/pinn/widget", (e) => {
 
 onBootstrap((e) => {
     e.next();
-    try { require(`${__hooks}/pinn-schema.js`).ensureCurrent(); } catch (err) { console.log("[Voice] App schema check failed: " + err.message); }
+    try { require(`${__hooks}/pinn-addonapi.js`).forAddon("voice").schema.ensureCurrent(); } catch (err) { console.log("[Voice] App schema check failed: " + err.message); }
     try { require(`${__hooks}/pinn-voice.js`).ensureSchema(); } catch (err) { console.log("[Voice] Set-up failed: " + err.message); }
 });
 

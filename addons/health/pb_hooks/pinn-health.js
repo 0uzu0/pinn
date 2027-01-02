@@ -1,3 +1,4 @@
+const pinnApi = require(`${__hooks}/pinn-addonapi.js`).forAddon("health");
 // pb_hooks/pinn-health.js
 // Add-on "health" (since pinn. 1.178.0, before part of the core; until add-on 2.0.0 "gesundheit" with pinn-gesundheit.js). Health page per
 // person (since 1.149.0): blocks such as drinking, medication & vitamins, hand washing, values (weight, blood pressure), vaccinations and
@@ -45,7 +46,7 @@ function findCol(name) {
 function ensureSchema() {
     if (findCol(COL)) return true;
     // the collection "gesundheit" of an installation from before 2.0.0 gets its English name first (pinn-addons.js, manifest "former")
-    try { if (findCol("gesundheit") && require(`${__hooks}/pinn-addons.js`).adoptFormerData("health") && findCol(COL)) return true; } catch (err) { console.log("[Health] Renaming the former collection failed: " + err.message); }
+    try { if (findCol("gesundheit") && pinnApi.addons.adoptFormerData("health") && findCol(COL)) return true; } catch (err) { console.log("[Health] Renaming the former collection failed: " + err.message); }
     if (findCol("gesundheit")) { console.log("[Health] The collection \"gesundheit\" still has its former name - set up again after the next update of the add-on."); return false; }
     const fam = findCol("families");
     if (!fam) {
@@ -94,14 +95,14 @@ function isChild(member, passes) {
     return age !== null && age < 18;
 }
 function familyContext(familyId) {
-    const data = require(`${__hooks}/pinn-users.js`).loadFamilyDataFor(familyId) || {};
+    const data = pinnApi.users.data(familyId) || {};
     const members = Array.isArray(data.members) ? data.members.filter(m => m && m.id) : [];
     const passes = (data.emergencyPasses && typeof data.emergencyPasses === "object") ? data.emergencyPasses : {};
     return { members, passes };
 }
 // Member IDs whose health data the signed-in profile may see
 function visibleMembers(e, ctx) {
-    const lib = require(`${__hooks}/pinn-users.js`);
+    const lib = pinnApi.users;
     if (!e.auth || lib.isGuest(e)) return [];
     const own = e.auth.getString("member");
     const ownMember = ctx.members.find(m => m.id === own) || null;
@@ -117,14 +118,14 @@ function recordOf(familyId, memberId) {
 }
 function parse(raw) {
     try {
-        const v = require(`${__hooks}/calendar-sync.js`).parseRecordData(raw);
+        const v = pinnApi.calendarSync.parseRecordData(raw);
         return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
     } catch (e) { return {}; }
 }
 
 // -> { people: [{ member, child, data, updated }], me }
 function list(e) {
-    const familyId = require(`${__hooks}/pinn-users.js`).familyOf(e);
+    const familyId = pinnApi.users.familyOf(e);
     if (!familyId) return { people: [] };
     ensureSchema();
     const ctx = familyContext(familyId);
@@ -146,7 +147,7 @@ function listFormer(out) {
 function fail(code, text, status) { const err = new Error(text); err.code = code; if (status) err.status = status; return err; }
 // body: { member, data, expected? } (version 1.x: mitglied, daten)
 function save(e, body) {
-    const familyId = require(`${__hooks}/pinn-users.js`).familyOf(e);
+    const familyId = pinnApi.users.familyOf(e);
     if (!familyId) throw fail("no_family", "Your profile belongs to no family.");
     const b = body || {};
     const memberId = String(b.member || b.mitglied || "");
@@ -256,7 +257,7 @@ function remindSettings(data) {
 // Markers against double sending: key -> time sent (ms). The keys contain the local date of the receiving profile,
 // so profiles in different time zones never block each other. Entries older than two days are dropped.
 function readStatus() {
-    const read = (path) => { try { return JSON.parse(require(`${__hooks}/calendar-sync.js`).bytesToText($os.readFile(path))); } catch (e) { return null; } };
+    const read = (path) => { try { return JSON.parse(pinnApi.calendarSync.bytesToText($os.readFile(path))); } catch (e) { return null; } };
     let o = read(STATUS_FILE), former = false;
     if (!o || typeof o !== "object") {
         // the file of version 1.x: { gesendet: { key: time } }
@@ -279,7 +280,7 @@ function writeStatus(s) {
 // Texts in the language of the receiving profile (key files, "push.health.*")
 function text(lang, key, vals) {
     let t = null;
-    try { t = require(`${__hooks}/pinn-pushtext.js`).tk(lang, key, vals || {}, false); } catch (e) { t = null; }
+    try { t = pinnApi.pushtext.tk(lang, key, vals || {}, false); } catch (e) { t = null; }
     return t || "";
 }
 
@@ -464,7 +465,7 @@ function parentsOf(familyId, ctx) {
 // Called every 5 minutes: sends the reminders that are due. Returns { sent }.
 function runCron() {
     if (!findCol(COL)) return { skipped: "no collection" };
-    const Z = require(`${__hooks}/pinn-time.js`);
+    const Z = pinnApi.time;
     let recs = [];
     try { recs = $app.findRecordsByFilter(COL, "member != ''", "", 0, 0); } catch (e) { return { skipped: e.message }; }
     if (!recs.length) return { sent: 0 };
@@ -505,7 +506,7 @@ function runCron() {
                 if (uvCache !== undefined) return uvCache;
                 uvCache = null;
                 try {
-                    const wx = require(`${__hooks}/pinn-residence.js`).weather(familyId);
+                    const wx = pinnApi.residence.weather(familyId);
                     const day = wx && Array.isArray(wx.days) ? wx.days.find(x => x && x.date === w.iso) : null;
                     if (day && day.uv !== null && isFinite(day.uv)) uvCache = Math.round(day.uv);
                 } catch (e) { uvCache = null; }
@@ -523,7 +524,7 @@ function runCron() {
         }
         recipients.forEach(rcp => {
             const u = rcp.u;
-            const lang = require(`${__hooks}/pinn-pushtext.js`).langOfUser(u);
+            const lang = pinnApi.pushtext.langOfUser(u);
             dueReminders(rec, data, rs, w, lang, extra).forEach(r => {
                 const key = w.iso + "|" + u.id + "|" + r.key;
                 if (status.sent[key]) return;
@@ -531,7 +532,7 @@ function runCron() {
                 status.sent[key] = Date.now();
                 dirty = true;
                 if (r.skip || !r.title) return;
-                if (!push) push = require(`${__hooks}/pinn-push.js`);
+                if (!push) push = pinnApi.push;
                 try {
                     sent += push.notifyUser(u.id, { title: rcp.prefix + r.title, text: r.text, url: r.url, tag: r.tag + (rcp.prefix ? "-" + rec.getString("member") : ""), urgency: "normal", raw: true }) || 0;
                 } catch (e) {

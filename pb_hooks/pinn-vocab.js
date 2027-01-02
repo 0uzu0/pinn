@@ -361,6 +361,14 @@
   // Push tags and the parameters/values of app links
   var LINK_VALUES = { outlook: 'outlookLink', pantry: 'pantryLink', google: 'googleLink', page: 'view', health: 'healthLink' };
 
+  // Registered core views own their former page ids. The literals above stay as the server copy
+  // and fallback when PinnViews is not loaded (Node hooks and standalone tests).
+  if (root && root.PinnViews && VOCAB.view) {
+    root.PinnViews.all().forEach(function (rv) {
+      (rv.former || []).forEach(function (alias) { VOCAB.view[alias] = rv.id; });
+    });
+  }
+
   function own(map, k) { return !!map && Object.prototype.hasOwnProperty.call(map, k); }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   var INVERSE = {};

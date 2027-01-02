@@ -42,7 +42,7 @@ var KZ_APPS = [
   { id: 'cleaning', group: 'home', c: ['#5CCAD8', '#228C9C'], view: 'tasks',
     g: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 16.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>' },
   // 'pflanzen' (plants) comes from the add-on "Home" since 1.179.0 (same id, group "home")
-  { id: 'pantry', group: 'home', c: ['#A98BE0', '#6A47B5'], view: 'pantry',
+  { id: PinnViews.byId.pantry.id, group: 'home', c: ['#A98BE0', '#6A47B5'], view: PinnViews.byId.pantry.id,
     g: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>' },
   { id: 'expense', group: 'finance', c: ['#F0706B', '#C23631'], view: 'finance', finance: true,
     g: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>' },
@@ -174,7 +174,7 @@ function kzGo(view, after) {
 }
 // Apps whose tap opens the quick window at the bottom instead of leaving the overview (since 1.150.2)
 // ('pets.pet' (add-on "Pets", 1.173.0), 'location.way' (add-on "Location", 1.175.0), 'health.drink' and 'health.meds' (add-on "Health", 1.178.0) bring their own)
-var KZ_TAP_SHEET = ['shopping', 'cook', 'cleaning', 'pantry', 'sos'];
+var KZ_TAP_SHEET = ['shopping', 'cook', 'cleaning', PinnViews.byId.pantry.id, 'sos'];
 function kzRun(id) {
   id = PINN_VOCAB.value('shortcut', id); // IDs until 2.0.0 ("einkauf", "putzplan" …)
   const a = kzApp(id);
@@ -202,7 +202,7 @@ function kzOpenPage(id) {
     case 'event': kzGo('calendar'); break;
     case 'cook': kzGo('recipes'); break;
     case 'cleaning': kzGo('household'); break;
-    case 'pantry': kzGo('pantry'); break;
+    case PinnViews.byId.pantry.id: kzGo(PinnViews.byId.pantry.id); break;
     case 'expense': case 'income': case 'finance': kzGo('finance'); break;
     case 'sos': kzGo('family', () => famSetTab(famAddonTab('location') ? 'location' : 'overview')); break;
   }

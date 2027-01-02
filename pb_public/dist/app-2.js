@@ -106,8 +106,7 @@ run('/api/pinn/families/delete', { id: el.dataset.id }, tk('mainAdmin.fam.family
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('familyadmin');
 
-;
-/* js/setupstart.js */
+;/* js/setupstart.js */
 
 
 
@@ -346,8 +345,7 @@ alert(pinnSetupText('loadError'));
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('setupstart');
 
-;
-/* js/export.js */
+;/* js/export.js */
 
 
 
@@ -428,8 +426,7 @@ b.onclick = () => openPinnExport('');
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('export');
 
-;
-/* js/mainadmin.js */
+;/* js/mainadmin.js */
 
 
 
@@ -531,8 +528,7 @@ loadMainAdminFamilies();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('mainadmin');
 
-;
-/* js/login.js */
+;/* js/login.js */
 
 
 async function changeOwnPassword(oldPassword, newPassword) {
@@ -670,8 +666,7 @@ location.reload();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('login');
 
-;
-/* js/account.js */
+;/* js/account.js */
 
 
 let accountProfiles = []; 
@@ -784,8 +779,7 @@ document.getElementById('logoutBtn').addEventListener('click', logout);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('account');
 
-;
-/* js/profiles.js */
+;/* js/profiles.js */
 
 
  
@@ -883,8 +877,152 @@ document.getElementById('openAddProfileBtn').addEventListener('click', () => ope
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('profiles');
 
-;
-/* js/state.js */
+;/* js/familyfields.js */
+ 
+(function (root) {
+
+
+const FIELDS = ([["members",null,[]],["mealPlan","rawArray",[]],["recipes",null,[]],["recipeFavorites",null,[]],["recipeTrash",null,[]],["recipeRatings","plainObject",{}],["recipeNotes","plainObject",{}],["recipeCollections",null,[]],["recipeMeta","plainObject",{}],["shoppingItems",null,[]],["shoppingHistory",null,[]],["shoppingLists",null,[]],["shoppingTransferred","byId",[]],["shoppingPlans",null,[]],["shoppingListOrder","nonEmptyString",[]],["shoppingMealTarget",null,{"listId":"","mode":"mirror"}],["shoppingIngredientRules",null,[]],["shoppingCategoryOrder",null,[]],["shoppingReceiptRules","receiptRules",[]],["shoppingReceipts","receipts",[]],["shoppingPrices",null,[]],["pantryItems",null,[]],["pantryCategories",null,[]],["pantryLocations",null,[]],["pantrySettings",null,{}],["pinboard",null,[]],["familyLists",null,[]],["listTemplates",null,[]],["documentCategories",null,[]],["emergencyPasses",null,{}],["schoolProfiles",null,[]],["schoolHomework","schoolProfiles",[]],["schoolLetters",null,[]],["schoolClosures","schoolLetters",[]],["pets",null,[]],["petLog",null,[]],["loans",null,[]],["eventPolls",null,[]],["tasks","rawArray",[]],["lastName",null,""],["housing",null,"family","household"],["darkMode","bool",false],["themeColors","mergeDefault",{"paper":"#FFFBFB","pine":"#00374A","mustard":"#A67B01"}],["categoryActive",null,null],["recipeCategories",null,null],["appleCalendar",null,{"selectedCalendars":[],"calendarColors":{},"taskCalendarName":"","showTaskCalendarAsEvents":false}],["weatherLocation","mergeDefault",{"lat":null,"lon":null,"label":""}],["rooms","rawArray",[]],["roomSchedules","rawArray",[]],["trashBins","rawArray",[]],["smartDevices",null,[]],["houseMaintenance",null,[],"formerGetters"],["cleaningCategories",null,[]],["kitchenTools",null,[{"id":"ofen","label":"Oven","active":true},{"id":"mixer","label":"Mixer","active":true},{"id":"kuechenmaschine","label":"Food processor","active":true},{"id":"thermomix","label":"Thermomix","active":true},{"id":"airfryer","label":"Air fryer","active":true},{"id":"grill","label":"Grill","active":true}]],["guestHiddenViews",null,[]],["dashboardCounts",null,true],["finance",null,null,"funds"],["doneTaskCleanupDays",null,2],["defaultViewModeDesktop","viewMode","timeline"],["defaultViewScopeDesktop","viewScope","both"],["defaultViewModeMobile","viewMode","timeline"],["defaultViewScopeMobile","viewScope","both"]]).map(r => ({ key: r[0], rule: r[1] || r[0], default: r[2], hook: r[3] }));
+const I = Array.isArray;
+const A = (v, f) => I(v) ? (f ? v.filter(f) : v) : [];
+const F = f => v => A(v, x => x && f(x));
+const U = (id, i, a) => a.indexOf(id) === i;
+const V = v => (typeof PINN_VOCAB !== 'undefined' && PINN_VOCAB && PINN_VOCAB.value) ? PINN_VOCAB.value('pantryCategory', v) : v;
+const shopItems = v => {
+const list = A(v);
+list.forEach(it => { if (it && it.cat) it.cat = V(it.cat); });
+return list;
+};
+const clone = value => JSON.parse(JSON.stringify(value));
+function skList(value) { return A(value, x => x && typeof x.id === 'string' && x.id); }
+const K = f => v => skList(v).filter(f);
+function categoryList() { return typeof CATEGORIES !== 'undefined' ? CATEGORIES : []; }
+const plainObj = v => v && typeof v === 'object' && !I(v) ? v : {};
+const merge = (v, f) => ({ ...clone(f.default), ...(v || {}) });
+function defaults() {
+const out = {};
+FIELDS.forEach(f => {
+if (f.rule === 'finance') out[f.key] = (typeof defaultFinance === 'function') ? defaultFinance() : {};
+else if (f.rule === 'categoryActive') out[f.key] = Object.fromEntries(categoryList().map(c => [c, true]));
+else if (f.rule === 'recipeCategories') out[f.key] = categoryList().slice();
+else out[f.key] = clone(f.default);
+});
+return out;
+}
+const R = {
+members: F(m => !(isExampleMember(m) && !profileForMember(m.id))),
+rawArray: v => v || [],
+recipes: v => {
+const list = v || [];
+list.forEach(r => {
+if (!r.categories) r.categories = r.category ? [r.category] : [];
+delete r.category;
+});
+return list;
+},
+recipeFavorites: F(x => typeof x.id === 'string' && x.id),
+recipeTrash: F(x => x.id && x.recipe && typeof x.recipe === 'object'),
+plainObject: plainObj,
+emergencyPasses: plainObj,
+recipeCollections: F(x => x.id && I(x.ids)),
+shoppingItems: shopItems,
+shoppingHistory: shopItems,
+shoppingLists: v => {
+const list = F(l => l.id && l.id !== SHOPPING_MEAL_LIST_ID && l.id !== 'essensplanung')(v);
+list.forEach(l => {
+if (I(l.catOrder)) l.catOrder = l.catOrder.map(V).filter(U);
+});
+return list;
+},
+byId: F(x => x.id),
+shoppingPlans: F(x => x.id && I(x.listIds)),
+nonEmptyString: v => A(v, x => typeof x === 'string' && x),
+shoppingMealTarget: v => normalizeShoppingMealTarget(v),
+shoppingIngredientRules: v => normalizeShoppingIngredientRules(v),
+shoppingCategoryOrder: v => A(v, x => typeof x === 'string' && x).map(V).filter(U),
+receiptRules: F(x => typeof x.k === 'string'),
+receipts: F(x => x.id && I(x.items)),
+shoppingPrices: F(x => x.k && Number(x.p) > 0),
+pantryItems: v => {
+const list = A(v, x => x && x.id && x.name);
+list.forEach(p => { p.category = V(p.category); });
+return list;
+},
+pantryCategories: v => normalizePantryCategories(v),
+pantryLocations: v => (I(v) && v.length) ? A(v, x => x && x.id) : PANTRY_DEFAULT_LOCATIONS.map(c => ({ ...c })),
+pantrySettings: v => normalizePantrySettings(v),
+pinboard: v => {
+let list = A(v, n => n && typeof n.id === 'string' && n.id);
+if (typeof paHas === 'function' && paHas('board.normalize')) {
+const nb = paCall('board.normalize', list);
+if (I(nb)) list = nb;
+}
+return list;
+},
+familyLists: v => normalizeFamilyLists(v),
+listTemplates: v => normalizeListTemplates(v),
+documentCategories: F(x => x.id && x.label),
+schoolProfiles: skList,
+schoolLetters: K(x => I(x.memberIds)),
+pets: K(x => typeof x.name === 'string' && x.name),
+petLog: K(x => x.pet && x.day),
+loans: K(x => x.thing),
+eventPolls: K(x => I(x.options)),
+lastName: v => (v && v !== 'Mustermann') ? v : '',
+housing: (v, f, d) => (v === 'shared_flat' || d.wohnform === 'wg') ? 'shared_flat' : 'family',
+bool: v => !!v,
+mergeDefault: merge,
+categoryActive: v => ({ ...Object.fromEntries(categoryList().map(c => [c, true])), ...(v || {}) }),
+recipeCategories: v => (v && v.length) ? v : categoryList().slice(),
+appleCalendar: (v, f) => {
+const out = merge(v, f);
+delete out.email;
+delete out.appPassword;
+return out;
+},
+smartDevices: v => normalizeSmartDevices(v),
+houseMaintenance: F(m => typeof m.id === 'string' && m.id),
+cleaningCategories: v => {
+let list = A(v, c => c && c.id);
+const used = new Set(roomSchedules.map(x => x.category));
+const oldDefaults = { reinigung: 'Reinigung', aufraeumen: 'Aufräumen' };
+list = list.filter(c => !(oldDefaults[c.id] === c.label && !used.has(c.id)));
+return list;
+},
+kitchenTools: (v, f) => (v && v.length) ? v : clone(f.default),
+guestHiddenViews: v => A(v, id => GUEST_SELECTABLE_VIEWS.includes(id)),
+dashboardCounts: v => v !== false,
+finance: () => undefined,
+doneTaskCleanupDays: v => [2, 1, 0].includes(v) ? v : 2,
+viewMode: v => v || 'timeline',
+viewScope: v => v || 'both',
+};
+function afterField(field, data) {
+if (field.hook === 'household') applyHouseholdType(true);
+else if (field.hook === 'formerGetters') {
+if (window.PINN_VOCAB) PINN_VOCAB.formerGetters({ familyLists: familyLists, recipes: recipes, shoppingLists: shoppingLists, trashBins: trashBins, roomSchedules: roomSchedules, houseMaintenance: houseMaintenance });
+} else if (field.hook === 'funds') fundsOnFamilyData(data);
+}
+function apply(data) {
+data = data || {};
+const values = {};
+FIELDS.forEach(f => {
+const value = R[f.rule](data[f.key], f, data);
+values[f.key] = value;
+if (f.key !== 'darkMode' && f.key !== 'finance') window[f.key === 'housing' ? 'householdType' : f.key] = value;
+if (f.hook) afterField(f, data);
+});
+return values;
+}
+root.PINNFamilyFields = Object.freeze({
+FIELDS,
+defaults,
+apply,
+});
+})(window);
+(window.PINN_PARTS = window.PINN_PARTS || []).push('familyfields');
+
+;/* js/state.js */
 
 
 const PALETTE = ['#2F4B41', '#B9842E', '#7A5C8E', '#B85C5C', '#3E7CA6', '#5C8A3E'];
@@ -904,18 +1042,25 @@ const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Hot dishes', 'Cold dishes',
 
 
 const NO_RECIPE_MEAL_IMAGE = 'data:image/jpeg;base64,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v2+qFgtD0bG0DRsfTcXfydmnpqnrrqnrqn1yyPVER2R1QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/9k=';
-const ALL_MENU_TABS = [
-{ id: 'overview', icon: '🏠', key: 'nav.overview', get label() { return tk(this.key); } },
-{ id: 'calendar', icon: '📅', key: 'nav.calendar', get label() { return tk(this.key); } },
-{ id: 'recipes', icon: '🍽', key: 'nav.recipes', get label() { return tk(this.key); } },
-{ id: 'pantry', icon: '🥫', key: 'nav.pantry', get label() { return tk(this.key); } },
-{ id: 'lists', icon: '📝', key: 'nav.lists', get label() { return tk(this.key); } },
-{ id: 'tasks', icon: '✅', key: 'nav.tasks', get label() { return tk(this.key); } },
-{ id: 'family', get icon() { return PINN_I18N.famIcon(); }, key: 'nav.family', get label() { return tk(this.key); } },
-{ id: 'finance', icon: '💶', key: 'nav.finance', get label() { return tk(this.key); } },
-{ id: 'documents', icon: '🗂️', key: 'nav.documents', get label() { return tk(this.key); } },
+const ALL_MENU_TABS = (function () {
+const list = [
+{ id: 'overview', icon: '🏠', key: 'nav.overview', _o: 10, get label() { return tk(this.key); } },
+{ id: 'calendar', icon: '📅', key: 'nav.calendar', _o: 20, get label() { return tk(this.key); } },
+{ id: 'recipes', icon: '🍽', key: 'nav.recipes', _o: 30, get label() { return tk(this.key); } },
+{ id: 'lists', icon: '📝', key: 'nav.lists', _o: 50, get label() { return tk(this.key); } },
+{ id: 'tasks', icon: '✅', key: 'nav.tasks', _o: 60, get label() { return tk(this.key); } },
+{ id: 'family', get icon() { return PINN_I18N.famIcon(); }, key: 'nav.family', _o: 70, get label() { return tk(this.key); } },
+{ id: 'finance', icon: '💶', key: 'nav.finance', _o: 80, get label() { return tk(this.key); } },
 
 ];
+if (window.PinnViews) PinnViews.all().forEach(v => {
+if (v.menu === false || list.some(x => x.id === v.id)) return;
+list.push({ id: v.id, icon: v.icon, key: v.key, _o: v.menuOrder || 1000, get label() { return tk(this.key); } });
+});
+list.sort((a, b) => a._o - b._o);
+list.forEach(x => { delete x._o; });
+return list;
+})();
 
 
 
@@ -1063,154 +1208,86 @@ const ex = m && EXAMPLE_MEMBERS[String(m.id || '')];
 return !!ex && m.name === ex[0] && (m.role || '') === ex[1] && !m.photo && !m.avatar;
 }
 function defaultFamilyData() {
-return {
-members: [], 
-mealPlan: [],
-recipes: [],
-recipeFavorites: [], 
-recipeTrash: [], 
-recipeRatings: {}, 
-recipeNotes: {}, 
-recipeCollections: [], 
-recipeMeta: {}, 
-shoppingItems: [],
-shoppingHistory: [],
-shoppingLists: [], 
-shoppingTransferred: [], 
-shoppingPlans: [], 
-shoppingListOrder: [], 
-shoppingMealTarget: { listId: '', mode: 'mirror' }, 
-shoppingIngredientRules: [], 
-shoppingCategoryOrder: [], 
-shoppingReceiptRules: [], 
-shoppingReceipts: [], 
-shoppingPrices: [], 
-pantryItems: [], 
-pantryCategories: [], 
-pantryLocations: [], 
-pantrySettings: {}, 
-pinboard: [], 
-familyLists: [], 
-listTemplates: [], 
-documentCategories: [], 
-emergencyPasses: {}, 
-schoolProfiles: [], 
-schoolHomework: [], 
-schoolLetters: [], 
-schoolClosures: [], 
-pets: [], 
-petLog: [], 
-loans: [], 
-eventPolls: [], 
-tasks: [],
-lastName: '',
-housing: 'family', 
-darkMode: false,
-themeColors: { paper: '#FFFBFB', pine: '#00374A', mustard: '#A67B01' },
-categoryActive: Object.fromEntries(CATEGORIES.map(c => [c, true])),
-recipeCategories: [...CATEGORIES], 
-appleCalendar: { selectedCalendars: [], calendarColors: {}, taskCalendarName: '', showTaskCalendarAsEvents: false },
-weatherLocation: { lat: null, lon: null, label: '' },
-rooms: [], 
-roomSchedules: [], 
-trashBins: [],
-smartDevices: [], 
-houseMaintenance: [], 
-cleaningCategories: [], 
-kitchenTools: [
-{ id: 'ofen', label: 'Oven', active: true },
-{ id: 'mixer', label: 'Mixer', active: true },
-{ id: 'kuechenmaschine', label: 'Food processor', active: true },
-{ id: 'thermomix', label: 'Thermomix', active: true },
-{ id: 'airfryer', label: 'Air fryer', active: true },
-{ id: 'grill', label: 'Grill', active: true },
-],
-guestHiddenViews: [],
-dashboardCounts: true, 
-finance: defaultFinance(), 
-doneTaskCleanupDays: 2, 
-defaultViewModeDesktop: 'timeline', 
-defaultViewScopeDesktop: 'both', 
-defaultViewModeMobile: 'timeline', 
-defaultViewScopeMobile: 'both',
-};
+
+return window.PINNFamilyFields.defaults();
 }
 
-let members = [];
+
+var members = [];
 
 
-let pinboard = [];
-let houseMaintenance = []; 
-let emergencyPasses = {}; 
-let schoolProfiles = []; 
-let schoolHomework = [];
-let schoolLetters = [];
-let schoolClosures = [];
-let pets = []; 
-let petLog = [];
-let loans = [];
-let eventPolls = [];
+var pinboard = [];
+var houseMaintenance = []; 
+var emergencyPasses = {}; 
+var schoolProfiles = []; 
+var schoolHomework = [];
+var schoolLetters = [];
+var schoolClosures = [];
+var pets = []; 
+var petLog = [];
+var loans = [];
+var eventPolls = [];
 let events = []; 
-let mealPlan = [];
-let recipes = [];
-let recipeFavorites = []; 
-let recipeTrash = []; 
-let recipeRatings = {}; 
-let recipeNotes = {}; 
-let recipeCollections = []; 
-let recipeMeta = {}; 
-let shoppingPrices = []; 
+var mealPlan = [];
+var recipes = [];
+var recipeFavorites = []; 
+var recipeTrash = []; 
+var recipeRatings = {}; 
+var recipeNotes = {}; 
+var recipeCollections = []; 
+var recipeMeta = {}; 
+var shoppingPrices = []; 
 
 
 
-let shoppingItems = []; 
-let shoppingHistory = []; 
-let shoppingLists = []; 
-let shoppingTransferred = []; 
+var shoppingItems = []; 
+var shoppingHistory = []; 
+var shoppingLists = []; 
+var shoppingTransferred = []; 
 let shoppingDrag = null; 
 let shoppingDragSuppressClick = false;
 let shoppingDragRenderPending = false;
-let shoppingListOrder = []; 
+var shoppingListOrder = []; 
 
 
 
 
-let shoppingMealTarget = { listId: '', mode: 'mirror' };
+var shoppingMealTarget = { listId: '', mode: 'mirror' };
 
-let shoppingIngredientRules = []; 
-let shoppingCategoryOrder = []; 
-let shoppingReceiptRules = []; 
-let shoppingReceipts = []; 
-let shoppingPlans = []; 
-let pantryItems = []; 
-let pantryCategories = []; 
-let pantryLocations = []; 
-let pantrySettings = { mhdDays: 3 }; 
-let familyLists = []; 
-let listTemplates = []; 
-let documentCategories = []; 
-let tasks = [];
-let lastName = '';
-let householdType = 'family'; 
-let themeColors = { paper: '#FFFBFB', pine: '#00374A', mustard: '#A67B01' };
-let categoryActive = Object.fromEntries(CATEGORIES.map(c => [c, true]));
-let recipeCategories = [...CATEGORIES];
-let appleCalendar = { selectedCalendars: [], calendarColors: {}, taskCalendarName: '', showTaskCalendarAsEvents: false };
+var shoppingIngredientRules = []; 
+var shoppingCategoryOrder = []; 
+var shoppingReceiptRules = []; 
+var shoppingReceipts = []; 
+var shoppingPlans = []; 
+var pantryItems = []; 
+var pantryCategories = []; 
+var pantryLocations = []; 
+var pantrySettings = { mhdDays: 3 }; 
+var familyLists = []; 
+var listTemplates = []; 
+var documentCategories = []; 
+var tasks = [];
+var lastName = '';
+var householdType = 'family'; 
+var themeColors = { paper: '#FFFBFB', pine: '#00374A', mustard: '#A67B01' };
+var categoryActive = Object.fromEntries(CATEGORIES.map(c => [c, true]));
+var recipeCategories = [...CATEGORIES];
+var appleCalendar = { selectedCalendars: [], calendarColors: {}, taskCalendarName: '', showTaskCalendarAsEvents: false };
 
 let appleServerStatus = null;
 
 let googleServerStatus = null;
-let weatherLocation = { lat: null, lon: null, label: '' };
-let rooms = [];
-let roomSchedules = [];
-let trashBins = [];
-let smartDevices = []; 
-let cleaningCategories = [];
-let kitchenTools = [];
-let guestHiddenViews = []; 
-let dashboardCounts = true; 
+var weatherLocation = { lat: null, lon: null, label: '' };
+var rooms = [];
+var roomSchedules = [];
+var trashBins = [];
+var smartDevices = []; 
+var cleaningCategories = [];
+var kitchenTools = [];
+var guestHiddenViews = []; 
+var dashboardCounts = true; 
 let finance = null; 
-let doneTaskCleanupDays = 2;
+var doneTaskCleanupDays = 2;
 
 let taskRecords = [];
 let taskRecordsLoaded = false;
@@ -1220,15 +1297,14 @@ const pendingTaskToggles = new Set();
 const taskDoneOverrides = new Map();
 
 
-let defaultViewModeDesktop = 'timeline';
-let defaultViewScopeDesktop = 'both';
-let defaultViewModeMobile = 'timeline';
-let defaultViewScopeMobile = 'both';
+var defaultViewModeDesktop = 'timeline';
+var defaultViewScopeDesktop = 'both';
+var defaultViewModeMobile = 'timeline';
+var defaultViewScopeMobile = 'both';
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('state');
 
-;
-/* js/uistate.js */
+;/* js/uistate.js */
 
 
 let currentView = 'overview';
@@ -1276,8 +1352,7 @@ document.documentElement.style.setProperty('--c-mustard', themeColors.mustard);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('uistate');
 
-;
-/* js/routeparams.js */
+;/* js/routeparams.js */
 
 
 (function () {
@@ -1324,8 +1399,7 @@ window.PinnRoute = { query: query, get: get, view: view, url: url, clear: clear 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('routeparams');
 })();
 
-;
-/* js/recipeimages.js */
+;/* js/recipeimages.js */
 
 
 
@@ -1440,8 +1514,7 @@ recipeImageMigrationRunning = false;
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('recipeimages');
 
-;
-/* js/merge.js */
+;/* js/merge.js */
 
 
  
@@ -1530,8 +1603,7 @@ return pinnMergeValue(base || {}, local || {}, remote || {});
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('merge');
 
-;
-/* js/persist.js */
+;/* js/persist.js */
 
 
 
@@ -1574,103 +1646,8 @@ refreshOfflineBadge();
 function applyFamilyData(data) {
 
 if (window.PINN_VOCAB) data = PINN_VOCAB.areaDataToNew(data) || data;
-members = (Array.isArray(data.members) ? data.members : []).filter(m => m && !(isExampleMember(m) && !profileForMember(m.id)));
-mealPlan = data.mealPlan || [];
-recipes = data.recipes || [];
 
-
-recipes.forEach(r => {
-if (!r.categories) r.categories = r.category ? [r.category] : [];
-delete r.category;
-});
-recipeFavorites = Array.isArray(data.recipeFavorites) ? data.recipeFavorites.filter(x => x && typeof x.id === 'string' && x.id) : [];
-recipeTrash = Array.isArray(data.recipeTrash) ? data.recipeTrash.filter(x => x && x.id && x.recipe && typeof x.recipe === 'object') : [];
-const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-recipeRatings = isObj(data.recipeRatings) ? data.recipeRatings : {};
-recipeNotes = isObj(data.recipeNotes) ? data.recipeNotes : {};
-recipeCollections = Array.isArray(data.recipeCollections) ? data.recipeCollections.filter(x => x && x.id && Array.isArray(x.ids)) : [];
-recipeMeta = isObj(data.recipeMeta) ? data.recipeMeta : {};
-tasks = data.tasks || [];
-shoppingItems = Array.isArray(data.shoppingItems) ? data.shoppingItems : [];
-shoppingHistory = Array.isArray(data.shoppingHistory) ? data.shoppingHistory : [];
-
-const pv = (typeof PINN_VOCAB !== 'undefined' && PINN_VOCAB && PINN_VOCAB.value) ? (k, v) => PINN_VOCAB.value(k, v) : (k, v) => v;
-shoppingItems.forEach(it => { if (it && it.cat) it.cat = pv('pantryCategory', it.cat); });
-shoppingHistory.forEach(h => { if (h && h.cat) h.cat = pv('pantryCategory', h.cat); });
-shoppingLists = Array.isArray(data.shoppingLists) ? data.shoppingLists.filter(l => l && l.id && l.id !== SHOPPING_MEAL_LIST_ID && l.id !== 'essensplanung') : [];
-shoppingLists.forEach(l => { if (Array.isArray(l.catOrder)) l.catOrder = l.catOrder.map(id => pv('pantryCategory', id)).filter((id, i, a) => a.indexOf(id) === i); });
-shoppingTransferred = Array.isArray(data.shoppingTransferred) ? data.shoppingTransferred.filter(x => x && x.id) : [];
-shoppingPlans = Array.isArray(data.shoppingPlans) ? data.shoppingPlans.filter(x => x && x.id && Array.isArray(x.listIds)) : [];
-shoppingListOrder = Array.isArray(data.shoppingListOrder) ? data.shoppingListOrder.filter(x => typeof x === 'string' && x) : [];
-shoppingMealTarget = normalizeShoppingMealTarget(data.shoppingMealTarget);
-shoppingIngredientRules = normalizeShoppingIngredientRules(data.shoppingIngredientRules);
-shoppingCategoryOrder = Array.isArray(data.shoppingCategoryOrder) ? data.shoppingCategoryOrder.filter(x => typeof x === 'string' && x) : [];
-shoppingCategoryOrder = shoppingCategoryOrder.map(id => pv('pantryCategory', id)).filter((id, i, a) => a.indexOf(id) === i);
-shoppingReceiptRules = Array.isArray(data.shoppingReceiptRules) ? data.shoppingReceiptRules.filter(x => x && typeof x.k === 'string') : [];
-shoppingReceipts = Array.isArray(data.shoppingReceipts) ? data.shoppingReceipts.filter(x => x && x.id && Array.isArray(x.items)) : [];
-shoppingPrices = Array.isArray(data.shoppingPrices) ? data.shoppingPrices.filter(x => x && x.k && Number(x.p) > 0) : [];
-pantryItems = Array.isArray(data.pantryItems) ? data.pantryItems.filter(x => x && x.id && x.name) : [];
-pantryItems.forEach(p => { p.category = pv('pantryCategory', p.category); });
-pantryCategories = normalizePantryCategories(data.pantryCategories);
-pantryLocations = (Array.isArray(data.pantryLocations) && data.pantryLocations.length) ? data.pantryLocations.filter(x => x && x.id) : PANTRY_DEFAULT_LOCATIONS.map(c => ({ ...c }));
-pantrySettings = normalizePantrySettings(data.pantrySettings);
-
-pinboard = Array.isArray(data.pinboard) ? data.pinboard.filter(n => n && typeof n.id === 'string' && n.id) : [];
-if (typeof paHas === 'function' && paHas('board.normalize')) { const nb = paCall('board.normalize', pinboard); if (Array.isArray(nb)) pinboard = nb; }
-familyLists = normalizeFamilyLists(data.familyLists);
-listTemplates = normalizeListTemplates(data.listTemplates);
-documentCategories = Array.isArray(data.documentCategories) ? data.documentCategories.filter(x => x && x.id && x.label) : [];
-emergencyPasses = (data.emergencyPasses && typeof data.emergencyPasses === 'object' && !Array.isArray(data.emergencyPasses)) ? data.emergencyPasses : {};
-const skList = (v) => Array.isArray(v) ? v.filter(x => x && typeof x.id === 'string' && x.id) : [];
-schoolProfiles = skList(data.schoolProfiles);
-schoolHomework = skList(data.schoolHomework);
-schoolLetters = skList(data.schoolLetters).filter(x => Array.isArray(x.memberIds));
-schoolClosures = skList(data.schoolClosures).filter(x => Array.isArray(x.memberIds));
-pets = skList(data.pets).filter(x => typeof x.name === 'string' && x.name);
-petLog = skList(data.petLog).filter(x => x.pet && x.day);
-loans = skList(data.loans).filter(x => x.thing);
-eventPolls = skList(data.eventPolls).filter(x => Array.isArray(x.options));
-lastName = (data.lastName && data.lastName !== 'Mustermann') ? data.lastName : '';
-
-householdType = (data.housing === 'shared_flat' || data.wohnform === 'wg') ? 'shared_flat' : 'family';
-applyHouseholdType(true);
-themeColors = { ...defaultFamilyData().themeColors, ...(data.themeColors || {}) };
-
-
-categoryActive = { ...Object.fromEntries(CATEGORIES.map(c => [c, true])), ...(data.categoryActive || {}) };
-recipeCategories = (data.recipeCategories && data.recipeCategories.length) ? data.recipeCategories : [...CATEGORIES];
-appleCalendar = { ...defaultFamilyData().appleCalendar, ...(data.appleCalendar || {}) };
-
-delete appleCalendar.email;
-delete appleCalendar.appPassword;
-weatherLocation = { ...defaultFamilyData().weatherLocation, ...(data.weatherLocation || {}) };
-rooms = data.rooms || [];
-roomSchedules = data.roomSchedules || [];
-trashBins = data.trashBins || [];
-smartDevices = normalizeSmartDevices(data.smartDevices);
-houseMaintenance = Array.isArray(data.houseMaintenance) ? data.houseMaintenance.filter(m => m && typeof m.id === 'string' && m.id) : [];
-
-
-if (window.PINN_VOCAB) PINN_VOCAB.formerGetters({ familyLists, recipes, shoppingLists, trashBins, roomSchedules, houseMaintenance });
-cleaningCategories = Array.isArray(data.cleaningCategories) ? data.cleaningCategories.filter(c => c && c.id) : [];
-
-(function () {
-const usedIds = new Set(roomSchedules.map(x => x.category));
-const oldDefaults = { reinigung: 'Reinigung', aufraeumen: 'Aufr\u00e4umen' };
-cleaningCategories = cleaningCategories.filter(c => !(oldDefaults[c.id] === c.label && !usedIds.has(c.id)));
-})();
-kitchenTools = (data.kitchenTools && data.kitchenTools.length) ? data.kitchenTools : defaultFamilyData().kitchenTools;
-doneTaskCleanupDays = [2, 1, 0].includes(data.doneTaskCleanupDays) ? data.doneTaskCleanupDays : 2;
-guestHiddenViews = Array.isArray(data.guestHiddenViews)
-? data.guestHiddenViews.filter(id => GUEST_SELECTABLE_VIEWS.includes(id))
-: [];
-dashboardCounts = data.dashboardCounts !== false;
-fundsOnFamilyData(data); 
-
-defaultViewModeDesktop = data.defaultViewModeDesktop || 'timeline';
-defaultViewScopeDesktop = data.defaultViewScopeDesktop || 'both';
-defaultViewModeMobile = data.defaultViewModeMobile || 'timeline';
-defaultViewScopeMobile = data.defaultViewScopeMobile || 'both';
+window.PINNFamilyFields.apply(data);
 
 
 captureFamilyDesign(data);
@@ -1687,8 +1664,7 @@ loadBirthdays(false);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('persist');
 
-;
-/* js/design.js */
+;/* js/design.js */
 
 
 
@@ -1906,8 +1882,7 @@ if (c && c.pending) pushPersonalDesign();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('design');
 
-;
-/* js/langsettings.js */
+;/* js/langsettings.js */
 
 
 
@@ -2092,8 +2067,7 @@ location.reload();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('langsettings');
 
-;
-/* js/standardnames.js */
+;/* js/standardnames.js */
 
 
 
@@ -2400,8 +2374,7 @@ return key ? stdKeyText(key, { n: Number(n) }) : '';
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('standardnames');
 
-;
-/* js/overview.js */
+;/* js/overview.js */
 
 
 
@@ -2686,8 +2659,7 @@ if (calendarMode !== prevMode) renderCalendar();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('overview');
 
-;
-/* js/familytile.js */
+;/* js/familytile.js */
 
 
 
@@ -3095,8 +3067,7 @@ return isNaN(d) ? iso : d.toLocaleDateString(sysLocale(), { weekday: 'short', da
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('familytile');
 
-;
-/* js/birthdayparty.js */
+;/* js/birthdayparty.js */
 
 
 
@@ -3187,8 +3158,7 @@ ov.querySelector('.bday-btn').addEventListener('click', close);
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('birthdayparty');
 
-;
-/* js/weathertile.js */
+;/* js/weathertile.js */
 
 
  
@@ -3282,8 +3252,7 @@ headerWeatherResizeTimer = setTimeout(() => { try { renderHeaderWeather(); } cat
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('weathertile');
 
-;
-/* js/birthdays.js */
+;/* js/birthdays.js */
 
 
  
@@ -3605,8 +3574,7 @@ window.addEventListener('online', () => loadBirthdays(false));
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('birthdays');
 
-;
-/* js/overviewsettings.js */
+;/* js/overviewsettings.js */
 
 
  
@@ -3695,8 +3663,7 @@ saveOverviewPrefs();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('overviewsettings');
 
-;
-/* js/familysync.js */
+;/* js/familysync.js */
 
 
 
@@ -3735,10 +3702,10 @@ if (kidPageMemberId) renderKidPage();
 const detail = document.getElementById('recipeDetailView');
 if (!detail || detail.classList.contains('hidden')) renderRecipesForCurrentView();
 if (currentView === 'lists') renderShoppingList();
-if (currentView === 'pantry') renderPantry();
+PinnViews.render(PinnViews.byId.pantry);
 if (currentView === 'household') renderHousehold();
 if (currentView === 'finance') renderFinance();
-if (currentView === 'documents') renderDocuments();
+PinnViews.render(PinnViews.byId.documents);
 if (currentView === 'family') renderFamily();
 if (typeof paSync === 'function') paSync(); 
 refreshOverviewTiles();
@@ -3809,8 +3776,7 @@ async function saveTasks() { await persistState(); }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('familysync');
 
-;
-/* js/areas.js */
+;/* js/areas.js */
 
 
 const LS_AREAS_KEY = 'pinn.areas'; 
@@ -3833,7 +3799,7 @@ function areaFamily() { return (currentUser() && currentUser().family) || ''; }
 
 
 const AREA_FORMER_NAMES = {
-rezepte: 'recipes', essensplan: 'meal_plan', einkauf: 'shopping', vorrat: 'pantry', pinnwand: 'pinboard',
+rezepte: 'recipes', essensplan: 'meal_plan', einkauf: 'shopping', vorrat: PinnViews.byId.pantry.id, pinnwand: 'pinboard',
 listen: 'lists', schule: 'school', haustiere: 'pets', ausleihe: 'loans', abstimmung: 'polls', zuhause: 'home',
 mitglieder: 'members', notfall: 'emergency', einstellungen: 'settings', aufgaben: 'tasks', haushalt: 'household',
 kalender: 'calendar',
@@ -4201,8 +4167,7 @@ window.addEventListener('online', () => { areasFlush(); });
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('areas');
 
-;
-/* js/undo.js */
+;/* js/undo.js */
 
 
 const UNDO_MS = 7000;
@@ -4373,1967 +4338,3 @@ return yes;
 };
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('undo');
-
-;
-/* js/calendarsources.js */
-
-
-
-
-function unfoldICS(text) {
-if (!text) return '';
-
-return text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '');
-}
-function unescapeICSText(s) {
-return (s || '').replace(/\\n/gi, ' ').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
-}
-const ICS_EVENT_COLOR = '#3E7CA6'; 
-
-
-function hexToRgba(hex, alpha) {
-const clean = hex.replace('#', '');
-const r = parseInt(clean.substring(0, 2), 16);
-const g = parseInt(clean.substring(2, 4), 16);
-const b = parseInt(clean.substring(4, 6), 16);
-return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-
-const PINN_CAL_PREFIX = 'pinn:';
-const PINN_CAL_COLORS = ['#2F4B41', '#3E7CA6', '#7A5C8E', '#B85C5C', '#B9842E', '#5C8A3E', '#2A9D8F', '#C0567A', '#D9822B', '#546E7A'];
-let pinnCals = [];
-function isPinnCalName(n) { return typeof n === 'string' && /^pinn:[a-z0-9]{15}$/.test(n); }
-function pinnCalByName(n) { return isPinnCalName(n) ? (pinnCals.find(c => PINN_CAL_PREFIX + c.id === n) || null) : null; }
-function readPinnCalsFromIcs(text) {
-const list = [];
-String(text || '').split(/\r?\n/).forEach(line => {
-if (line.indexOf('X-PINN-KALENDER:') !== 0) return;
-try { const c = JSON.parse(line.slice(16)); if (c && c.id) list.push(c); } catch (e) {   }
-});
-return list;
-}
-function setPinnCals(list) {
-
-const next = (Array.isArray(list) ? list : []).map(c => (window.PINN_API_KEYS ? PINN_API_KEYS.toNew(c) : c));
-const changed = JSON.stringify(next) !== JSON.stringify(pinnCals);
-pinnCals = next;
-if (changed) { try { renderPinnCalSettings(); } catch (e) {   } }
-}
-
-
-function pinnCalForSelected(c) { return !!(c && !c.shared && Array.isArray(c.members) && c.members.length); }
-function pinnCalMark(c) { return c.shared ? '' : pinnCalForSelected(c) ? '👥' : '🔒'; }
-
-function pinnCalViewOnly(name) { const c = pinnCalByName(name); return !!(c && c.viewOnly); }
-
-function calendarLabel(name) {
-const c = pinnCalByName(name);
-if (c) return c.name + (pinnCalMark(c) ? ' ' + pinnCalMark(c) : '') + (c.source === 'apple' ? ' · iCloud' : c.source === 'google' ? ' · Google' : '');
-return isPinnCalName(name) ? tk('cal.ownCalendar') : (name || '');
-}
-function calendarCount() { return appleCalendar.selectedCalendars.length + pinnCals.length; }
-
-function isMinorCalEvent(ev) { return !!(ev && (ev.pinnHoliday === 'schoolHoliday' || ev.pinnHoliday === 'school' || ev.pinnHoliday === 'schule')); }
-
-function calTopRank(ev) { return isMinorCalEvent(ev) || (ev && ev.pinnHoliday === 'trip') ? 1 : 0; }
-function minorSortWeight(a, b) { return calTopRank(b) - calTopRank(a); }
-
-function calEventStartMin(ev) {
-if (!ev || ev.fullDayFiller || !ev.time) return -1;
-const m = String(ev.time).match(/(\d{1,2})\D?(\d{2})/);
-return m ? (+m[1]) * 60 + (+m[2]) : -1;
-}
-function calEventEndMin(ev) {
-if (!ev || !ev.endTime) return 24 * 60;
-const m = String(ev.endTime).match(/(\d{1,2})\D?(\d{2})/);
-return m ? (+m[1]) * 60 + (+m[2]) : 24 * 60;
-}
-
-
-
-function calListCompare(a, b) {
-const w = minorSortWeight(a, b);
-if (w) return w;
-const sa = calEventStartMin(a), sb = calEventStartMin(b);
-if (sa !== sb) return sa - sb;
-const ea = calEventEndMin(a), eb = calEventEndMin(b);
-if (ea !== eb) return ea - eb;
-return String(a.title || '').localeCompare(String(b.title || ''));
-}
-
-
-function colorForCalendarEvent(ev) {
-if (ev && (ev.pinnHoliday === 'school' || ev.pinnHoliday === 'schule')) return ev.pinnColor || '#8E5BB5'; 
-if (ev && ev.pinnHoliday === 'trip') return ev.pinnColor || '#D9822B'; 
-if (ev && ev.pinnHoliday === 'addon') return ev.pinnColor || ICS_EVENT_COLOR; 
-if (ev && ev.pinnHoliday) return ev.pinnHoliday === 'schoolHoliday' ? '#2E9C7A' : '#C0392B'; 
-const pc = ev && pinnCalByName(ev.pinnCalName); 
-if (pc) return pc.color || ICS_EVENT_COLOR;
-if (ev && ev.pinnCalName && appleCalendar.calendarColors[ev.pinnCalName]) {
-return appleCalendar.calendarColors[ev.pinnCalName];
-}
-return ICS_EVENT_COLOR;
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('calendarsources');
-
-;
-/* js/icsparser.js */
-
-
-function parseICSDateField(line) {
-const idx = line.indexOf(':');
-if (idx === -1) return null;
-const params = line.slice(0, idx);
-const value = line.slice(idx + 1).trim();
-const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
-if (!m) return null;
-const [, y, mo, d, hh, mi, ss, isUtc] = m;
-if (hh === undefined || /VALUE=DATE(?!-TIME)/.test(params)) {
-return { date: `${y}-${mo}-${d}`, time: null };
-}
-if (isUtc) {
-
-const dt = new Date(Date.UTC(+y, +mo - 1, +d, +hh, +mi, +(ss || 0)));
-const pad = n => String(n).padStart(2, '0');
-return { date: `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`, time: `${pad(dt.getHours())}:${pad(dt.getMinutes())}` };
-}
-
-
-
-return { date: `${y}-${mo}-${d}`, time: `${hh}:${mi}` };
-}
-function parseICSDuration(str) {
-
-const m = (str || '').match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/);
-if (!m) return 60;
-const days = parseInt(m[1] || '0', 10), hours = parseInt(m[2] || '0', 10), mins = parseInt(m[3] || '0', 10);
-return days * 1440 + hours * 60 + mins;
-}
-function toMinutes(hhmm) { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; }
-function pad2(n) { return String(n).padStart(2, '0'); }
-function parseRRule(str) {
-const rule = {};
-str.split(';').forEach(kv => { const [k, v] = kv.split('='); if (k) rule[k] = v; });
-return rule;
-}
-
-
-
-
-
-
-function expandRecurrence(base) {
-const rule = parseRRule(base.rrule);
-const freq = rule.FREQ;
-if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(freq)) return [base];
-const interval = parseInt(rule.INTERVAL || '1', 10) || 1;
-const count = rule.COUNT ? parseInt(rule.COUNT, 10) : null;
-let untilDate = null;
-if (rule.UNTIL) { const u = parseICSDateField('X:' + rule.UNTIL); if (u) untilDate = u.date; }
-const windowStart = new Date(); windowStart.setFullYear(windowStart.getFullYear() - 1);
-const windowEnd = new Date(); windowEnd.setFullYear(windowEnd.getFullYear() + 2);
-const [y, mo, d] = base.startDate.split('-').map(Number);
-let cur = new Date(y, mo - 1, d);
-const results = [];
-let n = 0;
-while (cur <= windowEnd && n < 500 && (!count || n < count)) {
-const curISO = `${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}-${pad2(cur.getDate())}`;
-if (untilDate && curISO > untilDate) break;
-const isExcluded = base.exdates && base.exdates.has(curISO);
-if (cur >= windowStart && !isExcluded) results.push({ ...base, startDate: curISO });
-n++;
-if (freq === 'DAILY') cur.setDate(cur.getDate() + interval);
-else if (freq === 'WEEKLY') cur.setDate(cur.getDate() + 7 * interval);
-else if (freq === 'MONTHLY') cur.setMonth(cur.getMonth() + interval);
-else if (freq === 'YEARLY') cur.setFullYear(cur.getFullYear() + interval);
-}
-return results;
-}
-function daysBetweenDateStrs(d1, d2) {
-const a = new Date(d1 + 'T00:00:00');
-const b = new Date(d2 + 'T00:00:00');
-return Math.round((b - a) / 86400000);
-}
-function addDaysToDateStr(dateStr, n) {
-const d = new Date(dateStr + 'T00:00:00');
-d.setDate(d.getDate() + n);
-return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-}
-
-
-function expandMultiDaySpan(occ, spanDays, lastDayEndTime) {
-if (spanDays <= 0) return [occ];
-const results = [];
-for (let i = 0; i <= spanDays; i++) {
-const date = addDaysToDateStr(occ.startDate, i);
-let time, endTime, fullDayFiller = false;
-if (i === 0) {
-
-
-if (occ.time) { time = occ.time; endTime = '23:59'; }
-else { time = '06:00'; endTime = '22:00'; fullDayFiller = true; } 
-} else if (i === spanDays) {
-if (lastDayEndTime) { time = '00:00'; endTime = lastDayEndTime; }
-else { time = '06:00'; endTime = '22:00'; fullDayFiller = true; } 
-} else {
-
-
-
-
-
-time = '06:00';
-endTime = '22:00';
-fullDayFiller = true;
-}
-results.push({ ...occ, startDate: date, time, endTime, fullDayFiller });
-}
-return results;
-}
-function parseICS(icsText) {
-const lines = unfoldICS(icsText).split('\n');
-const bases = [];
-let cur = null;
-let inAlarm = false; 
-for (const rawLine of lines) {
-const line = rawLine.trim();
-if (line === 'BEGIN:VEVENT') { cur = {}; inAlarm = false; continue; }
-if (line === 'BEGIN:VALARM') { inAlarm = true; continue; }
-if (line === 'END:VALARM') { inAlarm = false; continue; }
-if (line === 'END:VEVENT') {
-if (cur && cur.dt) {
-const startMin = cur.dt.time ? toMinutes(cur.dt.time) : null;
-const startDateStr = cur.dt.date;
-const isAllDay = !cur.dt.time;
-let endDateStr = cur.dtend ? cur.dtend.date : startDateStr;
-
-
-
-if (isAllDay && cur.dtend && !cur.dtend.time && endDateStr !== startDateStr) {
-endDateStr = addDaysToDateStr(endDateStr, -1);
-}
-
-const spanDays = Math.max(0, Math.min(daysBetweenDateStrs(startDateStr, endDateStr), 13));
-const lastDayEndTime = (cur.dtend && cur.dtend.time) ? cur.dtend.time : null;
-let endTime = null;
-if (spanDays === 0) {
-if (cur.dtend && cur.dtend.time) endTime = cur.dtend.time;
-else if (cur.durationMin != null && startMin != null) {
-const endMin = Math.min(startMin + cur.durationMin, 1439);
-endTime = `${pad2(Math.floor(endMin / 60))}:${pad2(endMin % 60)}`;
-}
-}
-const base = {
-uid: cur.uid || (startDateStr + '-' + (cur.summary || '')),
-startDate: startDateStr,
-time: cur.dt.time,
-endTime,
-title: cur.summary || tk('common.untitled'),
-rrule: cur.rrule || null,
-exdates: cur.exdates || null,
-location: cur.location || '',
-description: cur.description || '',
-pinnHref: cur.pinnHref || '',
-pinnCalName: cur.pinnCalName || '',
-};
-const recurrences = base.rrule ? expandRecurrence(base) : [base];
-recurrences.forEach(occ => {
-expandMultiDaySpan(occ, spanDays, lastDayEndTime).forEach(o => {
-bases.push({
-id: 'ics-' + o.uid + '-' + o.startDate,
-date: o.startDate,
-time: o.time || '',
-endTime: o.endTime || null,
-title: o.title,
-memberId: null,
-location: o.location || '',
-description: o.description || '',
-fullDayFiller: o.fullDayFiller || false,
-pinnHref: o.pinnHref || '',
-pinnCalName: o.pinnCalName || '',
-isRecurring: !!o.rrule,
-});
-});
-});
-}
-cur = null;
-continue;
-}
-if (!cur) continue;
-if (inAlarm) continue; 
-if (line.startsWith('SUMMARY')) cur.summary = unescapeICSText(line.slice(line.indexOf(':') + 1));
-else if (line.startsWith('UID')) cur.uid = line.slice(line.indexOf(':') + 1);
-else if (line.startsWith('DTSTART')) cur.dt = parseICSDateField(line);
-else if (line.startsWith('DTEND')) cur.dtend = parseICSDateField(line);
-else if (line.startsWith('DURATION')) cur.durationMin = parseICSDuration(line.slice(line.indexOf(':') + 1));
-else if (line.startsWith('RRULE')) cur.rrule = line.slice(line.indexOf(':') + 1);
-else if (line.startsWith('EXDATE')) {
-const idx = line.indexOf(':');
-if (idx !== -1) {
-const paramsPart = line.slice(0, idx);
-const valuesPart = line.slice(idx + 1);
-if (!cur.exdates) cur.exdates = new Set();
-valuesPart.split(',').forEach(v => {
-const parsed = parseICSDateField(paramsPart + ':' + v.trim());
-if (parsed) cur.exdates.add(parsed.date);
-});
-}
-}
-else if (line.startsWith('LOCATION')) cur.location = unescapeICSText(line.slice(line.indexOf(':') + 1));
-else if (line.startsWith('DESCRIPTION')) cur.description = unescapeICSText(line.slice(line.indexOf(':') + 1));
-else if (line.startsWith('X-PINN-HREF')) cur.pinnHref = line.slice(line.indexOf(':') + 1).trim();
-else if (line.startsWith('X-PINN-CALNAME')) cur.pinnCalName = line.slice(line.indexOf(':') + 1).trim();
-}
-
-
-return bases;
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('icsparser');
-
-;
-/* js/timelayout.js */
-
-
-const CAL_STACK_STEP = 14; 
-const CAL_STACK_SPAN = 56; 
-let calLayoutSeq = 0; 
- 
-function computeEventLayout(dayEvents) {
-const timed = dayEvents.filter(e => e.time).map(e => ({
-...e, startMin: toMinutes(e.time), endMin: e.endTime ? toMinutes(e.endTime) : Math.min(toMinutes(e.time) + 60, 1439),
-})).sort((a, b) => (a.startMin - b.startMin) || ((b.endMin - b.startMin) - (a.endMin - a.startMin)));
-const clusters = [];
-let current = [], currentEnd = -1;
-timed.forEach(ev => {
-ev._key = 'c' + (++calLayoutSeq);
-if (current.length === 0 || ev.startMin < currentEnd) {
-current.push(ev);
-currentEnd = Math.max(currentEnd, ev.endMin);
-} else {
-clusters.push(current);
-current = [ev];
-currentEnd = ev.endMin;
-}
-});
-if (current.length) clusters.push(current);
-clusters.forEach(cluster => {
-const placed = [];
-cluster.forEach(ev => {
-const under = placed.filter(p => p.startMin < ev.endMin && ev.startMin < p.endMin);
-ev._lvl = under.length ? Math.max(...under.map(p => p._lvl)) + 1 : 0;
-ev._under = under.map(p => p._key);
-placed.push(ev);
-});
-const depth = placed.reduce((n, ev) => Math.max(n, ev._lvl + 1), 1);
-
-cluster.forEach(ev => { ev._lvlCount = depth; ev._col = ev._lvl; ev._colCount = depth; });
-});
-return timed;
-}
-
-function calStackBox(ev) {
-const n = ev._lvlCount || 1;
-const step = n > 1 ? Math.min(CAL_STACK_STEP, CAL_STACK_SPAN / (n - 1)) : 0;
-const left = (ev._lvl || 0) * step;
-return { left, width: 100 - left };
-}
-
-function calStackCss(ev, gapPx, tint, line) {
-const box = calStackBox(ev);
-let css = `left:${box.left}%;width:calc(${box.width}% - ${gapPx}px);z-index:${1 + (ev._lvl || 0)};`;
-if (ev._lvl) css += `--cal-tint:${tint};--cal-line:${line};`;
-return css;
-}
-function calStackAttrs(ev) {
-return `data-cal-key="${ev._key}" data-cal-lvl="${ev._lvl || 0}" data-cal-under="${(ev._under || []).join(' ')}"`;
-}
-
-function calStackApply(block, ev, gapPx, tint, line) {
-block.style.cssText += ';' + calStackCss(ev, gapPx, tint, line);
-block.dataset.calKey = ev._key;
-block.dataset.calLvl = String(ev._lvl || 0);
-block.dataset.calUnder = (ev._under || []).join(' ');
-if (ev._lvl) block.classList.add('cal-stack');
-}
-
-
-
-function calStackTexts(root) {
-if (!root || !root.offsetHeight) return;
-const blocks = Array.from(root.querySelectorAll('[data-cal-key]'));
-if (!blocks.some(b => b.dataset.calUnder)) return;
-const byKey = new Map(blocks.map(b => [b.dataset.calKey, b]));
-const textBottom = (b) => {
-let max = 0;
-b.querySelectorAll('.cal-ev-txt').forEach(t => { max = Math.max(max, t.offsetTop + t.offsetHeight); });
-return max;
-};
-blocks
-.filter(b => b.dataset.calUnder)
-.sort((a, b) => Number(a.dataset.calLvl) - Number(b.dataset.calLvl))
-.forEach(b => {
-if (b.offsetParent === null) return;
-let need = 0;
-b.dataset.calUnder.split(' ').forEach(k => {
-const a = byKey.get(k);
-if (!a || a.offsetParent !== b.offsetParent) return;
-need = Math.max(need, a.offsetTop + textBottom(a) - b.offsetTop);
-});
-if (need <= 1) return;
-const cs = getComputedStyle(b);
-const pad = parseFloat(cs.paddingTop) || 0;
-const radius = parseFloat(cs.borderTopLeftRadius) || 6;
-const cut = Math.ceil(need + 1);
-b.style.paddingTop = (cut + pad) + 'px';
-b.style.clipPath = `inset(${cut}px 0 0 0 round ${radius}px)`;
-b.style.setProperty('--cal-push', cut + 'px');
-b.classList.add('cal-pushed');
-
-const want = textBottom(b) + (parseFloat(cs.paddingBottom) || 0) + 1;
-if (b.offsetHeight < want) b.style.height = want + 'px';
-});
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('timelayout');
-
-;
-/* js/eventdetails.js */
-
-
-
-
-let expandedEventEl = null;
-function attachLongPress(el, getEvent) {
-let timer = null;
-let startX = 0, startY = 0, moved = false;
-let fired = false;
-let ended = false; 
-const HOLD_MS = 480;
-const TOLERANCE = 12;
-el.addEventListener('pointerdown', (e) => {
-moved = false;
-fired = false;
-ended = false;
-startX = e.clientX; startY = e.clientY;
-clearTimeout(timer);
-ctArm(getEvent, el, e, () => { ended = true; fired = false; moved = true; clearTimeout(timer); });
-timer = setTimeout(() => {
-if (!moved) {
-fired = true;
-showEventDetail(getEvent(), el);
-ctHold(getEvent(), el, e);
-}
-}, HOLD_MS);
-});
-el.addEventListener('pointermove', (e) => {
-if (ended) return;
-if (Math.abs(e.clientX - startX) > TOLERANCE || Math.abs(e.clientY - startY) > TOLERANCE) {
-if (ctTryDrag(getEvent(), el, e, fired)) { ended = true; fired = false; }
-moved = true;
-clearTimeout(timer);
-}
-});
-['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
-el.addEventListener(type, () => {
-clearTimeout(timer);
-
-
-
-if (fired) { armCloseOnNextInteraction(); fired = false; }
-});
-});
-
-el.addEventListener('contextmenu', (e) => e.preventDefault());
-}
-function outsidePopoverPointerDown(e) {
-
-
-if (e.target.closest('#eventDetailPopover')) return;
-document.removeEventListener('pointerdown', outsidePopoverPointerDown, true);
-closeEventDetail();
-}
-function armCloseOnNextInteraction() {
-document.removeEventListener('pointerdown', outsidePopoverPointerDown, true);
-setTimeout(() => {
-document.addEventListener('pointerdown', outsidePopoverPointerDown, { capture: true });
-}, 80);
-}
-let eventDetailHideTimer = null;
-let currentDetailEvent = null;
-function showEventDetail(ev, anchorEl) {
-currentDetailEvent = ev;
-
-
-clearTimeout(eventDetailHideTimer);
-if (expandedEventEl && expandedEventEl !== anchorEl) expandedEventEl.classList.remove('event-expanded');
-expandedEventEl = anchorEl;
-anchorEl.classList.add('event-expanded');
-document.getElementById('eventDetailTitle').textContent = ev.title;
-const dateObj = new Date(ev.date + 'T00:00:00');
-const dateStr = dateObj.toLocaleDateString(sysLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const timeStr = ev.fullDayFiller || !ev.time ? tk('cal.allDay')
-: (ev.endTime ? tk('cal.timeRange', { from: ev.time, to: ev.endTime }) : tk('cal.timeAt', { time: ev.time }));
-document.getElementById('eventDetailWhen').textContent = `${dateStr} · ${timeStr}`;
-const locEl = document.getElementById('eventDetailLocation');
-if (ev.location) { locEl.textContent = '📍 ' + ev.location; locEl.classList.remove('hidden'); }
-else locEl.classList.add('hidden');
-const calNameEl = document.getElementById('eventDetailCalName');
-const viewOnly = pinnCalViewOnly(ev.pinnCalName); 
-if (ev.pinnCalName && (calendarCount() > 1 || viewOnly)) {
-calNameEl.textContent = '🗓 ' + calendarLabel(ev.pinnCalName) + (viewOnly ? ' · ' + tk('calForm.viewOnly') : '');
-calNameEl.classList.remove('hidden');
-} else {
-calNameEl.classList.add('hidden');
-}
-const descEl = document.getElementById('eventDetailDescription');
-if (ev.description) { descEl.textContent = localizeNotes(ev.description); descEl.classList.remove('hidden'); }
-else descEl.classList.add('hidden');
-
-
-const calDate = new Date(ev.date + 'T' + (ev.time || '00:00') + ':00');
-const coreDataSeconds = Math.floor(calDate.getTime() / 1000) - 978307200;
-document.getElementById('eventDetailCalendarLink').href = 'calshow:' + coreDataSeconds;
-const deleteBtn = document.getElementById('eventDetailDeleteBtn');
-const deleteStatus = document.getElementById('eventDetailDeleteStatus');
-deleteStatus.textContent = '';
-deleteBtn.disabled = false;
-deleteBtn.textContent = tk('event.delete');
-deleteBtn.classList.toggle('hidden', !ev.pinnHref || viewOnly);
-
-const isHoliday = !!ev.pinnHoliday;
-if (isHoliday) {
-calNameEl.textContent = ev.pinnBadge ? String(ev.pinnBadge) : ev.pinnHoliday === 'schoolHoliday' ? tk('event.badge.schoolHolidays') : ev.pinnHoliday === 'schule' ? tk('event.badge.school') : ev.pinnHoliday === 'trip' ? tk('event.badge.trip') : tk('event.badge.holiday');
-calNameEl.classList.remove('hidden');
-}
-renderEventDetailLinks(ev);
-const linkedApple = !!(pinnCalByName(ev.pinnCalName) && pinnCalByName(ev.pinnCalName).source === 'apple');
-document.getElementById('eventDetailCalendarLink').classList.toggle('hidden', isHoliday || (isPinnCalName(ev.pinnCalName) && !linkedApple)); 
-const editBtn = document.getElementById('eventDetailEditBtn');
-
-let evChatBtn = document.getElementById('eventDetailChatBtn');
-if (!evChatBtn && editBtn.parentElement) {
-evChatBtn = document.createElement('button'); evChatBtn.id = 'eventDetailChatBtn'; evChatBtn.type = 'button';
-evChatBtn.className = 'text-xs text-pine hover:underline font-medium mr-3';
-editBtn.parentElement.insertBefore(evChatBtn, editBtn);
-}
-if (evChatBtn) {
-evChatBtn.textContent = '💬 ' + tk('chat.discuss');
-evChatBtn.classList.toggle('hidden', isHoliday || !(typeof paCanShare === 'function' && paCanShare()));
-evChatBtn.onclick = () => paShare({ k: 'event', id: ev.date + '|' + (ev.title || ''), ti: (ev.title || '') + ' · ' + dateStr }, closeEventDetail);
-}
-editBtn.classList.toggle('hidden', isHoliday || viewOnly);
-const noButtons = isHoliday || (viewOnly && (!evChatBtn || evChatBtn.classList.contains('hidden')));
-if (editBtn.parentElement) editBtn.parentElement.classList.toggle('hidden', noButtons);
-const popover = document.getElementById('eventDetailPopover');
-popover.classList.remove('hidden');
-popover.scrollTop = 0;
-const rect = anchorEl.getBoundingClientRect();
-const popW = 288;
-let left = rect.left + rect.width / 2 - popW / 2;
-left = Math.max(8, Math.min(left, window.innerWidth - popW - 8));
-let top = rect.bottom + 10;
-
-const height = popover.offsetHeight;
-if (top + height > window.innerHeight - 8) top = rect.top - 10 - height; 
-top = Math.max(8, Math.min(top, window.innerHeight - height - 8));
-popover.style.left = left + 'px';
-popover.style.top = top + 'px';
-requestAnimationFrame(() => popover.classList.add('open'));
-}
-
-
-function renderEventDetailLinks(ev) {
-const box = document.getElementById('eventDetailLinks');
-if (!box) return;
-const links = [];
-const canLists = isViewAllowed('lists') && !isCurrentUserGuest();
-if (ev.pinnHoliday === 'trip' && ev.pinnTripList) {
-if (canLists) links.push(['list', tk('event.link.packList'), ev.pinnTripList]);
-links.push(['wx', tk('event.link.tripWeather'), ev.pinnTripList]);
-} else if (!ev.pinnHoliday && canLists && calTravelKind(ev.title)) {
-const r = calEventRange(ev);
-const have = calPackListForRange(r.from, r.to);
-if (have) links.push(['list', tk('event.link.packList'), have.id]);
-else links.push(['new', tk('event.link.newPackList'), '']);
-}
-
-const own = typeof paCallAll === 'function' ? paCallAll('event.links', ev).flat().filter(x => x && x.label && (x.href || typeof x.run === 'function')) : [];
-box.innerHTML = links.map(([k, label, id]) => `<button type="button" class="ev-link-btn" data-evlink="${k}" data-id="${escapeHtml(id)}">${escapeHtml(label)}</button>`).join('')
-+ own.map((x, i) => (x.href ? `<a class="ev-link-btn" href="${famAttr(x.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.label)}</a>` : `<button type="button" class="ev-link-btn" data-evown="${i}">${escapeHtml(x.label)}</button>`)).join('');
-box.classList.toggle('hidden', !links.length && !own.length);
-box.querySelectorAll('[data-evown]').forEach(b => b.addEventListener('click', () => { closeEventDetail(); own[Number(b.dataset.evown)].run(); }));
-box.querySelectorAll('[data-evlink]').forEach(b => b.addEventListener('click', () => {
-const k = b.dataset.evlink, id = b.dataset.id;
-closeEventDetail();
-if (k === 'list') { setView('lists'); lsOpenList(id); }
-else if (k === 'wx') wxOpen(id);
-else if (k === 'new') {
-const r = calEventRange(ev);
-lsStartPackFromEvent({ title: ev.title, from: r.from, until: r.to, place: ev.location || '', kind: calTravelKind(ev.title) });
-}
-}));
-}
-function closeEventDetail() {
-const popover = document.getElementById('eventDetailPopover');
-popover.classList.remove('open');
-document.removeEventListener('pointerdown', outsidePopoverPointerDown, true);
-clearTimeout(eventDetailHideTimer);
-eventDetailHideTimer = setTimeout(() => popover.classList.add('hidden'), 160);
-if (expandedEventEl) { expandedEventEl.classList.remove('event-expanded'); expandedEventEl = null; }
-}
-document.getElementById('closeEventDetailBtn').addEventListener('click', (e) => {
-e.stopPropagation();
-closeEventDetail();
-});
-document.getElementById('eventDetailDeleteBtn').addEventListener('click', async (e) => {
-e.stopPropagation();
-const ev = currentDetailEvent;
-if (!ev || !ev.pinnHref || pinnCalViewOnly(ev.pinnCalName)) return;
-
-if (ev.isRecurring && !confirm(tk('event.confirmDeleteSeries', { title: ev.title }))) return;
-undoBegin(ev.title);
-
-
-
-queueEventDelete(ev.pinnHref);
-closeEventDetail();
-rebuildEvents();
-renderCalendar();
-renderTasks();
-await flushOutbox();
-notifyIfQueuedOffline();
-});
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('eventdetails');
-
-;
-/* js/calendarfile.js */
-
-
-var icsLastParsedAt = 0;
-async function syncAppleCalendarFile(showErrors) {
-try {
-const res = await apiFetch(ICS_URL + '?t=' + Date.now(), { cache: 'no-store' });
-if (!res.ok) throw new Error('HTTP ' + res.status);
-const text = await res.text();
-
-
-if (!showErrors && text === icsCacheText && icsLastParsedAt && Date.now() - icsLastParsedAt < 10 * 60 * 1000) {
-lastIcsSync = new Date();
-updateCalendarSyncStatus();
-return;
-}
-eventsServer = parseICS(text);
-setPinnCals(readPinnCalsFromIcs(text));
-icsLastParsedAt = Date.now();
-if (text !== icsCacheText) { icsCacheText = text; writeIcsCache(text); }
-rebuildEvents();
-lastIcsSync = new Date();
-updateCalendarSyncStatus();
-renderCalendar();
-renderTasks();
-} catch (err) {
-console.error('Import of the Apple calendar failed', err);
-
-if (!icsCacheText) {
-const cached = await readIcsCache();
-if (cached) {
-icsCacheText = cached;
-try { eventsServer = parseICS(cached); } catch (e) { eventsServer = []; }
-setPinnCals(readPinnCalsFromIcs(cached));
-}
-}
-rebuildEvents();
-renderCalendar();
-renderTasks();
-if (showErrors) updateCalendarSyncStatus(err);
-}
-}
-
-
-var calOpenSyncAt = 0;
-async function calSyncOnOpen() {
-if (document.visibilityState !== 'visible' || navigator.onLine === false || Date.now() - calOpenSyncAt < 3 * 60 * 1000) return;
-calOpenSyncAt = Date.now();
-try {
-const res = await apiFetch('/api/pinn/calendar/opened', { method: 'POST' });
-const body = res.ok ? await res.json() : {};
-if (body.synced) await syncAppleCalendarFile(false);
-} catch (err) {   }
-}
-function updateCalendarSyncStatus(err) {
-const el = document.getElementById('icsSyncStatus');
-if (!el) return;
-if (err) {
-el.textContent = tk('cal.icsFailed', { error: err.message });
-el.classList.add('text-red-500');
-} else {
-el.textContent = lastIcsSync
-? tk('cal.icsLoaded', { time: lastIcsSync.toLocaleTimeString(sysLocale(), { hour: '2-digit', minute: '2-digit' }), n: events.length })
-: tk('common.notLoadedYet');
-el.classList.remove('text-red-500');
-}
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('calendarfile');
-
-;
-/* js/weather.js */
-
-
-var weatherLoading = false;
-
-var LS_WX_PLACES = 'pinn.weatherPlaces';
-var wxPlaces = []; 
-var wxCityWeather = {}; 
-
-
-var WX_FORMER_ROW_KEYS = { auf: 'sunrise', unter: 'sunset', tag: 'isDay' };
-function wxDataNew(v) {
-const K = window.PINN_API_KEYS;
-const fix = (x) => {
-if (Array.isArray(x)) return x.map(fix);
-if (!x || typeof x !== 'object') return x;
-const out = {};
-Object.keys(x).forEach(k => { const n = Object.prototype.hasOwnProperty.call(WX_FORMER_ROW_KEYS, k) ? WX_FORMER_ROW_KEYS[k] : k; out[n] = fix(x[k]); });
-return out;
-};
-try { return fix(K ? K.deepNew(v) : v); } catch (e) { return v; }
-}
-async function fetchWeather() {
-if (weatherLoading) return;
-const loggedIn = !!(pb && pb.authStore && pb.authStore.token);
-const payload = {};
-if (!loggedIn) {
-const dash = readDashboardConfig();
-if (!dash) return;
-payload.key = dash.key;
-}
-let fallback = null;
-try { fallback = weatherLocation; } catch (e) { fallback = null; }
-if (!homeInfo && fallback && fallback.lat != null && fallback.lon != null) {
-payload.lat = fallback.lat;
-payload.lon = fallback.lon;
-}
-weatherLoading = true;
-try {
-const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
-const res = loggedIn ? await apiFetch('/api/pinn/residence/weather', opts) : await fetch('/api/pinn/residence/weather', opts);
-if (res.status === 404) throw new Error(tk('weather.hookMissing'));
-const data = await res.json();
-
-if (data.noPlace) {
-weatherNoLocation = true;
-weatherData = null;
-} else if (data.error || !data.current) {
-throw new Error(data.error || tk('weather.noWeatherData'));
-} else {
-const c = data.current;
-weatherData = c.temp != null ? { temp: c.temp, code: c.code, uv: c.uv, feels: c.feels, wind: c.wind, humidity: c.humidity } : null;
-
-weatherDaily = wxBuildDaily(data, (fallback && fallback.label) || '');
-paCall('house.weatherChanged'); 
-try { localStorage.setItem(LS_WEATHER_DAILY, JSON.stringify(weatherDaily)); } catch (e) {   }
-weatherNoLocation = false;
-}
-} catch (err) {
-console.error('Weather request failed', err);
-} finally {
-weatherLoading = false;
-}
-tickClock();
-if (dashClockTimer) tickDashboardClock();
-renderWeatherTile();
-try { const ov = document.getElementById('wxOverlay'); if (ov && !ov.classList.contains('hidden') && wxState.place === 'home') wxRender(); } catch (e) {   }
-}
-
-
-
-
-
-function wxBuildDaily(data, label) {
-const d = data || {};
-const c = d.current || null;
-return {
-label: d.city || label || '',
-ts: Date.now(),
-source: 'qweather',
-current: c ? { temp: c.temp, code: c.code, uv: c.uv, feels: c.feels, wind: c.wind, humidity: c.humidity } : null,
-days: (Array.isArray(d.days) ? d.days : []).map(x => Object.assign({}, x, { date: String(x.date) })),
-past: (Array.isArray(d.past) ? d.past : []).map(x => ({ date: String(x.date), mm: x.mm, max: x.max, min: x.min })),
-aqi: (d.aqi && typeof d.aqi === 'object') ? d.aqi : null,
-warnings: (Array.isArray(d.warnings) ? d.warnings : []).filter(w => w && (w.title || w.text || w.headline || w.description || w.instruction)).slice(0, 4),
-pastSince: d.pastSince || '',
-attribution: d.attribution || 'QWeather',
-};
-}
-
-function wxNormalizeDaily(d) {
-if (!d) return d;
-if (!Array.isArray(d.days)) d.days = [];
-if (!Array.isArray(d.past)) d.past = [];
-d.aqi = (d.aqi && typeof d.aqi === 'object') ? d.aqi : null;
-d.warnings = (Array.isArray(d.warnings) ? d.warnings : []).filter(w => w && (w.title || w.text || w.headline || w.description || w.instruction)).slice(0, 4);
-d.pastSince = d.pastSince || '';
-d.attribution = d.attribution || 'QWeather';
-d.source = 'qweather';
-return d;
-}
- 
-async function fetchWeatherCity(place) {
-if (!place || place.lat == null || place.lon == null) return null;
-const id = String(place.id != null ? place.id : (place.lat + ',' + place.lon));
-const old = wxCityWeather[id];
-if (old && Date.now() - (Number(old.ts) || 0) < 30 * 60 * 1000) return old;
-const res = await apiFetch('/api/pinn/residence/weather', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: place.lat, lon: place.lon }) });
-const body = await res.json().catch(() => ({}));
-if (!res.ok || body.error || !body.current) throw new Error(body.error || tk('weather.noWeatherData'));
-const daily = wxBuildDaily(body, place.title || '');
-daily.label = daily.label || place.title || '';
-wxCityWeather[id] = daily;
-return daily;
-}
-
-
-function wxPlacesRead() {
-try {
-const c = JSON.parse(localStorage.getItem(LS_WX_PLACES) || 'null');
-if (Array.isArray(c)) wxPlaces = c.filter(p => p && p.title);
-} catch (e) { wxPlaces = []; }
-return wxPlaces;
-}
-function wxPlacesWrite(list) {
-wxPlaces = (Array.isArray(list) ? list : []).filter(p => p && p.title).map(p => Object.assign({}, p, {
-id: String(p.id != null ? p.id : (p.lat + ',' + p.lon)),
-}));
-try { localStorage.setItem(LS_WX_PLACES, JSON.stringify(wxPlaces)); } catch (e) {   }
-return wxPlaces;
-}
-async function wxPlacesLoad() {
-wxPlacesRead();
-try {
-const res = await apiFetch('/api/pinn/residence/weather-places', { cache: 'no-store' });
-if (res.status === 404) return wxPlaces; 
-const body = await res.json().catch(() => ({}));
-if (Array.isArray(body.places)) wxPlacesWrite(body.places);
-} catch (e) {   }
-return wxPlaces;
-}
-async function wxPlacesAdd(place) {
-const res = await apiFetch('/api/pinn/residence/weather-places', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: place.title, addition: place.addition || '', lat: place.lat, lon: place.lon, country: place.country || '' }) });
-const body = await res.json().catch(() => ({}));
-
-if (res.status === 404) {
-const id = String(place.id != null ? place.id : (place.lat + ',' + place.lon));
-const list = wxPlacesRead().filter(p => String(p.id) !== id);
-list.push(Object.assign({}, place, { id: id }));
-wxPlacesWrite(list);
-return wxPlaces;
-}
-if (!res.ok || body.error) throw new Error(body.error || tk('common.saveFailed'));
-if (Array.isArray(body.places)) wxPlacesWrite(body.places);
-else await wxPlacesLoad();
-return wxPlaces;
-}
-async function wxPlacesRemove(id) {
-const res = await apiFetch('/api/pinn/residence/weather-places/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
-const body = await res.json().catch(() => ({}));
-if (res.status === 404) return wxPlacesWrite(wxPlacesRead().filter(p => String(p.id) !== String(id)));
-if (!res.ok || body.error) throw new Error(body.error || tk('common.removeFailed'));
-if (Array.isArray(body.places)) wxPlacesWrite(body.places);
-else await wxPlacesLoad();
-return wxPlaces;
-}
-
-function initWeather() {
-fetchWeather();
-wxPlacesLoad();
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('weather');
-
-;
-/* js/residence.js */
-
-
-
-
-var LS_HOME = 'pinn.home'; 
-var LS_HOME_STATE = 'pinn.homeState'; 
-var homeInfo = null; 
-var homeOptions = null; 
-var homeCanEdit = false;
-var homeServerMissing = false;
-var homeLoading = false;
-
-var HOME_STATES_CN = {
-'CN-AH': ['安徽省', 'Anhui'], 'CN-BJ': ['北京市', 'Beijing'], 'CN-CQ': ['重庆市', 'Chongqing'], 'CN-FJ': ['福建省', 'Fujian'],
-'CN-GD': ['广东省', 'Guangdong'], 'CN-GS': ['甘肃省', 'Gansu'], 'CN-GX': ['广西壮族自治区', 'Guangxi'], 'CN-GZ': ['贵州省', 'Guizhou'],
-'CN-HA': ['河南省', 'Henan'], 'CN-HB': ['湖北省', 'Hubei'], 'CN-HE': ['河北省', 'Hebei'], 'CN-HI': ['海南省', 'Hainan'],
-'CN-HK': ['香港特别行政区', 'Hong Kong'], 'CN-HL': ['黑龙江省', 'Heilongjiang'], 'CN-HN': ['湖南省', 'Hunan'],
-'CN-JL': ['吉林省', 'Jilin'], 'CN-JS': ['江苏省', 'Jiangsu'], 'CN-JX': ['江西省', 'Jiangxi'], 'CN-LN': ['辽宁省', 'Liaoning'],
-'CN-MO': ['澳门特别行政区', 'Macao'], 'CN-NM': ['内蒙古自治区', 'Inner Mongolia'], 'CN-NX': ['宁夏回族自治区', 'Ningxia'],
-'CN-QH': ['青海省', 'Qinghai'], 'CN-SC': ['四川省', 'Sichuan'], 'CN-SD': ['山东省', 'Shandong'], 'CN-SH': ['上海市', 'Shanghai'],
-'CN-SN': ['陕西省', 'Shaanxi'], 'CN-SX': ['山西省', 'Shanxi'], 'CN-TJ': ['天津市', 'Tianjin'], 'CN-TW': ['台湾省', 'Taiwan'],
-'CN-XJ': ['新疆维吾尔自治区', 'Xinjiang'], 'CN-XZ': ['西藏自治区', 'Tibet'], 'CN-YN': ['云南省', 'Yunnan'], 'CN-ZJ': ['浙江省', 'Zhejiang'],
-};
-
-
-function homeStatesOfCountry() {
-return homeCountry() === 'CN' ? HOME_STATES_CN : {};
-}
-
-var HOME_COUNTRIES = (function () {
-var all = {};
-Object.keys(HOME_STATES_CN).forEach(function (k) { all[k] = HOME_STATES_CN[k][0]; });
-if (typeof Proxy !== 'function') return all;
-
-return new Proxy(all, {
-ownKeys: function () { return Object.keys(homeStatesOfCountry()); },
-getOwnPropertyDescriptor: function (t, k) {
-if (Object.prototype.hasOwnProperty.call(all, k)) return { value: all[k], enumerable: true, configurable: true, writable: true };
-return undefined;
-},
-get: function (t, k) { return all[k]; },
-});
-})();
-
-function homeCountry() {
-const c = String((homeInfo && homeInfo.country) || '').toUpperCase();
-if (c) return c;
-try { if (window.PINN_REGION && PINN_REGION.countryCode) return String(PINN_REGION.countryCode).toUpperCase(); } catch (e) {   }
-return '';
-}
-
-var HOME_FORMER_KEYS = { calendar: 'kalender' };
-
-function homeWithFormer(o) {
-try { if (o && window.PINN_API_KEYS) PINN_API_KEYS.formerGetters(o, 0, HOME_FORMER_KEYS); } catch (e) {   }
-return o;
-}
-
-function homeCacheNew(c) {
-if (!c || typeof c !== 'object' || c.family !== undefined || c.familie === undefined) return c;
-const K = window.PINN_API_KEYS;
-const conv = (o) => {
-if (!o || !K) return o || null;
-
-const c = Object.assign({}, o);
-if (c.kalender && !c.calendar) { c.calendar = c.kalender; delete c.kalender; }
-return K.deepNew(c);
-};
-return { family: c.familie, home: conv(c.zuhause), options: conv(c.optionen), canEdit: !!c.darf, ts: c.ts };
-}
-function homeLoadCache(familyId) {
-homeInfo = null;
-homeOptions = null;
-if (!familyId) return;
-try {
-const c = homeCacheNew(JSON.parse(localStorage.getItem(LS_HOME) || 'null'));
-if (c && c.family === familyId) {
-homeInfo = homeWithFormer(c.home || null);
-homeOptions = homeWithFormer(c.options || null);
-homeCanEdit = !!c.canEdit;
-}
-} catch (e) {   }
-}
-function homeWriteCache(familyId) {
-try { localStorage.setItem(LS_HOME, JSON.stringify({ family: familyId, home: homeInfo, options: homeOptions, canEdit: homeCanEdit, ts: Date.now() })); } catch (e) {   }
-}
-function homeState() {
-const s = (homeOptions && homeOptions.state) || (homeInfo && homeInfo.state) || '';
-if (s) return s;
-
-return homeLocalState();
-}
-
-function homeLocalState() {
-try {
-const o = JSON.parse(localStorage.getItem(LS_HOME_STATE) || 'null');
-if (o && typeof o.state === 'string' && o.state) return o.state;
-} catch (e) {   }
-return '';
-}
-function homeSaveLocalState(code) {
-try {
-if (code) localStorage.setItem(LS_HOME_STATE, JSON.stringify({ state: code, ts: Date.now() }));
-else localStorage.removeItem(LS_HOME_STATE);
-} catch (e) {   }
-}
-
-function homeApply(body, familyId) {
-const before = JSON.stringify([homeInfo, homeOptions]);
-homeInfo = homeWithFormer(body && body.home ? body.home : null);
-homeOptions = homeWithFormer(body && body.options ? body.options : null);
-if (body && typeof body.canEdit === 'boolean') homeCanEdit = body.canEdit;
-
-const st = (homeOptions && homeOptions.state) || (homeInfo && homeInfo.state) || '';
-if (st) homeSaveLocalState(st);
-homeWriteCache(familyId);
-if (before !== JSON.stringify([homeInfo, homeOptions])) homeChanged();
-else { try { renderHomeSettings(); } catch (e) {   } }
-}
-
-document.addEventListener('change', (ev) => {
-const el = ev.target;
-if (!el || el.id !== 'homeStateSelect') return;
-homeSaveLocalState(String(el.value || ''));
-hcInvalidate();
-try { rebuildEvents(); renderCalendar(); } catch (e) {   }
-});
-function homeChanged() {
-initWeather();
-hcInvalidate();
-hcLoadSchoolHolidays(false);
-try { rebuildEvents(); renderCalendar(); } catch (e) {   }
-try { renderHomeSettings(); } catch (e) {   }
-try { renderWeatherTile(); } catch (e) {   }
-try { if (kidPageMemberId) renderKidPage(); } catch (e) {   }
-try { paCall('location.homeChanged'); } catch (e) {   }
-}
-async function loadHome() {
-const fam = outboxFamily();
-if (!fam || homeLoading) return;
-homeLoading = true;
-try {
-const res = await apiFetch('/api/pinn/residence', { cache: 'no-store' });
-if (res.status === 404) { homeServerMissing = true; try { renderHomeSettings(); } catch (e) {   } return; }
-if (!res.ok) return;
-const body = await res.json();
-homeServerMissing = false;
-homeApply(body, fam);
-} catch (e) {
- 
-} finally {
-homeLoading = false;
-}
-}
- 
-function sunTimesFor(date, lat, lon) {
-const rad = Math.PI / 180;
-const noonMs = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-const n = Math.round(noonMs / 86400000 + 2440587.5 - 2451545.0);
-const jStar = n - lon / 360;
-const M = ((357.5291 + 0.98560028 * jStar) % 360 + 360) % 360;
-const Mr = M * rad;
-const C = 1.9148 * Math.sin(Mr) + 0.02 * Math.sin(2 * Mr) + 0.0003 * Math.sin(3 * Mr);
-const L = (M + C + 180 + 102.9372) % 360;
-const Lr = L * rad;
-const jTransit = 2451545.0 + jStar + 0.0053 * Math.sin(Mr) - 0.0069 * Math.sin(2 * Lr);
-const sinD = Math.sin(Lr) * Math.sin(23.4397 * rad);
-const cosD = Math.cos(Math.asin(sinD));
-const cosW = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * sinD) / (Math.cos(lat * rad) * cosD);
-if (cosW > 1 || cosW < -1) return { sunrise: null, sunset: null, polar: cosW > 1 ? 'night' : 'day' };
-const w = Math.acos(cosW) / rad;
-const toDate = (J) => new Date((J - 2440587.5) * 86400000);
-return { sunrise: toDate(jTransit - w / 360), sunset: toDate(jTransit + w / 360) };
-}
-function homeSunTimes(date) {
-if (!homeInfo || !isFinite(homeInfo.lat) || !isFinite(homeInfo.lon)) return null;
-const st = sunTimesFor(date || new Date(), Number(homeInfo.lat), Number(homeInfo.lon));
-
-Object.defineProperties(st, { auf: { get() { return this.sunrise; } }, unter: { get() { return this.sunset; } } });
-return st;
-}
-function homeFmtTime(d) { return d ? d.toLocaleTimeString(PINN_I18N.language.locale, { hour: '2-digit', minute: '2-digit' }) : '–'; }
-function homeSunLine(date) {
-const st = homeSunTimes(date);
-if (!st || !st.sunrise) return '';
-return `🌅 ${homeFmtTime(st.sunrise)} · 🌇 ${homeFmtTime(st.sunset)}`;
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('residence');
-
-;
-/* js/holidays.js */
-
-
- 
-var hcSig = '';
-var hcList = [];
-var hcLoadingSchool = false;
-function hcInvalidate() { hcSig = ''; }
- 
-
-var HC_LUNAR = [
-0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
-0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
-0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
-0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
-0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
-0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
-0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
-0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
-0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
-0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
-0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
-0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
-0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
-0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
-0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
-0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
-0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
-0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
-0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
-0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,0x0d520,
-];
-
-var HC_TERMS = [0,21208,42467,63836,85337,107014,128867,150921,173149,195551,218072,240693,263343,285989,308563,331033,353350,375494,397447,419210,440795,462224,483532,504758];
-function hcLunarLeapMonth(y) { return HC_LUNAR[y - 1900] & 0xf; }
-function hcLunarLeapDays(y) { return hcLunarLeapMonth(y) ? ((HC_LUNAR[y - 1900] & 0x10000) ? 30 : 29) : 0; }
-function hcLunarMonthDays(y, m) { return (HC_LUNAR[y - 1900] & (0x10000 >> m)) ? 30 : 29; }
-function hcLunarYearDays(y) {
-let sum = 348;
-for (let i = 0x8000; i > 0x8; i >>= 1) sum += (HC_LUNAR[y - 1900] & i) ? 1 : 0;
-return sum + hcLunarLeapDays(y);
-}
-
-function hcLunarToSolar(y, m, d, leap) {
-if (y < 1900 || y > 2100) return '';
-let offset = 0;
-for (let i = 1900; i < y; i++) offset += hcLunarYearDays(i);
-const lm = hcLunarLeapMonth(y);
-for (let i = 1; i < m; i++) {
-offset += hcLunarMonthDays(y, i);
-if (lm > 0 && i === lm) offset += hcLunarLeapDays(y);
-}
-if (leap) offset += hcLunarMonthDays(y, m);
-offset += d - 1;
-const t = new Date(Date.UTC(1900, 0, 31) + offset * 86400000);
-return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
-}
-
-function hcTermDay(y, n) {
-const t = new Date((31556925974.7 * (y - 1900) + HC_TERMS[n] * 60000) + Date.UTC(1900, 0, 6, 2, 5));
-return t.getUTCDate();
-}
-
-function hcShift(iso, n) {
-const p = String(iso).split('-');
-const t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) + n * 86400000);
-return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
-}
-
-function hcAppIsZh() {
-try { return !!(window.PINN_I18N && PINN_I18N.current === 'zh'); } catch (e) { return false; }
-}
-
-
-function hcCnPublicHolidays(y) {
-if (y < 1901 || y > 2100) return [];
-const zh = hcAppIsZh();
-const nm = (a, b) => (zh ? a : b);
-const cny = hcLunarToSolar(y, 1, 1, false);
-if (!cny) return [];
-const rows = [
-[y + '-01-01', nm('元旦', "New Year's Day")],
-[hcShift(cny, -1), nm('除夕', "Chinese New Year's Eve")],
-[cny, nm('春节', 'Spring Festival')],
-[hcShift(cny, 1), nm('春节', 'Spring Festival')],
-[hcShift(cny, 2), nm('春节', 'Spring Festival')],
-[y + '-04-' + pad2(hcTermDay(y, 6)), nm('清明节', 'Qingming Festival')],
-[y + '-05-01', nm('劳动节', 'Labour Day')],
-[y + '-05-02', nm('劳动节', 'Labour Day')],
-[hcLunarToSolar(y, 5, 5, false), nm('端午节', 'Dragon Boat Festival')],
-[hcLunarToSolar(y, 8, 15, false), nm('中秋节', 'Mid-Autumn Festival')],
-[y + '-10-01', nm('国庆节', 'National Day')],
-[y + '-10-02', nm('国庆节', 'National Day')],
-[y + '-10-03', nm('国庆节', 'National Day')],
-];
-
-const byDate = new Map();
-rows.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r[0])).forEach(r => {
-const old = byDate.get(r[0]);
-byDate.set(r[0], old ? { date: r[0], name: old.name + ' · ' + r[1], regional: false } : { date: r[0], name: r[1], regional: false });
-});
-return Array.from(byDate.values()).sort((a, b) => (a.date < b.date ? -1 : (a.date > b.date ? 1 : 0)));
-}
-
-function hcHolidayData(y) {
-try {
-const list = typeof paCall === 'function' ? paCall('cnfest.holidays', y) : undefined;
-if (Array.isArray(list) && list.length) {
-
-return list.filter(h => h && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date || '')) && h.isOff !== false)
-.map(h => ({ date: h.date, name: String(h.name || ''), regional: false }));
-}
-} catch (e) {   }
-return hcCnPublicHolidays(y);
-}
-function hcPublicHolidays(y) {
-return hcHolidayData(y);
-}
-
-function hcMakeupWorkdays(y) {
-try {
-const list = typeof paCall === 'function' ? paCall('cnfest.makeupWorkdays', y) : undefined;
-if (Array.isArray(list)) return list.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)));
-} catch (e) {   }
-return [];
-}
-
-
-
-function hcSchoolBreaks(y) {
-const zh = hcAppIsZh();
-return [
-{ name: zh ? '寒假（估算）' : 'Winter break (est.)', from: y + '-01-15', until: y + '-02-15' },
-{ name: zh ? '暑假（估算）' : 'Summer break (est.)', from: y + '-07-01', until: y + '-08-31' },
-];
-}
-
-
-
-async function hcLoadSchoolHolidays(force) {
-hcLoadingSchool = false;
-hcInvalidate();
-return undefined;
-}
-function hcFmtDate(d) {
-const p = String(d).split('-');
-if (p.length !== 3) return d;
-try { return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(sysLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return `${p[2]}.${p[1]}.${p[0]}`; }
-}
-
-function homeStateLabel(bl) {
-
-if (typeof HOME_STATES_CN !== 'undefined' && HOME_STATES_CN[bl]) {
-return hcAppIsZh() ? HOME_STATES_CN[bl][0] : HOME_STATES_CN[bl][1];
-}
-return ((typeof HOME_COUNTRIES !== 'undefined' && HOME_COUNTRIES[bl]) || bl);
-}
-
-function hcCountry() {
-if (typeof homeCountry === 'function') { const c = homeCountry(); if (c) return c; }
-
-const bl = homeState();
-if (bl && /^CN-/.test(bl)) return 'CN';
-try { if (window.PINN_REGION && PINN_REGION.countryCode) return String(PINN_REGION.countryCode).toUpperCase(); } catch (e) {   }
-return '';
-}
-
-function homeCalendarEvents() {
-const bl = homeState();
-const country = hcCountry();
-const isCn = country === 'CN';
-
-if (!bl && !isCn) return [];
-const o = homeOptions || {};
-const showHol = o.holidays !== false, showSchool = o.schoolHolidays !== false;
-if (!showHol && !showSchool) return [];
-const y = new Date().getFullYear();
-const sig = [bl, country, showHol, showSchool, y].join('|');
-if (sig === hcSig) return hcList;
-const land = homeStateLabel(bl);
-
-const descHol = isCn
-? (hcAppIsZh() ? '中国法定假日' : 'Statutory holidays of China')
-: '';
-const descSchool = isCn
-? (hcAppIsZh() ? '寒暑假估算，非官方校历' : 'Estimated winter/summer break, not an official school calendar')
-: '';
-const mk = (id, date, title, desc, kind) => ({
-id, date, time: '', endTime: null, title, memberId: null, location: '', description: desc,
-fullDayFiller: false, pinnHref: '', pinnCalName: '', isRecurring: false, pinnHoliday: kind,
-});
-const out = [];
-if (showHol) {
-for (let yy = y - 1; yy <= y + 2; yy++) {
-const list = isCn ? hcPublicHolidays(yy) : [];
-list.forEach(h => out.push(mk('pinn-ft-' + h.date, h.date, h.name, descHol, 'publicHoliday')));
-}
-}
-if (showSchool && isCn) {
-const seen = new Set();
-for (let yy = y - 1; yy <= y + 2; yy++) {
-hcSchoolBreaks(yy).forEach(f => {
-const sk = f.from + '|' + f.name;
-if (seen.has(sk) || !f.from || !f.until) return;
-seen.add(sk);
-const desc = tk('holiday.school', { state: land, from: hcFmtDate(f.from), to: hcFmtDate(f.until) });
-let d = f.from, guard = 0;
-while (d <= f.until && guard++ < 120) {
-out.push(mk('pinn-sf-' + d + '-' + sk, d, f.name, desc, 'schoolHoliday'));
-d = addDaysToDateStr(d, 1);
-}
-});
-}
-}
-hcSig = sig;
-hcList = out;
-return out;
-}
-
-
-
-document.addEventListener('pinn-cnfest-updated', function () {
-hcSig = '';
-try { rebuildEvents(); renderCalendar(); } catch (e) {   }
-});
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('holidays');
-
-;
-/* js/members.js */
-
-
-
-
-function memberById(id) { return members.find(m => m.id === id); }
-
-
-function assignLang() { try { return (PINN_I18N.language && PINN_I18N.language.code) || 'zh'; } catch (e) { return 'zh'; } }
-function parseAssignLine(text) { return PINN_TEXTKERN.assign.parse(text); }
-
-function buildAssignLine(names) { return PINN_TEXTKERN.assign.line(assignLang(), names); }
-
-function membersOfAssignLine(text) {
-const a = parseAssignLine(text);
-if (!a.found) return [];
-if (a.all) return members;
-return members.filter(m => a.names.includes(String(memberLabelRaw(m) || '').toLowerCase()) || a.names.includes(String(m.name || '').toLowerCase()));
-}
-
-
-function getAssignedMembersForEvent(ev) {
-if (!ev || !ev.description) return [];
-return membersOfAssignLine(ev.description);
-}
-
-
-function localizeNotes(text) {
-const raw = String(text || '');
-const a = parseAssignLine(raw);
-let out = raw;
-if (a.found) {
-const shown = a.raw.split(/[,\uFF0C\u3001]/).map(n => n.trim()).filter(Boolean)
-.map(n => PINN_TEXTKERN.assign.isAllWord(n) ? tk('tasks.everyone') : localizeOwnName(n)).join(', ');
-const rest = PINN_TEXTKERN.assign.strip(raw);
-out = (rest ? rest + '\n\n' : '') + tk('event.assignedLine', { names: shown });
-}
-
-const rides = PINN_TEXTKERN.rides.parse(out);
-['bring', 'pickup'].forEach(k => {
-if (!rides[k]) return;
-const mark = PINN_TEXTKERN.rides.line(k, '', '').split(' ')[0];
-out = out.split('\n').map(l => (l.trim().startsWith(mark) ? PINN_TEXTKERN.rides.line(k, tk('ride.' + k), localizeOwnName(rides[k])) : l)).join('\n');
-});
-return out
-.replace(/^Aus pinn\. → Fahrzeuge → (.+)$/m, (m, name) => tk('vehicle.task.fromStamp', { name }))
-.replace(/^Eingelagert:\s*(.+)$/m, (m, place) => tk('vehicle.task.storedAt', { place }));
-}
-
-function localizeOwnName(n) {
-let me = null;
-try { me = currentMember(); } catch (e) { me = null; }
-return me && n.toLowerCase() === String(memberLabelRaw(me) || '').toLowerCase() ? tk('member.me') : n;
-}
-
-function stripAssignedLine(text) {
-return PINN_TEXTKERN.assign.strip(text);
-}
-
-
-
-function assignedMembersBarHtml(ev) {
-const assigned = getAssignedMembersForEvent(ev);
-if (!assigned.length) return '';
-const segments = assigned.map(m => `<span class="flex-1" style="background:${escapeHtml(m.color)}"></span>`).join('');
-return `<div class="absolute left-0 top-0 bottom-0 w-1 flex flex-col overflow-hidden">${segments}</div>`;
-}
-
-function memberLabelRaw(m) { return (m.displayMode === 'role' && m.role) ? m.role : m.name; }
-
-function memberIsMe(m) {
-try { const me = currentMember(); return !!(m && me && me.id === m.id); } catch (e) { return false; }
-}
-
-
-function memberLabel(m) { return memberIsMe(m) ? tk('member.me') : memberLabelRaw(m); }
-
-
-function memberSelfTk(m, key, vals) {
-return memberIsMe(m) ? tk(key + 'Me', vals || {}) : tk(key, Object.assign({}, vals || {}, { name: memberLabelRaw(m) }));
-}
-function memberAvatarInnerHTML(m) {
-if (m.photo) return `<img src="${escapeHtml(m.photo)}" class="w-full h-full object-cover" alt="" />`;
-if (m.avatar) return `<span class="flex items-center justify-center w-full h-full text-base leading-none">${escapeHtml(m.avatar)}</span>`;
-const bg = (!m.color || m.color === 'transparent') ? '#9A9A92' : m.color;
-const initial = (m.name || '?').trim().charAt(0).toUpperCase() || '?';
-return `<span class="flex items-center justify-center w-full h-full text-white text-xs font-semibold" style="background:${escapeHtml(bg)}">${escapeHtml(initial)}</span>`;
-}
-function memberBorderColor(m) { return (!m.color || m.color === 'transparent') ? 'transparent' : m.color; }
-function renderMemberChips() {
-['memberChips', 'memberChipsTasks'].forEach(containerId => {
-const wrap = document.getElementById(containerId);
-if (!wrap) return;
-wrap.innerHTML = '';
-members.forEach(m => {
-const isDimmed = activeMemberFilter.size > 0 && !activeMemberFilter.has(m.id);
-const isActive = activeMemberFilter.has(m.id);
-const chip = document.createElement('button');
-chip.type = 'button';
-chip.className = 'inline-flex items-center gap-1.5 pl-0.5 pr-2.5 py-0.5 rounded-full text-xs font-medium bg-ink/5 transition ' + (isDimmed ? 'opacity-35' : '') + (isActive ? ' ring-2 ring-offset-1 ring-ink/70' : '');
-const avatarHtml = `<span class="w-6 h-6 rounded-full overflow-hidden border-2 shrink-0" style="border-color:${memberBorderColor(m)}">${memberAvatarInnerHTML(m)}</span>`;
-
-chip.innerHTML = `${avatarHtml}<span>${escapeHtml(memberLabel(m))}</span>`;
-chip.title = tk('member.clickHighlightOnlyPersons');
-chip.addEventListener('click', () => {
-if (activeMemberFilter.has(m.id)) activeMemberFilter.delete(m.id);
-else activeMemberFilter.add(m.id);
-renderMemberChips();
-renderCalendar();
-renderTasks();
-});
-wrap.appendChild(chip);
-});
-});
-try { renderFamilyTile(); } catch (e) {   }
-}
-function passesMemberFilter(memberId) {
-if (!memberId) return true; 
-return activeMemberFilter.size === 0 || activeMemberFilter.has(memberId);
-}
-
-
-
-function matchesActiveMemberFilter(item) {
-if (activeMemberFilter.size === 0) return true;
-return getAssignedMembersForEvent(item).some(m => activeMemberFilter.has(m.id));
-}
-
-
-function memberFilterSortWeight(item) {
-return matchesActiveMemberFilter(item) ? 0 : 1;
-}
-
-
-
-function isEventVisibleAsCalendarEntry(ev) {
-if (appleCalendar.taskCalendarName && ev.pinnCalName === appleCalendar.taskCalendarName && !appleCalendar.showTaskCalendarAsEvents) {
-return false;
-}
-return true;
-}
-function renderMemberAvatarPreview() {
-const el = document.getElementById('memberAvatarPreview');
-el.style.borderColor = memberBorderColor({ color: selectedMemberColor });
-el.innerHTML = memberAvatarInnerHTML({ photo: pendingMemberPhoto, avatar: pendingMemberAvatar, color: selectedMemberColor, name: document.getElementById('newMemberName').value });
-}
-function buildAvatarGrids() {
-Object.keys(AVATARS).forEach(group => {
-const wrap = document.querySelector(`.avatar-group[data-group="${group}"]`);
-wrap.innerHTML = '';
-AVATARS[group].forEach(([emoji, label]) => {
-const btn = document.createElement('button');
-btn.type = 'button';
-btn.title = tk(label);
-btn.className = 'avatar-option w-9 h-9 rounded-full border-2 border-transparent bg-ink/5 grid place-items-center text-lg hover:border-pine transition';
-btn.textContent = emoji;
-btn.addEventListener('click', () => {
-pendingMemberAvatar = emoji;
-pendingMemberPhoto = null;
-document.getElementById('memberPhotoFile').value = '';
-document.querySelectorAll('.avatar-option').forEach(b => b.classList.remove('border-pine'));
-btn.classList.add('border-pine');
-renderMemberAvatarPreview();
-});
-wrap.appendChild(btn);
-});
-});
-}
-buildAvatarGrids();
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('members');
-
-;
-/* js/profilepicture.js */
-
-
-
-
-const AVATAR_MAX_PX = 320;
-const AVATAR_MAX_CHARS = 120000; 
-function shrinkAvatarImage(src) {
-return new Promise((resolve, reject) => {
-const img = new Image();
-img.onload = () => {
-const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
-if (!w0 || !h0) { reject(new Error(tk('account.dashBg.unreadable'))); return; }
-let max = AVATAR_MAX_PX, quality = 0.82;
-for (let i = 0; i < 6; i++) {
-const scale = Math.min(1, max / Math.max(w0, h0));
-const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
-const canvas = document.createElement('canvas');
-canvas.width = w; canvas.height = h;
-const ctx = canvas.getContext('2d');
-ctx.fillStyle = '#ffffff';
-ctx.fillRect(0, 0, w, h);
-ctx.drawImage(img, 0, 0, w, h);
-const data = canvas.toDataURL('image/jpeg', quality);
-canvas.width = 0; canvas.height = 0; 
-if (/^data:image\/jpeg;base64,/.test(data) && data.length <= AVATAR_MAX_CHARS) { resolve(data); return; }
-if (quality > 0.6) quality -= 0.1; else max = Math.round(max * 0.8);
-}
-reject(new Error(tk('account.dashBg.unreadable')));
-};
-img.onerror = () => reject(new Error(tk('account.dashBg.unreadable')));
-img.src = src;
-});
-}
-
-
-
-function readAvatarPhotoFile(file) {
-if (!file || !/^image\//.test(file.type || 'image/')) return Promise.reject(new Error(tk('account.dashBg.notAnImage')));
-const url = URL.createObjectURL(file);
-return openAvatarCropper(url).then(data => shrinkAvatarImage(data)).finally(() => URL.revokeObjectURL(url));
-}
-
-
-const AVATAR_CROP_SRC_PX = 1600;
-const AVATAR_CROP_CIRCLE = 0.84; 
-let avatarCropOpen = false;
-function openAvatarCropper(src) {
-return new Promise((resolve, reject) => {
-const img = new Image();
-img.onerror = () => reject(new Error(tk('account.dashBg.unreadable')));
-img.onload = () => {
-const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
-if (!w0 || !h0) { reject(new Error(tk('account.dashBg.unreadable'))); return; }
-const k = Math.min(1, AVATAR_CROP_SRC_PX / Math.max(w0, h0));
-const W = Math.max(1, Math.round(w0 * k)), H = Math.max(1, Math.round(h0 * k));
-const srcCanvas = document.createElement('canvas');
-srcCanvas.width = W; srcCanvas.height = H;
-const sctx = srcCanvas.getContext('2d');
-sctx.fillStyle = '#ffffff';
-sctx.fillRect(0, 0, W, H);
-sctx.drawImage(img, 0, 0, W, H);
-avatarCropUi(srcCanvas, resolve, reject);
-};
-img.src = src;
-});
-}
-function avatarCropUi(srcCanvas, resolve, reject) {
-const W = srcCanvas.width, H = srcCanvas.height;
-const wrap = document.createElement('div');
-wrap.id = 'avatarCropModal';
-wrap.className = 'fixed inset-0 bg-ink/30 backdrop-blur-sm grid place-items-center p-4';
-wrap.style.zIndex = '600'; 
-wrap.setAttribute('role', 'dialog');
-wrap.setAttribute('aria-modal', 'true');
-wrap.innerHTML = `
-    <div class="bg-white rounded-2xl p-5 w-full max-w-sm max-h-[90vh] overflow-y-auto fade-in">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <h3 class="font-head text-lg">${tk('recipe.edit.crop')}</h3>
-        <button type="button" data-avc="reset" class="text-xs text-ink/40 hover:text-pine transition">${tk('common.reset')}</button>
-      </div>
-      <div class="avc-stage" tabindex="0" aria-label="${escapeHtml(tk('recipe.edit.cropLabel'))}"><div class="avc-ring" aria-hidden="true"></div></div>
-      <div class="flex items-center gap-3 mt-3">
-        <span class="text-xs text-ink/40" aria-hidden="true">−</span>
-        <input data-avc="zoom" type="range" min="100" max="500" step="1" value="100" class="flex-1" style="accent-color: var(--c-pine);" aria-label="${escapeHtml(tk('recipe.edit.zoom'))}" />
-        <span class="text-sm text-ink/40" aria-hidden="true">+</span>
-      </div>
-      <p class="text-[11px] text-ink/40 mt-1.5">${tk('avatar.dragPictureMoveZoom')}</p>
-      <div class="flex justify-end gap-2 mt-4">
-        <button type="button" data-avc="cancel" class="px-3 py-2 rounded-lg text-sm text-ink/60 hover:text-ink">${tk('common.cancel')}</button>
-        <button type="button" data-avc="ok" class="px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium transition">${tk('common.apply')}</button>
-      </div>
-    </div>`;
-const stage = wrap.querySelector('.avc-stage');
-stage.insertBefore(srcCanvas, stage.firstChild);
-const zoomEl = wrap.querySelector('[data-avc="zoom"]');
-document.body.appendChild(wrap);
-avatarCropOpen = true;
-
-let cx = W / 2, cy = H / 2, zoom = 1;
-const ZMIN = 1, ZMAX = 5;
-const stageSize = () => stage.clientWidth || 280;
-const scale = () => (stageSize() * AVATAR_CROP_CIRCLE / Math.min(W, H)) * zoom; 
-function clamp() {
-const half = (stageSize() * AVATAR_CROP_CIRCLE / 2) / scale(); 
-cx = Math.min(W - half, Math.max(half, cx));
-cy = Math.min(H - half, Math.max(half, cy));
-}
-function draw() {
-clamp();
-const s = scale(), size = stageSize();
-const left = size / 2 - cx * s, top = size / 2 - cy * s;
-srcCanvas.style.width = W + 'px';
-srcCanvas.style.height = H + 'px';
-srcCanvas.style.transform = `translate(${left}px, ${top}px) scale(${s})`;
-zoomEl.value = String(Math.round(zoom * 100));
-}
-function setZoom(z) { zoom = Math.min(ZMAX, Math.max(ZMIN, z)); draw(); }
-function moveBy(dx, dy) { const s = scale(); cx -= dx / s; cy -= dy / s; draw(); }
-
-const pts = new Map();
-let pinch = null;
-stage.addEventListener('pointerdown', (e) => {
-stage.setPointerCapture && stage.setPointerCapture(e.pointerId);
-pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-stage.classList.add('is-dragging');
-if (pts.size === 2) {
-const [a, b] = Array.from(pts.values());
-pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom };
-}
-e.preventDefault();
-});
-stage.addEventListener('pointermove', (e) => {
-const prev = pts.get(e.pointerId);
-if (!prev) return;
-const cur = { x: e.clientX, y: e.clientY };
-pts.set(e.pointerId, cur);
-if (pts.size >= 2 && pinch) {
-const [a, b] = Array.from(pts.values());
-setZoom(pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / pinch.d);
-moveBy((cur.x - prev.x) / 2, (cur.y - prev.y) / 2);
-} else if (pts.size === 1) {
-moveBy(cur.x - prev.x, cur.y - prev.y);
-}
-e.preventDefault();
-});
-const up = (e) => {
-pts.delete(e.pointerId);
-if (pts.size < 2) pinch = null;
-if (!pts.size) stage.classList.remove('is-dragging');
-};
-stage.addEventListener('pointerup', up);
-stage.addEventListener('pointercancel', up);
-stage.addEventListener('wheel', (e) => {
-e.preventDefault();
-setZoom(zoom * Math.exp(-(e.deltaY || 0) * (e.ctrlKey ? 0.01 : 0.002)));
-}, { passive: false });
-
-let gz = 1;
-stage.addEventListener('gesturestart', (e) => { e.preventDefault(); gz = zoom; });
-stage.addEventListener('gesturechange', (e) => { e.preventDefault(); setZoom(gz * (e.scale || 1)); });
-stage.addEventListener('keydown', (e) => {
-const step = e.shiftKey ? 30 : 10;
-if (e.key === 'ArrowLeft') moveBy(step, 0);
-else if (e.key === 'ArrowRight') moveBy(-step, 0);
-else if (e.key === 'ArrowUp') moveBy(0, step);
-else if (e.key === 'ArrowDown') moveBy(0, -step);
-else if (e.key === '+' || e.key === '=') setZoom(zoom * 1.1);
-else if (e.key === '-' || e.key === '_') setZoom(zoom / 1.1);
-else return;
-e.preventDefault();
-});
-zoomEl.addEventListener('input', () => setZoom((Number(zoomEl.value) || 100) / 100));
-function close() {
-avatarCropOpen = false;
-window.removeEventListener('keydown', onKey, true);
-window.removeEventListener('resize', draw);
-wrap.remove();
-}
-function cancel() {
-close();
-srcCanvas.width = 0; srcCanvas.height = 0; 
-const err = new Error('');
-err.cancelled = true;
-reject(err);
-}
-function finish() {
-clamp();
-const side = (stageSize() * AVATAR_CROP_CIRCLE) / scale();
-const out = document.createElement('canvas');
-out.width = AVATAR_MAX_PX; out.height = AVATAR_MAX_PX;
-const octx = out.getContext('2d');
-octx.fillStyle = '#ffffff';
-octx.fillRect(0, 0, out.width, out.height);
-octx.imageSmoothingQuality = 'high';
-octx.drawImage(srcCanvas, cx - side / 2, cy - side / 2, side, side, 0, 0, out.width, out.height);
-const data = out.toDataURL('image/jpeg', 0.88);
-out.width = 0; out.height = 0;
-close();
-srcCanvas.width = 0; srcCanvas.height = 0;
-if (/^data:image\/jpeg;base64,/.test(data)) resolve(data);
-else reject(new Error(tk('account.dashBg.unreadable')));
-}
-
-function onKey(e) {
-if (e.key !== 'Escape') return;
-e.stopImmediatePropagation();
-e.preventDefault();
-cancel();
-}
-window.addEventListener('keydown', onKey, true);
-window.addEventListener('resize', draw);
-wrap.addEventListener('click', (e) => {
-const b = e.target.closest('[data-avc]');
-if (e.target === wrap) { cancel(); return; }
-if (!b) return;
-if (b.dataset.avc === 'cancel') cancel();
-else if (b.dataset.avc === 'ok') finish();
-else if (b.dataset.avc === 'reset') { cx = W / 2; cy = H / 2; setZoom(1); }
-});
-requestAnimationFrame(() => { draw(); try { stage.focus({ preventScroll: true }); } catch (e) {   } });
-}
-
-let avatarShrinkRunning = false;
-async function shrinkOversizedMemberPhotos() {
-if (avatarShrinkRunning || !Array.isArray(members)) return;
-const big = members.filter(m => m && typeof m.photo === 'string' && m.photo.startsWith('data:') && m.photo.length > AVATAR_MAX_CHARS);
-if (!big.length) return;
-avatarShrinkRunning = true;
-try {
-let changed = false;
-for (const m of big) {
-try { m.photo = await shrinkAvatarImage(m.photo); changed = true; }
-catch (e) { m.photo = null; changed = true; } 
-}
-if (changed) {
-try { renderMemberChips(); } catch (e) {   }
-await saveMembers();
-}
-} finally { avatarShrinkRunning = false; }
-}
-document.getElementById('memberPhotoFile').addEventListener('change', async (e) => {
-const input = e.target;
-const file = input.files[0];
-if (!file) return;
-const preview = document.getElementById('memberAvatarPreview');
-preview.style.opacity = '0.5';
-try {
-const data = await readAvatarPhotoFile(file);
-pendingMemberPhoto = data;
-pendingMemberAvatar = null;
-document.querySelectorAll('.avatar-option').forEach(b => b.classList.remove('border-pine'));
-} catch (err) {
-if (!(err && err.cancelled)) alert(err && err.message ? err.message : tk('account.dashBg.unreadable'));
-} finally {
-preview.style.opacity = '';
-input.value = '';
-renderMemberAvatarPreview();
-}
-});
-document.getElementById('memberRemoveImage').addEventListener('click', () => {
-pendingMemberPhoto = null;
-pendingMemberAvatar = null;
-document.getElementById('memberPhotoFile').value = '';
-document.querySelectorAll('.avatar-option').forEach(b => b.classList.remove('border-pine'));
-renderMemberAvatarPreview();
-});
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('profilepicture');
-
-;
-/* js/member.js */
-
-
-
-
-function canEditMember(m) {
-if (!m || isCurrentUserGuest()) return false;
-if (isCurrentUserAdmin()) return true;
-const me = currentMember();
-return !!(me && me.id === m.id && !m.childLock && !memberKidsOnly(m));
-}
-function openMemberModal(existingId = null) {
-if (isCurrentUserGuest()) return; 
-if (existingId && !canEditMember(memberById(existingId))) {
-const target = memberById(existingId);
-alert(target && (target.childLock || memberKidsOnly(target)) && currentMember() && currentMember().id === target.id
-? tk('member.onlyAdminCanEdit')
-: tk('member.canOnlyEditOwn'));
-return;
-}
-if (!existingId && !isCurrentUserAdmin()) {
-alert(tk('member.onlyAdminCanCreate'));
-return;
-}
-editingMemberId = existingId;
-const existing = existingId ? memberById(existingId) : null;
-document.getElementById('memberModalTitle').textContent = existing ? tk('member.editFamilyMember') : tk('member.addFamilyMember');
-document.getElementById('saveMember').textContent = existing ? tk('common.save') : tk('common.add');
-document.getElementById('newMemberName').value = existing ? existing.name : '';
-document.getElementById('newMemberRole').value = existing ? (existing.role || '') : '';
-document.getElementById('memberPhotoFile').value = '';
-selectedDisplayMode = existing ? existing.displayMode : 'name';
-document.querySelectorAll('.display-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.display === selectedDisplayMode));
-pendingMemberPhoto = existing ? (existing.photo || null) : null;
-pendingMemberAvatar = existing ? (existing.avatar || null) : null;
-document.querySelectorAll('.avatar-option').forEach(b => b.classList.toggle('border-pine', pendingMemberAvatar && b.textContent === pendingMemberAvatar));
-selectedMemberColor = existing ? (existing.color || PALETTE[0]) : PALETTE[members.length % PALETTE.length];
-const picker = document.getElementById('colorPicker');
-const customInput = document.getElementById('customColorInput');
-picker.innerHTML = '';
-PALETTE.forEach(c => {
-const dot = document.createElement('button');
-dot.type = 'button';
-dot.className = 'w-7 h-7 rounded-full border-2';
-dot.style.backgroundColor = c;
-dot.style.borderColor = c === selectedMemberColor ? '#25231F' : 'transparent';
-dot.addEventListener('click', () => {
-selectedMemberColor = c;
-[...picker.children].forEach(ch => ch.style.borderColor = 'transparent');
-dot.style.borderColor = '#25231F';
-customInput.style.borderColor = 'transparent';
-renderMemberAvatarPreview();
-});
-picker.appendChild(dot);
-});
-const transparentDot = document.createElement('button');
-transparentDot.type = 'button';
-transparentDot.title = tk('member.transparent');
-transparentDot.className = 'w-7 h-7 rounded-full border-2 bg-white relative overflow-hidden';
-transparentDot.style.backgroundImage = 'linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%), linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%)';
-transparentDot.style.backgroundSize = '8px 8px';
-transparentDot.style.backgroundPosition = '0 0, 4px 4px';
-transparentDot.style.borderColor = selectedMemberColor === 'transparent' ? '#25231F' : 'transparent';
-transparentDot.addEventListener('click', () => {
-selectedMemberColor = 'transparent';
-[...picker.children].forEach(ch => ch.style.borderColor = 'transparent');
-transparentDot.style.borderColor = '#25231F';
-customInput.style.borderColor = 'transparent';
-renderMemberAvatarPreview();
-});
-picker.appendChild(transparentDot);
-const isCustomColor = selectedMemberColor !== 'transparent' && !PALETTE.includes(selectedMemberColor);
-customInput.value = isCustomColor ? selectedMemberColor : selectedMemberColor === 'transparent' ? '#2F4B41' : selectedMemberColor;
-customInput.style.borderColor = isCustomColor ? '#25231F' : 'transparent';
-renderMemberAvatarPreview();
-renderMemberLoginSection(existing);
-initMemberKidSection(existing);
-document.getElementById('memberModal').classList.remove('hidden');
-document.getElementById('newMemberName').focus();
-armModalSnapshot('memberModal');
-}
- 
-let memberLoginMode = 'new';
-let memberUsernameTouched = false;
-function applyMemberLoginMode() {
-document.querySelectorAll('.member-login-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.loginMode === memberLoginMode));
-
-document.getElementById('memberLoginNew').classList.toggle('hidden', memberLoginMode === 'existing');
-document.getElementById('memberLoginPasswordWrap').classList.toggle('hidden', memberLoginMode !== 'new');
-document.getElementById('memberLoginStartHint').classList.toggle('hidden', memberLoginMode !== 'new');
-document.getElementById('memberLoginInviteHint').classList.toggle('hidden', memberLoginMode !== 'invite');
-document.getElementById('memberLoginExisting').classList.toggle('hidden', memberLoginMode !== 'existing');
-}
-function renderMemberLoginSection(existing) {
-const section = document.getElementById('memberLoginSection');
-const linkedBox = document.getElementById('memberLoginLinked');
-const setupBox = document.getElementById('memberLoginSetup');
-const noAdmin = document.getElementById('memberLoginNoAdmin');
-const linked = existing ? profileForMember(existing.id) : null;
-document.getElementById('memberLoginStatus').textContent = '';
-linkedBox.classList.add('hidden');
-setupBox.classList.add('hidden');
-noAdmin.classList.add('hidden');
-section.classList.remove('hidden');
-if (linked) {
-document.getElementById('memberLoginLinkedName').textContent = linked.username + (linked.role === 'admin' ? (' ' + tk('member.admin')) : '');
-linkedBox.classList.remove('hidden');
-return;
-}
-if (!isCurrentUserAdmin()) {
-noAdmin.classList.remove('hidden');
-return;
-}
-setupBox.classList.remove('hidden');
-const free = unlinkedProfiles();
-const select = document.getElementById('memberLoginExistingSelect');
-select.innerHTML = free.length
-? free.map(p => `<option value="${p.id}">${escapeHtml(p.username)}${p.role === 'admin' ? (' ' + tk('member.admin')) : ''}</option>`).join('')
-: ('<option value="">' + tk('member.noFreeProfileAvailable') + '</option>');
-document.querySelector('.member-login-mode-btn[data-login-mode="existing"]').disabled = !free.length;
-document.querySelector('.member-login-mode-btn[data-login-mode="existing"]').classList.toggle('opacity-40', !free.length);
-memberUsernameTouched = false;
-document.getElementById('memberLoginUsername').value = existing ? existing.name : '';
-document.getElementById('memberLoginPassword').value = '';
-document.getElementById('memberLoginRole').value = 'member';
-memberLoginMode = 'invite';
-applyMemberLoginMode();
-}
-document.querySelectorAll('.member-login-mode-btn').forEach(btn => btn.addEventListener('click', () => {
-if (btn.disabled) return;
-memberLoginMode = btn.dataset.loginMode;
-applyMemberLoginMode();
-}));
-document.getElementById('memberLoginUsername').addEventListener('input', () => { memberUsernameTouched = true; });
-document.getElementById('newMemberName').addEventListener('input', (e) => {
-if (!memberUsernameTouched && !document.getElementById('memberLoginSetup').classList.contains('hidden')) {
-document.getElementById('memberLoginUsername').value = e.target.value.trim();
-}
-});
-document.getElementById('customColorInput').addEventListener('input', (e) => {
-selectedMemberColor = e.target.value;
-document.querySelectorAll('#colorPicker button').forEach(b => b.style.borderColor = 'transparent');
-e.target.style.borderColor = '#25231F';
-renderMemberAvatarPreview();
-});
-document.querySelectorAll('.display-mode-btn').forEach(btn => {
-btn.addEventListener('click', () => {
-selectedDisplayMode = btn.dataset.display;
-document.querySelectorAll('.display-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
-});
-});
-document.getElementById('settingsAddMember').addEventListener('click', () => openMemberModal(null));
-function closeMemberModal() { document.getElementById('memberModal').classList.add('hidden'); }
-document.getElementById('cancelMember').addEventListener('click', () => attemptCloseModal('memberModal', closeMemberModal));
-wireModalOutsideClick('memberModal', closeMemberModal);
-document.getElementById('saveMember').addEventListener('click', async () => {
-const name = document.getElementById('newMemberName').value.trim();
-if (!name) return;
-const role = document.getElementById('newMemberRole').value.trim();
-const status = document.getElementById('memberLoginStatus');
-const btn = document.getElementById('saveMember');
-status.textContent = '';
-const existing = editingMemberId ? memberById(editingMemberId) : null;
-if (!existing && !isCurrentUserAdmin()) {
-status.textContent = tk('member.onlyAdminCanCreate2');
-return;
-}
-if (existing && !canEditMember(existing)) {
-status.textContent = tk('member.onlyAdminCanEdit2');
-return;
-}
-const memberId = existing ? existing.id : 'm' + Date.now();
-let inviteFor = '';
-
-if (isCurrentUserAdmin() && !profileForMember(memberId)) {
-btn.disabled = true;
-try {
-if (memberLoginMode === 'existing') {
-const profileId = document.getElementById('memberLoginExistingSelect').value;
-if (!profileId) throw new Error(tk('member.pleaseSelectProfile'));
-await postJson('/api/pinn/users/link', { id: profileId, member: memberId });
-} else {
-const username = document.getElementById('memberLoginUsername').value.trim();
-const invite = memberLoginMode === 'invite';
-const password = invite ? newRecordId() + newRecordId() : document.getElementById('memberLoginPassword').value; 
-const role = document.getElementById('memberLoginRole').value;
-if (!username) throw new Error(tk('member.pleaseEnterUsernameProfile'));
-if (password.length < 8) throw new Error(tk('member.startPasswordMustLeast'));
-const made = await postJson('/api/pinn/users/create', { username, password, role: role, member: memberId });
-if (invite) inviteFor = made.id;
-}
-await loadFamilyProfiles();
-} catch (e) {
-status.textContent = e.message;
-btn.disabled = false;
-return;
-}
-btn.disabled = false;
-}
-if (existing) {
-Object.assign(existing, { name, role, color: selectedMemberColor, displayMode: selectedDisplayMode, photo: pendingMemberPhoto, avatar: pendingMemberAvatar });
-if (pendingKidConfig) existing.kid = JSON.parse(JSON.stringify(pendingKidConfig));
-} else {
-const newMember = { id: memberId, name, role, color: selectedMemberColor, displayMode: selectedDisplayMode, photo: pendingMemberPhoto, avatar: pendingMemberAvatar };
-if (pendingKidConfig && (pendingKidConfig.enabled || pendingKidConfig.tasks.length)) newMember.kid = JSON.parse(JSON.stringify(pendingKidConfig));
-members.push(newMember);
-}
-saveMembers();
-renderMemberChips();
-renderCalendar();
-if (currentView === 'settings' || currentView === 'account') renderSettings();
-document.getElementById('memberModal').classList.add('hidden');
-if (inviteFor) openInvite(inviteFor);
-if (kidPageMemberId) renderKidPage();
-});
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('member');

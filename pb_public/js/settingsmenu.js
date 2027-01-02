@@ -89,7 +89,7 @@ const SETM_GROUPS = [
       ['nav.chat', SETM_PUSH, Object.assign({ part: 'chat' }, SETM_PUSH_OPT)],
     ]],
     ['setm.s.household', [
-      ['setm.e.pushPantry', SETM_PUSH, Object.assign({ part: 'pantry' }, SETM_PUSH_OPT)],
+      ['setm.e.pushPantry', SETM_PUSH, Object.assign({ part: PinnViews.byId.pantry.id }, SETM_PUSH_OPT)],
     ]],
     ['setm.s.outlook', [
       ['settings.outlook.title', '#settingsOutlookAccordion'],

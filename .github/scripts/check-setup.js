@@ -58,7 +58,7 @@ const seen = new Set();
 const frame = exists(path.join(ROOT, 'src', 'frame.html')) ? read(path.join(ROOT, 'src', 'frame.html')) : '';
 const built = exists(path.join(ROOT, 'pb_public', 'index.html')) ? read(path.join(ROOT, 'pb_public', 'index.html')) : '';
 // Names that pinn-setup.sh's target_of() installs (word list of its case branches)
-const targetText = (script.match(/\nziel\(\) \{[\s\S]*?\n\}\n/) || [''])[0];
+const targetText = (script.match(/\ntarget_of\(\) \{[\s\S]*?\n\}\n/) || [''])[0];
 entries.forEach(entry => {
   if (!/^[A-Za-z0-9._\/-]+$/.test(entry) || entry.includes('..') || entry.startsWith('/')) { r.fail(entry, 'not a plain relative path'); return; }
   if (!ALLOWED.some(p => (p.endsWith('/') ? entry.startsWith(p) && entry.length > p.length : entry === p))) r.fail(entry, 'must be a file below / one of ' + ALLOWED.join(', '));

@@ -25,6 +25,19 @@ const pub = path.join(ROOT, 'pb_public');
 const LAZY_CROSS_OK = {
   'pb_public/js/recipes.js:rpCardBadgesHtml': 'guarded by showBadges = typeof rpCardBadgesHtml === "function" in the same render function',
   'pb_public/js/recipes.js:rpDetailExtras': 'ensureRecipeDetailExtras is the explicit lazyEnsureGroup("cooking") entry for a recipe opened from the overview; the call only runs after the typeof check in the then callback',
+  'pb_public/js/extensions.js:paCard': 'add-on admin card only renders inside settings, after the settingsmenu group has loaded',
+  'pb_public/js/extensions.js:paCardRender': 'add-on admin card only renders inside settings, after the settingsmenu group has loaded',
+  'pb_public/js/extensionapi.js:paCardAsk': 'add-on card dialogs are opened from the settings page, after the settingsmenu group has loaded',
+  'pb_public/js/invites.js:qrSvg': 'invite dialogs render inside settings, after the settingsmenu group has loaded',
+  'addons/contacts/pb_public/js/contactssetup.js:paCardAsk': 'the contacts setup card opens only inside settings, after the settingsmenu group has loaded',
+  'addons/contacts/pb_public/js/contactssync.js:paCardAsk': 'the contacts outbox card opens only inside settings, after the settingsmenu group has loaded',
+  'pb_public/js/calendarview.js:clnRenderWeek': 'views.js loads the calendarviews group before setView renders the calendar',
+  'pb_public/js/calendarview.js:clnRenderDay': 'views.js loads the calendarviews group before setView renders the calendar',
+  'pb_public/js/events.js:clnCycleMode': 'click handler on the calendar page, which is only rendered after the calendarviews group has loaded',
+  'pb_public/js/tasks.js:pinnStreak': 'task completion runs after views.js loaded the globalextras group for the current page',
+  'pb_public/js/events.js:zrNewSlot': 'event form interaction runs after views.js loaded the globalextras group for the current page',
+  'pb_public/js/events.js:zrPad': 'event form interaction runs after views.js loaded the globalextras group for the current page',
+  'pb_public/js/taskextras.js:zrNewSlot': 'task time-field interaction runs after views.js loaded the globalextras group for the current page',
 };
 
 // --- 1. the lazy groups of the built page ---
