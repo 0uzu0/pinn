@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OlICwrTQqZ9XwtN4LjS0sEE9e1H3nVKnL88E7Qqb+c0=' 'sha256-buqfqPkip+pfHhzv9c/wwymxEO/7bgz1akbY7xyB02k=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-W08xjufohWx9v5qbIoWwvjCtAG4kr6KOujwu52IcpjQ=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-q4hu+42PEUDQlMDZSzAy+CVy26Ocv1KDCUq3/D42qTw=' 'sha256-buqfqPkip+pfHhzv9c/wwymxEO/7bgz1akbY7xyB02k=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-0HR1w8UJVFKii683W7Y9CKgENlsuORMNQnnuYEkt79o=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,7 +11,7 @@
 <!-- Not "black-translucent": with it, iOS 26 leaves a strip of status bar height OUTSIDE the
      web view at the bottom of the home screen app, which no page can fill.
      "black" = black status bar with white text (fits dark mode), "default" = white.
-     iOS only takes this setting when the app is added to the home screen, not dynamically. -->
+     iOS only takes it when added to the home screen. -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>pinn.</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -2308,6 +2308,7 @@ html.dark .fam-blood { color: #F08A85; }
 .fam-tab-btn.active { background: var(--c-pine); color: #fff; }
 .fam-quick-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .fam-quick-grid .fam-quick { width: 210px; }
+@media (max-width: 639px) { .fam-quick-grid .fam-quick { width: 100%; } }
 .fam-quick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border-radius: var(--r-lg); background: #fff; border: 1px solid rgba(37,35,31,0.1); box-shadow: 0 1px 2px rgba(0,0,0,0.04); text-align: left; -webkit-tap-highlight-color: transparent; transition: border-color .15s, transform .1s; }
 .fam-quick:hover { border-color: color-mix(in srgb, var(--c-pine) 50%, transparent); }
 .fam-quick:active { transform: scale(0.98); }
@@ -5052,7 +5053,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '3.0.7';
+var FILE_VERSION = '3.0.8';
 
 
 
@@ -11091,13 +11092,13 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '3.0.7';
+const APP_VERSION = '3.0.8';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js; 5 lazy group(s) in dist/lazy-*.js -->
 <script defer src="dist/app-1.js?v=8829be29f0"></script>
 <script defer src="dist/app-2.js?v=8e0137f865"></script>
-<script defer src="dist/app-3.js?v=afd7c80d82"></script>
+<script defer src="dist/app-3.js?v=5350c25608"></script>
 <script defer src="dist/app-4.js?v=b875170264"></script>
 <script defer src="dist/app-5.js?v=c35b7e4c8d"></script>
 <script defer src="dist/app-6.js?v=9a71a01ab4"></script>

@@ -506,16 +506,22 @@ function shoppingMealListHidden() {
 }
 /* ---------- Special lists for ingredients (e.g. butcher) ----------
    A rule sends recipe ingredients whose text contains a keyword (part of a word, so that
-   "Rinderhack" matches "hack" too) to a list of its own. Exceptions prevent false matches like
-   "chicken broth" or "soy mince". The first matching active rule wins. The ingredient is then
+   "猪肉末" matches "肉末" too) to a list of its own. Exceptions prevent false matches like
+   "鸡汤块" or "素肉末". The first matching active rule wins. The ingredient is then
    NOT in the main shop, but on the meal planning (with a note) and on the special list - both
    share the checked state as with mirroring. */
 const SHOPPING_RULE_PRESETS = {
   butcher: {
     get name() { return tk('shop.rule.meatName'); }, icon: '🥩',
-    keywords: ['mince', 'ground beef', 'ground pork', 'beef', 'veal', 'pork', 'lamb', 'chicken', 'hen', 'turkey', 'duck', 'goose', 'bacon', 'ham', 'sausage', 'salami', 'chorizo', 'steak', 'cutlet', 'goulash', 'roast', 'fillet', 'loin', 'rump', '猪肉', '五花肉', '里脊', '排骨', '肉馅', '肉末', '牛肉', '牛腩', '牛腱', '肥牛', '牛排', '羊肉', '羊排', '肥羊', '鸡肉', '鸡腿', '鸡翅', '鸡胸', '鸭肉', '鸭腿', '火腿', '香肠', '腊肠', '腊肉', '培根', '猪肝', '猪蹄', '虾仁'],
-    exclude: ['broth', 'stock', 'bouillon', 'soy', 'vegan', 'vegetarian', 'veggie', 'tofu', 'seitan', 'sauce', 'seasoning', 'eggs', 'trail mix', '豆腐', '豆干', '素鸡', '素肉', '面筋', '鸡蛋', '鸭蛋', '酱油', '蚝油', '豆豉'],
+    keywords: ['猪肉', '五花肉', '里脊', '排骨', '肉馅', '肉末', '牛肉', '牛腩', '牛腱', '肥牛', '牛排', '羊肉', '羊排', '肥羊', '鸡肉', '鸡腿', '鸡翅', '鸡胸', '鸭肉', '鸭腿', '火腿', '香肠', '腊肠', '腊肉', '培根', '猪肝', '猪蹄', '虾仁'],
+    exclude: ['豆腐', '豆干', '素鸡', '素肉', '面筋', '鸡蛋', '鸭蛋', '酱油', '蚝油', '豆豉'],
   },
+};
+// English default words of the butcher preset up to 3.0.7. Rules saved back then still carry them;
+// normalizeShoppingIngredientRules strips them on load so existing special lists show Chinese only.
+const SHOPPING_RULE_LEGACY_BUTCHER = {
+  keywords: ['mince', 'ground beef', 'ground pork', 'beef', 'veal', 'pork', 'lamb', 'chicken', 'hen', 'turkey', 'duck', 'goose', 'bacon', 'ham', 'sausage', 'salami', 'chorizo', 'steak', 'cutlet', 'goulash', 'roast', 'fillet', 'loin', 'rump'],
+  exclude: ['broth', 'stock', 'bouillon', 'soy', 'vegan', 'vegetarian', 'veggie', 'tofu', 'seitan', 'sauce', 'seasoning', 'eggs', 'trail mix'],
 };
 function splitRuleWords(v) {
   const arr = Array.isArray(v) ? v : String(v || '').split(/[,;\n]+/);
@@ -523,16 +529,21 @@ function splitRuleWords(v) {
 }
 function normalizeShoppingIngredientRules(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(r => r && r.id).map(r => ({
-    id: String(r.id),
-    preset: r.preset || '',
-    name: String(r.name || tk('shop.rule.name')),
-    icon: String(r.icon || '🏷️'),
-    listId: typeof r.listId === 'string' ? r.listId : '',
-    keywords: splitRuleWords(r.keywords),
-    exclude: splitRuleWords(r.exclude),
-    active: r.active !== false,
-  }));
+  return raw.filter(r => r && r.id).map(r => {
+    const preset = r.preset || '';
+    const legacy = preset === 'butcher' ? SHOPPING_RULE_LEGACY_BUTCHER : null;
+    const clean = (words, old) => legacy ? words.filter(w => !old.includes(w)) : words;
+    return {
+      id: String(r.id),
+      preset,
+      name: String(r.name || tk('shop.rule.name')),
+      icon: String(r.icon || '🏷️'),
+      listId: typeof r.listId === 'string' ? r.listId : '',
+      keywords: clean(splitRuleWords(r.keywords), legacy ? legacy.keywords : []),
+      exclude: clean(splitRuleWords(r.exclude), legacy ? legacy.exclude : []),
+      active: r.active !== false,
+    };
+  });
 }
 function shoppingActiveRules() {
   return shoppingIngredientRules.filter(r => r.active && r.listId && shoppingLists.some(l => l.id === r.listId) && r.keywords.length);

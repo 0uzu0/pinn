@@ -11,6 +11,7 @@
 .fam-tab-btn.active { background: var(--c-pine); color: #fff; }
 .fam-quick-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .fam-quick-grid .fam-quick { width: 210px; }
+@media (max-width: 639px) { .fam-quick-grid .fam-quick { width: 100%; } }
 .fam-quick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border-radius: var(--r-lg); background: #fff; border: 1px solid rgba(37,35,31,0.1); box-shadow: 0 1px 2px rgba(0,0,0,0.04); text-align: left; -webkit-tap-highlight-color: transparent; transition: border-color .15s, transform .1s; }
 .fam-quick:hover { border-color: color-mix(in srgb, var(--c-pine) 50%, transparent); }
 .fam-quick:active { transform: scale(0.98); }

@@ -3262,9 +3262,15 @@ return shoppingMealMode() === 'direct' && !shoppingItemsOfList(SHOPPING_MEAL_LIS
 const SHOPPING_RULE_PRESETS = {
 butcher: {
 get name() { return tk('shop.rule.meatName'); }, icon: '🥩',
-keywords: ['mince', 'ground beef', 'ground pork', 'beef', 'veal', 'pork', 'lamb', 'chicken', 'hen', 'turkey', 'duck', 'goose', 'bacon', 'ham', 'sausage', 'salami', 'chorizo', 'steak', 'cutlet', 'goulash', 'roast', 'fillet', 'loin', 'rump', '猪肉', '五花肉', '里脊', '排骨', '肉馅', '肉末', '牛肉', '牛腩', '牛腱', '肥牛', '牛排', '羊肉', '羊排', '肥羊', '鸡肉', '鸡腿', '鸡翅', '鸡胸', '鸭肉', '鸭腿', '火腿', '香肠', '腊肠', '腊肉', '培根', '猪肝', '猪蹄', '虾仁'],
-exclude: ['broth', 'stock', 'bouillon', 'soy', 'vegan', 'vegetarian', 'veggie', 'tofu', 'seitan', 'sauce', 'seasoning', 'eggs', 'trail mix', '豆腐', '豆干', '素鸡', '素肉', '面筋', '鸡蛋', '鸭蛋', '酱油', '蚝油', '豆豉'],
+keywords: ['猪肉', '五花肉', '里脊', '排骨', '肉馅', '肉末', '牛肉', '牛腩', '牛腱', '肥牛', '牛排', '羊肉', '羊排', '肥羊', '鸡肉', '鸡腿', '鸡翅', '鸡胸', '鸭肉', '鸭腿', '火腿', '香肠', '腊肠', '腊肉', '培根', '猪肝', '猪蹄', '虾仁'],
+exclude: ['豆腐', '豆干', '素鸡', '素肉', '面筋', '鸡蛋', '鸭蛋', '酱油', '蚝油', '豆豉'],
 },
+};
+
+
+const SHOPPING_RULE_LEGACY_BUTCHER = {
+keywords: ['mince', 'ground beef', 'ground pork', 'beef', 'veal', 'pork', 'lamb', 'chicken', 'hen', 'turkey', 'duck', 'goose', 'bacon', 'ham', 'sausage', 'salami', 'chorizo', 'steak', 'cutlet', 'goulash', 'roast', 'fillet', 'loin', 'rump'],
+exclude: ['broth', 'stock', 'bouillon', 'soy', 'vegan', 'vegetarian', 'veggie', 'tofu', 'seitan', 'sauce', 'seasoning', 'eggs', 'trail mix'],
 };
 function splitRuleWords(v) {
 const arr = Array.isArray(v) ? v : String(v || '').split(/[,;\n]+/);
@@ -3272,16 +3278,21 @@ return [...new Set(arr.map(w => String(w || '').trim().toLowerCase()).filter(Boo
 }
 function normalizeShoppingIngredientRules(raw) {
 if (!Array.isArray(raw)) return [];
-return raw.filter(r => r && r.id).map(r => ({
+return raw.filter(r => r && r.id).map(r => {
+const preset = r.preset || '';
+const legacy = preset === 'butcher' ? SHOPPING_RULE_LEGACY_BUTCHER : null;
+const clean = (words, old) => legacy ? words.filter(w => !old.includes(w)) : words;
+return {
 id: String(r.id),
-preset: r.preset || '',
+preset,
 name: String(r.name || tk('shop.rule.name')),
 icon: String(r.icon || '🏷️'),
 listId: typeof r.listId === 'string' ? r.listId : '',
-keywords: splitRuleWords(r.keywords),
-exclude: splitRuleWords(r.exclude),
+keywords: clean(splitRuleWords(r.keywords), legacy ? legacy.keywords : []),
+exclude: clean(splitRuleWords(r.exclude), legacy ? legacy.exclude : []),
 active: r.active !== false,
-}));
+};
+});
 }
 function shoppingActiveRules() {
 return shoppingIngredientRules.filter(r => r.active && r.listId && shoppingLists.some(l => l.id === r.listId) && r.keywords.length);
@@ -4718,6 +4729,12 @@ return `
         </div>
       </div>`;
 }).join('');
+
+const fitRuleBox = (el) => {
+el.style.height = 'auto';
+el.style.height = (el.scrollHeight + 2) + 'px';
+};
+wrap.querySelectorAll('.rule-keywords, .rule-exclude').forEach(fitRuleBox);
 const update = (id, patch, rerender) => {
 shoppingIngredientRules = shoppingIngredientRules.map(r => r.id === id ? { ...r, ...patch } : r);
 persistState();
@@ -4731,6 +4748,8 @@ card.querySelector('.rule-active').addEventListener('change', (e) => update(id, 
 card.querySelector('.rule-list').addEventListener('change', (e) => update(id, { listId: e.target.value }, true));
 card.querySelector('.rule-keywords').addEventListener('change', (e) => update(id, { keywords: splitRuleWords(e.target.value) }, false));
 card.querySelector('.rule-exclude').addEventListener('change', (e) => update(id, { exclude: splitRuleWords(e.target.value) }, false));
+card.querySelector('.rule-keywords').addEventListener('input', (e) => fitRuleBox(e.target));
+card.querySelector('.rule-exclude').addEventListener('input', (e) => fitRuleBox(e.target));
 const resetBtn = card.querySelector('.rule-reset');
 if (resetBtn) resetBtn.addEventListener('click', () => {
 const r = shoppingIngredientRules.find(x => x.id === id);

@@ -1257,6 +1257,13 @@ function renderShoppingSettings() {
       </div>`;
   }).join('');
 
+  // Grow the keyword boxes with their content so long lists are fully visible on phones (no inner scrollbar)
+  const fitRuleBox = (el) => {
+    el.style.height = 'auto';
+    el.style.height = (el.scrollHeight + 2) + 'px';
+  };
+  wrap.querySelectorAll('.rule-keywords, .rule-exclude').forEach(fitRuleBox);
+
   const update = (id, patch, rerender) => {
     shoppingIngredientRules = shoppingIngredientRules.map(r => r.id === id ? { ...r, ...patch } : r);
     persistState();
@@ -1270,6 +1277,8 @@ function renderShoppingSettings() {
     card.querySelector('.rule-list').addEventListener('change', (e) => update(id, { listId: e.target.value }, true));
     card.querySelector('.rule-keywords').addEventListener('change', (e) => update(id, { keywords: splitRuleWords(e.target.value) }, false));
     card.querySelector('.rule-exclude').addEventListener('change', (e) => update(id, { exclude: splitRuleWords(e.target.value) }, false));
+    card.querySelector('.rule-keywords').addEventListener('input', (e) => fitRuleBox(e.target));
+    card.querySelector('.rule-exclude').addEventListener('input', (e) => fitRuleBox(e.target));
     const resetBtn = card.querySelector('.rule-reset');
     if (resetBtn) resetBtn.addEventListener('click', () => {
       const r = shoppingIngredientRules.find(x => x.id === id);
