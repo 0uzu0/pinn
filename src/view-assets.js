@@ -9,14 +9,14 @@ registry.all().forEach(v => { if (!VIEWS.includes(v.id)) VIEWS.push(v.id); });
 const ALL = VIEWS.slice();
 
 // Namespaces that the shell itself needs on every page (navigation, account, settings, server texts, etc.).
-const CORE_NS = ['app', 'nav', 'navbar', 'common', 'account', 'login', 'overview', 'dashboard', 'settings', 'srv', 'std', 'lazy', 'push', 'weather', 'weekday', 'holiday', 'security', 'rotation', 'invite', 'pet', 'home', 'loc', 'unit', 'sys', 'gh', 'stars', 'quiet', 'chat', 'undo', 'refresh', 'clash', 'dashBg', 'dashc', 'avatar', 'bw', 'sr', 'zr', 'lock', 'lockc', 'quick', 'trash', 'guests', 'ride', 'bday', 'offline', 'devices'];
+const CORE_NS = ['app', 'nav', 'navbar', 'common', 'account', 'login', 'overview', 'dashboard', 'settings', 'srv', 'std', 'lazy', 'push', 'weather', 'weekday', 'holiday', 'security', 'rotation', 'invite', 'pet', 'home', 'loc', 'unit', 'sys', 'gh', 'stars', 'quiet', 'chat', 'undo', 'refresh', 'clash', 'dashBg', 'dashc', 'avatar', 'bw', 'sr', 'zr', 'lock', 'lockc', 'quick', 'trash', 'guests', 'ride', 'bday', 'offline', 'devices', 'tfa'];
 
 // The namespaces are a partition: every key belongs to exactly one pack (or the core).
 const I18N_PACKS = [
   { name: 'lists', namespaces: ['lists', 'qdone', 'shop'], views: ALL },
   { name: 'recipes', namespaces: ['recipe', 'meal', 'rp', 'cook', 'pantry', 'cat'], views: ['overview', 'recipes', 'pantry', 'lists', 'tasks', 'household', 'calendar', 'settings'] },
   { name: 'finance', namespaces: ['fin', 'fund', 'depot', 'contract', 'doc', 'bimp', 'pocket', 'vehicle', 'pdf'], views: ['overview', 'finance', 'documents', 'household', 'tasks', 'lists', 'family', 'settings'] },
-  { name: 'people', namespaces: ['family', 'member', 'kid', 'household', 'emergency', 'sos', 'famTile', 'event', 'invite', 'pet'], views: ['overview', 'family', 'documents', 'finance', 'settings', 'tasks', 'household', 'lists'] },
+  { name: 'people', namespaces: ['family', 'member', 'kid', 'household', 'emergency', 'sos', 'famTile', 'event', 'invite', 'pet', 'fmp'], views: ['overview', 'family', 'documents', 'finance', 'settings', 'tasks', 'household', 'lists'] },
   { name: 'calendar', namespaces: ['calForm', 'calLink', 'cal', 'repeat', 'holiday', 'outlook', 'wx'], views: ['overview', 'calendar', 'tasks', 'household', 'family', 'lists', 'settings'] },
   { name: 'extras', namespaces: null, views: ALL } // every namespace not listed above (help, smart, add-ons, maintenance, …)
 ];
@@ -31,7 +31,7 @@ const CSS_GROUPS = [
   { name: 'family', files: ['family', 'emergency'], views: ['family'] },
   { name: 'calendar', files: ['calendarlanes'], views: ['calendar'] },
   { name: 'lists', files: ['lists'], views: ['lists', 'recipes', 'pantry'] },
-  { name: 'globalextras', files: ['notices', 'shortcuts', 'celebrations', 'symbolcolors', 'banner', 'menubar', 'comfort', 'pullrefresh', 'tabarrows', 'streaks', 'timewheel'], views: ALL },
+  { name: 'globalextras', files: ['notices', 'shortcuts', 'celebrations', 'symbolcolors', 'banner', 'familypage', 'menubar', 'comfort', 'pullrefresh', 'tabarrows', 'streaks', 'timewheel'], views: ALL },
   { name: 'winterlook', files: ['winterlook'], views: ALL, afterTheme: true }
 ];
 

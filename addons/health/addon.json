@@ -1,7 +1,7 @@
 {
   "id": "health",
-  "version": "2.0.2",
-  "minCore": "2.0.4",
+  "version": "2.1.0",
+  "minCore": "2.11.0",
   "former": {
     "id": "gesundheit",
     "collections": [
@@ -27,6 +27,7 @@
   },
   "client": {
     "js": [
+      "js/healthpage.js",
       "js/health.js"
     ],
     "css": [
@@ -47,30 +48,34 @@
     "areas": [],
     "localStorage": []
   },
-  "files": [
-    {
-      "path": "pb_hooks/health.pb.js",
-      "sha256": "e0b3872ffe71e105784d2e582570477f045cddbb887fc172668e96b48ab80a70"
-    },
-    {
-      "path": "pb_hooks/pinn-health.js",
-      "sha256": "81f73f4ae887bdf1f59fee7bba1a002665319655a25ad8b9cce4050f4bd14f40"
-    },
-    {
-      "path": "pb_public/css/health.css",
-      "sha256": "2fcd502719f34ecf4154da1eb611e4c6c11f462cedf59bc2b852f053552e5e33"
-    },
-    {
-      "path": "pb_public/i18n/health.zh.js",
-      "sha256": "45c523568ca777996b60fc1c8ae7563aac3994098a43c4d372743204cc2bee1f"
-    },
-    {
-      "path": "pb_public/js/health.js",
-      "sha256": "4afa779989bb2c99d7ab98cf21c68b016dbecddb2b6ff6f1c515e3625b83ca54"
-    }
-  ],
   "permissions": [
     "push",
     "location"
+  ],
+  "files": [
+    {
+      "path": "pb_hooks/health.pb.js",
+      "sha256": "feba42ac4f24749fb3dac913a591efb7fff61ece7cb723074d184ff0015ffc9d"
+    },
+    {
+      "path": "pb_hooks/pinn-health.js",
+      "sha256": "ce57591c9a9ec6a224db54a72e5eb2e907508a6edb12489eb4c26cf8cbac69f5"
+    },
+    {
+      "path": "pb_public/css/health.css",
+      "sha256": "136e93e0369f2f13237547a2ebe8862a1dd3c546d162fb699b71e46d9de442a5"
+    },
+    {
+      "path": "pb_public/i18n/health.zh.js",
+      "sha256": "6741a74f1da9e78ee9ef890b230865831e745b69dc1fd6ed6760c534c3634889"
+    },
+    {
+      "path": "pb_public/js/health.js",
+      "sha256": "c77cfa98f896d37e7fee6828ba91266415788099e99a579c370e670b0125a1a3"
+    },
+    {
+      "path": "pb_public/js/healthpage.js",
+      "sha256": "d04370dc9804eb6acd1f18e3a2642805b7c4fc285d8d11c8f1481ca41705f020"
+    }
   ]
 }

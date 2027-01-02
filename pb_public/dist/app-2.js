@@ -479,6 +479,9 @@ setupBtn.textContent = pinnSetupText('btn');
 setupBtn.onclick = () => openPinnSetup();
 refreshMainAdminSetupBanner(true);
 document.getElementById('mainAdminDevicesBtn').onclick = () => { const me = currentUser(); if (me) openDevModal(me.id, me.username); };
+document.getElementById('mainAdminTwoFactorBtn').onclick = () => lazyEnsureGroup('twofactor').then(() => {
+if (typeof PinnTwoFactor !== 'undefined' && PinnTwoFactor) PinnTwoFactor.openPanel();
+}).catch(() => {});
 document.getElementById('mainAdminErrLogBtn').onclick = () => openErrLog();
 errLogRefreshSummary();
 document.getElementById('mainAdminPasswordBtn').onclick = async () => {
@@ -634,13 +637,17 @@ try { sessionStorage.setItem(SS_SESSION_ALIVE, '1'); } catch (e) {   }
 const u = currentUser();
 if (u && u.mustChangePassword) await showForcePasswordScreen();
 }
+let logoutRunning = false;
 async function logout() {
 
 if (isDashboardSession()) { returnToDashboard(); return; }
+if (logoutRunning) return;
+logoutRunning = true;
+logoutButtonsSync();
 try { undoCommit(); await flushOutbox(); await finFlushQueue(); } catch (e) {   } 
 let hasPending = false;
 try { hasPending = !!localStorage.getItem('pinn.pendingSync') || !!localStorage.getItem('pinn.outbox') || !!localStorage.getItem(LS_AREAS_PENDING_KEY); } catch (e) {   }
-if (hasPending && !confirm(tk('app.logoutUnsynced'))) return;
+if (hasPending && !confirm(tk('app.logoutUnsynced'))) { logoutRunning = false; logoutButtonsSync(); return; }
 clearAppBadgeNow(); 
 try { resumeForget(); } catch (e) {   } 
 
@@ -662,6 +669,46 @@ sessionStorage.removeItem(SS_DASH_FOREIGN);
 } catch (e) {   }
 try { if (window.caches) { await caches.delete('pinn-data'); await caches.delete('pinn-daten'); } } catch (e) {   }
 location.reload();
+}
+
+
+const LOGOUT_ARM_MS = 4000;
+const LOGOUT_DOUBLE_TAP_MS = 400; 
+let logoutArmedAt = 0;
+let logoutArmTimer = null;
+const logoutButtons = new Set();
+const logoutArmed = () => !!logoutArmedAt && Date.now() - logoutArmedAt < LOGOUT_ARM_MS;
+function logoutButtonsSync() {
+const armed = logoutArmed();
+const text = tk(isDashboardSession() ? 'app.toProfileSelection' : logoutRunning ? 'account.loggingOut' : armed ? 'account.logOutReally' : 'common.logOut');
+logoutButtons.forEach(b => {
+b.btn.classList.toggle('logout-armed', armed && !logoutRunning);
+if (b.label.textContent !== text) b.label.textContent = text;
+});
+}
+
+function logoutBindButton(btn, label) {
+label.classList.add('logout-label');
+btn.setAttribute('aria-live', 'polite');
+btn.addEventListener('click', () => {
+if (isDashboardSession()) { logout(); return; }
+if (logoutRunning) return;
+if (logoutArmed()) {
+if (Date.now() - logoutArmedAt < LOGOUT_DOUBLE_TAP_MS) return;
+logoutArmedAt = 0;
+clearTimeout(logoutArmTimer);
+logoutButtonsSync();
+logout();
+return;
+}
+logoutArmedAt = Date.now();
+clearTimeout(logoutArmTimer);
+logoutArmTimer = setTimeout(() => { logoutArmedAt = 0; logoutButtonsSync(); }, LOGOUT_ARM_MS);
+logoutButtonsSync();
+});
+logoutButtons.forEach(b => { if (!b.btn.isConnected) logoutButtons.delete(b); }); 
+logoutButtons.add({ btn: btn, label: label });
+logoutButtonsSync();
 }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('login');
@@ -691,6 +738,7 @@ const guest = isCurrentUserGuest();
 document.getElementById('accountName').textContent = u ? u.username : '';
 document.getElementById('accountRole').textContent = u ? '(' + roleLabel(u.role) + ')' : '';
 document.getElementById('openChangePasswordBtn').classList.toggle('hidden', guest);
+document.getElementById('openTwoFactorBtn').classList.toggle('hidden', guest);
 document.getElementById('accountGuestHint').classList.toggle('hidden', !guest);
 renderAccountAvatar();
 
@@ -775,7 +823,15 @@ setTimeout(closeChangePasswordModal, 800);
 status.textContent = e.message;
 }
 });
-document.getElementById('logoutBtn').addEventListener('click', logout);
+logoutBindButton(document.getElementById('logoutBtn'), document.getElementById('logoutBtn'));
+
+document.addEventListener('click', (ev) => {
+const b = ev.target && ev.target.closest ? ev.target.closest('#openTwoFactorBtn') : null;
+if (!b) return;
+lazyEnsureGroup('twofactor').then(() => {
+if (typeof PinnTwoFactor !== 'undefined' && PinnTwoFactor) PinnTwoFactor.openPanel();
+}).catch(() => {});
+});
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('account');
 
@@ -800,6 +856,11 @@ const guestProfile = x.role === 'guest';
 document.getElementById('profileManageGuestInfo').classList.toggle('hidden', !guestProfile);
 document.getElementById('profileManageMemberFields').classList.toggle('hidden', guestProfile);
 document.getElementById('profileManagePinBtn').classList.toggle('hidden', guestProfile || !(dashPinInfo.profiles && dashPinInfo.profiles[x.id]));
+
+document.getElementById('profileManageTwoFactorBtn').classList.add('hidden');
+lazyEnsureGroup('twofactor').then(() => {
+if (typeof PinnTwoFactor !== 'undefined' && PinnTwoFactor && profileManageId === x.id) PinnTwoFactor.bindAdminButton(document.getElementById('profileManageTwoFactorBtn'), x);
+}).catch(() => {});
 document.getElementById('profileManageInviteBtn').classList.toggle('hidden', guestProfile || (u && x.id === u.id));
 document.getElementById('profileManageDeleteBtn').classList.toggle('hidden', u && x.id === u.id);
 document.getElementById('profileManageModal').classList.remove('hidden');

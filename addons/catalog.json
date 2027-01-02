@@ -69,9 +69,9 @@
     },
     {
       "id": "health",
-      "version": "2.0.2",
-      "tag": "addon-health-2.0.2",
-      "minCore": "2.0.4",
+      "version": "2.1.0",
+      "tag": "addon-health-2.1.0",
+      "minCore": "2.11.0",
       "icon": "❤️",
       "name": {
         "en": "Health",
@@ -81,7 +81,7 @@
         "en": "A health page for every person: drinking, medication with supply, vaccinations, doctor's appointments, check-ups and more – with shortcuts and push reminders. The emergency card always stays.",
         "zh": "为每位成员提供健康页面：饮水、药物及库存、疫苗、就诊预约、体检等——附带快捷方式和推送提醒。急救卡始终保留。"
       },
-      "sha256": "23b09c2637e505f3d94b233e24b460579402dcb0470365964b494bffeda8ea94",
+      "sha256": "cfbc1f025ef5867a7f7b1fb240910780961d15464dd36cb557a11135678d63fb",
       "former": "gesundheit"
     },
     {

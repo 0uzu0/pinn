@@ -38,6 +38,26 @@ const LAZY_CROSS_OK = {
   'pb_public/js/events.js:zrNewSlot': 'event form interaction runs after views.js loaded the globalextras group for the current page',
   'pb_public/js/events.js:zrPad': 'event form interaction runs after views.js loaded the globalextras group for the current page',
   'pb_public/js/taskextras.js:zrNewSlot': 'task time-field interaction runs after views.js loaded the globalextras group for the current page',
+  // familypage.js (lazy group "familypage", views=family, since 3.2.0): only reachable inside the family page, which views.js
+  // loads the group for before setView draws it; the pass card and the map render inside that page only
+  'pb_public/js/emergencycard.js:fmpHeroHtml': 'family view only: views.js loads the familypage group before setView renders the family page',
+  'pb_public/js/family.js:fmpLocked': 'family view only: views.js loads the familypage group before setView renders the family page',
+  'pb_public/js/family.js:fmpBack': 'family view only: click handler of the family page, after views.js loaded the familypage group',
+  'pb_public/js/familymap.js:fmpRefreshLive': 'family view only: views.js loads the familypage group before setView renders the family page',
+  'pb_public/js/familymap.js:fmpPersonHtml': 'family view only: views.js loads the familypage group before setView renders the family page',
+  'pb_public/js/familymap.js:fmpAllHtml': 'family view only: views.js loads the familypage group before setView renders the family page',
+  'pb_public/js/familymap.js:fmpSwipeRestore': 'family view only: views.js loads the familypage group before setView renders the family page',
+  // add-ons/health (2.1.0): its family tiles and the health pane render only inside the family page, after views.js loaded the familypage group
+  'addons/health/pb_public/js/health.js:famShowTab': 'family view only: called from tiles/sheets rendered after views.js loaded the familypage group',
+  'addons/health/pb_public/js/health.js:fmpCloseSheet': 'family view only: sheet callbacks run after views.js loaded the familypage group',
+  'addons/health/pb_public/js/health.js:fmpSheet': 'family view only: sheet DOM and helpers are used after views.js loaded the familypage group',
+  'addons/health/pb_public/js/healthpage.js:famShowTab': 'family view only: tile click handler runs after views.js loaded the familypage group',
+  'addons/health/pb_public/js/healthpage.js:fmpCloseSheet': 'family view only: sheet callbacks run after views.js loaded the familypage group',
+  'addons/health/pb_public/js/healthpage.js:fmpIcon': 'family view only: rendered inside the health pane/tile html after views.js loaded the familypage group',
+  'addons/health/pb_public/js/healthpage.js:fmpPeople': 'family view only: rendered inside the health pane html after views.js loaded the familypage group',
+  'addons/health/pb_public/js/healthpage.js:fmpSetRow': 'family view only: rendered inside the health pane/sheet html after views.js loaded the familypage group',
+  'addons/health/pb_public/js/healthpage.js:fmpSheet': 'family view only: rendered inside the health pane after views.js loaded the familypage group',
+  'addons/health/pb_public/js/healthpage.js:fmpSwipeHtml': 'family view only: rendered inside the health tile html after views.js loaded the familypage group',
 };
 
 // --- 1. the lazy groups of the built page ---

@@ -276,6 +276,7 @@ const stop = api.on('task.done', (task) => { … });   // stop() ends it
 | `sos.data(body)`、`sos.applied()`、`sos.poll()` → `"open"`/`"active"`/`""` | pinn. 的 SOS 查询（`/api/pinn/sos`）为插件携带更多数据；需要时请求更快轮询 |
 | `view.changed(view)` | pinn. 的某个页面被打开 |
 | `page.refresh(view)` → Promise | 有人下拉刷新（自 2.8.0 起，接口 19）：重新从服务器加载你的数据；pinn. 会等待该 Promise。每个页面都会被询问（`view` = 当前打开的页面）。示例：`shifts`、`health` |
+| `family.tiles()` → `[{ id, icon, label(m), info(m), for(m), has(m), sub(m), open(m), html(m), lock, share, all }]` | 家庭成员页上的自有卡片（自 2.11.0 起，接口 20；`m` = 该成员）。只需 `id`、`icon`（`wxIcon` 绘制的图标名）、`label` 和 `open`。`for` = 卡片是否适合此人，`has` = 默认开启，否则在"添加"中以 `info` 文字提供；`sub` = 第二行；`html` = 带自有内容的宽卡片，可用 `fmpSwipeHtml(id, [{ label, html }])` 左右滑动切换多个值；`lock` = 菜单锁的所属区域。谁能看到卡片由每个人在 pinn. 中决定。若插件自行决定：`share: { label(m), open(m), seen(m, adult) }`。`all: { for(), sub(), open(), html() }` = "全部"下的卡片。设置用面板 `fmpSheet(title, html, onClick(event, element))`。这只负责页面排布，服务端仍须自行检查谁可以读取数据。示例：`health` |
 | `lists.tabs()` → `[{ id, icon, label(), intro(), newLabel(), count(), render(el), create() }]` | 清单页上与"打包""礼物"并列的自有标签页（自 1.176.0 起）：`count` = 标签上的数字，`render(el)` 绘制标签页，`create` = "+ 新建"按钮。示例：`lending` |
 | `calendar.rendered()` | 日历被重新绘制（自 1.176.0 起）——如更新自有按钮上的数字。示例：`polls` |
 | `calendar.events()` → `[event]` | 日历中的自有条目（自 1.188.0 起，接口 8）：`{ id, date, time, endTime, title, description, pinnHoliday: 'addon', pinnColor, pinnBadge }`——只读，`description` 中的分配行把它们放进某人的泳道。示例：`shifts` |

@@ -40,6 +40,7 @@ const STARTUP_CHUNK_OF = {
   symbols3: 'shell',
   scenes: 'shell',
   banner: 'shell',
+  bannerscenes: 'shell',
   bannerpicker: 'shell',
   symbolpicker: 'shell',
   basics: 'shell',

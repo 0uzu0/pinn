@@ -30,6 +30,7 @@ async function renderAccountSettings() {
   document.getElementById('accountName').textContent = u ? u.username : '';
   document.getElementById('accountRole').textContent = u ? '(' + roleLabel(u.role) + ')' : '';
   document.getElementById('openChangePasswordBtn').classList.toggle('hidden', guest);
+  document.getElementById('openTwoFactorBtn').classList.toggle('hidden', guest);
   document.getElementById('accountGuestHint').classList.toggle('hidden', !guest);
   renderAccountAvatar();
   // No personal notifications on a dashboard device and for guests
@@ -116,7 +117,15 @@ document.getElementById('accountChangePasswordBtn').addEventListener('click', as
     status.textContent = e.message;
   }
 });
-document.getElementById('logoutBtn').addEventListener('click', logout);
+logoutBindButton(document.getElementById('logoutBtn'), document.getElementById('logoutBtn'));
+// The two-factor window lives in a lazy script group (js/twofactor.js): load it on the first tap
+document.addEventListener('click', (ev) => {
+  const b = ev.target && ev.target.closest ? ev.target.closest('#openTwoFactorBtn') : null;
+  if (!b) return;
+  lazyEnsureGroup('twofactor').then(() => {
+    if (typeof PinnTwoFactor !== 'undefined' && PinnTwoFactor) PinnTwoFactor.openPanel();
+  }).catch(() => {});
+});
 
 // Marks this file as loaded – the start check in index.html reports missing app files
 (window.PINN_PARTS = window.PINN_PARTS || []).push('account');

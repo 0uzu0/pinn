@@ -43,6 +43,19 @@
     <p id="loginError" class="hidden text-xs text-red-500 mb-3"></p>
     <button data-tk="common.logIn" id="loginSubmit" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition">登录</button>
   </form>
+  <!-- Two-factor sign-in (js/twofactor.js): shows after a right password when it is switched on -->
+  <form id="loginCodeForm" class="hidden" autocomplete="off">
+    <p data-tk="srv.twoFactorNeeded" class="text-sm text-ink/60 mb-3">请输入身份验证器应用中的验证码。</p>
+    <label data-tk="tfa.anyCode" class="block text-xs uppercase tracking-wide text-ink/40 mb-1" for="loginCode">应用验证码或备用代码</label>
+    <input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm mb-3" style="letter-spacing:.2em" />
+    <label class="flex items-center gap-2 text-sm mb-4 cursor-pointer select-none">
+      <input id="loginCodeTrust" type="checkbox" class="w-4 h-4" />
+      <span data-tk="tfa.trust">在我退出登录之前，此设备上不再询问</span>
+    </label>
+    <p id="loginCodeError" class="hidden text-xs text-red-500 mb-3"></p>
+    <button data-tk="common.logIn" id="loginCodeSubmit" type="submit" class="w-full px-4 py-2 rounded-lg bg-pine text-white text-sm font-medium hover:bg-pine/90 transition mb-2">登录</button>
+    <button data-tk="common.cancel" id="loginCodeCancel" type="button" class="w-full px-4 py-2 rounded-lg text-xs text-ink/40 hover:text-pine">取消</button>
+  </form>
   <button data-tk="login.createNewAccount" id="loginToggleCreateBtn" type="button" class="hidden w-full mt-4 text-xs text-ink/40 hover:text-pine underline decoration-dotted text-center">创建新账号</button>
   <button data-tk="login.asMainAdmin" id="loginMainAdminBtn" type="button" class="w-full mt-4 text-xs text-ink/40 hover:text-pine underline decoration-dotted text-center">以主管理员身份登录</button>
   <!-- First setup: only on a new installation (setup open, no family yet) -->

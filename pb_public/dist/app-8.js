@@ -2634,7 +2634,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 ;/* js/extensionapi.js */
 
 
-const PA_API_VERSION = 19;
+const PA_API_VERSION = 20;
 
 const PA_PERMS = ['tasks', 'calendar', 'shopping', 'push', 'smarthome', 'location', 'network'];
 const PA_PERM_KEYS = {

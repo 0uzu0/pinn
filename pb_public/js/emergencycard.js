@@ -60,9 +60,6 @@ function regionEmergencyCallText() {
 function famDetailHtml(m) {
   const p = famPass(m.id) || {};
   const pet = famIsPet(m);
-  const age = famAge(p.birth);
-  const color = famColor(m);
-  const sub = [m.role && memberLabel(m) !== m.role ? m.role : '', age != null ? tk('family.ageYears', { n: age }) : '', pet && p.species ? p.species : ''].filter(Boolean).join(' · ');
   const meds = (Array.isArray(p.meds) ? p.meds : []).filter(x => x && (x.name || x.dose));
   const contacts = (Array.isArray(p.contacts) ? p.contacts : []).filter(x => x && (x.name || x.phone));
   const hasAny = Object.keys(p).some(k => !['updated', 'updatedBy'].includes(k) && (Array.isArray(p[k]) ? p[k].some(x => x && Object.values(x).some(Boolean)) : String(p[k] || '').trim()));
@@ -85,19 +82,8 @@ function famDetailHtml(m) {
   const contactsHtml = contacts.map(c => `<div class="fam-row"><div class="fam-v"><b>${escapeHtml(c.name || '')}</b>${c.relation ? `<span class="text-ink/50"> · ${escapeHtml(c.relation)}</span>` : ''}${c.phone ? `<div class="text-xs text-ink/50">${escapeHtml(c.phone)}</div>` : ''}</div>${famCallBtn(c.phone)}</div>`).join('');
   const by = p.updatedBy ? (familyProfiles.find(x => x.id === p.updatedBy) || {}).username || '' : '';
   return `
-    <button type="button" class="self-start text-sm text-ink/55 hover:text-pine -mb-1" data-famact="back">‹ ${famPassFrom === 'profile' ? escapeHtml(memberLabel(m)) : tk('cal.back')}</button>
-    <div class="fz-hero" style="--fz:${famAttr(color)}">
-      ${bwBand(bwKey('person', m.id), '<div class="fam-band"><svg class="fam-ecg" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 H105 L114 10 L124 34 L134 4 L146 30 L154 22 H300"></path></svg></div>')}
-      <div class="fam-hero-ava"><span class="fam-ava big" style="--fam:${famAttr(color)}">${famAvatarInner(m)}<span id="famDetailPing" class="fam-ping${famMemberLive(m.id) ? '' : ' hidden'}"></span></span></div>
-      <div class="fam-hero-body">
-        <div class="flex items-center gap-2 flex-wrap">
-          <div class="font-head text-xl">${escapeHtml(memberLabelRaw(m))}</div>
-          ${!pet && p.blood ? `<span class="fam-blood">🩸 ${escapeHtml(p.blood)}</span>` : ''}
-        </div>
-        <div class="text-xs text-ink/50 mt-0.5">${escapeHtml(sub || (pet ? tk('search.type.pet') : tk('family.emergencyCard2')))}</div>
-        <div class="flex gap-2 mt-3">${sos}${doc}${vet}${editBtn}</div>
-      </div>
-    </div>
+    <div class="fmp">${fmpHeroHtml(m, '')}</div>
+    <div class="flex gap-2 flex-wrap">${sos}${doc}${vet}${editBtn}</div>
     <div id="famDetailLoc">${famDetailLocHtml(m)}</div>
     ${!hasAny ? `<div class="fam-card text-center py-6">
         <div class="text-4xl mb-2">🩺</div>

@@ -25,8 +25,7 @@ function famMemberLive(memberId) { return famLocationAllowed() && paCall('locati
 // Parts of the page that change with new locations or an SOS (without rebuilding the map)
 function famRefreshLive() {
   if (currentView !== 'family') return;
-  const grid = document.getElementById('famGrid');
-  if (grid) grid.innerHTML = members.map(famPersonHtml).join('');
+  fmpRefreshLive();
   const loc = document.getElementById('famDetailLoc');
   if (loc && famDetailId) loc.innerHTML = famDetailLocHtml(memberById(famDetailId));
   const ping = document.getElementById('famDetailPing');
@@ -316,22 +315,15 @@ function famCreateMap(host, opts) {
 }
 
 /* ==========================================================
-   Display
+   Display (persons, tiles and sheets: js/familypage.js)
    ========================================================== */
+var famDrawn = '';   // 上次显示的页面：换页时淡入，同一页安静重绘
 function renderFamily() {
   const pane = document.getElementById('famPane');
   if (!pane) return;
+  if (famTab === 'health' && !famHealthOn()) famTab = 'emergency';
   if ((famTab === 'school' || famTab === 'pets' || famTab === 'location') && !famAddonTab(famTab)) famTab = 'overview';
   if (famDetailId && !memberById(famDetailId)) famDetailId = null;
-  document.querySelectorAll('.fam-tab-btn').forEach(b => {
-    b.classList.toggle('active', !famDetailId && b.dataset.famtab === famTab);
-    if (b.dataset.famtab === 'location') b.classList.toggle('hidden', !famLocationAllowed());
-    // "Health" with the add-on, "Emergency" without it (emergency numbers and emergency passes stay in pinn., since 1.178.0)
-    if (b.dataset.famtab === 'health') {
-      const key = famHealthOn() ? 'gh.title' : 'family.emergency';
-      if (b.dataset.tk !== key) { b.dataset.tk = key; b.textContent = tk(key); }
-    }
-  });
   const inLocation = famTab === 'location' && !famDetailId;
   const placesBtn = document.getElementById('famPlacesBtn');
   const setupBtn = document.getElementById('famSetupBtn');
@@ -344,45 +336,37 @@ function renderFamily() {
   paCall('school.syncTasks');
   // Locked area (js/menulock.js, since 1.168.0): lock card instead of the content; Health also covers the emergency pass
   const subLock = (sub) => typeof mlsSubLocked === 'function' && mlsSubLocked('family', sub);
+  let wide = false, shown = '', html = '';
   if (famDetailId) {
     const m = memberById(famDetailId);
-    if (famDetailMode === 'pass' && subLock('health')) pane.innerHTML = mlsLockedPaneHtml('family', 'health');
-    else pane.innerHTML = famDetailMode === 'pass' ? famDetailHtml(m) : famProfileHtml(m);
+    if (famDetailMode === 'pass') html = subLock('health') ? mlsLockedPaneHtml('family', 'health') : famDetailHtml(m);
+    else { html = fmpPersonHtml(m); wide = true; }
+  } else if (famTab === 'emergency') {
+    html = famEmergencyPaneHtml();
   } else if (famTab !== 'overview' && subLock(famTab)) {
-    pane.innerHTML = mlsLockedPaneHtml('family', famTab);
-  } else if (famAddonTab(famTab)) {
-    // School & daycare, Pets (add-ons since 1.173.0), Location (since 1.175.0): the add-on draws the tab and wires it itself
-    pane.innerHTML = paCall('family.pane.' + famTab) || '';
-    paCall('family.shown.' + famTab);
-  } else if (famTab === 'health') {
-    // Health (since 1.149.0, add-on "health" since 1.178.0) – without the add-on the tab shows what it was before 1.149:
-    // emergency numbers, the emergency pass of every person and the emergency passes of the pets
-    if (famHealthOn()) {
-      pane.innerHTML = paCall('family.pane.health') || '';
-      paCall('family.shown.health');
-    } else {
-      pane.innerHTML = famEmergencyPaneHtml();
-    }
+    html = mlsLockedPaneHtml('family', famTab);
+  } else if (famAddonTab(famTab) || famTab === 'health') {
+    // School & daycare, Pets (add-ons since 1.173.0), Location (since 1.175.0), Health (since 1.178.0): the add-on draws the area
+    // and wires it itself; it is told whose area is open (since 2.11.0)
+    html = paCall('family.pane.' + famTab, famPersonId) || '';
+    shown = famTab;
+    wide = famTab === 'health';
   } else {
-    pane.innerHTML = famHomeHtml();
-    sosBelowWire(pane, 'family');
+    html = fmpAllHtml();
+    wide = true;
   }
+  const place = [famDetailId || '', famDetailId ? famDetailMode : famTab, famPersonId].join('|');
+  pane.classList.toggle('fmp-wide-pane', wide);
+  pane.innerHTML = html;
+  if (place !== famDrawn) {
+    famDrawn = place;
+    const page = pane.querySelector('.fmp');
+    if (page) page.classList.add('fmp-in');
+  }
+  fmpSwipeRestore(pane);
+  if (famTab === 'emergency') sosBelowWire(pane, 'family');
+  if (shown) paCall('family.shown.' + shown, famPersonId);
   famRefreshLive();
-}
-
-function famPersonHtml(m) {
-  // location line and "live" marker from the add-on "Location" ({ live, sub } – sub empty: nothing to report)
-  const li = famLocationAllowed() ? (paCall('location.personInfo', m) || null) : null;
-  const live = !!(li && li.live);
-  let sub = li && li.sub ? li.sub : '';
-  if (!sub && famPass(m.id)) sub = tk('family.emergencyCard');
-  const sosA = sosActiveFor(m.id);
-  if (sosA) sub = tk('family.sosActive');
-  return `<button type="button" class="fam-person${sosA ? ' sos' : ''}" data-${sosA ? 'sosopen' : 'famopen'}="${famAttr(sosA ? sosA.id : m.id)}" style="--fam:${famAttr(famColor(m))}">
-    <span class="fam-ava">${famAvatarInner(m)}${live ? ('<span class="fam-ping" title="' + escapeHtml(tk('family.liveLocation')) + '"></span>') : ''}</span>
-    <span class="fam-name">${escapeHtml(memberLabel(m))}</span>
-    <span class="fam-sub">${escapeHtml(sub)}</span>
-  </button>`;
 }
 
 // Marks this file as loaded – the start check in index.html reports missing app files

@@ -24,11 +24,12 @@ const VENDOR_FILES = ['/vendor/pinn.css', '/vendor/pocketbase/pocketbase.umd.js'
 const MAX_IMAGES = 400;
 
 async function precache() {
-  const cache = await caches.open(SHELL_CACHE);
+  const cache = await openCache(SHELL_CACHE);
+  if (!cache) return;
   const own = [SHELL_URL].concat(STATIC_FILES, VENDOR_FILES).map(u => fetch(u, { cache: 'no-store', credentials: 'same-origin' })
     .then(r => (r && r.ok ? cache.put(u, r) : null)).catch(() => null));
   await Promise.all(own);
-  const shell = await cache.match(SHELL_URL);
+  const shell = await fromCache(cache, SHELL_URL);
   if (shell) await cacheAppScripts(shell);
 }
 
@@ -92,14 +93,15 @@ async function cacheAppScripts(res) {
     const html = await res.text();
     const urls = pageAssetUrls(html);
     if (!urls.length) return;
-    const cache = await caches.open(SHELL_CACHE);
+    const cache = await openCache(SHELL_CACHE);
+    if (!cache) return;
     await Promise.all(urls.map(async (u) => {
-      if (await cache.match(u)) return;
+      if (await fromCache(cache, u)) return;
       const r = await fetch(u, { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
-      if (r && r.ok && await assetHashOk(u, r.clone())) await cache.put(u, r);
+      if (r && r.ok && await assetHashOk(u, r.clone())) intoCache(cache, u, r);
     }));
-    const keys = await cache.keys();
-    await Promise.all(keys.filter(k => isAppAsset(k.url) && urls.indexOf(k.url) === -1).map(k => cache.delete(k)));
+    const keys = await withTimeout(cache.keys(), CACHE_WAIT).catch(() => []);
+    await Promise.all(keys.filter(k => isAppAsset(k.url) && urls.indexOf(k.url) === -1).map(k => withTimeout(cache.delete(k), CACHE_WAIT).catch(() => null)));
   } catch (e) { /* again on the next load */ }
 }
 
@@ -126,17 +128,25 @@ function withTimeout(promise, ms) {
   });
 }
 
+// The storage of the browser may stay without an answer (seen in Safari): then pinn. works without it
+// instead of leaving the page or an app file waiting forever (since v2.10.1)
+const CACHE_WAIT = 1500;
+function openCache(name) { return withTimeout(caches.open(name), CACHE_WAIT).catch(() => null); }
+function fromCache(cache, key) { return cache ? withTimeout(cache.match(key), CACHE_WAIT).catch(() => null) : Promise.resolve(null); }
+function intoCache(cache, key, res) { return cache ? cache.put(key, res).catch(() => { /* ignore */ }) : Promise.resolve(); }
+
 // App page: network first with a short timeout and cache fallback. Serving a cached page first meant a NAS
 // update kept the home-screen app on the old HTML (and its old chunk list) for 60-90 s on every start, or
 // mixed an old HTML with new /dist/ files. Online the browser now always gets the fresh page right away;
 // offline or when the server does not answer within 3.5 s it gets the cached page and its matching chunks.
 // Background caching runs inside event.waitUntil so iOS cannot suspend the worker before chunks are saved.
 async function appShell(event, req) {
-  const cache = await caches.open(SHELL_CACHE);
+  const opened = openCache(SHELL_CACHE);
   const forced = /[?&]_r=/.test(req.url);
   const network = fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then(res => {
     if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
-    const jobs = cache.put(SHELL_URL, res.clone()).then(() => cacheAppScripts(res.clone())).catch(() => { /* ignore */ });
+    const copy = res.clone();
+    const jobs = opened.then(cache => intoCache(cache, SHELL_URL, copy)).then(() => cacheAppScripts(res.clone())).catch(() => { /* ignore */ });
     if (event && event.waitUntil) event.waitUntil(jobs);
     return res;
   });
@@ -154,7 +164,7 @@ async function appShell(event, req) {
       if (fresh) return fresh;
     } catch (e) { /* offline even on a forced reload: fall back to the cached shell below */ }
   }
-  const cached = await cache.match(SHELL_URL);
+  const cached = await fromCache(await opened, SHELL_URL);
   if (cached) {
     if (event && event.waitUntil) event.waitUntil(network.catch(() => null));
     return cached;
@@ -172,10 +182,10 @@ async function appShell(event, req) {
 
 // Icons, fonts, scripts, styles: right away from the cache, refreshed in the background
 async function staleWhileRevalidate(event, key) {
-  const cache = await caches.open(SHELL_CACHE);
-  const cached = await cache.match(key);
+  const cache = await openCache(SHELL_CACHE);
+  const cached = await fromCache(cache, key);
   const network = fetch(event.request).then(res => {
-    if (res && (res.ok || res.type === 'opaque')) cache.put(key, res.clone()).catch(() => { /* ignore */ });
+    if (res && (res.ok || res.type === 'opaque')) intoCache(cache, key, res.clone());
     return res;
   }).catch(() => null);
   if (cached) {
@@ -189,8 +199,8 @@ async function staleWhileRevalidate(event, key) {
 // Versioned app files (?v=…) never change under the same address: answer from the cache first,
 // only go to the server when the file is not stored yet. New /dist/ chunks are hash-checked before caching.
 async function cacheFirstAsset(event, key) {
-  const cache = await caches.open(SHELL_CACHE);
-  const cached = await cache.match(key);
+  const cache = await openCache(SHELL_CACHE);
+  const cached = await fromCache(cache, key);
   if (cached) return cached;
   let res = null;
   try { res = await fetch(event.request); } catch (e) { res = null; }
@@ -199,30 +209,30 @@ async function cacheFirstAsset(event, key) {
     if (!hashOk) {
       // Server now serves a different build under the requested old ?v= hash (PocketBase ignores ?v=).
       // Never execute a wrong-version chunk: answer 503 so the page's chunk guard reloads fresh HTML.
-      const lateMatch = await cache.match(key);
+      const lateMatch = await fromCache(cache, key);
       if (lateMatch) return lateMatch;
       return new Response('stale chunk hash', { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
-    const store = cache.put(key, res.clone()).catch(() => { /* ignore */ });
+    const store = intoCache(cache, key, res.clone());
     if (event && event.waitUntil) event.waitUntil(store);
     return res;
   }
   if (res && res.type === 'opaque') return res;
-  const late = await cache.match(key);
+  const late = await fromCache(cache, key);
   return late || new Response('', { status: 504 });
 }
 
 // Recipe images never change under the same address - once loaded, they stay visible offline
 async function cacheFirstImage(event) {
-  const cache = await caches.open(IMG_CACHE);
-  const cached = await cache.match(event.request.url);
+  const cache = await openCache(IMG_CACHE);
+  const cached = await fromCache(cache, event.request.url);
   if (cached) return cached;
   const res = await fetch(event.request);
-  if (res && res.ok) {
+  if (cache && res && res.ok) {
     event.waitUntil((async () => {
       await cache.put(event.request.url, res.clone());
-      const keys = await cache.keys();
-      if (keys.length > MAX_IMAGES) await Promise.all(keys.slice(0, keys.length - MAX_IMAGES).map(k => cache.delete(k)));
+      const keys = await withTimeout(cache.keys(), CACHE_WAIT).catch(() => []);
+      if (keys.length > MAX_IMAGES) await Promise.all(keys.slice(0, keys.length - MAX_IMAGES).map(k => withTimeout(cache.delete(k), CACHE_WAIT).catch(() => null)));
     })().catch(() => { /* ignore */ }));
   }
   return res;

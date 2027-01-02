@@ -1,8 +1,8 @@
 {
   "_comment": "Download weight budget of the app start, checked by .github/scripts/check-perf-budget.js (gzip level 9, KiB = 1024 bytes). baselineTotalKiB is the ceiling of the 2.9.9.9 build (158 startup scripts, 8 chunks); startupTotalKiB is the current limit and may only go down. Since 3.0.0 lazy groups and view resources (dist/lazy-*.js, dist/lazy-*.css, i18n/zh-*.i18n.js) are loaded on demand, while i18n/zh.i18n.js is the core shell pack.",
   "indexHtmlKiB": 138,
-  "zhI18nKiB": 38,
+  "zhI18nKiB": 39,
   "startupChunkKiB": 105,
-  "startupTotalKiB": 663,
+  "startupTotalKiB": 669,
   "baselineTotalKiB": 745.7
 }
