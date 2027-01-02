@@ -780,6 +780,8 @@ window.PINN_I18N && window.PINN_I18N.keys("zh", {
   "push.health.bedTitle": "😴 快到睡觉时间了",
   "push.health.checkupText": "{name}——现在预约吗？",
   "push.health.checkupTitle": "📋 体检到期",
+  "push.health.cheerText": "再喝一点，就能达成今天的目标。",
+  "push.health.cheerTitle": "{name}为你加油",
   "push.health.drinkText": "今天已喝 {ml} / {goal} 毫升，还差 {rest} 毫升。",
   "push.health.drinkTitle": "💧 该喝水了",
   "push.health.fruitText": "今天 {n}/{goal} 份——来点零食？",

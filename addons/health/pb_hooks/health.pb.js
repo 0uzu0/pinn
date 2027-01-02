@@ -60,3 +60,15 @@ cronAdd("pinnHealth", "*/5 * * * *", () => {
         return e.json(err.status || 400, { error: err.message, code: err.code || "error" });
     }
 }, $apis.requireAuth("profiles")));
+
+// "Cheer on" (since 2.1.0): { member } -> a push message to this person
+routerAdd("POST", "/api/pinn/health/cheer", (e) => {
+    const api = require(`${__hooks}/pinn-addonapi.js`).forAddon("health");
+    if (api.users.isGuest(e)) return e.json(403, { error: "Guest accounts have no access.", code: "guest" });
+    if (!api.addons.isOn("health")) return e.json(403, { error: "The add-on \"Health\" is switched off.", code: "off", off: true });
+    try {
+        return e.json(200, require(`${__hooks}/pinn-health.js`).cheer(e, e.requestInfo().body || {}));
+    } catch (err) {
+        return e.json(err.status || 400, { error: err.message, code: err.code || "error" });
+    }
+}, $apis.requireAuth("profiles"));
