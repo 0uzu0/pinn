@@ -230,24 +230,25 @@ const GENERIC_TAGS = [
     "dried-products", "dried-products-to-be-rehydrated", "unsweetened-products", "sweetened-products",
     "organic-products", "vegan-products", "vegetarian-products",
 ];
-// [pattern, pantry category ID] – IDs English since 2.0.0 (stage F2, pinn-vocab.js pantryCategory)
+// [pattern, pantry category ID] – the everyday Chinese pantry groups (since 3.0.7, pinn-vocab.js pantryCategory)
 const CATEGORY_RULES = [
-    [/\bfrozen\b|surgel|tiefk/, "frozen"],
-    [/\b(beverages?|drinks?|waters?|juices?|sodas?|coffees?|teas?|beers?|wines?|spirits|nectars?|lemonades?|syrups?|smoothies?)\b/, "drinks"],
-    [/breakfast|corn ?flakes?|flakes|muesli|granola|porridge|oat|cereal bars?|breakfast cereals?|cereals? with|puffed|extruded cereals?|jams?\b|marmalade|honeys?\b|spreads?\b|nut butters?|hazelnut spreads?/, "breakfast"],
-    [/snacks?\b|sweets?\b|chocolates?|candies|candy|confection|biscuits?|cookies?|crisps?|chips\b|gums?\b|cakes?\b|pastr|wafers?|gummies|bonbons?/, "sweets"],
-    [/dair|\bmilks?\b|cheeses?|yogh?urts?|creams?\b|butters?\b|quark|kaese|eggs?\b/, "dairy"],
-    [/meats?\b|fish|seafood|sausages?|\bhams?\b|poultry|chicken|beef|pork|salmon|tuna/, "meat_fish"],
-    [/breads?\b|bakery|baked goods|toast|rolls?\b|brioche|croissants?/, "bread"],
-    [/pastas?\b|\brices?\b|noodles?|couscous|quinoa|potato|lentils?|legumes?|bulgur|cereal grains?|grains?\b/, "pasta_rice"],
+    [/\bfrozen\b|surgel|tiefk/, "instant"],
+    [/\b(beverages?|drinks?|waters?|juices?|sodas?|coffees?|teas?|beers?|wines?|spirits|nectars?|lemonades?|syrups?|smoothies?)\b/, "snacks"],
+    [/breakfast|corn ?flakes?|flakes|muesli|granola|porridge|oat|cereal bars?|breakfast cereals?|cereals? with|puffed|extruded cereals?|jams?\b|marmalade|honeys?\b|spreads?\b|nut butters?|hazelnut spreads?/, "staples"],
+    [/snacks?\b|sweets?\b|chocolates?|candies|candy|confection|biscuits?|cookies?|crisps?|chips\b|gums?\b|cakes?\b|pastr|wafers?|gummies|bonbons?/, "snacks"],
+    [/dair|\bmilks?\b|cheeses?|yogh?urts?|creams?\b|butters?\b|quark|kaese/, "dairy"],
+    [/meats?\b|fish|seafood|sausages?|\bhams?\b|poultry|chicken|beef|pork|salmon|tuna|eggs?\b/, "fresh"],
+    [/breads?\b|bakery|baked goods|toast|rolls?\b|brioche|croissants?/, "staples"],
+    [/pastas?\b|\brices?\b|noodles?|couscous|quinoa|potato|lentils?|legumes?|bulgur|cereal grains?|grains?\b/, "staples"],
     [/canned|preserv|tinned|conserve|tomato pastes?|tomato concentrates?/, "canned"],
-    [/flours?\b|sugars?\b|baking|yeasts?|cake mix|dessert mix/, "baking"],
-    [/spices?\b|condiments?|sauces?\b|\boils?\b|vinegars?|\bsalts?\b|peppers?\b|herbs?\b|ketchup|mustards?|mayonnaise|dressings?|stocks?\b|broths?/, "spices"],
-    [/fruits?\b|vegetables?|salads?\b/, "fruit_veg"],
-    [/clean|detergent|dishwash|laundry|washing|household|paper towel|toilet paper|trash|bin bag/, "household"],
+    [/flours?\b|sugars?\b|baking|yeasts?|cake mix|dessert mix/, "staples"],
+    [/spices?\b|condiments?|sauces?\b|\boils?\b|vinegars?|\bsalts?\b|peppers?\b|herbs?\b|ketchup|mustards?|mayonnaise|dressings?|stocks?\b|broths?/, "staples"],
+    [/fruits?\b/, "fruit"],
+    [/vegetables?|salads?\b/, "veg"],
+    [/clean|detergent|dishwash|laundry|washing|household|paper towel|toilet paper|trash|bin bag/, "nonfood"],
 ];
 function categoryHint(source, tags) {
-    if (source === "obf") return "toiletries";
+    if (source === "obf") return "nonfood";
     const list = (Array.isArray(tags) ? tags : [])
         .map(x => String(x || "").toLowerCase().replace(/^[a-z]{2}:/, ""))
         .filter(x => x && GENERIC_TAGS.indexOf(x) < 0)
@@ -255,7 +256,7 @@ function categoryHint(source, tags) {
     for (let i = list.length - 1; i >= 0; i--) {
         for (let k = 0; k < CATEGORY_RULES.length; k++) if (CATEGORY_RULES[k][0].test(list[i])) return CATEGORY_RULES[k][1];
     }
-    if (source === "opf") return "household";
+    if (source === "opf") return "nonfood";
     return "other";
 }
 function clean(v, max) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max); }

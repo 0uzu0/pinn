@@ -56,18 +56,14 @@ const PANTRY_REF_ROWS = [
 ];
 
 const PANTRY_REF_CATS = {
-fruit_veg: ['3-7d', '8-12m', ''],
+fresh: ['1-3d', '3-6m', ''],
 dairy: ['3-7d', '1-3m', ''],
-meat_fish: ['1-3d', '3-6m', ''],
-bread: ['', '2-3m', '2-3d'],
-pasta_rice: ['', '', '6-12m'],
+veg: ['3-7d', '8-12m', ''],
+fruit: ['3-7d', '8-12m', ''],
+staples: ['', '', '6-12m'],
+instant: ['', '2-6m', ''],
+snacks: ['', '', '3-6m'],
 canned: ['', '', '1-2y'],
-baking: ['', '', '3-6m'],
-spices: ['', '', '6-12m'],
-breakfast: ['', '', '3-6m'],
-sweets: ['', '', '3-6m'],
-drinks: ['', '', '3-6m'],
-frozen: ['', '2-6m', ''],
 };
 function pantryRefFor(name) {
 const n = String(name || '').trim().toLowerCase();
@@ -84,8 +80,9 @@ return c ? { fridge: c[0], freezer: c[1], room: c[2], generic: true } : null;
 }
 
 function pantryRefLookup(name, catId) {
-const cat = String(catId || '');
-if (cat === 'toiletries' || cat === 'household') return null;
+const raw = String(catId || '');
+const cat = (typeof PINN_VOCAB !== 'undefined' && PINN_VOCAB && PINN_VOCAB.value) ? PINN_VOCAB.value('pantryCategory', raw) : raw;
+if (cat === 'nonfood' || cat === 'toiletries' || cat === 'household' || cat === 'other') return null;
 return pantryRefFor(name) || (String(name || '').trim() ? pantryRefForCategory(cat) : null);
 }
 

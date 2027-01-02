@@ -54,11 +54,17 @@
     // prefixes of references "<prefix>:<id>" (finance documents, links of bookings and recurring entries)
     refPrefix: { 'vertrag': 'contract', 'ausgabe': 'expense', 'spar': 'position', 'kind': 'child', 'fahrzeug': 'vehicle',
       'haus': 'home' },   // home: link of bookings of the add-on Home (stage G5, 2.0.4)
-    // finances: default categories of bookings ("ausgleich" = settlement in a shared fund)
-    finCategory: { 'lebensmittel': 'groceries', 'drogerie': 'drugstore', 'baumarkt': 'diy', 'haushalt': 'household',
-      'kleidung': 'clothing', 'gesundheit': 'health', 'mobilitaet': 'transport', 'essen_gehen': 'dining_out',
-      'freizeit': 'leisure', 'kinder': 'children', 'geschenke': 'gifts', 'abos': 'subscriptions', 'versicherungen': 'insurance',
-      'sparen': 'savings', 'einkommen': 'income', 'sonstiges': 'other', 'ausgleich': 'settlement' },
+    // finances: default categories of bookings ("ausgleich" = settlement in a shared fund). Since 3.0.7 the standard
+    // categories are grouped by everyday Chinese bookkeeping; the former English IDs (2.0.0–3.0.6) and the German
+    // IDs before 2.0.0 both lead to the group (legacy keys first: the German ID wins for the reverse direction).
+    finCategory: { 'groceries': 'food', 'fruits': 'food', 'staples': 'food', 'snacks': 'food', 'drinks': 'food',
+      'dining_out': 'food', 'household': 'home_daily', 'diy': 'home_daily', 'drugstore': 'clothing', 'housing': 'fixed',
+      'subscriptions': 'telecom', 'education': 'learning', 'leisure': 'learning', 'gifts': 'social', 'insurance': 'fixed',
+      'income': 'salary',
+      'lebensmittel': 'food', 'drogerie': 'clothing', 'baumarkt': 'home_daily', 'haushalt': 'home_daily',
+      'kleidung': 'clothing', 'gesundheit': 'health', 'mobilitaet': 'transport', 'essen_gehen': 'food',
+      'freizeit': 'learning', 'kinder': 'children', 'geschenke': 'social', 'abos': 'telecom', 'versicherungen': 'fixed',
+      'sparen': 'savings', 'einkommen': 'salary', 'sonstiges': 'other', 'ausgleich': 'settlement' },
     // finances → contracts: default categories
     contractCategory: { 'versicherung': 'insurance', 'energie': 'energy', 'mobilfunk': 'mobile', 'wohnen': 'housing',
       'auto': 'car', 'freizeit': 'leisure', 'kredit': 'loans', 'zeitung': 'press', 'abgaben': 'taxes', 'sonstiges': 'other' },
@@ -124,11 +130,14 @@
     listType: { 'einkauf': 'shopping', 'leihe': 'loans' },   // 'leihe': tab of the add-on Lending (stage G, 2.0.2)
     // meal plan: meal of the day
     mealType: { 'fruehstueck': 'breakfast', 'mittag': 'lunch', 'abend': 'dinner' },
-    // pantry + shopping: default categories
-    pantryCategory: { 'obst_gemuese': 'fruit_veg', 'milch': 'dairy', 'fleisch_fisch': 'meat_fish', 'brot': 'bread',
-      'nudeln_reis': 'pasta_rice', 'konserven': 'canned', 'backen': 'baking', 'gewuerze': 'spices', 'fruehstueck': 'breakfast',
-      'suesses': 'sweets', 'getraenke': 'drinks', 'tiefkuehl': 'frozen', 'drogerie': 'toiletries', 'haushalt': 'household',
-      'sonstiges': 'other' },
+    // pantry + shopping: default categories. Since 3.0.7 grouped by a Chinese pantry (fresh, dairy & soy, vegetables,
+    // fruit, grains/oil/seasoning, frozen & instant, snacks & drinks, canned & pickled, non-food); legacy IDs first.
+    pantryCategory: { 'fruit_veg': 'fruit', 'meat_fish': 'fresh', 'bread': 'staples', 'pasta_rice': 'staples', 'baking': 'staples',
+      'spices': 'staples', 'breakfast': 'staples', 'sweets': 'snacks', 'drinks': 'snacks', 'frozen': 'instant',
+      'toiletries': 'nonfood', 'household': 'nonfood',
+      'obst_gemuese': 'fruit', 'milch': 'dairy', 'fleisch_fisch': 'fresh', 'brot': 'staples', 'nudeln_reis': 'staples',
+      'konserven': 'canned', 'backen': 'staples', 'gewuerze': 'staples', 'fruehstueck': 'staples', 'suesses': 'snacks',
+      'getraenke': 'snacks', 'tiefkuehl': 'instant', 'drogerie': 'nonfood', 'haushalt': 'nonfood', 'sonstiges': 'other' },
     // pantry: default storage locations
     pantryLocation: { 'kuehlschrank': 'fridge', 'gefrierschrank': 'freezer', 'vorratsschrank': 'cupboard', 'keller': 'cellar',
       'bad': 'bathroom', 'sonstiges': 'other' },

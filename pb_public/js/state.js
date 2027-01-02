@@ -39,75 +39,48 @@ const ALL_MENU_TABS = [
 ];
 // Finances: predefined categories (can be changed/extended in the finance settings). IDs English since 2.0.0 (stage F2b);
 // stored former IDs (lebensmittel …) are converted on loading (pinn-vocab.js finCategory).
-// The standard names follow everyday Chinese bookkeeping: food shopping is split into groceries (fresh food for
-// cooking), fruits, staple foods, snacks and beverages; housing & utilities, transport, phone & subscriptions,
-// education and health are separate. Old IDs stay, so bookings and contract links keep working.
+// Since 3.0.7 the standard categories follow everyday Chinese bookkeeping: eleven expense groups (food & dining,
+// home & daily, transport, phone & digital, clothing & beauty, health, learning & leisure, gifts & social, fixed
+// costs, savings, children) and four income categories (income: true). Former default categories that were merged
+// keep their bookings, budgets and contract links through the ID conversion in pinn-vocab.js.
 const FIN_DEFAULT_CATEGORIES = [
-  { id: 'groceries', label: 'Groceries', icon: '🥬', color: '#5E8C31' },
-  { id: 'fruits', label: 'Fruits', icon: '🍎', color: '#E0533D' },
-  { id: 'staples', label: 'Staple foods', icon: '🍚', color: '#C9A227' },
-  { id: 'snacks', label: 'Snack foods', icon: '🍿', color: '#EAAC8B' },
-  { id: 'drinks', label: 'Beverages', icon: '🥤', color: '#2F8F9D' },
-  { id: 'dining_out', label: 'Eating out', icon: '🍜', color: '#B5543C' },
-  { id: 'household', label: 'Household & living', icon: '🧺', color: '#3B7EA1' },
-  { id: 'drugstore', label: 'Personal care', icon: '🧴', color: '#8E6BBF' },
-  { id: 'clothing', label: 'Clothing', icon: '👕', color: '#C0567A' },
-  { id: 'diy', label: 'Home & DIY', icon: '🛠️', color: '#D9822B' },
-  { id: 'housing', label: 'Housing & utilities', icon: '🏠', color: '#7A6F5A' },
+  { id: 'food', label: 'Food & dining', icon: '🍚', color: '#C8553D' },
+  { id: 'home_daily', label: 'Home & daily', icon: '🧺', color: '#3B7EA1' },
   { id: 'transport', label: 'Transport', icon: '🚗', color: '#5C6B7A' },
-  { id: 'subscriptions', label: 'Phone & subscriptions', icon: '📱', color: '#546E7A' },
+  { id: 'telecom', label: 'Phone & digital', icon: '📱', color: '#546E7A' },
+  { id: 'clothing', label: 'Clothing & beauty', icon: '👕', color: '#C0567A' },
   { id: 'health', label: 'Health', icon: '🩺', color: '#2A9D8F' },
-  { id: 'education', label: 'Education', icon: '📚', color: '#6D597A' },
-  { id: 'leisure', label: 'Leisure', icon: '🎉', color: '#D4A017' },
-  { id: 'gifts', label: 'Gifts', icon: '🎁', color: '#9C4DCC' },
-  { id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
-  { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5' },
+  { id: 'learning', label: 'Learning & leisure', icon: '🎮', color: '#6D597A' },
+  { id: 'social', label: 'Gifts & social', icon: '🎁', color: '#9C4DCC' },
+  { id: 'fixed', label: 'Fixed costs', icon: '🏠', color: '#8C6D46' },
   { id: 'savings', label: 'Savings', icon: '🐷', color: '#E07AA0' },
-  { id: 'income', label: 'Income', icon: '💰', color: '#2F9E5B' },
-  { id: 'other', label: 'Other', icon: '📦', color: '#9A9A9A' },
+  { id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
+  { id: 'salary', label: 'Salary', icon: '💼', color: '#2F9E5B', income: true },
+  { id: 'subsidy', label: 'Subsidies', icon: '🧧', color: '#D9534F', income: true },
+  { id: 'investment_income', label: 'Investment income', icon: '📈', color: '#3D9970', income: true },
+  { id: 'other_income', label: 'Other income', icon: '💰', color: '#5FA777', income: true },
+  { id: 'other', label: 'Other miscellaneous', icon: '📦', color: '#9A9A9A' },
 ];
-// Former default names of the finance categories (German before 2.0.0, English since 2.0.0, Chinese once the
-// settings were saved). A category that still carries one of them is untouched and gets the current default name;
-// a name the user typed themselves stays. Old English names stay in standardnames.js for un-migrated data.
-const FIN_OLD_CAT_LABELS = {
-  groceries: ['Lebensmittel', 'Groceries', '食品杂货'],
-  drugstore: ['Drogerie', 'Drugstore', '药妆店'],
-  diy: ['Baumarkt', 'DIY store', '五金建材店'],
-  household: ['Haushalt & Wohnen', 'Household & living', '家务与生活'],
-  clothing: ['Kleidung', 'Clothing', '衣物'],
-  health: ['Gesundheit', 'Health', '健康'],
-  transport: ['Auto & Mobilität', 'Car & mobility', '汽车与出行'],
-  dining_out: ['Essen gehen', 'Eating out', '外出就餐'],
-  leisure: ['Freizeit', 'Leisure', '休闲'],
-  gifts: ['Geschenke', 'Gifts', '礼物'],
-  subscriptions: ['Abos & Verträge', 'Subscriptions & contracts', '订阅与合同'],
-};
-// Former default symbols of untouched categories: they get the new default symbol, a self-chosen one stays.
-const FIN_OLD_CAT_ICONS = {
-  groceries: ['🛒'], diy: ['🔨'], household: ['🏠'], dining_out: ['🍕'], subscriptions: ['📺'],
-};
-// Moves untouched old default categories to the current default names and symbols (own names stay untouched)
-function finUpgradeCategoryDefaults(cats) {
+// Untouched old default categories (their stored name is a known standard name, German or English) get the current
+// group default; own names stay. Old English names stay in standardnames.js for un-migrated data.
+function upgradeCategoryDefaults(cats, defaults) {
   cats.forEach(c => {
-    const d = FIN_DEFAULT_CATEGORIES.find(x => x.id === c.id);
-    if (!d) return;
-    const old = FIN_OLD_CAT_LABELS[c.id];
-    if (!old || old.indexOf(String(c.label || '').trim()) < 0) return;
-    c.label = d.label;
-    const icons = FIN_OLD_CAT_ICONS[c.id] || [];
-    if (icons.indexOf(c.icon) >= 0) c.icon = d.icon;
+    const d = defaults.find(x => x.id === c.id);
+    const k = d && typeof stdNameKey === 'function' ? stdNameKey(String(c.label || '').trim()) : '';
+    if (k && /^std\.(finCat|pantryCat|recipeCat)\./.test(k)) c.label = d.label;
   });
   return cats;
 }
+function finUpgradeCategoryDefaults(cats) { return upgradeCategoryDefaults(cats, FIN_DEFAULT_CATEGORIES); }
 // Standard categories in the order of the defaults, own categories after them, "Other" last
-function finCategoriesInOrder(cats) {
+function categoriesInOrder(cats, defaults) {
   const rank = c => {
-    const i = FIN_DEFAULT_CATEGORIES.findIndex(d => d.id === c.id);
-    if (i < 0) return FIN_DEFAULT_CATEGORIES.length - 1;
-    return c.id === 'other' ? FIN_DEFAULT_CATEGORIES.length : i;
+    const i = defaults.findIndex(d => d.id === c.id);
+    return i < 0 ? defaults.length - 1 : (c.id === 'other' ? defaults.length : i);
   };
   return cats.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i).map(x => x.c);
 }
+function finCategoriesInOrder(cats) { return categoriesInOrder(cats, FIN_DEFAULT_CATEGORIES); }
 // One symbol per kind of category across finances, contracts, documents and the pantry (since 1.150.8). Stored categories
 // whose symbol is still the old default are moved to the new one: [old symbol, new symbol] per category id.
 const CAT_ICON_UPGRADE = {
@@ -120,54 +93,69 @@ function catIconUpgrade(cats, map) {
 }
 // Finances → contracts: default categories (finCat = expense category the costs are booked under)
 const VT_DEFAULT_CATEGORIES = [
-  { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5', finCat: 'insurance' },
-  { id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'housing' },
-  { id: 'internet', label: 'Internet & phone', icon: '🌐', color: '#3B7EA1', finCat: 'subscriptions' },
-  { id: 'mobile', label: 'Mobile phone', icon: '📱', color: '#5C6B7A', finCat: 'subscriptions' },
-  { id: 'streaming', label: 'Streaming & subscriptions', icon: '📺', color: '#9C4DCC', finCat: 'subscriptions' },
-  { id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'housing' },
+  { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5', finCat: 'fixed' },
+  { id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'fixed' },
+  { id: 'internet', label: 'Internet & phone', icon: '🌐', color: '#3B7EA1', finCat: 'telecom' },
+  { id: 'mobile', label: 'Mobile phone', icon: '📱', color: '#5C6B7A', finCat: 'telecom' },
+  { id: 'streaming', label: 'Streaming & subscriptions', icon: '📺', color: '#9C4DCC', finCat: 'telecom' },
+  { id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'fixed' },
   { id: 'car', label: 'Car & mobility', icon: '🚗', color: '#546E7A', finCat: 'transport' },
-  { id: 'leisure', label: 'Sport & leisure', icon: '🎉', color: '#D4A017', finCat: 'leisure' },
-  { id: 'loans', label: 'Loans & financing', icon: '🏦', color: '#B5543C', finCat: 'other' },
-  { id: 'press', label: 'Newspapers & magazines', icon: '📰', color: '#8E6BBF', finCat: 'subscriptions' },
+  { id: 'leisure', label: 'Sport & leisure', icon: '🎉', color: '#D4A017', finCat: 'learning' },
+  { id: 'loans', label: 'Loans & financing', icon: '🏦', color: '#B5543C', finCat: 'fixed' },
+  { id: 'press', label: 'Newspapers & magazines', icon: '📰', color: '#8E6BBF', finCat: 'telecom' },
   { id: 'taxes', label: 'Taxes & charges', icon: '🏛️', color: '#7A6F5A', finCat: 'other' },
   { id: 'other', label: 'Other', icon: '📦', color: '#9A9A9A', finCat: 'other' },
 ];
-// Category chosen automatically when an amount with a minus (= income) is entered
-const FIN_INCOME_CATEGORY = 'income';
+// Category chosen automatically when an amount with a minus (= income) is entered (the standard income categories
+// carry income: true; a hidden salary falls back to the next active income category)
+const FIN_INCOME_CATEGORY = 'salary';
 const FIN_MAIN_DEPOT = 'main'; // Savings: fixed ID of the main depot (earlier savings goals/ETFs live here; until 2.0.0 'haupt')
 // Colours for self-created categories
 const FIN_CUSTOM_PALETTE = ['#E07A5F', '#3D5A80', '#81B29A', '#F2CC8F', '#6D597A', '#B56576', '#355070', '#EAAC8B'];
 // Suggested category when finishing a shopping trip, depending on the store of the shopping list
 const FIN_STORE_CATEGORY = {
-  sam: 'groceries', hema: 'groceries', yonghui: 'groceries', rtmart: 'groceries', walmart: 'groceries',
-  costco: 'groceries', suguo: 'groceries', fruits: 'fruits', lawson: 'groceries', familymart: 'groceries',
-  jd: 'groceries', tmall: 'groceries', meituan: 'groceries', dingdong: 'groceries', pdd: 'groceries',
-  watsons: 'drugstore', miniso: 'household', ikea: 'diy', hardware: 'diy',
-  rewe: 'groceries', edeka: 'groceries', aldisued: 'groceries', aldinord: 'groceries', lidl: 'groceries',
-  kaufland: 'groceries', netto: 'groceries', penny: 'groceries', tegut: 'groceries', globus: 'groceries',
-  norma: 'groceries', metro: 'groceries', bakery: 'staples', butcher: 'groceries', market: 'groceries',
-  drinks_market: 'drinks', dm: 'drugstore', rossmann: 'drugstore', mueller: 'drugstore', obi: 'diy',
-  hornbach: 'diy', bauhaus: 'diy', pharmacy: 'health', custom: 'other',
+  sam: 'food', hema: 'food', yonghui: 'food', rtmart: 'food', walmart: 'food',
+  costco: 'food', suguo: 'food', fruits: 'food', lawson: 'food', familymart: 'food',
+  jd: 'food', tmall: 'food', meituan: 'food', dingdong: 'food', pdd: 'food',
+  watsons: 'clothing', miniso: 'home_daily', ikea: 'home_daily', hardware: 'home_daily',
+  rewe: 'food', edeka: 'food', aldisued: 'food', aldinord: 'food', lidl: 'food',
+  kaufland: 'food', netto: 'food', penny: 'food', tegut: 'food', globus: 'food',
+  norma: 'food', metro: 'food', bakery: 'food', butcher: 'food', market: 'food',
+  drinks_market: 'food', dm: 'clothing', rossmann: 'clothing', mueller: 'clothing', obi: 'home_daily',
+  hornbach: 'home_daily', bauhaus: 'home_daily', pharmacy: 'health', custom: 'other',
 };
 // Pantry: default categories and storage locations (can be changed/extended in the pantry settings)
 const PANTRY_DEFAULT_CATEGORIES = [
-  { id: 'fruit_veg', label: 'Fruit & vegetables', icon: '🥕' },
-  { id: 'dairy', label: 'Milk & cheese', icon: '🧀' },
-  { id: 'meat_fish', label: 'Meat & fish', icon: '🥩' },
-  { id: 'bread', label: 'Bread & baked goods', icon: '🍞' },
-  { id: 'pasta_rice', label: 'Pasta, rice & co.', icon: '🍝' },
-  { id: 'canned', label: 'Canned food', icon: '🥫' },
-  { id: 'baking', label: 'Baking', icon: '🧁' },
-  { id: 'spices', label: 'Spices & oils', icon: '🧂' },
-  { id: 'breakfast', label: 'Breakfast', icon: '🥣' },
-  { id: 'sweets', label: 'Sweets & snacks', icon: '🍫' },
-  { id: 'drinks', label: 'Drinks', icon: '🥤' },
-  { id: 'frozen', label: 'Frozen', icon: '🧊' },
-  { id: 'toiletries', label: 'Drugstore & hygiene', icon: '🧴' },
-  { id: 'household', label: 'Household & cleaning', icon: '🧽' },
+  { id: 'fresh', label: 'Fresh meat & eggs', icon: '🥩' },
+  { id: 'dairy', label: 'Dairy & soy', icon: '🥛' },
+  { id: 'veg', label: 'Vegetables', icon: '🥬' },
+  { id: 'fruit', label: 'Fruits', icon: '🍎' },
+  { id: 'staples', label: 'Grains, oil & seasoning', icon: '🌾' },
+  { id: 'instant', label: 'Frozen & instant food', icon: '🧊' },
+  { id: 'snacks', label: 'Snacks & drinks', icon: '🍿' },
+  { id: 'canned', label: 'Canned & pickled food', icon: '🥫' },
+  { id: 'nonfood', label: 'Non-food & other', icon: '🧴' },
   { id: 'other', label: 'Other', icon: '📦' },
 ];
+function pantryUpgradeCategoryDefaults(cats) { return upgradeCategoryDefaults(cats, PANTRY_DEFAULT_CATEGORIES); }
+function pantryCategoriesInOrder(cats) { return categoriesInOrder(cats, PANTRY_DEFAULT_CATEGORIES); }
+// Former default IDs merge into their group, untouched names move, missing standard ones are added
+function normalizePantryCategories(list) {
+  const src = (Array.isArray(list) && list.length) ? list.filter(c => c && c.id) : PANTRY_DEFAULT_CATEGORIES;
+  const cats = [];
+  src.forEach(c => {
+    const id = PINN_VOCAB.value('pantryCategory', c.id);
+    if (!cats.some(x => x.id === id)) cats.push({ ...c, id });
+  });
+  pantryUpgradeCategoryDefaults(cats);
+  PANTRY_DEFAULT_CATEGORIES.forEach(d => {
+    if (cats.some(c => c.id === d.id)) return;
+    const nc = { ...d };
+    const idx = cats.findIndex(c => c.id === 'other');
+    if (idx >= 0 && d.id !== 'other') cats.splice(idx, 0, nc); else cats.push(nc);
+  });
+  return pantryCategoriesInOrder(cats);
+}
 const PANTRY_DEFAULT_LOCATIONS = [
   { id: 'fridge', label: 'Fridge', icon: '❄️' },
   { id: 'freezer', label: 'Freezer', icon: '🧊' },

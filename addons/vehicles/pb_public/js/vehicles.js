@@ -2682,7 +2682,7 @@ function fzOpenArchive(vid) {
       if (v.taxRecId) finance.recurring = finance.recurring.map(r => r.id === v.taxRecId && (!finRecUntil(r) || finRecUntil(r) > date) ? { ...r, until: date } : r);
       finance.vehicles = fzVehicles().map(x => x.id === v.id ? { ...x, archived: { date, price } } : x);
       if (price > 0 && fzChecked('fzaBook')) {
-        finQueueSave({ id: newRecordId(), amount: -Math.round(price * 100) / 100, date, category: FIN_INCOME_CATEGORY, title: (tk('depot.sale') + ' ') + fzName(v), note: '', paidBy: v.holder || '', link: 'vehicle:' + v.id, store: '', listId: '', items: [], createdBy: (currentUser() && currentUser().id) || '', created: new Date().toISOString() });
+        finQueueSave({ id: newRecordId(), amount: -Math.round(price * 100) / 100, date, category: 'other_income', title: (tk('depot.sale') + ' ') + fzName(v), note: '', paidBy: v.holder || '', link: 'vehicle:' + v.id, store: '', listId: '', items: [], createdBy: (currentUser() && currentUser().id) || '', created: new Date().toISOString() });
       }
       fzCloseModal2();
       fzAfterChange();

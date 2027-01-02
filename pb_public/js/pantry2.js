@@ -968,7 +968,7 @@ document.getElementById('shoppingPlanDoneModal').addEventListener('click', (e) =
 
 /* ---------- Finish shopping: book the amount instead of only deleting the ticked-off items ---------- */
 let checkoutListId = null;
-let checkoutCategory = 'groceries';
+let checkoutCategory = 'food';
 
 function openShoppingCheckout(listId) {
   checkoutListId = listId;

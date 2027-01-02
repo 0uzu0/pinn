@@ -3023,8 +3023,8 @@ return { qty: (it.qty || '').trim(), note: (it.note || '').trim() };
 
 const SHOPPING_CATEGORIES = PANTRY_DEFAULT_CATEGORIES;
 
-const SHOPPING_CATEGORY_PRIORITY = ['frozen', 'toiletries', 'household', 'drinks', 'canned', 'meat_fish', 'dairy', 'bread', 'baking', 'breakfast', 'sweets', 'spices', 'pasta_rice', 'fruit_veg'];
-function shoppingCategoryById(id) { return SHOPPING_CATEGORIES.find(c => c.id === id) || null; }
+const SHOPPING_CATEGORY_PRIORITY = ['instant', 'nonfood', 'snacks', 'canned', 'fresh', 'dairy', 'staples', 'veg', 'fruit'];
+function shoppingCategoryById(id) { id = PINN_VOCAB.value('pantryCategory', id); return SHOPPING_CATEGORIES.find(c => c.id === id) || null; }
 
 function shoppingFoldWord(text) {
 return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
@@ -3063,7 +3063,8 @@ return shoppingMatchCategory(folded, split(folded), shoppingWordsOfLanguage()) |
 }
 function shoppingRememberedCategory(name) {
 const h = shoppingHistory.find(x => x.id === shoppingHistoryKey(name || ''));
-return h && h.cat && shoppingCategoryById(h.cat) ? h.cat : '';
+const cat = h && h.cat ? shoppingCategoryById(h.cat) : null;
+return cat ? cat.id : '';
 }
 
 function shoppingRecipeCategory(item) {
@@ -3072,9 +3073,10 @@ return shoppingRememberedCategory(name) || shoppingAutoCategory(name);
 }
 
 function shoppingItemCategory(it) {
-if (it && it.cat && shoppingCategoryById(it.cat)) return it.cat;
+if (it && it.cat) { const own = shoppingCategoryById(it.cat); if (own) return own.id; }
 const p = it && it.pantryId && typeof pantryItems !== 'undefined' ? pantryItems.find(x => x.id === it.pantryId) : null;
-if (p && p.category && shoppingCategoryById(p.category)) return p.category;
+const fromPantry = p && p.category ? shoppingCategoryById(p.category) : null;
+if (fromPantry) return fromPantry.id;
 return shoppingAutoCategory(it ? it.name : '');
 }
 
@@ -3087,7 +3089,7 @@ return list && Array.isArray(list.catOrder) ? list.catOrder.filter(x => typeof x
 function shoppingCategoriesOrdered(listId, own) {
 const ids = SHOPPING_CATEGORIES.map(c => c.id);
 const shop = Array.isArray(own) && own.length ? own : shoppingListCategoryOrder(listId);
-const order = (shop.length ? shop : shoppingCategoryOrder || []).filter((id, i, arr) => ids.includes(id) && arr.indexOf(id) === i);
+const order = (shop.length ? shop : shoppingCategoryOrder || []).map(id => PINN_VOCAB.value('pantryCategory', id)).filter((id, i, arr) => ids.includes(id) && arr.indexOf(id) === i);
 ids.forEach(id => { if (!order.includes(id)) order.push(id); });
 return order.map(shoppingCategoryById);
 }

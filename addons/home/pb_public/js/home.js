@@ -55,8 +55,9 @@ const HS_TYPES = [tkPair('flat', 'home.type.flat'), tkPair('house', 'home.type.h
 const HS_TYPE_ICONS = { flat: '🏢', house: '🏡', terraced: '🏘️', apartment_building: '🏬', room: '🛏️', garage: '🅿️' };
 const HS_HEATING = [['', '–'], tkPair('gas', 'home.heating.gas'), tkPair('oil', 'home.heating.oil'), tkPair('district', 'home.heating.district'), tkPair('heat_pump', 'home.heating.heatPump'), tkPair('electricity', 'home.heating.electricity'), tkPair('pellets', 'home.heating.pellets'), tkPair('other', 'home.heating.other')];
 const HS_COLORS = ['#2F4B41', '#3B7EA1', '#5E8C31', '#B5543C', '#8E6BBF', '#D9822B', '#546E7A', '#C0567A'];
-const HS_FIN_CATEGORY = 'diy';          // invoices, repairs & maintenance -> Home & DIY (家居家装)
-const HS_FIN_FIX_CATEGORY = 'housing';  // fixed costs: rent, utilities, property tax … -> Housing & utilities (居住缴费)
+const HS_FIN_CATEGORY = 'home_daily';    // invoices, repairs & maintenance -> Home & daily (居家日用)
+const HS_FIN_FIX_CATEGORY = 'fixed';     // fixed costs: rent, utilities, property tax … -> Fixed costs (固定支出)
+const HS_FIN_INCOME_CATEGORY = 'other_income'; // rent income -> Other income (其他收入)
 const HS_FIX = [
   { key: 'rent', get label() { return tk('home.fix.rent'); }, mode: 'rent', interval: 'monthly', group: 'housing' },
   { key: 'utilities', get label() { return tk('home.fix.utilities'); }, mode: 'rent', interval: 'monthly', group: 'housing' },
@@ -2210,7 +2211,7 @@ function hsSaveHome() {
         const y = Number(fixStart.slice(0, 4));
         start = [y + '-02-15', y + '-05-15', y + '-08-15', y + '-11-15', (y + 1) + '-02-15'].find(x => x >= fixStart);
       }
-      const cat = f.income ? FIN_INCOME_CATEGORY : HS_FIN_FIX_CATEGORY;
+      const cat = f.income ? HS_FIN_INCOME_CATEGORY : HS_FIN_FIX_CATEGORY;
       const fields = { title: (HS_FIX_TITLE[f.key] ? HS_FIX.find(x => x.key === HS_FIX_TITLE[f.key]).label : f.label) + ' · ' + hsName(home), amount: f.income ? -amount : amount, category: cat, paidBy: '', note: '', link: 'home:' + id, interval: f.interval, start };
       if (recId) {
         const rr = finance.recurring.find(x => x.id === recId);
@@ -2935,7 +2936,7 @@ function hsOpenContractAssign() {
 function hsNewContract() {
   const h = hsCurrent();
   if (!h) return;
-  openContractModal({ preset: { name: (tk('home.electricity') + ' ') + hsName(h), category: 'energy', home: h.id, finCat: 'housing' } });
+  openContractModal({ preset: { name: (tk('home.electricity') + ' ') + hsName(h), category: 'energy', home: h.id, finCat: 'fixed' } });
 }
 
 /* ---------- Documents ---------- */
@@ -3206,14 +3207,15 @@ function hsSearch(words) {
   return out.slice(0, 8);
 }
 
-// Until 3.0.6 the add-on booked fixed home costs as finance category "household". Since the Chinese everyday
-// categories (3.0.7) they belong to "housing" (Housing & utilities). Existing recurring templates with the old
-// default move once; a category the user picked themselves stays.
+// Until 3.0.6 the add-on booked fixed home costs as finance category "household", since 3.0.6 as "housing". Since the
+// Chinese everyday categories (3.0.7) fixed home costs belong to "fixed" (Fixed costs); old stored values arrive as
+// "home_daily" / "fixed" (pinn-vocab.js finCategory). Existing recurring templates with the old default move once;
+// a category the user picked themselves stays.
 function hsMigrateFinCategories() {
   try {
     if (typeof finance === 'undefined' || !finance || !Array.isArray(finance.recurring)) return;
     let changed = false;
-    finance.recurring.forEach(r => { if (r && r.homeFix && r.category === 'household') { r.category = 'housing'; changed = true; } });
+    finance.recurring.forEach(r => { if (r && r.homeFix && (r.category === 'household' || r.category === 'home_daily')) { r.category = 'fixed'; changed = true; } });
     if (changed && typeof persistState === 'function') persistState();
   } catch (e) { /* data not ready yet */ }
 }

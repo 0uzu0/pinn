@@ -211,8 +211,10 @@ function vtNormalizeCategories(list) {
     const idx = cats.findIndex(c => c.id === 'other');
     if (idx >= 0) cats.splice(idx, 0, { ...ab }); else cats.push({ ...ab });
   }
-  // Electricity, gas and housing are booked under the finance category "Housing & utilities" (id housing, until 3.0.6 household)
-  cats.forEach(c => { if ((c.id === 'energy' || c.id === 'housing') && c.finCat === 'household') c.finCat = 'housing'; });
+  // Electricity, gas and housing are booked under the finance category "Fixed costs" (id fixed; the English IDs
+  // before 3.0.7 were housing / household, stored values arrive as fixed / home_daily via pinn-vocab.js finCategory)
+  cats.forEach(c => { if (c.finCat) c.finCat = PINN_VOCAB.value('finCategory', c.finCat); });
+  cats.forEach(c => { if ((c.id === 'energy' || c.id === 'housing') && (c.finCat === 'household' || c.finCat === 'home_daily')) c.finCat = 'fixed'; });
   return catIconUpgrade(cats, CAT_ICON_UPGRADE.vt);
 }
 function vtCategories() { return (finance && Array.isArray(finance.contractCategories) && finance.contractCategories.length) ? finance.contractCategories : VT_DEFAULT_CATEGORIES; }
@@ -300,7 +302,7 @@ function vtDueList(today = finTodayIso()) {
 function vtUnlinkedRecurring() {
   const today = finTodayIso();
   return finance.recurring.filter(r => !r.allowanceFor && !(r.contract && vtContract(r.contract))
-    && r.category !== FIN_SAVINGS_CATEGORY && r.category !== FIN_INCOME_CATEGORY
+    && r.category !== FIN_SAVINGS_CATEGORY && !finIsIncomeCategory(r.category)
     && finRecIsRunning(r, today) && finRecurringAmountFor(r, today) > 0);
 }
 function vtReminderTargetsLabel(c) {

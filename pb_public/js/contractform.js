@@ -277,7 +277,7 @@ function openContractModal({ contract = null, fromRecurring = null, preset = nul
   vtSet('cfInterval', rec ? finRecInterval(rec) : 'monthly');
   vtSet('cfCostStart', rec ? (finRecStart(rec) || today) : (vtIsIso(c.start) && c.start > today ? c.start : today));
   fillFinPaidBySelect('cfPaidBy', rec ? rec.paidBy : (currentMember() ? currentMember().id : ''));
-  vtFillFinCatSelect(rec ? rec.category : (vtCategory(vtDraftCategory).finCat || 'subscriptions'));
+  vtFillFinCatSelect(rec ? rec.category : (vtCategory(vtDraftCategory).finCat || 'telecom'));
   vtFinCatTouched = !!rec;
   vtFillLinkRecSelect(contract);
 
@@ -367,7 +367,7 @@ function renderVtCategoryPicker() {
 }
 function vtFillFinCatSelect(selected) {
   const sel = document.getElementById('cfFinCat');
-  const cats = finActiveCategories().filter(c => c.id !== FIN_INCOME_CATEGORY && c.id !== FIN_SAVINGS_CATEGORY);
+  const cats = finActiveCategories().filter(c => !c.income && c.id !== FIN_SAVINGS_CATEGORY);
   const cur = finCategory(selected);
   if (cur && !cats.some(c => c.id === cur.id)) cats.push(cur);
   sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml((c.icon ? c.icon + ' ' : '') + i18nT(c.label))}</option>`).join('');

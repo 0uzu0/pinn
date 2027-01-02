@@ -14,20 +14,19 @@ var BIMP_FIELDS = [
 ];
 
 var BIMP_KEYWORDS = [
-['groceries', /(rewe|edeka|lidl|aldi|kaufland|netto|penny|tegut|globus|norma|b\u00e4ckerei|baeckerei|metzger|marktkauf|denn's|alnatura)/],
-['drugstore', /(\bdm\b|dm-drogerie|rossmann|m\u00fcller drogerie|mueller drogerie)/],
-['health', /(apotheke|arzt|zahnarzt|praxis|klinik|optiker|fielmann)/],
-['transport', /(tankstelle|aral|shell|esso|total|jet |bahn|db vertrieb|flixbus|parkhaus|parken|adac|kfz|sixt|uber|bvg|mvv|hvv|rmv)/],
-['dining_out', /(restaurant|lieferando|pizza|mcdonald|burger|café|cafe|bistro|starbucks|imbiss|wolt)/],
-['subscriptions', /(netflix|spotify|disney|amazon prime|prime video|apple\.com|google|telekom|vodafone|o2|1&1|congstar|dazn|youtube|rundfunk|ard zdf)/],
-['insurance', /(versicherung|allianz|huk|axa|ergo|debeka|signal iduna|haftpflicht)/],
-['diy', /(ikea|obi|hornbach|bauhaus|toom)/],
-['housing', /(stadtwerke|strom|gas |wasser|vattenfall|eon|e\.on|miete|hausverwaltung)/],
-['household', /(haushaltswaren|putzmittel|reinigung|tchibo)/],
-['leisure', /(kino|theater|schwimmbad|fitness|sportverein|verein|museum|zoo|freizeitpark)/],
-['clothing', /(h&m|zara|c&a|zalando|about you|primark|deichmann|decathlon)/],
-['income', /(gehalt|lohn|besoldung|rente|kindergeld|erstattung|steuererstattung)/],
+['food', /(rewe|edeka|lidl|aldi|kaufland|netto|penny|tegut|globus|norma|b\u00e4ckerei|baeckerei|metzger|marktkauf|denn's|alnatura|restaurant|lieferando|pizza|mcdonald|burger|café|cafe|bistro|starbucks|imbiss|wolt|美团|饿了么|外卖|餐饮|餐厅|饭店|食堂|小吃|咖啡|奶茶|火锅|烧烤|买菜|生鲜|超市)/],
+['health', /(apotheke|arzt|zahnarzt|praxis|klinik|optiker|fielmann|药房|药店|医院|诊所|挂号|体检)/],
+['transport', /(tankstelle|aral|shell|esso|total|jet |bahn|db vertrieb|flixbus|parkhaus|parken|adac|kfz|sixt|uber|bvg|mvv|hvv|rmv|滴滴|打车|出租车|地铁|公交|加油|停车|高速|铁路|12306)/],
+['telecom', /(netflix|spotify|disney|amazon prime|prime video|apple\.com|google|telekom|vodafone|o2|1&1|congstar|dazn|youtube|rundfunk|ard zdf|话费|流量|宽带|电信|移动|联通|视频会员)/],
+['clothing', /(\bdm\b|dm-drogerie|rossmann|m\u00fcller drogerie|mueller drogerie|h&m|zara|c&a|zalando|about you|primark|deichmann|decathlon|屈臣氏|丝芙兰|优衣库|服饰|美妆|化妆品|理发)/],
+['learning', /(kino|theater|schwimmbad|fitness|sportverein|verein|museum|zoo|freizeitpark|电影|演出|门票|健身|运动|游泳|旅游|游戏)/],
+['home_daily', /(ikea|obi|hornbach|bauhaus|toom|haushaltswaren|putzmittel|reinigung|tchibo|名创优品|宜家|日用|便利店|五金|清洁|家电)/],
+['social', /(红包|礼物|礼金|份子钱|人情)/],
+['fixed', /(versicherung|allianz|huk|axa|ergo|debeka|signal iduna|haftpflicht|stadtwerke|strom|gas |wasser|vattenfall|eon|e\.on|miete|hausverwaltung|保险|房租|物业|水费|电费|燃气|暖气)/],
+['children', /(幼儿园|学费|子女|母婴|儿童)/],
 ];
+
+var BIMP_SALARY_RE = /(gehalt|lohn|besoldung|rente|工资|薪资|月薪|薪水|奖金|绩效)/;
 var bimp = null; 
 function bimpRules() {
 try { const r = JSON.parse(localStorage.getItem(BIMP_RULES_KEY) || '{}'); return (r && typeof r === 'object') ? r : {}; } catch (e) { return {}; }
@@ -48,10 +47,13 @@ function bimpGuessCategory(payee, purpose, isIncome, learned) {
 const active = finActiveCategories().map(c => c.id);
 const k = bimpKey(payee);
 if (k && learned[k] && active.includes(learned[k])) return learned[k];
-if (isIncome) return active.includes(FIN_INCOME_CATEGORY) ? FIN_INCOME_CATEGORY : finDefaultExpenseCategory();
 const text = (String(payee) + ' ' + String(purpose)).toLowerCase();
+if (isIncome) {
+if (active.includes('other_income') && !BIMP_SALARY_RE.test(text)) return 'other_income';
+return finDefaultIncomeCategory() || finDefaultExpenseCategory();
+}
 for (const [cat, re] of BIMP_KEYWORDS) {
-if (cat !== FIN_INCOME_CATEGORY && active.includes(cat) && re.test(text)) return cat;
+if (active.includes(cat) && re.test(text)) return cat;
 }
 return finDefaultExpenseCategory();
 }

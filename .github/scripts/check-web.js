@@ -273,36 +273,44 @@ function ok(label, cond) {
   eq('pantry ref: category hint is marked as an estimate', m.pantryRefText({ fridge: '3-7d', freezer: '1-3m', room: '', generic: true }), '参考保存时间：（按分类估算）冷藏 3–7 天 · 冷冻 1–3 个月');
 })();
 
-// ---------- 8. js/state.js – Chinese everyday finance categories and their migration ----------
+// ---------- 8. js/state.js – everyday finance & pantry groups and their migration (3.0.7) ----------
 (function financeCategoryTests() {
+  const pv = { finCategory: { groceries: 'food', fruits: 'food', staples: 'food', snacks: 'food', drinks: 'food', dining_out: 'food', household: 'home_daily', diy: 'home_daily', drugstore: 'clothing', housing: 'fixed', subscriptions: 'telecom', education: 'learning', leisure: 'learning', gifts: 'social', insurance: 'fixed', income: 'salary' },
+    pantryCategory: { fruit_veg: 'fruit', meat_fish: 'fresh', bread: 'staples', pasta_rice: 'staples', baking: 'staples', spices: 'staples', breakfast: 'staples', sweets: 'snacks', drinks: 'snacks', frozen: 'instant', toiletries: 'nonfood', household: 'nonfood' } };
+  const stdMap = { 'Groceries': 'std.finCat.groceries', 'Drugstore': 'std.finCat.drugstore', 'Car & mobility': 'std.finCat.transport', 'Household & living': 'std.finCat.household', 'Eating out': 'std.finCat.diningOut', 'Housing & utilities': 'std.finCat.housing', 'Income': 'std.finCat.income', 'Fruits': 'std.pantryCat.fruit', 'Fruit & vegetables': 'std.pantryCat.fruitVeg', 'Milk & cheese': 'std.pantryCat.dairy', 'Meat & fish': 'std.pantryCat.meatFish', 'Pasta, rice & co.': 'std.pantryCat.pastaRice', 'Baking': 'std.pantryCat.baking', 'Breakfast': 'std.recipeCat.breakfast', 'Frozen': 'std.pantryCat.frozen', 'Canned food': 'std.pantryCat.canned', 'Drugstore & hygiene': 'std.pantryCat.toiletries', 'Household & cleaning': 'std.pantryCat.household' };
   let c;
-  try { c = load('state.js'); } catch (e) { r.fail('js/state.js', 'cannot be loaded: ' + e.message); return; }
+  try { c = load('state.js', { PINN_VOCAB: { value: (k, id) => (pv[k] && pv[k][id]) || id }, stdNameKey: n => stdMap[n] || '' }); } catch (e) { r.fail('js/state.js', 'cannot be loaded: ' + e.message); return; }
   const ev = expr => vm.runInContext(expr, c);
   const ids = ev('FIN_DEFAULT_CATEGORIES.map(x => x.id)');
-  eq('fin categories: Chinese everyday order starts with groceries, fruits, staples, snacks, drinks, eating out',
-    ids.slice(0, 6), ['groceries', 'fruits', 'staples', 'snacks', 'drinks', 'dining_out']);
-  eq('fin categories: all former IDs are kept (bookings and contract links stay valid)',
-    ['groceries', 'drugstore', 'diy', 'household', 'clothing', 'health', 'transport', 'dining_out', 'leisure', 'children', 'gifts', 'subscriptions', 'insurance', 'savings', 'income', 'other']
-      .every(id => ids.indexOf(id) >= 0), true);
-  eq('fin categories: housing & utilities and education are new standard categories',
-    ['housing', 'education'].every(id => ids.indexOf(id) >= 0), true);
+  eq('fin categories: everyday order – expense groups, income groups, "other" last', ids,
+    ['food', 'home_daily', 'transport', 'telecom', 'clothing', 'health', 'learning', 'social', 'fixed', 'savings', 'children', 'salary', 'subsidy', 'investment_income', 'other_income', 'other']);
+  eq('fin categories: income categories carry income: true', ev('FIN_DEFAULT_CATEGORIES.filter(x => x.income).map(x => x.id)'), ['salary', 'subsidy', 'investment_income', 'other_income']);
   eq('fin categories: "other" stays last', ids[ids.length - 1], 'other');
-  eq('fin categories: untouched old default names move to the new standard names',
-    ev("finUpgradeCategoryDefaults([{ id: 'groceries', label: '食品杂货', icon: '🛒' }, { id: 'drugstore', label: '药妆店', icon: '🧴' }, { id: 'transport', label: 'Car & mobility', icon: '🚗' }, { id: 'household', label: 'Haushalt & Wohnen', icon: '🏠' }, { id: 'dining_out', label: 'Essen gehen', icon: '🍕' }]).map(x => [x.label, x.icon])"),
-    [['Groceries', '🥬'], ['Personal care', '🧴'], ['Transport', '🚗'], ['Household & living', '🧺'], ['Eating out', '🍜']]);
-  eq('fin categories: own name keeps its symbol, self-chosen symbol survives a renamed default',
-    ev("finUpgradeCategoryDefaults([{ id: 'groceries', label: '超市', icon: '🛒' }, { id: 'drugstore', label: '药妆店', icon: '💄' }]).map(x => [x.label, x.icon])"),
-    [['超市', '🛒'], ['Personal care', '💄']]);
-  eq('fin categories: own name with default symbol stays untouched too',
-    ev("finUpgradeCategoryDefaults([{ id: 'diy', label: '装修', icon: '🔨' }])[0]"), { id: 'diy', label: '装修', icon: '🔨' });
+  eq('fin categories: untouched old default names (known standard names) move to the new group default, symbols stay',
+    ev("finUpgradeCategoryDefaults([{ id: 'food', label: 'Groceries', icon: '🛒' }, { id: 'clothing', label: 'Drugstore', icon: '🧴' }, { id: 'transport', label: 'Car & mobility', icon: '🚗' }, { id: 'home_daily', label: 'Household & living', icon: '🧺' }, { id: 'food', label: 'Eating out', icon: '🍜' }, { id: 'fixed', label: 'Housing & utilities', icon: '🏠' }, { id: 'salary', label: 'Income', icon: '💰' }]).map(x => [x.label, x.icon])"),
+    [['Food & dining', '🛒'], ['Clothing & beauty', '🧴'], ['Transport', '🚗'], ['Home & daily', '🧺'], ['Food & dining', '🍜'], ['Fixed costs', '🏠'], ['Salary', '💰']]);
+  eq('fin categories: own names stay untouched',
+    ev("finUpgradeCategoryDefaults([{ id: 'home_daily', label: '装修', icon: '🔨' }, { id: 'food', label: 'Ferien', icon: '🛒' }]).map(x => [x.label, x.icon])"),
+    [['装修', '🔨'], ['Ferien', '🛒']]);
   eq('fin categories: order puts standard categories first, own ones after them, "Other" last',
-    ev("finCategoriesInOrder([{ id: 'other' }, { id: 'k1', label: '宠物' }, { id: 'dining_out' }, { id: 'k2', label: '咖啡' }, { id: 'groceries' }, { id: 'education' }]).map(x => x.id)"),
-    ['groceries', 'dining_out', 'education', 'k1', 'k2', 'other']);
-  eq('fin categories: store suggestions use the new categories',
-    ev("['fruits', 'bakery', 'drinks_market', 'miniso', 'ikea', 'sam'].map(k => FIN_STORE_CATEGORY[k])"),
-    ['fruits', 'staples', 'drinks', 'household', 'diy', 'groceries']);
-  eq('fin categories: electricity, gas and housing are booked under housing & utilities',
-    ev("VT_DEFAULT_CATEGORIES.filter(x => x.id === 'energy' || x.id === 'housing').map(x => x.finCat)"), ['housing', 'housing']);
+    ev("finCategoriesInOrder([{ id: 'other' }, { id: 'k1', label: '宠物' }, { id: 'food' }, { id: 'k2', label: '咖啡' }, { id: 'other_income', income: true }, { id: 'health' }]).map(x => x.id)"),
+    ['food', 'health', 'other_income', 'k1', 'k2', 'other']);
+  eq('fin categories: store suggestions use the everyday groups',
+    ev("['fruits', 'bakery', 'drinks_market', 'miniso', 'ikea', 'sam', 'watsons', 'pharmacy'].map(k => FIN_STORE_CATEGORY[k])"),
+    ['food', 'food', 'food', 'home_daily', 'home_daily', 'food', 'clothing', 'health']);
+  eq('fin categories: contracts book electricity, gas and housing under fixed costs',
+    ev("VT_DEFAULT_CATEGORIES.filter(x => x.id === 'energy' || x.id === 'housing').map(x => x.finCat)"), ['fixed', 'fixed']);
+  eq('fin categories: income group carries income flags, default income category is salary',
+    ev("[FIN_INCOME_CATEGORY, FIN_DEFAULT_CATEGORIES.filter(x => x.income).map(x => x.id), FIN_DEFAULT_CATEGORIES[0].income === undefined]"),
+    ['salary', ['salary', 'subsidy', 'investment_income', 'other_income'], true]);
+  eq('pantry categories: nine everyday groups and Other',
+    ev('PANTRY_DEFAULT_CATEGORIES.map(x => x.id)'), ['fresh', 'dairy', 'veg', 'fruit', 'staples', 'instant', 'snacks', 'canned', 'nonfood', 'other']);
+  eq('pantry categories: stored old IDs merge into their group, untouched default names move, missing groups are added, custom ones stay',
+    ev("normalizePantryCategories([{ id: 'meat_fish', label: 'Meat & fish', icon: '🥩' }, { id: 'household', label: 'Household & cleaning', icon: '🧽' }, { id: 'baking', label: 'Baking', icon: '🧁' }, { id: 'canned', label: 'Canned food', icon: '🥫' }, { id: 'k1', label: '宠物', icon: '🐾' }]).map(x => [x.id, x.label, x.icon])"),
+    [['fresh', 'Fresh meat & eggs', '🥩'], ['dairy', 'Dairy & soy', '🥛'], ['veg', 'Vegetables', '🥬'], ['fruit', 'Fruits', '🍎'], ['staples', 'Grains, oil & seasoning', '🧁'], ['instant', 'Frozen & instant food', '🧊'], ['snacks', 'Snacks & drinks', '🍿'], ['canned', 'Canned & pickled food', '🥫'], ['nonfood', 'Non-food & other', '🧽'], ['k1', '宠物', '🐾'], ['other', 'Other', '📦']]);
+  eq('pantry categories: merged old groups upgrade standard names, custom names stay, symbols are kept',
+    ev("normalizePantryCategories([{ id: 'fruit_veg', label: 'Fruit & vegetables', icon: '🥕' }, { id: 'dairy', label: '牛奶与奶酪', icon: '🧀' }, { id: 'pasta_rice', label: 'Pasta, rice & co.', icon: '🍝' }, { id: 'frozen', label: '冷冻', icon: '🧊' }, { id: 'toiletries', label: 'Drugstore & hygiene', icon: '🧴' }, { id: 'custom', label: '烘焙', icon: '🍞' }]).filter(x => ['fruit', 'dairy', 'staples', 'instant', 'nonfood', 'custom'].includes(x.id)).map(x => [x.id, x.label, x.icon])"),
+    [['dairy', '牛奶与奶酪', '🧀'], ['fruit', 'Fruits', '🥕'], ['staples', 'Grains, oil & seasoning', '🍝'], ['instant', '冷冻', '🧊'], ['nonfood', 'Non-food & other', '🧴'], ['custom', '烘焙', '🍞']]);
 })();
 
 r.info(count + ' assertions in 8 frontend files');

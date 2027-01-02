@@ -59,20 +59,16 @@ const PANTRY_REF_ROWS = [
   [['咖啡', '茶叶', '茶', 'kaffee', 'kaffeebohnen', 'tee', 'coffee', 'tea'], '', '', '6-12m'],
 ];
 
-// Fallback by pantry category: [fridge, freezer, room] in the same code format; missing = no hint.
+// Fallback by pantry category (standard groups since 3.0.7): [fridge, freezer, room] in the same code format; missing = no hint.
 const PANTRY_REF_CATS = {
-  fruit_veg: ['3-7d', '8-12m', ''],
+  fresh: ['1-3d', '3-6m', ''],
   dairy: ['3-7d', '1-3m', ''],
-  meat_fish: ['1-3d', '3-6m', ''],
-  bread: ['', '2-3m', '2-3d'],
-  pasta_rice: ['', '', '6-12m'],
+  veg: ['3-7d', '8-12m', ''],
+  fruit: ['3-7d', '8-12m', ''],
+  staples: ['', '', '6-12m'],
+  instant: ['', '2-6m', ''],
+  snacks: ['', '', '3-6m'],
   canned: ['', '', '1-2y'],
-  baking: ['', '', '3-6m'],
-  spices: ['', '', '6-12m'],
-  breakfast: ['', '', '3-6m'],
-  sweets: ['', '', '3-6m'],
-  drinks: ['', '', '3-6m'],
-  frozen: ['', '2-6m', ''],
 };
 
 function pantryRefFor(name) {
@@ -90,8 +86,9 @@ function pantryRefForCategory(catId) {
 }
 // Name first, then the category; non-food categories never get a hint.
 function pantryRefLookup(name, catId) {
-  const cat = String(catId || '');
-  if (cat === 'toiletries' || cat === 'household') return null;
+  const raw = String(catId || '');
+  const cat = (typeof PINN_VOCAB !== 'undefined' && PINN_VOCAB && PINN_VOCAB.value) ? PINN_VOCAB.value('pantryCategory', raw) : raw;
+  if (cat === 'nonfood' || cat === 'toiletries' || cat === 'household' || cat === 'other') return null;
   return pantryRefFor(name) || (String(name || '').trim() ? pantryRefForCategory(cat) : null);
 }
 // Which reference column belongs to a storage location of the pantry.

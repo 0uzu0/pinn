@@ -255,9 +255,9 @@ function manualItemQtyNote(it) {
    always takes precedence and is remembered for the next shopping trip. The order
    (e.g. how the shop is laid out) is set by the family under Settings → Shopping. */
 const SHOPPING_CATEGORIES = PANTRY_DEFAULT_CATEGORIES;
-// With equally long matches the earlier category in this list wins
-const SHOPPING_CATEGORY_PRIORITY = ['frozen', 'toiletries', 'household', 'drinks', 'canned', 'meat_fish', 'dairy', 'bread', 'baking', 'breakfast', 'sweets', 'spices', 'pasta_rice', 'fruit_veg'];
-function shoppingCategoryById(id) { return SHOPPING_CATEGORIES.find(c => c.id === id) || null; }
+// With equally long matches the earlier category in this list wins (standard pantry groups since 3.0.7)
+const SHOPPING_CATEGORY_PRIORITY = ['instant', 'nonfood', 'snacks', 'canned', 'fresh', 'dairy', 'staples', 'veg', 'fruit'];
+function shoppingCategoryById(id) { id = PINN_VOCAB.value('pantryCategory', id); return SHOPPING_CATEGORIES.find(c => c.id === id) || null; }
 // Same spelling on both sides: lower case, straight apostrophes, no accents ("crème" = "creme", "İ" = "i")
 function shoppingFoldWord(text) {
   return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
@@ -296,7 +296,8 @@ function shoppingAutoCategory(name) {
 }// Category the family chose for an item of this name ('' = none, detected automatically)
 function shoppingRememberedCategory(name) {
   const h = shoppingHistory.find(x => x.id === shoppingHistoryKey(name || ''));
-  return h && h.cat && shoppingCategoryById(h.cat) ? h.cat : '';
+  const cat = h && h.cat ? shoppingCategoryById(h.cat) : null;
+  return cat ? cat.id : '';
 }
 // Category of a recipe ingredient (since 2.0.6): chosen by the family > detected automatically
 function shoppingRecipeCategory(item) {
@@ -305,9 +306,10 @@ function shoppingRecipeCategory(item) {
 }
 // Category of an own entry: chosen by the user > pantry item > detected automatically
 function shoppingItemCategory(it) {
-  if (it && it.cat && shoppingCategoryById(it.cat)) return it.cat;
+  if (it && it.cat) { const own = shoppingCategoryById(it.cat); if (own) return own.id; }
   const p = it && it.pantryId && typeof pantryItems !== 'undefined' ? pantryItems.find(x => x.id === it.pantryId) : null;
-  if (p && p.category && shoppingCategoryById(p.category)) return p.category;
+  const fromPantry = p && p.category ? shoppingCategoryById(p.category) : null;
+  if (fromPantry) return fromPantry.id;
   return shoppingAutoCategory(it ? it.name : '');
 }
 // Order of the categories of ONE shop (field catOrder of the list, since 2.2.0), [] = the shop follows the family's order
@@ -320,7 +322,7 @@ function shoppingListCategoryOrder(listId) {
 function shoppingCategoriesOrdered(listId, own) {
   const ids = SHOPPING_CATEGORIES.map(c => c.id);
   const shop = Array.isArray(own) && own.length ? own : shoppingListCategoryOrder(listId);
-  const order = (shop.length ? shop : shoppingCategoryOrder || []).filter((id, i, arr) => ids.includes(id) && arr.indexOf(id) === i);
+  const order = (shop.length ? shop : shoppingCategoryOrder || []).map(id => PINN_VOCAB.value('pantryCategory', id)).filter((id, i, arr) => ids.includes(id) && arr.indexOf(id) === i);
   ids.forEach(id => { if (!order.includes(id)) order.push(id); });
   return order.map(shoppingCategoryById);
 }

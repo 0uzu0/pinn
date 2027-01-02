@@ -75,18 +75,25 @@ function applyFamilyData(data) {
   tasks = data.tasks || [];
   shoppingItems = Array.isArray(data.shoppingItems) ? data.shoppingItems : [];
   shoppingHistory = Array.isArray(data.shoppingHistory) ? data.shoppingHistory : [];
+  // Pantry/shopping categories grouped since 3.0.7: former IDs lead to their group
+  const pv = (typeof PINN_VOCAB !== 'undefined' && PINN_VOCAB && PINN_VOCAB.value) ? (k, v) => PINN_VOCAB.value(k, v) : (k, v) => v;
+  shoppingItems.forEach(it => { if (it && it.cat) it.cat = pv('pantryCategory', it.cat); });
+  shoppingHistory.forEach(h => { if (h && h.cat) h.cat = pv('pantryCategory', h.cat); });
   shoppingLists = Array.isArray(data.shoppingLists) ? data.shoppingLists.filter(l => l && l.id && l.id !== SHOPPING_MEAL_LIST_ID && l.id !== 'essensplanung') : [];
+  shoppingLists.forEach(l => { if (Array.isArray(l.catOrder)) l.catOrder = l.catOrder.map(id => pv('pantryCategory', id)).filter((id, i, a) => a.indexOf(id) === i); });
   shoppingTransferred = Array.isArray(data.shoppingTransferred) ? data.shoppingTransferred.filter(x => x && x.id) : [];
   shoppingPlans = Array.isArray(data.shoppingPlans) ? data.shoppingPlans.filter(x => x && x.id && Array.isArray(x.listIds)) : [];
   shoppingListOrder = Array.isArray(data.shoppingListOrder) ? data.shoppingListOrder.filter(x => typeof x === 'string' && x) : [];
   shoppingMealTarget = normalizeShoppingMealTarget(data.shoppingMealTarget);
   shoppingIngredientRules = normalizeShoppingIngredientRules(data.shoppingIngredientRules);
   shoppingCategoryOrder = Array.isArray(data.shoppingCategoryOrder) ? data.shoppingCategoryOrder.filter(x => typeof x === 'string' && x) : [];
+  shoppingCategoryOrder = shoppingCategoryOrder.map(id => pv('pantryCategory', id)).filter((id, i, a) => a.indexOf(id) === i);
   shoppingReceiptRules = Array.isArray(data.shoppingReceiptRules) ? data.shoppingReceiptRules.filter(x => x && typeof x.k === 'string') : [];
   shoppingReceipts = Array.isArray(data.shoppingReceipts) ? data.shoppingReceipts.filter(x => x && x.id && Array.isArray(x.items)) : [];
   shoppingPrices = Array.isArray(data.shoppingPrices) ? data.shoppingPrices.filter(x => x && x.k && Number(x.p) > 0) : [];
   pantryItems = Array.isArray(data.pantryItems) ? data.pantryItems.filter(x => x && x.id && x.name) : [];
-  pantryCategories = (Array.isArray(data.pantryCategories) && data.pantryCategories.length) ? data.pantryCategories.filter(x => x && x.id) : PANTRY_DEFAULT_CATEGORIES.map(c => ({ ...c }));
+  pantryItems.forEach(p => { p.category = pv('pantryCategory', p.category); });
+  pantryCategories = normalizePantryCategories(data.pantryCategories);
   pantryLocations = (Array.isArray(data.pantryLocations) && data.pantryLocations.length) ? data.pantryLocations.filter(x => x && x.id) : PANTRY_DEFAULT_LOCATIONS.map(c => ({ ...c }));
   pantrySettings = normalizePantrySettings(data.pantrySettings);
   // board (add-on "board" since 1.172.0): the notes stay in the family data - the add-on brings them into shape, without it they stay as they are

@@ -34,12 +34,12 @@ function openExpenseModal({ expense = null, recurring = null, asRecurring = fals
   editingRecurringId = recurring ? recurring.id : null;
   const isRec = !!recurring || asRecurring;
   const src = expense || recurring || preset || {};
-  expenseModalCategory = src.category || finDefaultExpenseCategory();
+  expenseModalCategory = PINN_VOCAB.value('finCategory', src.category) || finDefaultExpenseCategory();
   expenseCategoryTouched = !!(expense || recurring || (preset && preset.category));
   expenseModalLink = src.link || '';
   expenseLinkAuto = false;
   // Savings: assign older entries without assignment to a position by name/ISIN, as in the evaluation
-  if ((src.category || '') === FIN_SAVINGS_CATEGORY) expenseModalLink = finResolveSavingsLink({ link: expenseModalLink, title: src.title || '', note: src.note || '' });
+  if (PINN_VOCAB.value('finCategory', src.category) === FIN_SAVINGS_CATEGORY) expenseModalLink = finResolveSavingsLink({ link: expenseModalLink, title: src.title || '', note: src.note || '' });
   expenseLinkTouched = /^spar:/.test(expenseModalLink);
   expenseDepotTouched = /^(spar|depot):/.test(expenseModalLink);
   expenseModalMode = { recurring: !!recurring, existing: !!expense, asRecurring: !!asRecurring };
@@ -182,7 +182,7 @@ function updateExpenseSignUi() {
     const incomeCat = finDefaultIncomeCategory();
     let want = expenseModalCategory;
     if (income && incomeCat) want = incomeCat;
-    else if (!income && expenseModalCategory === FIN_INCOME_CATEGORY) want = finDefaultExpenseCategory();
+    else if (!income && (expenseModalCategory === FIN_INCOME_CATEGORY || finIsIncomeCategory(expenseModalCategory))) want = finDefaultExpenseCategory();
     if (want !== expenseModalCategory) {
       expenseModalCategory = want;
       renderFinCategoryPicker('expenseCategoryPicker', expenseModalCategory, finOnExpenseCategoryPicked);

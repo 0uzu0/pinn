@@ -897,7 +897,7 @@ closeShoppingPlanDone();
 });
  
 let checkoutListId = null;
-let checkoutCategory = 'groceries';
+let checkoutCategory = 'food';
 function openShoppingCheckout(listId) {
 checkoutListId = listId;
 const list = getShoppingList(listId);
@@ -4146,7 +4146,7 @@ vtCatDraft = null;
 }
 function renderContractCategoryEditor() {
 const wrap = document.getElementById('contractCategoryEditor');
-const finCats = finance.categories.filter(c => c.id !== FIN_INCOME_CATEGORY && c.id !== FIN_SAVINGS_CATEGORY);
+const finCats = finance.categories.filter(c => !c.income && c.id !== FIN_SAVINGS_CATEGORY);
 wrap.innerHTML = vtCatDraft.map((c, i) => `
     <div class="rounded-xl border border-ink/10 p-2" data-idx="${i}">
       <div class="flex items-center gap-2">
@@ -4453,7 +4453,7 @@ vtSet('cfAmount', rec ? euroInputValue(finRecurringAmountFor(rec, today)) : '');
 vtSet('cfInterval', rec ? finRecInterval(rec) : 'monthly');
 vtSet('cfCostStart', rec ? (finRecStart(rec) || today) : (vtIsIso(c.start) && c.start > today ? c.start : today));
 fillFinPaidBySelect('cfPaidBy', rec ? rec.paidBy : (currentMember() ? currentMember().id : ''));
-vtFillFinCatSelect(rec ? rec.category : (vtCategory(vtDraftCategory).finCat || 'subscriptions'));
+vtFillFinCatSelect(rec ? rec.category : (vtCategory(vtDraftCategory).finCat || 'telecom'));
 vtFinCatTouched = !!rec;
 vtFillLinkRecSelect(contract);
 
@@ -4539,7 +4539,7 @@ if (fc && finance.categories.some(k => k.id === fc)) vtSet('cfFinCat', fc);
 }
 function vtFillFinCatSelect(selected) {
 const sel = document.getElementById('cfFinCat');
-const cats = finActiveCategories().filter(c => c.id !== FIN_INCOME_CATEGORY && c.id !== FIN_SAVINGS_CATEGORY);
+const cats = finActiveCategories().filter(c => !c.income && c.id !== FIN_SAVINGS_CATEGORY);
 const cur = finCategory(selected);
 if (cur && !cats.some(c => c.id === cur.id)) cats.push(cur);
 sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml((c.icon ? c.icon + ' ' : '') + i18nT(c.label))}</option>`).join('');
@@ -4959,7 +4959,9 @@ const idx = cats.findIndex(c => c.id === 'other');
 if (idx >= 0) cats.splice(idx, 0, { ...ab }); else cats.push({ ...ab });
 }
 
-cats.forEach(c => { if ((c.id === 'energy' || c.id === 'housing') && c.finCat === 'household') c.finCat = 'housing'; });
+
+cats.forEach(c => { if (c.finCat) c.finCat = PINN_VOCAB.value('finCategory', c.finCat); });
+cats.forEach(c => { if ((c.id === 'energy' || c.id === 'housing') && (c.finCat === 'household' || c.finCat === 'home_daily')) c.finCat = 'fixed'; });
 return catIconUpgrade(cats, CAT_ICON_UPGRADE.vt);
 }
 function vtCategories() { return (finance && Array.isArray(finance.contractCategories) && finance.contractCategories.length) ? finance.contractCategories : VT_DEFAULT_CATEGORIES; }
@@ -5046,7 +5048,7 @@ return out.sort((a, b) => a.date.localeCompare(b.date));
 function vtUnlinkedRecurring() {
 const today = finTodayIso();
 return finance.recurring.filter(r => !r.allowanceFor && !(r.contract && vtContract(r.contract))
-&& r.category !== FIN_SAVINGS_CATEGORY && r.category !== FIN_INCOME_CATEGORY
+&& r.category !== FIN_SAVINGS_CATEGORY && !finIsIncomeCategory(r.category)
 && finRecIsRunning(r, today) && finRecurringAmountFor(r, today) > 0);
 }
 function vtReminderTargetsLabel(c) {

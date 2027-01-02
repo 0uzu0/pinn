@@ -921,72 +921,45 @@ const ALL_MENU_TABS = [
 
 
 
+
 const FIN_DEFAULT_CATEGORIES = [
-{ id: 'groceries', label: 'Groceries', icon: '🥬', color: '#5E8C31' },
-{ id: 'fruits', label: 'Fruits', icon: '🍎', color: '#E0533D' },
-{ id: 'staples', label: 'Staple foods', icon: '🍚', color: '#C9A227' },
-{ id: 'snacks', label: 'Snack foods', icon: '🍿', color: '#EAAC8B' },
-{ id: 'drinks', label: 'Beverages', icon: '🥤', color: '#2F8F9D' },
-{ id: 'dining_out', label: 'Eating out', icon: '🍜', color: '#B5543C' },
-{ id: 'household', label: 'Household & living', icon: '🧺', color: '#3B7EA1' },
-{ id: 'drugstore', label: 'Personal care', icon: '🧴', color: '#8E6BBF' },
-{ id: 'clothing', label: 'Clothing', icon: '👕', color: '#C0567A' },
-{ id: 'diy', label: 'Home & DIY', icon: '🛠️', color: '#D9822B' },
-{ id: 'housing', label: 'Housing & utilities', icon: '🏠', color: '#7A6F5A' },
+{ id: 'food', label: 'Food & dining', icon: '🍚', color: '#C8553D' },
+{ id: 'home_daily', label: 'Home & daily', icon: '🧺', color: '#3B7EA1' },
 { id: 'transport', label: 'Transport', icon: '🚗', color: '#5C6B7A' },
-{ id: 'subscriptions', label: 'Phone & subscriptions', icon: '📱', color: '#546E7A' },
+{ id: 'telecom', label: 'Phone & digital', icon: '📱', color: '#546E7A' },
+{ id: 'clothing', label: 'Clothing & beauty', icon: '👕', color: '#C0567A' },
 { id: 'health', label: 'Health', icon: '🩺', color: '#2A9D8F' },
-{ id: 'education', label: 'Education', icon: '📚', color: '#6D597A' },
-{ id: 'leisure', label: 'Leisure', icon: '🎉', color: '#D4A017' },
-{ id: 'gifts', label: 'Gifts', icon: '🎁', color: '#9C4DCC' },
-{ id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
-{ id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5' },
+{ id: 'learning', label: 'Learning & leisure', icon: '🎮', color: '#6D597A' },
+{ id: 'social', label: 'Gifts & social', icon: '🎁', color: '#9C4DCC' },
+{ id: 'fixed', label: 'Fixed costs', icon: '🏠', color: '#8C6D46' },
 { id: 'savings', label: 'Savings', icon: '🐷', color: '#E07AA0' },
-{ id: 'income', label: 'Income', icon: '💰', color: '#2F9E5B' },
-{ id: 'other', label: 'Other', icon: '📦', color: '#9A9A9A' },
+{ id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
+{ id: 'salary', label: 'Salary', icon: '💼', color: '#2F9E5B', income: true },
+{ id: 'subsidy', label: 'Subsidies', icon: '🧧', color: '#D9534F', income: true },
+{ id: 'investment_income', label: 'Investment income', icon: '📈', color: '#3D9970', income: true },
+{ id: 'other_income', label: 'Other income', icon: '💰', color: '#5FA777', income: true },
+{ id: 'other', label: 'Other miscellaneous', icon: '📦', color: '#9A9A9A' },
 ];
 
 
-
-const FIN_OLD_CAT_LABELS = {
-groceries: ['Lebensmittel', 'Groceries', '食品杂货'],
-drugstore: ['Drogerie', 'Drugstore', '药妆店'],
-diy: ['Baumarkt', 'DIY store', '五金建材店'],
-household: ['Haushalt & Wohnen', 'Household & living', '家务与生活'],
-clothing: ['Kleidung', 'Clothing', '衣物'],
-health: ['Gesundheit', 'Health', '健康'],
-transport: ['Auto & Mobilität', 'Car & mobility', '汽车与出行'],
-dining_out: ['Essen gehen', 'Eating out', '外出就餐'],
-leisure: ['Freizeit', 'Leisure', '休闲'],
-gifts: ['Geschenke', 'Gifts', '礼物'],
-subscriptions: ['Abos & Verträge', 'Subscriptions & contracts', '订阅与合同'],
-};
-
-const FIN_OLD_CAT_ICONS = {
-groceries: ['🛒'], diy: ['🔨'], household: ['🏠'], dining_out: ['🍕'], subscriptions: ['📺'],
-};
-
-function finUpgradeCategoryDefaults(cats) {
+function upgradeCategoryDefaults(cats, defaults) {
 cats.forEach(c => {
-const d = FIN_DEFAULT_CATEGORIES.find(x => x.id === c.id);
-if (!d) return;
-const old = FIN_OLD_CAT_LABELS[c.id];
-if (!old || old.indexOf(String(c.label || '').trim()) < 0) return;
-c.label = d.label;
-const icons = FIN_OLD_CAT_ICONS[c.id] || [];
-if (icons.indexOf(c.icon) >= 0) c.icon = d.icon;
+const d = defaults.find(x => x.id === c.id);
+const k = d && typeof stdNameKey === 'function' ? stdNameKey(String(c.label || '').trim()) : '';
+if (k && /^std\.(finCat|pantryCat|recipeCat)\./.test(k)) c.label = d.label;
 });
 return cats;
 }
+function finUpgradeCategoryDefaults(cats) { return upgradeCategoryDefaults(cats, FIN_DEFAULT_CATEGORIES); }
 
-function finCategoriesInOrder(cats) {
+function categoriesInOrder(cats, defaults) {
 const rank = c => {
-const i = FIN_DEFAULT_CATEGORIES.findIndex(d => d.id === c.id);
-if (i < 0) return FIN_DEFAULT_CATEGORIES.length - 1;
-return c.id === 'other' ? FIN_DEFAULT_CATEGORIES.length : i;
+const i = defaults.findIndex(d => d.id === c.id);
+return i < 0 ? defaults.length - 1 : (c.id === 'other' ? defaults.length : i);
 };
 return cats.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i).map(x => x.c);
 }
+function finCategoriesInOrder(cats) { return categoriesInOrder(cats, FIN_DEFAULT_CATEGORIES); }
 
 
 const CAT_ICON_UPGRADE = {
@@ -999,54 +972,69 @@ return cats;
 }
 
 const VT_DEFAULT_CATEGORIES = [
-{ id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5', finCat: 'insurance' },
-{ id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'housing' },
-{ id: 'internet', label: 'Internet & phone', icon: '🌐', color: '#3B7EA1', finCat: 'subscriptions' },
-{ id: 'mobile', label: 'Mobile phone', icon: '📱', color: '#5C6B7A', finCat: 'subscriptions' },
-{ id: 'streaming', label: 'Streaming & subscriptions', icon: '📺', color: '#9C4DCC', finCat: 'subscriptions' },
-{ id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'housing' },
+{ id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5', finCat: 'fixed' },
+{ id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'fixed' },
+{ id: 'internet', label: 'Internet & phone', icon: '🌐', color: '#3B7EA1', finCat: 'telecom' },
+{ id: 'mobile', label: 'Mobile phone', icon: '📱', color: '#5C6B7A', finCat: 'telecom' },
+{ id: 'streaming', label: 'Streaming & subscriptions', icon: '📺', color: '#9C4DCC', finCat: 'telecom' },
+{ id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'fixed' },
 { id: 'car', label: 'Car & mobility', icon: '🚗', color: '#546E7A', finCat: 'transport' },
-{ id: 'leisure', label: 'Sport & leisure', icon: '🎉', color: '#D4A017', finCat: 'leisure' },
-{ id: 'loans', label: 'Loans & financing', icon: '🏦', color: '#B5543C', finCat: 'other' },
-{ id: 'press', label: 'Newspapers & magazines', icon: '📰', color: '#8E6BBF', finCat: 'subscriptions' },
+{ id: 'leisure', label: 'Sport & leisure', icon: '🎉', color: '#D4A017', finCat: 'learning' },
+{ id: 'loans', label: 'Loans & financing', icon: '🏦', color: '#B5543C', finCat: 'fixed' },
+{ id: 'press', label: 'Newspapers & magazines', icon: '📰', color: '#8E6BBF', finCat: 'telecom' },
 { id: 'taxes', label: 'Taxes & charges', icon: '🏛️', color: '#7A6F5A', finCat: 'other' },
 { id: 'other', label: 'Other', icon: '📦', color: '#9A9A9A', finCat: 'other' },
 ];
 
-const FIN_INCOME_CATEGORY = 'income';
+
+const FIN_INCOME_CATEGORY = 'salary';
 const FIN_MAIN_DEPOT = 'main'; 
 
 const FIN_CUSTOM_PALETTE = ['#E07A5F', '#3D5A80', '#81B29A', '#F2CC8F', '#6D597A', '#B56576', '#355070', '#EAAC8B'];
 
 const FIN_STORE_CATEGORY = {
-sam: 'groceries', hema: 'groceries', yonghui: 'groceries', rtmart: 'groceries', walmart: 'groceries',
-costco: 'groceries', suguo: 'groceries', fruits: 'fruits', lawson: 'groceries', familymart: 'groceries',
-jd: 'groceries', tmall: 'groceries', meituan: 'groceries', dingdong: 'groceries', pdd: 'groceries',
-watsons: 'drugstore', miniso: 'household', ikea: 'diy', hardware: 'diy',
-rewe: 'groceries', edeka: 'groceries', aldisued: 'groceries', aldinord: 'groceries', lidl: 'groceries',
-kaufland: 'groceries', netto: 'groceries', penny: 'groceries', tegut: 'groceries', globus: 'groceries',
-norma: 'groceries', metro: 'groceries', bakery: 'staples', butcher: 'groceries', market: 'groceries',
-drinks_market: 'drinks', dm: 'drugstore', rossmann: 'drugstore', mueller: 'drugstore', obi: 'diy',
-hornbach: 'diy', bauhaus: 'diy', pharmacy: 'health', custom: 'other',
+sam: 'food', hema: 'food', yonghui: 'food', rtmart: 'food', walmart: 'food',
+costco: 'food', suguo: 'food', fruits: 'food', lawson: 'food', familymart: 'food',
+jd: 'food', tmall: 'food', meituan: 'food', dingdong: 'food', pdd: 'food',
+watsons: 'clothing', miniso: 'home_daily', ikea: 'home_daily', hardware: 'home_daily',
+rewe: 'food', edeka: 'food', aldisued: 'food', aldinord: 'food', lidl: 'food',
+kaufland: 'food', netto: 'food', penny: 'food', tegut: 'food', globus: 'food',
+norma: 'food', metro: 'food', bakery: 'food', butcher: 'food', market: 'food',
+drinks_market: 'food', dm: 'clothing', rossmann: 'clothing', mueller: 'clothing', obi: 'home_daily',
+hornbach: 'home_daily', bauhaus: 'home_daily', pharmacy: 'health', custom: 'other',
 };
 
 const PANTRY_DEFAULT_CATEGORIES = [
-{ id: 'fruit_veg', label: 'Fruit & vegetables', icon: '🥕' },
-{ id: 'dairy', label: 'Milk & cheese', icon: '🧀' },
-{ id: 'meat_fish', label: 'Meat & fish', icon: '🥩' },
-{ id: 'bread', label: 'Bread & baked goods', icon: '🍞' },
-{ id: 'pasta_rice', label: 'Pasta, rice & co.', icon: '🍝' },
-{ id: 'canned', label: 'Canned food', icon: '🥫' },
-{ id: 'baking', label: 'Baking', icon: '🧁' },
-{ id: 'spices', label: 'Spices & oils', icon: '🧂' },
-{ id: 'breakfast', label: 'Breakfast', icon: '🥣' },
-{ id: 'sweets', label: 'Sweets & snacks', icon: '🍫' },
-{ id: 'drinks', label: 'Drinks', icon: '🥤' },
-{ id: 'frozen', label: 'Frozen', icon: '🧊' },
-{ id: 'toiletries', label: 'Drugstore & hygiene', icon: '🧴' },
-{ id: 'household', label: 'Household & cleaning', icon: '🧽' },
+{ id: 'fresh', label: 'Fresh meat & eggs', icon: '🥩' },
+{ id: 'dairy', label: 'Dairy & soy', icon: '🥛' },
+{ id: 'veg', label: 'Vegetables', icon: '🥬' },
+{ id: 'fruit', label: 'Fruits', icon: '🍎' },
+{ id: 'staples', label: 'Grains, oil & seasoning', icon: '🌾' },
+{ id: 'instant', label: 'Frozen & instant food', icon: '🧊' },
+{ id: 'snacks', label: 'Snacks & drinks', icon: '🍿' },
+{ id: 'canned', label: 'Canned & pickled food', icon: '🥫' },
+{ id: 'nonfood', label: 'Non-food & other', icon: '🧴' },
 { id: 'other', label: 'Other', icon: '📦' },
 ];
+function pantryUpgradeCategoryDefaults(cats) { return upgradeCategoryDefaults(cats, PANTRY_DEFAULT_CATEGORIES); }
+function pantryCategoriesInOrder(cats) { return categoriesInOrder(cats, PANTRY_DEFAULT_CATEGORIES); }
+
+function normalizePantryCategories(list) {
+const src = (Array.isArray(list) && list.length) ? list.filter(c => c && c.id) : PANTRY_DEFAULT_CATEGORIES;
+const cats = [];
+src.forEach(c => {
+const id = PINN_VOCAB.value('pantryCategory', c.id);
+if (!cats.some(x => x.id === id)) cats.push({ ...c, id });
+});
+pantryUpgradeCategoryDefaults(cats);
+PANTRY_DEFAULT_CATEGORIES.forEach(d => {
+if (cats.some(c => c.id === d.id)) return;
+const nc = { ...d };
+const idx = cats.findIndex(c => c.id === 'other');
+if (idx >= 0 && d.id !== 'other') cats.splice(idx, 0, nc); else cats.push(nc);
+});
+return pantryCategoriesInOrder(cats);
+}
 const PANTRY_DEFAULT_LOCATIONS = [
 { id: 'fridge', label: 'Fridge', icon: '❄️' },
 { id: 'freezer', label: 'Freezer', icon: '🧊' },
@@ -1605,18 +1593,25 @@ recipeMeta = isObj(data.recipeMeta) ? data.recipeMeta : {};
 tasks = data.tasks || [];
 shoppingItems = Array.isArray(data.shoppingItems) ? data.shoppingItems : [];
 shoppingHistory = Array.isArray(data.shoppingHistory) ? data.shoppingHistory : [];
+
+const pv = (typeof PINN_VOCAB !== 'undefined' && PINN_VOCAB && PINN_VOCAB.value) ? (k, v) => PINN_VOCAB.value(k, v) : (k, v) => v;
+shoppingItems.forEach(it => { if (it && it.cat) it.cat = pv('pantryCategory', it.cat); });
+shoppingHistory.forEach(h => { if (h && h.cat) h.cat = pv('pantryCategory', h.cat); });
 shoppingLists = Array.isArray(data.shoppingLists) ? data.shoppingLists.filter(l => l && l.id && l.id !== SHOPPING_MEAL_LIST_ID && l.id !== 'essensplanung') : [];
+shoppingLists.forEach(l => { if (Array.isArray(l.catOrder)) l.catOrder = l.catOrder.map(id => pv('pantryCategory', id)).filter((id, i, a) => a.indexOf(id) === i); });
 shoppingTransferred = Array.isArray(data.shoppingTransferred) ? data.shoppingTransferred.filter(x => x && x.id) : [];
 shoppingPlans = Array.isArray(data.shoppingPlans) ? data.shoppingPlans.filter(x => x && x.id && Array.isArray(x.listIds)) : [];
 shoppingListOrder = Array.isArray(data.shoppingListOrder) ? data.shoppingListOrder.filter(x => typeof x === 'string' && x) : [];
 shoppingMealTarget = normalizeShoppingMealTarget(data.shoppingMealTarget);
 shoppingIngredientRules = normalizeShoppingIngredientRules(data.shoppingIngredientRules);
 shoppingCategoryOrder = Array.isArray(data.shoppingCategoryOrder) ? data.shoppingCategoryOrder.filter(x => typeof x === 'string' && x) : [];
+shoppingCategoryOrder = shoppingCategoryOrder.map(id => pv('pantryCategory', id)).filter((id, i, a) => a.indexOf(id) === i);
 shoppingReceiptRules = Array.isArray(data.shoppingReceiptRules) ? data.shoppingReceiptRules.filter(x => x && typeof x.k === 'string') : [];
 shoppingReceipts = Array.isArray(data.shoppingReceipts) ? data.shoppingReceipts.filter(x => x && x.id && Array.isArray(x.items)) : [];
 shoppingPrices = Array.isArray(data.shoppingPrices) ? data.shoppingPrices.filter(x => x && x.k && Number(x.p) > 0) : [];
 pantryItems = Array.isArray(data.pantryItems) ? data.pantryItems.filter(x => x && x.id && x.name) : [];
-pantryCategories = (Array.isArray(data.pantryCategories) && data.pantryCategories.length) ? data.pantryCategories.filter(x => x && x.id) : PANTRY_DEFAULT_CATEGORIES.map(c => ({ ...c }));
+pantryItems.forEach(p => { p.category = pv('pantryCategory', p.category); });
+pantryCategories = normalizePantryCategories(data.pantryCategories);
 pantryLocations = (Array.isArray(data.pantryLocations) && data.pantryLocations.length) ? data.pantryLocations.filter(x => x && x.id) : PANTRY_DEFAULT_LOCATIONS.map(c => ({ ...c }));
 pantrySettings = normalizePantrySettings(data.pantrySettings);
 
@@ -2203,7 +2198,6 @@ const STD_NAME_KEYS_EN = {
 
 
 'Groceries': 'std.finCat.groceries',
-'Fruits': 'std.finCat.fruits',
 'Staple foods': 'std.finCat.staples',
 'Snack foods': 'std.finCat.snacks',
 'Beverages': 'std.finCat.drinks',
@@ -2229,6 +2223,19 @@ const STD_NAME_KEYS_EN = {
 'Housing & utilities': 'std.finCat.housing',
 'Education': 'std.finCat.education',
 
+'Food & dining': 'std.finCat.food',
+'Home & daily': 'std.finCat.homeDaily',
+'Phone & digital': 'std.finCat.telecom',
+'Clothing & beauty': 'std.finCat.clothingBeauty',
+'Learning & leisure': 'std.finCat.learning',
+'Gifts & social': 'std.finCat.social',
+'Fixed costs': 'std.finCat.fixed',
+'Salary': 'std.finCat.salary',
+'Subsidies': 'std.finCat.subsidy',
+'Investment income': 'std.finCat.investmentIncome',
+'Other income': 'std.finCat.otherIncome',
+'Other miscellaneous': 'std.finCat.otherMisc',
+
 'Electricity & gas': 'std.contractCat.energy',
 'Internet & phone': 'std.contractCat.internet',
 'Mobile phone': 'std.contractCat.mobile',
@@ -2251,6 +2258,16 @@ const STD_NAME_KEYS_EN = {
 'Frozen': 'std.pantryCat.frozen',
 'Drugstore & hygiene': 'std.pantryCat.toiletries',
 'Household & cleaning': 'std.pantryCat.household',
+
+'Fruits': 'std.pantryCat.fruit',
+'Fresh meat & eggs': 'std.pantryCat.fresh',
+'Dairy & soy': 'std.pantryCat.dairySoy',
+'Vegetables': 'std.pantryCat.veg',
+'Grains, oil & seasoning': 'std.pantryCat.staples',
+'Frozen & instant food': 'std.pantryCat.instant',
+'Snacks & drinks': 'std.pantryCat.snacks',
+'Canned & pickled food': 'std.pantryCat.canned',
+'Non-food & other': 'std.pantryCat.nonfood',
 'Fridge': 'std.place.fridge',
 'Freezer': 'std.place.freezer',
 'Pantry cupboard': 'std.place.cupboard',

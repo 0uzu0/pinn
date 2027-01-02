@@ -3513,10 +3513,16 @@ finDocType: { 'vertrag': 'contract', 'rechnung': 'invoice', 'beleg': 'receipt', 
 refPrefix: { 'vertrag': 'contract', 'ausgabe': 'expense', 'spar': 'position', 'kind': 'child', 'fahrzeug': 'vehicle',
 'haus': 'home' }, 
 
-finCategory: { 'lebensmittel': 'groceries', 'drogerie': 'drugstore', 'baumarkt': 'diy', 'haushalt': 'household',
-'kleidung': 'clothing', 'gesundheit': 'health', 'mobilitaet': 'transport', 'essen_gehen': 'dining_out',
-'freizeit': 'leisure', 'kinder': 'children', 'geschenke': 'gifts', 'abos': 'subscriptions', 'versicherungen': 'insurance',
-'sparen': 'savings', 'einkommen': 'income', 'sonstiges': 'other', 'ausgleich': 'settlement' },
+
+
+finCategory: { 'groceries': 'food', 'fruits': 'food', 'staples': 'food', 'snacks': 'food', 'drinks': 'food',
+'dining_out': 'food', 'household': 'home_daily', 'diy': 'home_daily', 'drugstore': 'clothing', 'housing': 'fixed',
+'subscriptions': 'telecom', 'education': 'learning', 'leisure': 'learning', 'gifts': 'social', 'insurance': 'fixed',
+'income': 'salary',
+'lebensmittel': 'food', 'drogerie': 'clothing', 'baumarkt': 'home_daily', 'haushalt': 'home_daily',
+'kleidung': 'clothing', 'gesundheit': 'health', 'mobilitaet': 'transport', 'essen_gehen': 'food',
+'freizeit': 'learning', 'kinder': 'children', 'geschenke': 'social', 'abos': 'telecom', 'versicherungen': 'fixed',
+'sparen': 'savings', 'einkommen': 'salary', 'sonstiges': 'other', 'ausgleich': 'settlement' },
 
 contractCategory: { 'versicherung': 'insurance', 'energie': 'energy', 'mobilfunk': 'mobile', 'wohnen': 'housing',
 'auto': 'car', 'freizeit': 'leisure', 'kredit': 'loans', 'zeitung': 'press', 'abgaben': 'taxes', 'sonstiges': 'other' },
@@ -3583,10 +3589,13 @@ listType: { 'einkauf': 'shopping', 'leihe': 'loans' },
 
 mealType: { 'fruehstueck': 'breakfast', 'mittag': 'lunch', 'abend': 'dinner' },
 
-pantryCategory: { 'obst_gemuese': 'fruit_veg', 'milch': 'dairy', 'fleisch_fisch': 'meat_fish', 'brot': 'bread',
-'nudeln_reis': 'pasta_rice', 'konserven': 'canned', 'backen': 'baking', 'gewuerze': 'spices', 'fruehstueck': 'breakfast',
-'suesses': 'sweets', 'getraenke': 'drinks', 'tiefkuehl': 'frozen', 'drogerie': 'toiletries', 'haushalt': 'household',
-'sonstiges': 'other' },
+
+pantryCategory: { 'fruit_veg': 'fruit', 'meat_fish': 'fresh', 'bread': 'staples', 'pasta_rice': 'staples', 'baking': 'staples',
+'spices': 'staples', 'breakfast': 'staples', 'sweets': 'snacks', 'drinks': 'snacks', 'frozen': 'instant',
+'toiletries': 'nonfood', 'household': 'nonfood',
+'obst_gemuese': 'fruit', 'milch': 'dairy', 'fleisch_fisch': 'fresh', 'brot': 'staples', 'nudeln_reis': 'staples',
+'konserven': 'canned', 'backen': 'staples', 'gewuerze': 'staples', 'fruehstueck': 'staples', 'suesses': 'snacks',
+'getraenke': 'snacks', 'tiefkuehl': 'instant', 'drogerie': 'nonfood', 'haushalt': 'nonfood', 'sonstiges': 'other' },
 
 pantryLocation: { 'kuehlschrank': 'fridge', 'gefrierschrank': 'freezer', 'vorratsschrank': 'cupboard', 'keller': 'cellar',
 'bad': 'bathroom', 'sonstiges': 'other' },

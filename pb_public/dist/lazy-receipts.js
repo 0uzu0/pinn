@@ -481,12 +481,12 @@ if (hits > n) { n = hits; best = l.id; }
 return best;
 }
 function kbGuessCategory(store) {
-if (!finance) return 'groceries';
+if (!finance) return 'food';
 const ok = id => finActiveCategories().some(c => c.id === id);
 const prev = expenses.find(a => a.store === store && a.category && ok(a.category));
 if (prev) return prev.category;
 
-const want = store === '名创优品' ? 'household' : (store === '宜家' ? 'diy' : (KB_DRUGSTORES.includes(store) ? 'drugstore' : 'groceries'));
+const want = (store === '名创优品' || store === '宜家') ? 'home_daily' : (KB_DRUGSTORES.includes(store) ? 'clothing' : 'food');
 return ok(want) ? want : finDefaultExpenseCategory();
 }
 function kbCanBook() {
@@ -577,7 +577,7 @@ const depSum = kbRound(deposits.reduce((a, x) => a + x.price, 0));
 const disSum = kbRound(discounts.reduce((a, x) => a + x.price, 0));
 const unsure = items.filter(x => !x.sure && !x.manual && (x.shopId || x.score)).length;
 const lists = [['', tk('kb.allLists')]].concat(allShoppingLists().map(l => [l.id, l.name || '']));
-const cats = finance ? finActiveCategories().filter(c => c.id !== FIN_INCOME_CATEGORY) : [];
+const cats = finance ? finActiveCategories().filter(c => !c.income) : [];
 const canBook = kbCanBook() && !r.booked;
 const hoursLeft = Math.max(1, Math.ceil((r.at + KB_HOURS * 3600000 - Date.now()) / 3600000));
 const html = `
@@ -679,7 +679,7 @@ const dep = kbRound(r.items.filter(x => x.kind === 'deposit').reduce((a, x) => a
 if (dep) lines.push(tk('kb.depositLine', { amount: fmtEur(dep) }));
 const id = newRecordId();
 finQueueSave({
-id, amount: r.total, date: r.date, category: r.category || 'groceries', title: tk('kb.expenseTitle', { store: r.store || tk('kb.receipt') }),
+id, amount: r.total, date: r.date, category: PINN_VOCAB.value('finCategory', r.category) || 'food', title: tk('kb.expenseTitle', { store: r.store || tk('kb.receipt') }),
 note: r.note || '', paidBy: r.paidBy || '', link: '', store: r.store || '', listId: r.listSel || '', items: lines,
 createdBy: (currentUser() && currentUser().id) || '', created: new Date().toISOString(),
 });

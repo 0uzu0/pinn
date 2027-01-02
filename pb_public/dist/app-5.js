@@ -3337,12 +3337,12 @@ editingExpenseId = expense ? expense.id : null;
 editingRecurringId = recurring ? recurring.id : null;
 const isRec = !!recurring || asRecurring;
 const src = expense || recurring || preset || {};
-expenseModalCategory = src.category || finDefaultExpenseCategory();
+expenseModalCategory = PINN_VOCAB.value('finCategory', src.category) || finDefaultExpenseCategory();
 expenseCategoryTouched = !!(expense || recurring || (preset && preset.category));
 expenseModalLink = src.link || '';
 expenseLinkAuto = false;
 
-if ((src.category || '') === FIN_SAVINGS_CATEGORY) expenseModalLink = finResolveSavingsLink({ link: expenseModalLink, title: src.title || '', note: src.note || '' });
+if (PINN_VOCAB.value('finCategory', src.category) === FIN_SAVINGS_CATEGORY) expenseModalLink = finResolveSavingsLink({ link: expenseModalLink, title: src.title || '', note: src.note || '' });
 expenseLinkTouched = /^spar:/.test(expenseModalLink);
 expenseDepotTouched = /^(spar|depot):/.test(expenseModalLink);
 expenseModalMode = { recurring: !!recurring, existing: !!expense, asRecurring: !!asRecurring };
@@ -3479,7 +3479,7 @@ if (!expenseCategoryTouched) {
 const incomeCat = finDefaultIncomeCategory();
 let want = expenseModalCategory;
 if (income && incomeCat) want = incomeCat;
-else if (!income && expenseModalCategory === FIN_INCOME_CATEGORY) want = finDefaultExpenseCategory();
+else if (!income && (expenseModalCategory === FIN_INCOME_CATEGORY || finIsIncomeCategory(expenseModalCategory))) want = finDefaultExpenseCategory();
 if (want !== expenseModalCategory) {
 expenseModalCategory = want;
 renderFinCategoryPicker('expenseCategoryPicker', expenseModalCategory, finOnExpenseCategoryPicked);
@@ -3909,12 +3909,25 @@ const d = defaultFinance();
 if (!f || typeof f !== 'object') return d;
 
 f = PINN_VOCAB.fundDataToNew(f);
-const cats = (Array.isArray(f.categories) && f.categories.length)
+let cats = (Array.isArray(f.categories) && f.categories.length)
 ? f.categories.filter(c => c && c.id).map(c => ({ ...c }))
-: d.categories;
+: d.categories.map(c => ({ ...c }));
 catIconUpgrade(cats, CAT_ICON_UPGRADE.fin);
 
+cats.forEach(c => { c.id = PINN_VOCAB.value('finCategory', c.id); });
+
 finUpgradeCategoryDefaults(cats);
+
+
+const mergedCats = [];
+cats.forEach(c => {
+const prev = mergedCats.find(x => x.id === c.id);
+if (!prev) { mergedCats.push(c); return; }
+if (c.active !== false) prev.active = true;
+const b = Number(c.budget);
+if (isFinite(b) && b > 0) prev.budget = Math.round(((Number(prev.budget) || 0) + b) * 100) / 100;
+});
+cats = mergedCats;
 
 
 FIN_DEFAULT_CATEGORIES.forEach(dc => {
@@ -3935,7 +3948,8 @@ return {
 budgetAdjust: (typeof f.budgetAdjust === 'number' && isFinite(f.budgetAdjust)) ? Math.round(f.budgetAdjust * 100) / 100 : 0,
 categories: finCategoriesInOrder(cats),
 depots,
-listCategories: (f.listCategories && typeof f.listCategories === 'object' && !Array.isArray(f.listCategories)) ? { ...f.listCategories } : {},
+listCategories: (f.listCategories && typeof f.listCategories === 'object' && !Array.isArray(f.listCategories))
+? Object.fromEntries(Object.entries(f.listCategories).map(([k, v]) => [k, PINN_VOCAB.value('finCategory', v) || v])) : {},
 recurring: Array.isArray(f.recurring) ? f.recurring.filter(r => r && r.id) : [],
 savingsGoals: Array.isArray(f.savingsGoals) ? f.savingsGoals.filter(g => g && g.id) : [],
 etfTrades: Array.isArray(f.etfTrades) ? f.etfTrades.filter(t => t && t.id && t.goal && t.date) : [],
@@ -3966,21 +3980,24 @@ function finActiveCategories() { return finance.categories.filter(c => c.active 
 function finIsIncome(e) { return (Number(e && e.amount) || 0) < 0; }
 function finDefaultExpenseCategory() {
 const act = finActiveCategories();
-if (act.some(c => c.id === 'groceries')) return 'groceries';
-const first = act.find(c => c.id !== FIN_INCOME_CATEGORY);
+if (act.some(c => c.id === 'food')) return 'food';
+const first = act.find(c => !c.income && c.id !== FIN_SAVINGS_CATEGORY);
 return first ? first.id : 'other';
 }
 function finDefaultIncomeCategory() {
-return finActiveCategories().some(c => c.id === FIN_INCOME_CATEGORY) ? FIN_INCOME_CATEGORY : null;
+const inc = finActiveCategories().find(c => c.income);
+return inc ? inc.id : null;
 }
+
+function finIsIncomeCategory(id) { return !!finCategory(id).income; }
 function finDefaultCategoryForList(listId) {
 const remembered = finance.listCategories[listId];
 if (remembered && finActiveCategories().some(c => c.id === remembered)) return remembered;
 const list = getShoppingList(listId);
 const byStore = list && list.store ? FIN_STORE_CATEGORY[list.store] : null;
-const wanted = byStore || 'groceries';
+const wanted = byStore || 'food';
 if (finActiveCategories().some(c => c.id === wanted)) return wanted;
-const first = finActiveCategories()[0];
+const first = finActiveCategories().find(c => !c.income);
 return first ? first.id : 'other';
 }
 function finBudgetFor(monthly, period) {
@@ -7252,7 +7269,7 @@ return out;
 return { found: false, offline: true };
 }
 }
-const PANTRY_CAT_LOCATION = { dairy: 'fridge', meat_fish: 'fridge', fruit_veg: 'fridge', frozen: 'freezer', toiletries: 'bathroom', household: 'other', drinks: 'cellar' };
+const PANTRY_CAT_LOCATION = { fresh: 'fridge', dairy: 'fridge', veg: 'fridge', fruit: 'fridge', instant: 'freezer', nonfood: 'bathroom', snacks: 'cellar' };
 function pantryGuessLocation(catId) {
 const want = PANTRY_CAT_LOCATION[PINN_VOCAB.value('pantryCategory', catId)] || 'cupboard';
 return pantryLocation(want) ? want : (pantryLocation('cupboard') ? 'cupboard' : '');

@@ -6554,7 +6554,7 @@ return (part(kzT('pantryLow'), low) + part(kzT('pantryExpiring'), exp)) || kzEmp
 }
  
 function kzExpenseSheet(income) {
-const cats = income ? '' : `<div class="kz-chips">${finActiveCategories().filter(c => c.id !== FIN_INCOME_CATEGORY).map(c => `<button type="button" class="kz-chip${kzSheetState.cat === c.id ? ' on' : ''}" data-kzs="expcat" data-id="${escapeHtml(c.id)}">${escapeHtml(c.icon || '')} ${escapeHtml(i18nT(c.label))}</button>`).join('')}</div>`;
+const cats = income ? '' : `<div class="kz-chips">${finActiveCategories().filter(c => !c.income).map(c => `<button type="button" class="kz-chip${kzSheetState.cat === c.id ? ' on' : ''}" data-kzs="expcat" data-id="${escapeHtml(c.id)}">${escapeHtml(c.icon || '')} ${escapeHtml(i18nT(c.label))}</button>`).join('')}</div>`;
 return `<div class="kz-add"><input type="text" inputmode="decimal" class="kz-input kz-amount" id="kzAmountInput" placeholder="${escapeHtml(kzT('amount'))}" autocomplete="off" /></div>
     <div class="kz-add"><input type="text" class="kz-input" id="kzTitleInput" data-kz-enter="expsave" placeholder="${escapeHtml(kzT(income ? 'incomeTitle' : 'expenseTitle'))}" autocomplete="off" /></div>
     ${cats}${kzBtn('expsave', escapeHtml(kzT('save')), kzData({ income: income ? 1 : 0 }), 'kz-btn primary wide')}`;

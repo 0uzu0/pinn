@@ -177,13 +177,26 @@ function normalizeFinance(f) {
   if (!f || typeof f !== 'object') return d;
   // stored values English (categories, depot "main", kinds of positions …; since 2.0.0 stage F2b)
   f = PINN_VOCAB.fundDataToNew(f);
-  const cats = (Array.isArray(f.categories) && f.categories.length)
+  let cats = (Array.isArray(f.categories) && f.categories.length)
     ? f.categories.filter(c => c && c.id).map(c => ({ ...c }))
-    : d.categories;
+    : d.categories.map(c => ({ ...c }));
   catIconUpgrade(cats, CAT_ICON_UPGRADE.fin);
+  // Former default IDs (groceries, household, dining_out …) move into their everyday group before merging
+  cats.forEach(c => { c.id = PINN_VOCAB.value('finCategory', c.id); });
   // Untouched old default categories move to the Chinese everyday standard names (fruits, staple foods, snacks …)
   finUpgradeCategoryDefaults(cats);
-  // Add standard categories that were introduced later (e.g. savings, insurance, income, fruits, staple foods).
+  // Since 3.0.7 several former standard categories flow into one group (e.g. groceries, fruits and eating out -> food).
+  // Their entries become one: visible if one was visible, budgets add up, first entry's name and symbol stay.
+  const mergedCats = [];
+  cats.forEach(c => {
+    const prev = mergedCats.find(x => x.id === c.id);
+    if (!prev) { mergedCats.push(c); return; }
+    if (c.active !== false) prev.active = true;
+    const b = Number(c.budget);
+    if (isFinite(b) && b > 0) prev.budget = Math.round(((Number(prev.budget) || 0) + b) * 100) / 100;
+  });
+  cats = mergedCats;
+  // Add standard categories that were introduced later (e.g. savings, subsidies, investment income).
   // Standard categories cannot be deleted, only hidden - so missing ones are new.
   FIN_DEFAULT_CATEGORIES.forEach(dc => {
     if (cats.some(c => c.id === dc.id)) return;
@@ -203,7 +216,8 @@ function normalizeFinance(f) {
     budgetAdjust: (typeof f.budgetAdjust === 'number' && isFinite(f.budgetAdjust)) ? Math.round(f.budgetAdjust * 100) / 100 : 0,
     categories: finCategoriesInOrder(cats),
     depots,
-    listCategories: (f.listCategories && typeof f.listCategories === 'object' && !Array.isArray(f.listCategories)) ? { ...f.listCategories } : {},
+    listCategories: (f.listCategories && typeof f.listCategories === 'object' && !Array.isArray(f.listCategories))
+      ? Object.fromEntries(Object.entries(f.listCategories).map(([k, v]) => [k, PINN_VOCAB.value('finCategory', v) || v])) : {},
     recurring: Array.isArray(f.recurring) ? f.recurring.filter(r => r && r.id) : [],
     savingsGoals: Array.isArray(f.savingsGoals) ? f.savingsGoals.filter(g => g && g.id) : [],
     etfTrades: Array.isArray(f.etfTrades) ? f.etfTrades.filter(t => t && t.id && t.goal && t.date) : [],
@@ -234,21 +248,24 @@ function finActiveCategories() { return finance.categories.filter(c => c.active 
 function finIsIncome(e) { return (Number(e && e.amount) || 0) < 0; }
 function finDefaultExpenseCategory() {
   const act = finActiveCategories();
-  if (act.some(c => c.id === 'groceries')) return 'groceries';
-  const first = act.find(c => c.id !== FIN_INCOME_CATEGORY);
+  if (act.some(c => c.id === 'food')) return 'food';
+  const first = act.find(c => !c.income && c.id !== FIN_SAVINGS_CATEGORY);
   return first ? first.id : 'other';
 }
 function finDefaultIncomeCategory() {
-  return finActiveCategories().some(c => c.id === FIN_INCOME_CATEGORY) ? FIN_INCOME_CATEGORY : null;
+  const inc = finActiveCategories().find(c => c.income);
+  return inc ? inc.id : null;
 }
+// Income categories are the standard categories with income: true (salary, subsidies, investment income, other income)
+function finIsIncomeCategory(id) { return !!finCategory(id).income; }
 function finDefaultCategoryForList(listId) {
   const remembered = finance.listCategories[listId];
   if (remembered && finActiveCategories().some(c => c.id === remembered)) return remembered;
   const list = getShoppingList(listId);
   const byStore = list && list.store ? FIN_STORE_CATEGORY[list.store] : null;
-  const wanted = byStore || 'groceries';
+  const wanted = byStore || 'food';
   if (finActiveCategories().some(c => c.id === wanted)) return wanted;
-  const first = finActiveCategories()[0];
+  const first = finActiveCategories().find(c => !c.income);
   return first ? first.id : 'other';
 }
 function finBudgetFor(monthly, period) {

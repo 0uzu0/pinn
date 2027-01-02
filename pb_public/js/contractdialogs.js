@@ -126,7 +126,7 @@ function closeContractCategories() {
 }
 function renderContractCategoryEditor() {
   const wrap = document.getElementById('contractCategoryEditor');
-  const finCats = finance.categories.filter(c => c.id !== FIN_INCOME_CATEGORY && c.id !== FIN_SAVINGS_CATEGORY);
+  const finCats = finance.categories.filter(c => !c.income && c.id !== FIN_SAVINGS_CATEGORY);
   wrap.innerHTML = vtCatDraft.map((c, i) => `
     <div class="rounded-xl border border-ink/10 p-2" data-idx="${i}">
       <div class="flex items-center gap-2">

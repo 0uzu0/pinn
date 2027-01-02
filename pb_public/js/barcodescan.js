@@ -509,7 +509,7 @@ async function pantryLookupBarcode(code) {
     return { found: false, offline: true };
   }
 }
-const PANTRY_CAT_LOCATION = { dairy: 'fridge', meat_fish: 'fridge', fruit_veg: 'fridge', frozen: 'freezer', toiletries: 'bathroom', household: 'other', drinks: 'cellar' };
+const PANTRY_CAT_LOCATION = { fresh: 'fridge', dairy: 'fridge', veg: 'fridge', fruit: 'fridge', instant: 'freezer', nonfood: 'bathroom', snacks: 'cellar' };
 function pantryGuessLocation(catId) {
   const want = PANTRY_CAT_LOCATION[PINN_VOCAB.value('pantryCategory', catId)] || 'cupboard';
   return pantryLocation(want) ? want : (pantryLocation('cupboard') ? 'cupboard' : '');
