@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-bWjo4j0Kt6rxjS1oZGfzleAowFs+QthWCvaavfWt6to=' 'sha256-3tqViDAmcz3Tubz8WDfwB5Dxf8ZArUWDOJ1K8ceoUfw=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-X4pXUHj1hO7bKtNFBbYxSQdx5E4T06u1o71tt0FMCkQ=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Onu7aFjrId32si2iaLpuhPqHfy2PIpOkWHYtr9FoBGM=' 'sha256-3tqViDAmcz3Tubz8WDfwB5Dxf8ZArUWDOJ1K8ceoUfw=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-S89b3c7qPOF9Km40Bs2fDJVE94GZEX5mWlY7qFGf/dg=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5052,7 +5052,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '3.0.4';
+var FILE_VERSION = '3.0.5';
 
 
 
@@ -11091,7 +11091,7 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '3.0.4';
+const APP_VERSION = '3.0.5';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js; 4 lazy group(s) in dist/lazy-*.js -->
@@ -11101,7 +11101,7 @@ const APP_VERSION = '3.0.4';
 <script defer src="dist/app-4.js?v=f006036246"></script>
 <script defer src="dist/app-5.js?v=56c6f6a218"></script>
 <script defer src="dist/app-6.js?v=535c7fd1ed"></script>
-<script defer src="dist/app-7.js?v=b9d4bb3ca0"></script>
+<script defer src="dist/app-7.js?v=8a3990ac1a"></script>
 <script defer src="dist/app-8.js?v=931c59716d"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name

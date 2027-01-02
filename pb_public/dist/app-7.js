@@ -6308,13 +6308,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) srCh
 
 
 const ZT_MARK = 'pinnBack';
-const ZT_MAX_PAGES = 20;
 const ZT_CLOSERS = '[data-tk="common.cancel"], [data-tk="common.close"], [aria-label="Close"], [aria-label="Schlie\u00dfen"]';
 const ZT_CLOSE_TEXTS = ['✕', '×', '✖'];
 const ZT_NOT_POPUP = '#kidGate, #bioLockScreen, [data-no-back]';
 let ztHere = ''; 
-let ztTrail = []; 
-let ztGoing = false; 
 let ztReturning = false; 
 let ztAt = 0; 
 let ztTimer = 0;
@@ -6374,7 +6371,12 @@ try { if (typeof paCallAll === 'function') paCallAll('back.depth').forEach(n => 
 return sum;
 }
 function ztLevels() {
-return ztActive() ? ztTrail.length + ztInside() + ztPopups().length + (ztMenuOpen() ? 1 : 0) : 0;
+return ztActive() ? ztPageDepth() + ztInside() + ztPopups().length + (ztMenuOpen() ? 1 : 0) : 0;
+}
+
+function ztPageDepth() {
+const home = ztHome();
+return ztHere && ztHere !== home ? 1 : 0;
 }
 function ztStep() {
 const open = ztPopups();
@@ -6386,10 +6388,9 @@ try { if (ztCount(s.depth())) { s.step(); return; } } catch (e) {   }
 try {
 if (typeof paCallAll === 'function' && paCallAll('back.depth').some(n => ztCount(n))) { paCallAll('back.step'); return; }
 } catch (e) {   }
-if (!ztTrail.length) return;
-const to = ztTrail.pop();
-ztGoing = true;
-try { setView(to); } finally { ztGoing = false; }
+
+const home = ztHome();
+if (ztHere && ztHere !== home) setView(home);
 }
 
 function ztSync() {
@@ -6422,21 +6423,79 @@ ztLater(120);
 });
  
 function ztOnView(name) {
-const home = ztHome();
-if (name === home) ztTrail = [];
-else if (!ztHere) ztTrail = [home];
-else if (name !== ztHere && !ztGoing) {
-const i = ztTrail.indexOf(name);
-if (i >= 0) ztTrail = ztTrail.slice(0, i); 
-else ztTrail.push(ztHere);
-if (ztTrail[0] !== home) ztTrail.unshift(home);
-if (ztTrail.length > ZT_MAX_PAGES) ztTrail.splice(1, ztTrail.length - ZT_MAX_PAGES);
-}
 ztHere = name;
 ztLater();
 }
 
 function ztRefresh() { ztLater(); }
+
+
+function ztCoreDepth() {
+try {
+if (currentView === 'household') return 1; 
+if (currentView === 'family') {
+let d = famTab !== 'overview' ? 1 : 0;
+if (famDetailId) d += 1 + (famDetailMode === 'pass' && famPassFrom === 'profile' ? 1 : 0);
+return d;
+}
+if (currentView === 'recipes' || currentView === 'overview') {
+
+let d = recipeDetailCurrent ? 1 : 0;
+if (currentView === 'recipes' && recipeListSource !== 'own') d += 1;
+if (currentView === 'overview' && mobileOverviewTab !== 'calendar' && typeof isMobile === 'function' && isMobile()) d += 1;
+return d;
+}
+if (currentView === 'lists') {
+let d = listsTab !== 'shopping' ? 1 : 0;
+if (listsDetailId) d += 1;
+if (currentShoppingListId || currentShoppingPlanTaskId) {
+d += 1;
+
+if (currentShoppingListId && shoppingBackToPlanTaskId && shoppingPlanForTask(shoppingBackToPlanTaskId)) d += 1;
+}
+return d;
+}
+if (currentView === 'finance') {
+let d = finTab !== 'expenses' ? 1 : 0;
+if (finTab === 'savings' && finSavingsDepot) d += 1;
+return d;
+}
+} catch (e) {   }
+return 0;
+}
+function ztCoreStep() {
+if (currentView === 'household') { setView('tasks'); return; }
+if (currentView === 'family') {
+if (famDetailId) {
+if (famDetailMode === 'pass' && famPassFrom === 'profile') famDetailMode = 'profile';
+else famDetailId = null;
+renderFamily();
+if (famPollWanted()) famStartPolling();
+const sc = document.getElementById('famScroll');
+if (sc) sc.scrollTop = 0;
+return;
+}
+if (famTab !== 'overview') { famSetTab('overview'); return; }
+return;
+}
+if (currentView === 'recipes' || currentView === 'overview') {
+if (recipeDetailCurrent) { closeRecipeDetailPage(); renderRecipesForCurrentView(); return; }
+if (currentView === 'recipes' && recipeListSource !== 'own') { setRecipeListSource('own'); return; }
+if (currentView === 'overview' && mobileOverviewTab !== 'calendar' && typeof isMobile === 'function' && isMobile()) { mobileOverviewTab = 'calendar'; applyMobileOverviewTab(); return; }
+return;
+}
+if (currentView === 'lists') {
+if (currentShoppingListId || currentShoppingPlanTaskId) { showShoppingOverview(); return; }
+if (listsDetailId) { lsBackToOverview(); return; }
+if (listsTab !== 'shopping') { listsSetTab('shopping'); return; }
+return;
+}
+if (currentView === 'finance') {
+if (finTab === 'savings' && finSavingsDepot) { finOpenDepot(null); return; }
+if (finTab !== 'expenses') { finSetTab('expenses'); return; }
+}
+}
+ztAddLevels({ depth: ztCoreDepth, step: ztCoreStep });
 window.pinnBack = Object.freeze({ isOn: () => ztActive(), refresh: ztRefresh });
 (function ztStart() {
 

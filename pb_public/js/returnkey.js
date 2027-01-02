@@ -1,29 +1,28 @@
 /* pinn. – The back button of the phone and of the browser (js/returnkey.js, since 1.184.0)
    Taken over into the core from the add-on "Zur\u00fcck-Taste" that a user of pinn. built and shared (thank you).
    Order of one press: 1. close the popup that lies on top, then the side menu, 2. one level back inside the page
-   (the settings and every add-on that offers levels), 3. the previous page. On the start page with nothing open the
-   button does what it always did (it leaves pinn.).
+   (tabs and opened details of the core pages, the settings and every add-on that offers levels), 3. the parent page:
+   every page leads back to the overview, the overview itself leaves pinn. (on the phone: the home screen / desktop).
+   So the way back follows the hierarchy of the menus: third level -> second level -> first level -> overview -> desktop.
    Every level has one entry in the history of the browser; pinn. keeps nothing else there.
    Levels inside a page:
-   - core: ztAddLevels({ depth: () => number of open levels, step: () => go one of them back })
+   - core: ztAddLevels({ depth: () => number of open levels, step: () => go one of them back }); the core pages
+     (tabs, opened lists, recipe, family profile, depot …) bring their own source below
    - add-ons: the services "back.depth" and "back.step" (interface version 7, see addons/README.md); window.pinnBack.isOn()
      tells an add-on that the core manages the history, so it must not push own entries.
    Not on the family dashboard and not before the sign-in. Screens that must not be closed (lock screen, the gate of
    "kids' page only", anything with data-no-back) count as no popup. */
 
 const ZT_MARK = 'pinnBack';
-const ZT_MAX_PAGES = 20;
 const ZT_CLOSERS = '[data-tk="common.cancel"], [data-tk="common.close"], [aria-label="Close"], [aria-label="Schlie\u00dfen"]';
 const ZT_CLOSE_TEXTS = ['✕', '×', '✖'];
 const ZT_NOT_POPUP = '#kidGate, #bioLockScreen, [data-no-back]';
 
 let ztHere = '';           // the page shown
-let ztTrail = [];          // the pages before it, the oldest first
-let ztGoing = false;       // the back button is just changing the page
 let ztReturning = false;   // history.go() of this file is on its way
 let ztAt = 0;              // own history entries above the start entry
 let ztTimer = 0;
-const ztSources = [];      // levels of the core (settings …)
+const ztSources = [];      // levels of the core (settings, core pages …)
 
 function ztAddLevels(src) {
   if (src && typeof src.depth === 'function' && typeof src.step === 'function') ztSources.push(src);
@@ -83,7 +82,12 @@ function ztInside() {
   return sum;
 }
 function ztLevels() {
-  return ztActive() ? ztTrail.length + ztInside() + ztPopups().length + (ztMenuOpen() ? 1 : 0) : 0;
+  return ztActive() ? ztPageDepth() + ztInside() + ztPopups().length + (ztMenuOpen() ? 1 : 0) : 0;
+}
+// every page other than the overview lies one level above it (the old "previous page" trail is gone)
+function ztPageDepth() {
+  const home = ztHome();
+  return ztHere && ztHere !== home ? 1 : 0;
 }
 
 function ztStep() {
@@ -96,10 +100,9 @@ function ztStep() {
   try {
     if (typeof paCallAll === 'function' && paCallAll('back.depth').some(n => ztCount(n))) { paCallAll('back.step'); return; }
   } catch (e) { /* ignore */ }
-  if (!ztTrail.length) return;
-  const to = ztTrail.pop();
-  ztGoing = true;
-  try { setView(to); } finally { ztGoing = false; }
+  // first level: back to the overview; there (nothing open) the browser goes back and leaves pinn.
+  const home = ztHome();
+  if (ztHere && ztHere !== home) setView(home);
 }
 
 // as many history entries as there are levels
@@ -135,21 +138,82 @@ window.addEventListener('popstate', () => {
 
 /* ---------- the pages (called by setView in js/views.js) ---------- */
 function ztOnView(name) {
-  const home = ztHome();
-  if (name === home) ztTrail = [];
-  else if (!ztHere) ztTrail = [home];
-  else if (name !== ztHere && !ztGoing) {
-    const i = ztTrail.indexOf(name);
-    if (i >= 0) ztTrail = ztTrail.slice(0, i); // back on a page of the way: no circles
-    else ztTrail.push(ztHere);
-    if (ztTrail[0] !== home) ztTrail.unshift(home);
-    if (ztTrail.length > ZT_MAX_PAGES) ztTrail.splice(1, ztTrail.length - ZT_MAX_PAGES);
-  }
   ztHere = name;
   ztLater();
 }
 // a change somewhere inside a page (e.g. the settings opened a card): count the levels anew
 function ztRefresh() { ztLater(); }
+
+/* ---------- levels of the core pages ----------
+   Tabs of a page are the second level (tasks | household, the tabs of family, lists, finance and recipes,
+   the sections of the overview), an opened detail is the third level (shopping list, list, recipe, family
+   profile / pass, depot). Popups are already counted by ztPopups(). */
+function ztCoreDepth() {
+  try {
+    if (currentView === 'household') return 1; // tab "Household" of the tasks page
+    if (currentView === 'family') {
+      let d = famTab !== 'overview' ? 1 : 0;
+      if (famDetailId) d += 1 + (famDetailMode === 'pass' && famPassFrom === 'profile' ? 1 : 0);
+      return d;
+    }
+    if (currentView === 'recipes' || currentView === 'overview') {
+      // a recipe opened from the overview lies above the overview
+      let d = recipeDetailCurrent ? 1 : 0;
+      if (currentView === 'recipes' && recipeListSource !== 'own') d += 1;
+      if (currentView === 'overview' && mobileOverviewTab !== 'calendar' && typeof isMobile === 'function' && isMobile()) d += 1;
+      return d;
+    }
+    if (currentView === 'lists') {
+      let d = listsTab !== 'shopping' ? 1 : 0;
+      if (listsDetailId) d += 1;
+      if (currentShoppingListId || currentShoppingPlanTaskId) {
+        d += 1;
+        // a single list opened from the combined view of a planned shopping trip
+        if (currentShoppingListId && shoppingBackToPlanTaskId && shoppingPlanForTask(shoppingBackToPlanTaskId)) d += 1;
+      }
+      return d;
+    }
+    if (currentView === 'finance') {
+      let d = finTab !== 'expenses' ? 1 : 0;
+      if (finTab === 'savings' && finSavingsDepot) d += 1;
+      return d;
+    }
+  } catch (e) { /* ignore */ }
+  return 0;
+}
+function ztCoreStep() {
+  if (currentView === 'household') { setView('tasks'); return; }
+  if (currentView === 'family') {
+    if (famDetailId) {
+      if (famDetailMode === 'pass' && famPassFrom === 'profile') famDetailMode = 'profile';
+      else famDetailId = null;
+      renderFamily();
+      if (famPollWanted()) famStartPolling();
+      const sc = document.getElementById('famScroll');
+      if (sc) sc.scrollTop = 0;
+      return;
+    }
+    if (famTab !== 'overview') { famSetTab('overview'); return; }
+    return;
+  }
+  if (currentView === 'recipes' || currentView === 'overview') {
+    if (recipeDetailCurrent) { closeRecipeDetailPage(); renderRecipesForCurrentView(); return; }
+    if (currentView === 'recipes' && recipeListSource !== 'own') { setRecipeListSource('own'); return; }
+    if (currentView === 'overview' && mobileOverviewTab !== 'calendar' && typeof isMobile === 'function' && isMobile()) { mobileOverviewTab = 'calendar'; applyMobileOverviewTab(); return; }
+    return;
+  }
+  if (currentView === 'lists') {
+    if (currentShoppingListId || currentShoppingPlanTaskId) { showShoppingOverview(); return; }
+    if (listsDetailId) { lsBackToOverview(); return; }
+    if (listsTab !== 'shopping') { listsSetTab('shopping'); return; }
+    return;
+  }
+  if (currentView === 'finance') {
+    if (finTab === 'savings' && finSavingsDepot) { finOpenDepot(null); return; }
+    if (finTab !== 'expenses') { finSetTab('expenses'); return; }
+  }
+}
+ztAddLevels({ depth: ztCoreDepth, step: ztCoreStep });
 
 window.pinnBack = Object.freeze({ isOn: () => ztActive(), refresh: ztRefresh });
 
