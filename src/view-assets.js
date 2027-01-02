@@ -9,7 +9,7 @@ registry.all().forEach(v => { if (!VIEWS.includes(v.id)) VIEWS.push(v.id); });
 const ALL = VIEWS.slice();
 
 // Namespaces that the shell itself needs on every page (navigation, account, settings, server texts, etc.).
-const CORE_NS = ['app', 'nav', 'navbar', 'common', 'account', 'login', 'overview', 'dashboard', 'settings', 'srv', 'std', 'lazy', 'push', 'weather', 'weekday', 'holiday', 'security', 'rotation', 'invite', 'pet', 'home', 'loc', 'unit', 'sys', 'gh', 'stars', 'quiet', 'chat', 'undo', 'refresh', 'clash', 'dashBg', 'dashc', 'avatar', 'bw', 'sr', 'zr', 'lock', 'lockc', 'quick', 'trash', 'guests', 'ride', 'bday', 'offline', 'devices'];
+const CORE_NS = ['app', 'nav', 'navbar', 'common', 'account', 'login', 'overview', 'dashboard', 'settings', 'srv', 'std', 'lazy', 'push', 'weather', 'weekday', 'holiday', 'security', 'rotation', 'invite', 'pet', 'home', 'loc', 'unit', 'sys', 'gh', 'stars', 'quiet', 'chat', 'undo', 'refresh', 'clash', 'dashBg', 'dashc', 'avatar', 'bw', 'sr', 'zr', 'lock', 'lockc', 'quick', 'trash', 'guests', 'ride', 'bday', 'offline', 'devices', 'tfa'];
 
 // The namespaces are a partition: every key belongs to exactly one pack (or the core).
 const I18N_PACKS = [
