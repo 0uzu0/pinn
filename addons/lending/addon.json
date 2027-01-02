@@ -1,6 +1,6 @@
 {
   "id": "lending",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "minCore": "2.0.2",
   "former": {
     "id": "ausleihe"

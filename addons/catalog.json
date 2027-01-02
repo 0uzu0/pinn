@@ -20,8 +20,8 @@
     },
     {
       "id": "board",
-      "version": "2.0.0",
-      "tag": "addon-board-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-board-2.0.1",
       "minCore": "2.0.4",
       "icon": "📌",
       "name": {
@@ -32,13 +32,13 @@
         "en": "Notes, lists, photos, polls, thank-you notes and countdowns for the whole family – with reminders, archive and a tile in the overview.",
         "zh": "面向全家的便签、清单、照片、投票、感谢便签和倒计时——带提醒、归档和概览卡片。"
       },
-      "sha256": "cebfd12903be05d16d5dd0cc0d6cda614a83618bbea850af9868bd8edd5dc8a4",
+      "sha256": "069a5b875fa1888e2aed3c9b7ffda04e5caf5faf29bba1127571fe77dda4d3c6",
       "former": "pinnwand"
     },
     {
       "id": "chat",
-      "version": "2.0.0",
-      "tag": "addon-chat-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-chat-2.0.1",
       "minCore": "2.0.3",
       "icon": "💬",
       "name": {
@@ -49,7 +49,7 @@
         "en": "Family chat with end-to-end encryption: groups, photos and videos, voice messages, locations, polls and “discuss in the chat”.",
         "zh": "端到端加密的家庭聊天：群组、照片和视频、语音消息、位置、投票以及“在聊天中讨论”。"
       },
-      "sha256": "911ff59ac5584757970b912d12a7e65eb0992982fffa5d4174ef525b64e1ff4b"
+      "sha256": "0409c78233ea1be71deeb52db9c385b05b71df762f0be8c8568d2fe448ef55cc"
     },
     {
       "id": "contacts",
@@ -86,8 +86,8 @@
     },
     {
       "id": "home",
-      "version": "2.0.3",
-      "tag": "addon-home-2.0.3",
+      "version": "2.0.4",
+      "tag": "addon-home-2.0.4",
       "minCore": "2.0.4",
       "icon": "🏡",
       "name": {
@@ -98,7 +98,7 @@
         "en": "Flat or house – rented, owned or let: defects, costs & renovation, meter readings with forecast, maintenance plan, garden & plants, keys and documents.",
         "zh": "公寓或住宅——租住、自有或出租：缺陷、费用与装修、带预测的表计读数、维护计划、花园与植物、钥匙和文件。"
       },
-      "sha256": "5532834c574b1c7c22d5b6921940a1bec596039cb2cf932984b948f29775b881",
+      "sha256": "a3dab7b0ecc714c54161de060b7f217c65f663a4e17e86fcdb342904ef962f77",
       "former": "zuhause"
     },
     {
@@ -119,8 +119,8 @@
     },
     {
       "id": "kids",
-      "version": "2.0.0",
-      "tag": "addon-kids-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-kids-2.0.1",
       "minCore": "2.0.4",
       "icon": "⭐",
       "name": {
@@ -131,13 +131,13 @@
         "en": "A colourful task page for kids – by time of day, with sound and confetti. Plus stars to collect and trade for rewards. Pocket money stays under Finance.",
         "zh": "为孩子准备的彩色任务页面——按时段显示，带声音和彩纸。还能收集星星并兑换奖励。零花钱仍在“财务”中。"
       },
-      "sha256": "2411c9a57eab8658d8974c7e3934272d7e4084f2ab4738e816c2c8db98854b72",
+      "sha256": "b6d3592a082f262c3cfbb5c1c91619c0eb87b90285112b557121580eb9c08212",
       "former": "kinder"
     },
     {
       "id": "lending",
-      "version": "2.0.0",
-      "tag": "addon-lending-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-lending-2.0.1",
       "minCore": "2.0.2",
       "icon": "🤝",
       "name": {
@@ -148,7 +148,7 @@
         "en": "Who has what from whom? Its own tab under Lists – with return date, private entries and push reminders.",
         "zh": "谁借了谁的什么？在“清单”中有独立标签页——含归还日期、私人条目和推送提醒。"
       },
-      "sha256": "83bc0b92f90c7c0b9f1da6c1f77964b28f0353eb210bd23a779f6618f99c3920",
+      "sha256": "73b596a3ab8f88d8bbcec7d7ca12f4e71884f19e922b74cf87721b6ef6bd3390",
       "former": "ausleihe"
     },
     {
@@ -187,8 +187,8 @@
     },
     {
       "id": "polls",
-      "version": "2.0.0",
-      "tag": "addon-polls-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-polls-2.0.1",
       "minCore": "2.0.2",
       "icon": "📊",
       "name": {
@@ -199,13 +199,13 @@
         "en": "Suggest dates, every profile answers Yes, No or Maybe – the best date goes into the calendar with one tap. In the window \"+ Event\" via the switch \"Date poll\", push for new polls.",
         "zh": "提出候选日期，每个成员回答“可以”、“不行”或“也许”——一键把最佳日期放进日历。在“+ 日程”窗口中通过“日期投票”切换，新投票时推送提醒。"
       },
-      "sha256": "e325cf57cf9bb8a7de745d39cf10f6ef9d68f3d8f248f4bc5d529d58b1b5604a",
+      "sha256": "3796e2c95e1000672382cbdb05fda88b9cd7dfc30ca384723a0bbb57092cac9f",
       "former": "abstimmung"
     },
     {
       "id": "review",
-      "version": "2.0.0",
-      "tag": "addon-review-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-review-2.0.1",
       "minCore": "2.0.4",
       "icon": "🎁",
       "name": {
@@ -216,13 +216,13 @@
         "en": "From 28 December: expenses and income, meals cooked, trips with board photos, appointments, tasks and birthdays of the year.",
         "zh": "12 月 28 日起：全年的支出与收入、做过的菜、带留言板照片的旅行、约会、任务和生日。"
       },
-      "sha256": "b8b7bb0bb1f4262c058963f4d4e31febb9490c6b23f20362204586b9e9526391",
+      "sha256": "6b2cd62d2642c9896491e78cde117e9e772e9dd7d4029b99d5b826171e223b9b",
       "former": "rueckblick"
     },
     {
       "id": "school",
-      "version": "2.0.0",
-      "tag": "addon-school-2.0.0",
+      "version": "2.0.1",
+      "tag": "addon-school-2.0.1",
       "minCore": "2.0.4",
       "icon": "🎒",
       "name": {
@@ -233,7 +233,7 @@
         "en": "Timetable, care and drop-off times, homework, parent letters with a task and closure days for every child – with calendar, kids’ page and AI photo.",
         "zh": "每个孩子的课程表、托管与接送时间、作业、带任务的家长通知和停课日——含日历、儿童页面和 AI 拍照识别。"
       },
-      "sha256": "6db65ec4f52d6a311b25de2b9f90294115f0639d42955a922e1b5ae642125cf7",
+      "sha256": "f91f7da499d032dbd2bdcfdd69d81232ce0b286bb52e5156dfeb56332f79bb1c",
       "former": "schule"
     },
     {
@@ -272,8 +272,8 @@
     },
     {
       "id": "vehicles",
-      "version": "2.1.1",
-      "tag": "addon-vehicles-2.1.1",
+      "version": "2.1.2",
+      "tag": "addon-vehicles-2.1.2",
       "minCore": "2.0.4",
       "icon": "🚗",
       "name": {
@@ -284,7 +284,7 @@
         "en": "Cars, motorcycles, motorhomes, trailers and bikes: refuelling and charging, workshop, tyres, inspections, cost balance, calculators and automatic tasks.",
         "zh": "汽车、摩托车、房车、拖车和自行车：加油与充电、维修、轮胎、年检与保养、费用统计、计算器和自动任务。"
       },
-      "sha256": "692fd614931ee1effe83426da026f40bc0940e286932bcccb42455265cc1626f",
+      "sha256": "c2705c2d0787e763a992e5635f389a90880f629837c06129da0b217c674ddeeb",
       "former": "fahrzeuge"
     },
     {
