@@ -197,5 +197,81 @@ function ok(label, cond) {
   eq('route: query returns the current parameters', R.query().get('extra'), '1');
 })();
 
-r.info(count + ' assertions in 5 frontend files');
+// ---------- 6. js/pantry.js – booking purchases back into the pantry ----------
+(function pantryTests() {
+  const el = { addEventListener() {}, value: '', textContent: '' };
+  const ctx = Object.assign({ window: {}, console, numDec: s => String(s),
+    document: { getElementById: () => el, querySelectorAll: () => [] },
+    wireModalOutsideClick: () => {},
+    PINN_VOCAB: { value: (k, id) => id },
+    // js/shopping.js cannot be loaded in the sandbox (top-level DOM wiring); this is its parser (shopping.js:698)
+    parseShoppingQtyParts: q => {
+      const m = String(q || '').trim().match(/^(\d+(?:[.,]\d+)?)(?:\s*-\s*(\d+(?:[.,]\d+)?))?\s*(.*)$/);
+      if (!m) return null;
+      const min = parseFloat(m[1].replace(',', '.'));
+      const max = m[2] ? parseFloat(m[2].replace(',', '.')) : min;
+      if (isNaN(min) || isNaN(max)) return null;
+      return { min, max, unit: m[3].trim() };
+    } });
+  try {
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'pb_public', 'js', 'recipeamounts.js'), 'utf8'), ctx, { filename: 'recipeamounts.js' });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'pb_public', 'js', 'pantry.js'), 'utf8'), ctx, { filename: 'pantry.js' });
+  } catch (e) { r.fail('js/pantry.js', 'cannot be loaded: ' + e.message); return; }
+  const parts = s => ctx.parseShoppingQtyParts(s);
+  const qty = (s, unit) => { const x = ctx.pantryQtyFromShopping(parts(s), unit); return x ? x.amount : null; };
+  eq('pantry: 500 g booked into a kg item', qty('500 g', 'kg'), 0.5);
+  eq('pantry: 1 kg booked into a g item', qty('1 kg', 'g'), 1000);
+  eq('pantry: number without a unit counts in the pantry unit', qty('2', 'kg'), 2);
+  eq('pantry: 2-3 Dosen into Dose takes the upper bound', qty('2-3 Dosen', 'Dose'), 3);
+  eq('pantry: 1 EL into ml', qty('1 EL', 'ml'), 15);
+  eq('pantry: 2 袋 cannot go into g', qty('2 袋', 'g'), null);
+  eq('pantry: 2 袋 cannot go into 个', qty('2 袋', '个'), null);
+  eq('pantry: no quantity counts as 1', qty('', 'kg'), 1);
+  vm.runInContext("pantryItems = [{ id: 'p1', name: '面粉', qty: 0, unit: 'kg', minQty: null, category: 'baking', location: '', stores: [], note: '', bestBefore: '', barcodes: [], updatedAt: 0 },"
+    + " { id: 'p2', name: '大米', qty: 1, unit: 'kg', minQty: null, category: 'pasta_rice', location: '', stores: [], note: '', bestBefore: '', barcodes: [], updatedAt: 0 }];"
+    + " shoppingItems = []; pantryCategories = []; currentView = '';", ctx);
+  const r1 = ctx.bookPurchasedIntoPantry([{ id: 's1', name: '面粉', qty: '500 g' }]);
+  eq('pantry: booking returns booked and skipped', r1, { booked: 1, skipped: 0 });
+  eq('pantry: 0 kg + 500 g becomes 0.5 kg', vm.runInContext('pantryItems[0].qty', ctx), 0.5);
+  const r2 = ctx.bookPurchasedIntoPantry([{ id: 's2', name: '燕麦奶', qty: '2 盒' }, { id: 's3', name: '大米', qty: '2 袋' }]);
+  eq('pantry: new item is booked, mismatched unit is skipped', r2, { booked: 1, skipped: 1 });
+  eq('pantry: unknown item is created with name, quantity and unit', vm.runInContext('pantryItems.filter(p => p.name === "燕麦奶").map(p => [p.qty, p.unit])', ctx), [[2, '盒']]);
+  eq('pantry: mismatched unit leaves the stock untouched', vm.runInContext('pantryItems.find(p => p.id === "p2").qty', ctx), 1);
+  eq('pantry: nothing bought gives zeros', ctx.bookPurchasedIntoPantry([]), { booked: 0, skipped: 0 });
+})();
+
+// ---------- 7. js/pantryref.js – reference storage times ----------
+(function pantryRefTests() {
+  const words = { 'pantry.ref.title': '参考保存时间：', 'pantry.ref.fridge': '冷藏', 'pantry.ref.freezer': '冷冻', 'pantry.ref.room': '常温',
+    'pantry.ref.d': '{n} 天', 'pantry.ref.w': '{n} 周', 'pantry.ref.m': '{n} 个月', 'pantry.ref.y': '{n} 年', 'pantry.ref.generic': '（按分类估算）' };
+  let m;
+  try {
+    m = load('pantryref.js', { document: { getElementById: () => null }, tk: (k, v) => words[k].replace('{n}', (v && v.n) || ''), escapeHtml: s => String(s) });
+  } catch (e) { r.fail('js/pantryref.js', 'cannot be loaded: ' + e.message); return; }
+  eq('pantry ref: 鸡蛋 is eggs, not poultry', m.pantryRefFor('鸡蛋'), { fridge: '3-5w', freezer: '', room: '' });
+  eq('pantry ref: 猪里脊 is red meat', m.pantryRefFor('猪里脊').fridge, '1-3d');
+  eq('pantry ref: 黄油 is butter, not oil', m.pantryRefFor('黄油'), { fridge: '1-2m', freezer: '6-9m', room: '' });
+  eq('pantry ref: 酱油 is a condiment, not oil', m.pantryRefFor('酱油').room, '1-2y');
+  eq('pantry ref: 牛油果 is not red meat', m.pantryRefFor('牛油果').fridge, '3-5d');
+  eq('pantry ref: 玉米油 is oil, not corn', m.pantryRefFor('玉米油').room, '1-2y');
+  eq('pantry ref: 玉米面 is a dry good, not corn', m.pantryRefFor('玉米面').room, '6-12m');
+  eq('pantry ref: 牛奶 is milk', m.pantryRefFor('牛奶').fridge, '3-5d');
+  eq('pantry ref: 菠菜 is leafy greens', m.pantryRefFor('菠菜').freezer, '8-12m');
+  eq('pantry ref: unknown name has no row', m.pantryRefFor('不存在的物品xyz'), null);
+  eq('pantry ref: category fallback dairy', m.pantryRefForCategory('dairy'), { fridge: '3-7d', freezer: '1-3m', room: '', generic: true });
+  eq('pantry ref: category fallback other is empty', m.pantryRefForCategory('other'), null);
+  eq('pantry ref: non-food category gets no hint', m.pantryRefLookup('食用油', 'household'), null);
+  eq('pantry ref: unknown name falls back to the category', m.pantryRefLookup('某某牌神秘食品', 'dairy').generic, true);
+  eq('pantry ref: freezer location uses the freezer column', m.pantryRefStorage('freezer'), 'freezer');
+  eq('pantry ref: cellar counts as room temperature', m.pantryRefStorage('cellar'), 'room');
+  eq('pantry ref: bathroom has no storage column', m.pantryRefStorage('bathroom'), null);
+  eq('pantry ref: lower bound in days', [m.pantryRefDays('3-5d'), m.pantryRefDays('2-4w'), m.pantryRefDays('8-12m'), m.pantryRefDays('1-2y'), m.pantryRefDays('')], [3, 14, 240, 365, null]);
+  eq('pantry ref: span of a range', m.pantryRefSpan('3-5d'), '3–5 天');
+  eq('pantry ref: span of a single value', m.pantryRefSpan('1y'), '1 年');
+  eq('pantry ref: hint lists fridge and freezer', m.pantryRefText({ fridge: '3-5d', freezer: '8-12m', room: '' }), '参考保存时间：冷藏 3–5 天 · 冷冻 8–12 个月');
+  eq('pantry ref: category hint is marked as an estimate', m.pantryRefText({ fridge: '3-7d', freezer: '1-3m', room: '', generic: true }), '参考保存时间：（按分类估算）冷藏 3–7 天 · 冷冻 1–3 个月');
+})();
+
+r.info(count + ' assertions in 7 frontend files');
 r.done();

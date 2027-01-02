@@ -194,26 +194,71 @@ function removePantrySiblings(items) {
   });
   if (drop.size) shoppingItems = shoppingItems.filter(x => !drop.has(x.id));
 }
-// Book purchased entries back into the pantry. Quantity: number from the quantity field (otherwise 1).
+// Reference quantity for the pantry: a parsed shopping quantity (parseShoppingQtyParts) converted to the
+// pantry item's unit. Weights and volumes are converted within the same family (g/kg/mg/oz/lb and
+// ml/l/cl/dl/spoons/cups/fl oz); counts and anything that does not fit the pantry's unit return null so
+// the stock stays untouched. Without a unit on the entry the number counts in the pantry's unit, without
+// any quantity it counts as 1.
+function pantryQtyFromShopping(parts, pantryUnit) {
+  const val = parts && parts.max > 0 ? parts.max : 1;
+  const fromRaw = parts ? String(parts.unit || '').trim() : '';
+  const toRaw = String(pantryUnit || '').trim();
+  if (!fromRaw || !toRaw) return { amount: val };
+  if (unitKey(fromRaw) === unitKey(toRaw)) return { amount: val };
+  const alias = { lt: 'l', ltr: 'l' };
+  const from = recipeUnitAt(fromRaw) || recipeUnitAt(alias[fromRaw.toLowerCase()]);
+  const to = recipeUnitAt(toRaw);
+  if (!from || !to) return null;
+  const family = { g: 'w', kg: 'w', mg: 'w', ml: 'v', l: 'v' };
+  const base = { g: 1, kg: 1000, mg: 0.001, ml: 1, l: 1000 };
+  if (!family[from.unit] || family[from.unit] !== family[to.unit]) return null;
+  const factor = (base[from.unit] * (from.to || 1)) / (base[to.unit] * (to.to || 1));
+  return { amount: Math.round(val * factor * 1000) / 1000 };
+}
+// Book purchased entries back into the pantry. Quantity: the shopping quantity converted to the item's
+// unit (pantryQtyFromShopping), otherwise 1. Items that are not in the pantry yet are created as new
+// pantry items (name, quantity and unit from the list), like applying an e-receipt does. Entries whose
+// unit cannot be converted are skipped and counted, the stock stays untouched.
+// Returns { booked, skipped } - booked = pantry items whose stock was changed.
 function bookPurchasedIntoPantry(items) {
   const add = new Map();
+  const fresh = [];
+  let skipped = 0;
   items.forEach(it => {
-    const p = pantryItemForShopping(it);
-    if (!p) return;
+    if (!it) return;
     const parts = parseShoppingQtyParts(it.qty || '');
-    const amount = parts ? parts.max : 1;
-    add.set(p.id, (add.get(p.id) || 0) + (amount > 0 ? amount : 1));
+    let p = pantryItemForShopping(it);
+    if (!p) {
+      const name = String(it.name || '').trim().slice(0, 80);
+      if (!name) return;
+      p = fresh.find(x => pantryNameKey(x.name) === pantryNameKey(name));
+      if (!p) {
+        const unit = parts ? String(parts.unit || '').trim().slice(0, 20) : '';
+        const cat = typeof shoppingItemCategory === 'function' ? shoppingItemCategory(it) : 'other';
+        p = {
+          id: 'pv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name, qty: 0, unit, minQty: null, category: pantryCategory(cat).id, location: '',
+          stores: [], note: '', bestBefore: '', barcodes: [], updatedAt: Date.now(),
+        };
+        fresh.push(p);
+      }
+    }
+    const conv = pantryQtyFromShopping(parts, p.unit);
+    if (!conv) { skipped++; return; }
+    add.set(p.id, (add.get(p.id) || 0) + conv.amount);
   });
-  if (!add.size) return 0;
+  if (!add.size) return { booked: 0, skipped };
+  const created = fresh.filter(p => add.has(p.id));
+  created.forEach(p => { p.qty = Math.round(add.get(p.id) * 100) / 100; });
   pantryItems = pantryItems.map(p => add.has(p.id)
     ? { ...p, qty: Math.round(((pantryNum(p.qty) || 0) + add.get(p.id)) * 100) / 100, updatedAt: Date.now() }
-    : p);
+    : p).concat(created);
   // Siblings on other lists no longer exist afterwards
   const ids = new Set(add.keys());
   const boughtIds = new Set(items.map(it => it.id));
   shoppingItems = shoppingItems.filter(x => !(x.pantryId && ids.has(x.pantryId) && !boughtIds.has(x.id) && x.auto && !x.done));
   if (currentView === 'pantry') setTimeout(renderPantry, 0);
-  return add.size;
+  return { booked: add.size, skipped };
 }
 
 function pantryCommit() {

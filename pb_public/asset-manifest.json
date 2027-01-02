@@ -3,7 +3,7 @@
  "dist/app-2.js": "797661465c",
  "dist/app-3.js": "a027a75a89",
  "dist/app-4.js": "f006036246",
- "dist/app-5.js": "56c6f6a218",
+ "dist/app-5.js": "8e7402d37a",
  "dist/app-6.js": "535c7fd1ed",
  "dist/app-7.js": "8a3990ac1a",
  "dist/app-8.js": "931c59716d",
@@ -11,6 +11,7 @@
  "dist/lazy-cooking.js": "2df8938e72",
  "dist/lazy-bankimport.js": "0b2d740d94",
  "dist/lazy-settingsmenu.js": "a69c35113d",
+ "dist/lazy-pantryref.js": "f4d3663f2d",
  "favicon.ico": "118a91c8ba",
  "favicon-32x32.png": "4311651340",
  "favicon-16x16.png": "e1b4ac5ba3",
@@ -19,7 +20,7 @@
  "manifest.json": "581446a4e7",
  "vendor/pinn.css": "84f764ca0a",
  "vendor/pocketbase/pocketbase.umd.js": "2b3a9b917b",
- "i18n/zh.i18n.js": "20c9f861b5",
+ "i18n/zh.i18n.js": "1ca1218a25",
  "pinn-symbol.png": "95ad2d367e",
  "pinn-symbol-dark.png": "2cd879e387"
 }

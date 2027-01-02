@@ -942,7 +942,8 @@ function finishShoppingPlanDone(withAmounts) {
     .filter(it => { if (boughtIds.has(it.id)) { removed++; return false; } return true; })
     .map(it => { if (keepIds.has(it.id)) { kept++; return it.done ? { ...it, done: false } : it; } return it; });
   if (kept) toast += ' ' + tk('shop.done.keptToast', { n: kept });
-  if (pantryBooked) toast += ' ' + tk('shop.done.pantryBooked', { n: pantryBooked });
+  if (pantryBooked.booked) toast += ' ' + tk('shop.done.pantryBooked', { n: pantryBooked.booked });
+  if (pantryBooked.skipped) toast += ' ' + tk('shop.done.pantrySkipped', { n: pantryBooked.skipped });
   syncPantryToShopping();
 
   shoppingPlans = shoppingPlans.map(p => p.id === taskId ? { ...p, bookedAt: new Date().toISOString() } : p);
@@ -1059,7 +1060,8 @@ function finishShoppingCheckout(withAmount) {
   const doneIds = new Set(doneItems.map(it => it.id));
   const pantryBooked = bookPurchasedIntoPantry(doneItems);
   shoppingItems = shoppingItems.filter(x => !doneIds.has(x.id));
-  if (pantryBooked) toast += ' ' + tk('shop.done.pantryBooked', { n: pantryBooked });
+  if (pantryBooked.booked) toast += ' ' + tk('shop.done.pantryBooked', { n: pantryBooked.booked });
+  if (pantryBooked.skipped) toast += ' ' + tk('shop.done.pantrySkipped', { n: pantryBooked.skipped });
   persistState();
   closeShoppingCheckout();
   renderShoppingList();
