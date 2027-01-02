@@ -235,7 +235,76 @@ function lockKey(e) {
 // Does the request come from the internet? (unknown address counts as "from the internet" - the safe side)
 function fromOutside(e) { return !isInternal(visitor(e)); }
 
+// ---------------------------------------------------------------------------------------------
+// Security headers for every answer (since v2.10.0 adapter, see the upstream pinn-headers.js):
+//  - Embedding (since 1.165.1): pinn. may only be shown inside a frame of its own pages. Whoever wants to show pinn.
+//    in Home Assistant (webpage card) or a similar page names its address in PINN_EINBETTEN.
+//  - Uploaded files (/api/files/): nothing in them is ever run (sandbox) - except PDF files, the viewers need it.
+//  - HSTS: only for https on the normal port (behind an own reverse proxy). With a port in the address it would force
+//    https on the other ports of the same name. PINN_HSTS=off: never.
+//  - Scripts of foreign web pages may not read answers (CORS): only the pages in PINN_EINBETTEN. /api/health stays open.
+// The content security policy of the app page itself is built at build time (src/bundle.js, check-csp.js).
+// ---------------------------------------------------------------------------------------------
+function isOff(name) { return /^(off|aus|0|no|nein|false)$/i.test(env(name)); }
+function embedders() {
+    return env("PINN_EINBETTEN").split(/[\s,]+/).map(x => x.trim().replace(/\/+$/, ""))
+        .filter(v => /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/.test(v) || /^https?:\/\/\[[0-9A-Fa-f:]+\](:\d{1,5})?$/.test(v));
+}
+function applySecurityHeaders(e) {
+    const h = e.response.header(), path = String(e.request.url.path || ""), extra = embedders();
+    const frame = "frame-ancestors 'self'" + (extra.length ? " " + extra.join(" ") : "");
+    let policy = "";
+    if (path.indexOf("/api/files/") === 0 && !/\.pdf$/i.test(path)) {
+        policy = "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; sandbox";
+    }
+    h.set("Content-Security-Policy", (policy ? policy + "; " : "") + frame);
+    if (!extra.length) h.set("X-Frame-Options", "SAMEORIGIN");
+    if (!h.get("X-Content-Type-Options")) h.set("X-Content-Type-Options", "nosniff");
+    h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    h.set("Permissions-Policy", "usb=(), serial=(), hid=(), midi=(), payment=()");
+    const host = String(e.request.host || "");
+    if (host && !/:\d+$/.test(host) && !isOff("PINN_HSTS") && require(`${__hooks}/pinn-sessions.js`).isHttps(e)) {
+        h.set("Strict-Transport-Security", "max-age=15552000");
+    }
+    // CORS: PocketBase itself allows every origin
+    if (path !== "/api/health" && h.get("Access-Control-Allow-Origin")) {
+        const origin = String(e.request.header.get("Origin") || "");
+        h.add("Vary", "Origin");
+        if (origin && extra.indexOf(origin) >= 0) h.set("Access-Control-Allow-Origin", origin);
+        else h.del("Access-Control-Allow-Origin");
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Requests per address (since v2.10.0): the limiter built into PocketBase answers before any hook costs time.
+// Only for addresses from the internet (home network, Docker and VPN are excluded). Sign-in, PIN, invitation and
+// location have their own, much stricter locks. Limits somebody set up in the PocketBase administration are left
+// alone; PINN_RATE=off switches this off.
+// ---------------------------------------------------------------------------------------------
+const RATE_RULES = [
+    { label: "/api/files/", maxRequests: 1000, duration: 10, audience: "" },
+    { label: "/api/pinn/map/tile/", maxRequests: 1000, duration: 10, audience: "" },
+    { label: "/api/", maxRequests: 300, duration: 10, audience: "" },
+];
+function ensureRateLimits() {
+    const settings = $app.settings();
+    const now = JSON.parse(JSON.stringify({ limits: settings.rateLimits, proxy: settings.trustedProxy }));
+    const own = JSON.stringify((now.limits.rules || []).map(r => [r.label, r.maxRequests, r.duration])) === JSON.stringify(RATE_RULES.map(r => [r.label, r.maxRequests, r.duration]));
+    const off = /^(off|aus|0|no|nein|false)$/i.test(env("PINN_RATE"));
+    if (off ? !(now.limits.enabled && own) : now.limits.enabled) return false;
+    settings.rateLimits.enabled = !off;
+    if (!off) {
+        settings.rateLimits.rules = RATE_RULES;
+        settings.rateLimits.excludedIPs = PRIVATE.concat(INTERNAL_EXTRA);
+        if (!(now.proxy.headers || []).length) settings.trustedProxy.headers = ["X-Forwarded-For"];
+    }
+    $app.save(settings);
+    console.log("[Network] Limit for requests from the internet " + (off ? "switched off." : "set up."));
+    return true;
+}
+
 module.exports = {
+    applySecurityHeaders, ensureRateLimits, embedders,
     ENV_NETWORKS,
     parseIp, parseNet, inNet, ipText, trustedFrom, visitorFrom, isInternal,
     clientIp, fromOutside, visitor, lockKey,

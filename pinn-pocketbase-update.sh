@@ -50,7 +50,7 @@ elif command -v docker-compose >/dev/null 2>&1; then DC="docker-compose"
 else abort "未找到“docker compose”或“docker-compose”命令。"; fi
 cd "$P" || abort "无法进入目录 $P。"
 
-# Current version from the YAML anchor line: x-pocketbase-version: &pb-version "0.40.3"
+# Current version from the YAML anchor line: x-pocketbase-version: &pb-version "0.40.6"
 read_version() {
   sed -n 's/^x-pocketbase-version:[^"]*"\([^"]*\)".*/\1/p' "$C" | head -n 1
 }
