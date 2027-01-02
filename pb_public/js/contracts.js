@@ -211,6 +211,8 @@ function vtNormalizeCategories(list) {
     const idx = cats.findIndex(c => c.id === 'other');
     if (idx >= 0) cats.splice(idx, 0, { ...ab }); else cats.push({ ...ab });
   }
+  // Electricity, gas and housing are booked under the finance category "Housing & utilities" (id housing, until 3.0.6 household)
+  cats.forEach(c => { if ((c.id === 'energy' || c.id === 'housing') && c.finCat === 'household') c.finCat = 'housing'; });
   return catIconUpgrade(cats, CAT_ICON_UPGRADE.vt);
 }
 function vtCategories() { return (finance && Array.isArray(finance.contractCategories) && finance.contractCategories.length) ? finance.contractCategories : VT_DEFAULT_CATEGORIES; }

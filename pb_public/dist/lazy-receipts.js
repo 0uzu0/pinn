@@ -485,7 +485,8 @@ if (!finance) return 'groceries';
 const ok = id => finActiveCategories().some(c => c.id === id);
 const prev = expenses.find(a => a.store === store && a.category && ok(a.category));
 if (prev) return prev.category;
-const want = KB_DRUGSTORES.includes(store) ? 'drugstore' : 'groceries';
+
+const want = store === '名创优品' ? 'household' : (store === '宜家' ? 'diy' : (KB_DRUGSTORES.includes(store) ? 'drugstore' : 'groceries'));
 return ok(want) ? want : finDefaultExpenseCategory();
 }
 function kbCanBook() {

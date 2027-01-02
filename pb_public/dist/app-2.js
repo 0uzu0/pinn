@@ -918,24 +918,75 @@ const ALL_MENU_TABS = [
 ];
 
 
+
+
+
 const FIN_DEFAULT_CATEGORIES = [
-{ id: 'groceries', label: 'Groceries', icon: '🛒', color: '#5E8C31' },
-{ id: 'drugstore', label: 'Drugstore', icon: '🧴', color: '#8E6BBF' },
-{ id: 'diy', label: 'DIY store', icon: '🔨', color: '#D9822B' },
-{ id: 'household', label: 'Household & living', icon: '🏠', color: '#3B7EA1' },
+{ id: 'groceries', label: 'Groceries', icon: '🥬', color: '#5E8C31' },
+{ id: 'fruits', label: 'Fruits', icon: '🍎', color: '#E0533D' },
+{ id: 'staples', label: 'Staple foods', icon: '🍚', color: '#C9A227' },
+{ id: 'snacks', label: 'Snack foods', icon: '🍿', color: '#EAAC8B' },
+{ id: 'drinks', label: 'Beverages', icon: '🥤', color: '#2F8F9D' },
+{ id: 'dining_out', label: 'Eating out', icon: '🍜', color: '#B5543C' },
+{ id: 'household', label: 'Household & living', icon: '🧺', color: '#3B7EA1' },
+{ id: 'drugstore', label: 'Personal care', icon: '🧴', color: '#8E6BBF' },
 { id: 'clothing', label: 'Clothing', icon: '👕', color: '#C0567A' },
+{ id: 'diy', label: 'Home & DIY', icon: '🛠️', color: '#D9822B' },
+{ id: 'housing', label: 'Housing & utilities', icon: '🏠', color: '#7A6F5A' },
+{ id: 'transport', label: 'Transport', icon: '🚗', color: '#5C6B7A' },
+{ id: 'subscriptions', label: 'Phone & subscriptions', icon: '📱', color: '#546E7A' },
 { id: 'health', label: 'Health', icon: '🩺', color: '#2A9D8F' },
-{ id: 'transport', label: 'Car & mobility', icon: '🚗', color: '#5C6B7A' },
-{ id: 'dining_out', label: 'Eating out', icon: '🍕', color: '#B5543C' },
+{ id: 'education', label: 'Education', icon: '📚', color: '#6D597A' },
 { id: 'leisure', label: 'Leisure', icon: '🎉', color: '#D4A017' },
-{ id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
 { id: 'gifts', label: 'Gifts', icon: '🎁', color: '#9C4DCC' },
-{ id: 'subscriptions', label: 'Subscriptions & contracts', icon: '📺', color: '#546E7A' },
+{ id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
 { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5' },
 { id: 'savings', label: 'Savings', icon: '🐷', color: '#E07AA0' },
 { id: 'income', label: 'Income', icon: '💰', color: '#2F9E5B' },
 { id: 'other', label: 'Other', icon: '📦', color: '#9A9A9A' },
 ];
+
+
+
+const FIN_OLD_CAT_LABELS = {
+groceries: ['Lebensmittel', 'Groceries', '食品杂货'],
+drugstore: ['Drogerie', 'Drugstore', '药妆店'],
+diy: ['Baumarkt', 'DIY store', '五金建材店'],
+household: ['Haushalt & Wohnen', 'Household & living', '家务与生活'],
+clothing: ['Kleidung', 'Clothing', '衣物'],
+health: ['Gesundheit', 'Health', '健康'],
+transport: ['Auto & Mobilität', 'Car & mobility', '汽车与出行'],
+dining_out: ['Essen gehen', 'Eating out', '外出就餐'],
+leisure: ['Freizeit', 'Leisure', '休闲'],
+gifts: ['Geschenke', 'Gifts', '礼物'],
+subscriptions: ['Abos & Verträge', 'Subscriptions & contracts', '订阅与合同'],
+};
+
+const FIN_OLD_CAT_ICONS = {
+groceries: ['🛒'], diy: ['🔨'], household: ['🏠'], dining_out: ['🍕'], subscriptions: ['📺'],
+};
+
+function finUpgradeCategoryDefaults(cats) {
+cats.forEach(c => {
+const d = FIN_DEFAULT_CATEGORIES.find(x => x.id === c.id);
+if (!d) return;
+const old = FIN_OLD_CAT_LABELS[c.id];
+if (!old || old.indexOf(String(c.label || '').trim()) < 0) return;
+c.label = d.label;
+const icons = FIN_OLD_CAT_ICONS[c.id] || [];
+if (icons.indexOf(c.icon) >= 0) c.icon = d.icon;
+});
+return cats;
+}
+
+function finCategoriesInOrder(cats) {
+const rank = c => {
+const i = FIN_DEFAULT_CATEGORIES.findIndex(d => d.id === c.id);
+if (i < 0) return FIN_DEFAULT_CATEGORIES.length - 1;
+return c.id === 'other' ? FIN_DEFAULT_CATEGORIES.length : i;
+};
+return cats.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i).map(x => x.c);
+}
 
 
 const CAT_ICON_UPGRADE = {
@@ -949,11 +1000,11 @@ return cats;
 
 const VT_DEFAULT_CATEGORIES = [
 { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5', finCat: 'insurance' },
-{ id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'household' },
+{ id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'housing' },
 { id: 'internet', label: 'Internet & phone', icon: '🌐', color: '#3B7EA1', finCat: 'subscriptions' },
 { id: 'mobile', label: 'Mobile phone', icon: '📱', color: '#5C6B7A', finCat: 'subscriptions' },
 { id: 'streaming', label: 'Streaming & subscriptions', icon: '📺', color: '#9C4DCC', finCat: 'subscriptions' },
-{ id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'household' },
+{ id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'housing' },
 { id: 'car', label: 'Car & mobility', icon: '🚗', color: '#546E7A', finCat: 'transport' },
 { id: 'leisure', label: 'Sport & leisure', icon: '🎉', color: '#D4A017', finCat: 'leisure' },
 { id: 'loans', label: 'Loans & financing', icon: '🏦', color: '#B5543C', finCat: 'other' },
@@ -969,13 +1020,13 @@ const FIN_CUSTOM_PALETTE = ['#E07A5F', '#3D5A80', '#81B29A', '#F2CC8F', '#6D597A
 
 const FIN_STORE_CATEGORY = {
 sam: 'groceries', hema: 'groceries', yonghui: 'groceries', rtmart: 'groceries', walmart: 'groceries',
-costco: 'groceries', suguo: 'groceries', fruits: 'groceries', lawson: 'groceries', familymart: 'groceries',
+costco: 'groceries', suguo: 'groceries', fruits: 'fruits', lawson: 'groceries', familymart: 'groceries',
 jd: 'groceries', tmall: 'groceries', meituan: 'groceries', dingdong: 'groceries', pdd: 'groceries',
-watsons: 'drugstore', miniso: 'drugstore', ikea: 'household', hardware: 'diy',
+watsons: 'drugstore', miniso: 'household', ikea: 'diy', hardware: 'diy',
 rewe: 'groceries', edeka: 'groceries', aldisued: 'groceries', aldinord: 'groceries', lidl: 'groceries',
 kaufland: 'groceries', netto: 'groceries', penny: 'groceries', tegut: 'groceries', globus: 'groceries',
-norma: 'groceries', metro: 'groceries', bakery: 'groceries', butcher: 'groceries', market: 'groceries',
-drinks_market: 'groceries', dm: 'drugstore', rossmann: 'drugstore', mueller: 'drugstore', obi: 'diy',
+norma: 'groceries', metro: 'groceries', bakery: 'staples', butcher: 'groceries', market: 'groceries',
+drinks_market: 'drinks', dm: 'drugstore', rossmann: 'drugstore', mueller: 'drugstore', obi: 'diy',
 hornbach: 'diy', bauhaus: 'diy', pharmacy: 'health', custom: 'other',
 };
 
@@ -2150,22 +2201,33 @@ const STD_NAME_KEYS_EN = {
 'Snacks': 'std.recipeCat.snacks',
 'Drinks': 'std.recipeCat.drinks',
 
+
 'Groceries': 'std.finCat.groceries',
+'Fruits': 'std.finCat.fruits',
+'Staple foods': 'std.finCat.staples',
+'Snack foods': 'std.finCat.snacks',
+'Beverages': 'std.finCat.drinks',
 'Drugstore': 'std.finCat.drugstore',
+'Personal care': 'std.finCat.drugstore',
 'DIY store': 'std.finCat.diy',
+'Home & DIY': 'std.finCat.diy',
 'Household & living': 'std.finCat.household',
 'Clothing': 'std.finCat.clothing',
 'Health': 'std.finCat.health',
 'Car & mobility': 'std.finCat.transport',
+'Transport': 'std.finCat.transport',
 'Eating out': 'std.finCat.diningOut',
 'Leisure': 'std.finCat.leisure',
 'Children': 'std.finCat.children',
 'Gifts': 'std.finCat.gifts',
 'Subscriptions & contracts': 'std.finCat.subscriptions',
+'Phone & subscriptions': 'std.finCat.subscriptions',
 'Insurance': 'std.finCat.insurance',
 'Savings': 'std.finCat.savings',
 'Income': 'std.finCat.income',
 'Other': 'std.finCat.other',
+'Housing & utilities': 'std.finCat.housing',
+'Education': 'std.finCat.education',
 
 'Electricity & gas': 'std.contractCat.energy',
 'Internet & phone': 'std.contractCat.internet',
@@ -6258,308 +6320,3 @@ if (kidPageMemberId) renderKidPage();
 });
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('member');
-
-;
-/* js/kidsdata.js */
-
-
-
-
-const KID_PERIODS = [
-{ id: 'morning', get label() { return tk('kid.morning'); }, icon: '🌅' },
-{ id: 'midday', get label() { return tk('kid.midday'); }, icon: '☀️' },
-{ id: 'afternoon', get label() { return tk('kid.afternoon'); }, icon: '🌤️' },
-{ id: 'evening', get label() { return tk('kid.evening'); }, icon: '🌙' },
-];
-const KID_TASK_GROUPS = [{ id: 'allday', get label() { return tk('kid.allDay'); }, icon: '⭐' }, ...KID_PERIODS];
-const KID_TIME_KEYS = ['morning', 'midday', 'afternoon', 'evening', 'night'];
-
-const KID_PERIOD_TIME = { morgens: 'morning', mittags: 'midday', nachmittags: 'afternoon', abends: 'evening', nacht: 'night' };
-
-function kidPeriodOf(v) { return PINN_VOCAB.value('kidPeriod', String(v || '')); }
-
-function kidFormerTimeKeys(o) {
-Object.keys(KID_PERIOD_TIME).forEach(f => {
-if (Object.prototype.hasOwnProperty.call(o, f)) return;
-try { Object.defineProperty(o, f, { configurable: true, enumerable: false, get() { return this[KID_PERIOD_TIME[f]]; }, set(v) { this[KID_PERIOD_TIME[f]] = v; } }); } catch (e) {   }
-});
-return o;
-}
-const KID_TIME_LABELS = kidFormerTimeKeys({
-get morning() { return tk('kid.morningFrom'); }, get midday() { return tk('kid.middayFrom'); }, get afternoon() { return tk('kid.afternoonFrom'); },
-get evening() { return tk('kid.eveningFrom'); }, get night() { return tk('kid.bedtimeFrom'); },
-});
-const KID_DEFAULT_TIMES = kidFormerTimeKeys({ morning: '05:00', midday: '11:00', afternoon: '14:00', evening: '17:30', night: '21:00' });
-const LS_KID_SOUND = 'pinn.kidSound';
-
-
-let kidPendingConfig = null;
-Object.defineProperty(window, 'pendingKidConfig', {
-configurable: true,
-get() { return kidPendingConfig; },
-set(v) { kidPendingConfig = v && typeof v === 'object' ? normalizeKidConfig(v) : null; },
-});
-let kidPageMemberId = null; 
-let kidAudioCtx = null;
-function kidAttr(s) { return escapeHtml(s).replace(/"/g, '&quot;'); }
-function kidUid() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-function kidToMin(hhmm) {
-const match = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim());
-if (!match) return null;
-const h = Number(match[1]), m = Number(match[2]);
-if (h > 23 || m > 59) return null;
-return h * 60 + m;
-}
-function kidDefaultTasks() {
-return [
-['morning', '🪥', tk('kid.brushTeeth')],
-['morning', '💧', tk('kid.washFace')],
-['morning', '👕', tk('kid.getDressed')],
-['morning', '💇‍♀️', tk('kid.combHair')],
-['morning', '🥣', tk('kid.haveBreakfast')],
-['midday', '🧼', tk('kid.washHands')],
-['midday', '🍽️', tk('meal.type.lunchLong')],
-['afternoon', '🧸', tk('kid.tidyUpToys')],
-['afternoon', '🍎', tk('kid.eatFruit')],
-['evening', '🍽️', tk('meal.type.dinnerLong')],
-['evening', '🛁', tk('kid.wash')],
-['evening', '🪥', tk('kid.brushTeeth')],
-['evening', '👚', tk('kid.putPyjamas')],
-['evening', '📖', tk('kid.bedtimeStory')],
-['evening', '🛏️', tk('kid.goBed')],
-].map(([period, emoji, title]) => ({ id: kidUid(), emoji, title, period }));
-}
-function normalizeKidConfig(kid) {
-const k = (kid && typeof kid === 'object') ? kid : {};
-const times = kidFormerTimeKeys({ ...KID_DEFAULT_TIMES });
-const own = (o, key) => !!o && Object.prototype.propertyIsEnumerable.call(o, key);
-Object.keys(KID_PERIOD_TIME).forEach(f => {
-const key = KID_PERIOD_TIME[f];
-
-const v = own(k.times, f) ? k.times[f] : (k.times ? k.times[key] : undefined);
-if (kidToMin(v) !== null) times[key] = v;
-});
-const valid = new Set(KID_TASK_GROUPS.map(g => g.id));
-const tasks = Array.isArray(k.tasks)
-? k.tasks.filter(t => t && t.id && t.title).map(t => ({
-id: String(t.id), emoji: t.emoji || '⭐', title: String(t.title), period: valid.has(kidPeriodOf(t.period)) ? kidPeriodOf(t.period) : 'allday',
-stars: Math.max(1, Math.min(3, Number(t.stars) || 1)),
-}))
-: [];
-const out = { enabled: !!k.enabled, showAllowance: !!k.showAllowance, sunset: !!(own(k, 'sonne') ? k.sonne : k.sunset), times, tasks, stars: normalizeKidStars(k.stars) };
-
-try { Object.defineProperty(out, 'sonne', { configurable: true, enumerable: false, get() { return this.sunset; }, set(v) { this.sunset = v; } }); } catch (e) {   }
-return out;
-}
-
-function kidMinToTime(min) { return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
-function kidEffectiveTimes(cfg, now) {
-const times = kidFormerTimeKeys({ ...cfg.times });
-if (!cfg.sunset) return times;
-const st = homeSunTimes(now || new Date());
-if (!st || !st.sunset) return times;
-const setMin = st.sunset.getHours() * 60 + st.sunset.getMinutes();
-const latest = kidToMin(times.evening), earliest = kidToMin(times.afternoon) + 15;
-if (latest !== null && earliest !== null && setMin < latest) times.evening = kidMinToTime(Math.max(earliest, setMin));
-return times;
-}
-function isKidPageEnabled(m) { return !!(m && m.kid && m.kid.enabled); }
-function kidCurrentPeriod(cfg, now) {
-const t = now.getHours() * 60 + now.getMinutes();
-const times = kidEffectiveTimes(cfg, now);
-const at = period => kidToMin(times[period]);
-if (t < at('morning') || t >= at('night')) return 'night';
-if (t >= at('evening')) return 'evening';
-if (t >= at('afternoon')) return 'afternoon';
-if (t >= at('midday')) return 'midday';
-return 'morning';
-}
-function kidTasksForPeriod(cfg, period) {
-const p = kidPeriodOf(period);
-if (p === 'night') return [];
-return cfg.tasks.filter(t => kidPeriodOf(t.period) === 'allday' || kidPeriodOf(t.period) === p);
-}
-function kidIsDone(m, taskId, today) { return !!(m.kidDone && m.kidDone[taskId] === today); }
- 
-
-
-
-const KID_REWARD_TYPES = [
-{ id: 'money', label: tk('depot.pocketMoney'), icon: '💶' },
-{ id: 'screen', label: tk('stars.screenTime'), icon: '📺' },
-{ id: 'wish', label: tk('stars.wish'), icon: '🎁' },
-];
-function kidStarIs(e, field, kind, value) { return !!e && PINN_VOCAB.value(kind, e[field]) === value; }
-function normalizeKidStars(s) {
-const x = (s && typeof s === 'object') ? s : {};
-const types = new Set(KID_REWARD_TYPES.map(t => t.id));
-const rewards = Array.isArray(x.rewards) ? x.rewards.filter(r => r && r.id && r.title).map(r => ({
-id: String(r.id),
-emoji: r.emoji || '🎁',
-title: String(r.title).slice(0, 60),
-type: types.has(PINN_VOCAB.value('rewardType', r.type)) ? PINN_VOCAB.value('rewardType', r.type) : 'wish',
-value: Math.max(0, Math.min(100000, Number(r.value) || 0)),
-cost: Math.max(1, Math.min(9999, Math.round(Number(r.cost) || 1))),
-})) : [];
-return { on: !!x.on, bonus: Math.max(0, Math.min(5, Math.round(Number(x.bonus) || 0))), rewards };
-}
-function kidStarsOn(m) { return !!(m && m.kid && m.kid.enabled && m.kid.stars && m.kid.stars.on); }
-function kidStarLog(m) { return Array.isArray(m && m.kidStarLog) ? m.kidStarLog.filter(e => e && e.id) : []; }
-function kidStarBalance(m) {
-const base = (m && m.kidStarBase && Number(m.kidStarBase.n)) || 0;
-return base + kidStarLog(m).reduce((s, e) => s + (kidStarIs(e, 's', 'starState', 'declined') ? 0 : (Number(e.n) || 0)), 0);
-}
-function kidStarPending(m) { return kidStarLog(m).filter(e => kidStarIs(e, 'k', 'starKind', 'exchange') && kidStarIs(e, 's', 'starState', 'open')); }
- 
-function kidSoundOn() {
-try { return localStorage.getItem(LS_KID_SOUND) !== 'off'; } catch (e) { return true; }
-}
-function kidPlaySound(kind) {
-if (!kidSoundOn()) return;
-try {
-const AC = window.AudioContext || window.webkitAudioContext;
-if (!AC) return;
-if (!kidAudioCtx) kidAudioCtx = new AC();
-const ctx = kidAudioCtx;
-if (ctx.state === 'suspended') ctx.resume();
-const notes = kind === 'win' ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
-: kind === 'undo' ? [392, 311.13]
-: [659.25, 987.77];
-notes.forEach((freq, i) => {
-const osc = ctx.createOscillator();
-const gain = ctx.createGain();
-osc.type = 'triangle';
-osc.frequency.value = freq;
-const t0 = ctx.currentTime + i * (kind === 'win' ? 0.11 : 0.09);
-gain.gain.setValueAtTime(0.0001, t0);
-gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
-gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32);
-osc.connect(gain);
-gain.connect(ctx.destination);
-osc.start(t0);
-osc.stop(t0 + 0.35);
-});
-} catch (e) {   }
-}
-function kidConfettiBurst(x, y, count) {
-const bits = ['⭐', '✨', '🎉', '💛', '🌟', '🎈', '💚', '💜'];
-for (let i = 0; i < count; i++) {
-const el = document.createElement('span');
-el.className = 'kid-confetti';
-el.textContent = bits[i % bits.length];
-el.style.left = x + 'px';
-el.style.top = y + 'px';
-document.body.appendChild(el);
-const angle = Math.random() * Math.PI * 2;
-const dist = 70 + Math.random() * 120;
-const dx = Math.cos(angle) * dist, dy = Math.sin(angle) * dist - 50;
-const rot = (Math.random() - 0.5) * 540;
-if (!el.animate) { setTimeout(() => el.remove(), 50); continue; }
-const anim = el.animate([
-{ transform: 'translate(0, 0) scale(.3) rotate(0deg)', opacity: 1 },
-{ transform: `translate(${dx}px, ${dy}px) scale(1.15) rotate(${rot}deg)`, opacity: 1, offset: 0.6 },
-{ transform: `translate(${dx * 1.1}px, ${dy + 90}px) scale(.8) rotate(${rot * 1.4}deg)`, opacity: 0 },
-], { duration: 950 + Math.random() * 450, easing: 'cubic-bezier(.2,.7,.3,1)' });
-anim.onfinish = () => el.remove();
-}
-}
-function kidConfettiRain() {
-const bits = ['🎉', '⭐', '🎈', '🌟', '💖', '🏆', '✨', '🎊'];
-const w = window.innerWidth, h = window.innerHeight;
-for (let i = 0; i < 46; i++) {
-const el = document.createElement('span');
-el.className = 'kid-confetti';
-el.textContent = bits[i % bits.length];
-el.style.left = (Math.random() * w) + 'px';
-el.style.top = '-30px';
-el.style.fontSize = (20 + Math.random() * 18) + 'px';
-document.body.appendChild(el);
-if (!el.animate) { setTimeout(() => el.remove(), 50); continue; }
-const drift = (Math.random() - 0.5) * 160;
-const anim = el.animate([
-{ transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
-{ transform: `translate(${drift}px, ${h + 80}px) rotate(${(Math.random() - 0.5) * 720}deg)`, opacity: 0.9 },
-], { duration: 2200 + Math.random() * 1600, delay: Math.random() * 700, easing: 'cubic-bezier(.3,.2,.6,1)', fill: 'backwards' });
-anim.onfinish = () => el.remove();
-}
-}
-
-
-var delayedPushTimer = null;
-function scheduleDelayedPush() {
-clearTimeout(delayedPushTimer);
-delayedPushTimer = setTimeout(() => {
-delayedPushTimer = null;
-apiFetch('/api/pinn/push/due', {
-method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
-}).catch(() => {   });
-}, 10500);
-}
- 
-
-function kidsAddonOn() { try { return paHas('kids.open'); } catch (e) { return false; } }
-
-
-function kidPageAvailable(m) { return isKidPageEnabled(m) && kidsAddonOn(); }
-
-
-
-
-function kidPageAddonTakes(memberId) {
-try { return !!memberId && typeof paCall === 'function' && paCall('kidpage.has', memberId) === true; } catch (e) { return false; }
-}
-function openKidPage(memberId) {
-if (kidPageAddonTakes(memberId)) { try { paCall('kidpage.open', memberId); } catch (e) {   } kidGateUpdate(); return; }
-if (kidsAddonOn()) { paCall('kids.open', memberId); kidGateUpdate(); return; }
-kidGateUpdate();
-}
-function renderKidPage() {
-if (kidsAddonOn()) paCall('kids.render');
-kidGateUpdate();
-}
-
-
-function initMemberKidSection(existing) {
-pendingKidConfig = normalizeKidConfig(existing && existing.kid);
-paCall('kids.memberSection', existing);
-}
-
-
-let kidGateTimer = null;
-function kidGateNeeded() {
-try { if (typeof paCall === 'function' && paCall('kidpage.keepOpen') === true) return false; } catch (e) {   } 
-try { return !kidPageMemberId && (isDashboardKidSession() || kidsOnlyActive()); } catch (e) { return false; }
-}
-function kidGateUpdate() {
-clearTimeout(kidGateTimer);
-let el = document.getElementById('kidGate');
-if (!kidGateNeeded()) { if (el) el.remove(); return; }
-
-const waiting = kidsAddonOn() || (!!(window.pinnAddon && window.pinnAddon.isOn('kids')) && typeof paAwaiting === 'function' && paAwaiting());
-if (!el) {
-el = document.createElement('div');
-el.id = 'kidGate';
-el.setAttribute('role', 'dialog');
-el.setAttribute('aria-modal', 'true');
-document.body.appendChild(el);
-}
-const dash = isDashboardSession();
-const btn = dash ? ['🏠', tk('dashboard.backToProfiles')] : ['🚪', tk('common.logOut')];
-el.innerHTML = `<div class="kid-gate-box">
-      <div class="kid-gate-icon">${waiting ? '⏳' : '⭐'}</div>
-      <div class="kid-gate-title">${escapeHtml(tk(waiting ? 'kid.gate.loading' : 'kid.gate.off'))}</div>
-      ${waiting ? '' : `<div class="kid-gate-sub">${escapeHtml(tk('kid.gate.ask'))}</div>`}
-      <button type="button" class="kid-gate-btn" data-kid-gate-leave aria-label="${kidAttr(btn[1])}">${btn[0]} <span>${escapeHtml(btn[1])}</span></button>
-    </div>`;
-el.querySelector('[data-kid-gate-leave]').addEventListener('click', () => {
-if (isDashboardSession()) { returnToDashboard(); return; }
-if (confirm(tk('kid.logOutQ'))) logout();
-});
-
-if (waiting) kidGateTimer = setTimeout(() => { if (kidsAddonOn()) openDashboardKidPageIfNeeded(); else kidGateUpdate(); }, 1500);
-
-
-else kidGateTimer = setTimeout(() => { try { if (typeof paFetch === 'function') paFetch(); } catch (e) {   } kidGateUpdate(); }, 60000);
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('kidsdata');

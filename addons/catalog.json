@@ -86,8 +86,8 @@
     },
     {
       "id": "home",
-      "version": "2.0.2",
-      "tag": "addon-home-2.0.2",
+      "version": "2.0.3",
+      "tag": "addon-home-2.0.3",
       "minCore": "2.0.4",
       "icon": "🏡",
       "name": {
@@ -98,7 +98,7 @@
         "en": "Flat or house – rented, owned or let: defects, costs & renovation, meter readings with forecast, maintenance plan, garden & plants, keys and documents.",
         "zh": "公寓或住宅——租住、自有或出租：缺陷、费用与装修、带预测的表计读数、维护计划、花园与植物、钥匙和文件。"
       },
-      "sha256": "3647590cbd5a1313d8f7b5ea3f47214ed5a3a6c646e10927a568564061a9fa69",
+      "sha256": "a015f7c39fe1d843baa4ca698c5361c338ee8a33447779f45cdbb07347761ff2",
       "former": "zuhause"
     },
     {

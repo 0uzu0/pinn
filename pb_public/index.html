@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-lQGV46m9rE/N1XaFHLm3+wEdjl4OZdaEe814Zn8PM08=' 'sha256-jtYPsf1jCz6Y9A5jL54Q9gUZY61nZKGqCTsJYBvgK4A=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-MKA4IRoTvNpO+VUXqJwszPlzZXxoV+g13H/gIUxHZtU=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OlICwrTQqZ9XwtN4LjS0sEE9e1H3nVKnL88E7Qqb+c0=' 'sha256-buqfqPkip+pfHhzv9c/wwymxEO/7bgz1akbY7xyB02k=' 'sha256-yuV6Ag3C3tMYxx+CPq/D+3jqZdGyRA8AKLkcrnGTTg4=' 'sha256-W08xjufohWx9v5qbIoWwvjCtAG4kr6KOujwu52IcpjQ=' 'sha256-8nQnEv1oiaBKCTFaeW23IihjXVefcPiYOtHRJ+du8Yc=' 'sha256-zYfMW6erY81O/eRSX0X3aNQRU71TdK0XxGI+RO3R+Ho=' 'sha256-eDtCeTWNp9vWCJOOnC+A+GVJjqkE/D7jHCeEqiwWyQk=' 'sha256-3sPtSenkFxvxREqibS80nNX3/WwxSfyDF1XBFGcDqdw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" id="themeColorMeta" content="#FFFBFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5052,7 +5052,7 @@ document.documentElement.lang = lang.code;
 document.documentElement.setAttribute('data-living-type', livingType);
 
 
-var FILE_VERSION = '3.0.6';
+var FILE_VERSION = '3.0.7';
 
 
 
@@ -5660,7 +5660,7 @@ return v === null ? '' : v;
 <!-- Texts of the language: deferred (not a document.write in js/languages.js), so the parser is never
      blocked and the download starts together with the head. First deferred script tag on the page, i.e. it
      runs before every app part. Name = reference language of this build (pinn-setup.sh installs i18n/zh.i18n.js). -->
-<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=1ca1218a25"></script>
+<script defer fetchpriority="high" data-pinn-i18n src="i18n/zh.i18n.js?v=3019e7337a"></script>
 <script>
   // Start check: if a self-hosted file is missing, a clear notice appears instead of an
   // empty page with buttons that do nothing.
@@ -5672,7 +5672,7 @@ return v === null ? '' : v;
   var PINN_APP_STYLES = ["app","app-tail"];
   // Lazy script groups (since 2.9.10.0): { group: { src, files, views, deps } }, filled in by src/bundle.js from
   // the @lazy markers at the script list and loaded on demand by js/lazyload.js.
-  var PINN_LAZY = {"receipts":{"src":"dist/lazy-receipts.js?v=0c803fac00","files":["receipts"],"views":["lists"],"deps":[]},"cooking":{"src":"dist/lazy-cooking.js?v=2df8938e72","files":["recipeplus","cookmode"],"views":["recipes"],"deps":["receipts"]},"bankimport":{"src":"dist/lazy-bankimport.js?v=0b2d740d94","files":["bankimport"],"views":["finance"],"deps":[]},"settingsmenu":{"src":"dist/lazy-settingsmenu.js?v=a69c35113d","files":["settingsmenu"],"views":["settings"],"deps":[]},"pantryref":{"src":"dist/lazy-pantryref.js?v=f4d3663f2d","files":["pantryref"],"views":["pantry"],"deps":[]}};
+  var PINN_LAZY = {"receipts":{"src":"dist/lazy-receipts.js?v=57b1588574","files":["receipts"],"views":["lists"],"deps":[]},"cooking":{"src":"dist/lazy-cooking.js?v=2df8938e72","files":["recipeplus","cookmode"],"views":["recipes"],"deps":["receipts"]},"bankimport":{"src":"dist/lazy-bankimport.js?v=1d8292c7ee","files":["bankimport"],"views":["finance"],"deps":[]},"settingsmenu":{"src":"dist/lazy-settingsmenu.js?v=a69c35113d","files":["settingsmenu"],"views":["settings"],"deps":[]},"pantryref":{"src":"dist/lazy-pantryref.js?v=f4d3663f2d","files":["pantryref"],"views":["pantry"],"deps":[]}};
   // Boot splash: covers the static HTML shell until scripts, lock check and auth decide what to show.
   // Invariants kept in sync on DOM changes and page lifecycle events:
   // - When a full-screen surface (sign-in, family picker, invite, forced password, main admin, app lock,
@@ -11091,18 +11091,18 @@ let lastIcsSync = null;
    because such web apps often don't reload their content by themselves)
    ========================================================== */
 // Current version – comes from src/version.txt (filled in by src/build.js); pb_hooks/pinn-system.js and pinn-maintenance.sh read it here
-const APP_VERSION = '3.0.6';
+const APP_VERSION = '3.0.7';
 
 </script>
 <!-- 153 app scripts in 8 ordered chunks, bundled by src/build.js; 5 lazy group(s) in dist/lazy-*.js -->
 <script defer src="dist/app-1.js?v=8829be29f0"></script>
-<script defer src="dist/app-2.js?v=797661465c"></script>
-<script defer src="dist/app-3.js?v=a027a75a89"></script>
-<script defer src="dist/app-4.js?v=f006036246"></script>
-<script defer src="dist/app-5.js?v=8e7402d37a"></script>
-<script defer src="dist/app-6.js?v=535c7fd1ed"></script>
-<script defer src="dist/app-7.js?v=8a3990ac1a"></script>
-<script defer src="dist/app-8.js?v=931c59716d"></script>
+<script defer src="dist/app-2.js?v=8e0137f865"></script>
+<script defer src="dist/app-3.js?v=afd7c80d82"></script>
+<script defer src="dist/app-4.js?v=b875170264"></script>
+<script defer src="dist/app-5.js?v=c35b7e4c8d"></script>
+<script defer src="dist/app-6.js?v=9a71a01ab4"></script>
+<script defer src="dist/app-7.js?v=5ee8bf55a0"></script>
+<script defer src="dist/app-8.js?v=e3822cef1f"></script>
 <!-- App parts under pb_public/js/ (classic scripts without a build step, order matters).
      outlook.js must come last – it starts the app (bootApp). New file: add its line here and its name
      in pinn-setup.sh – src/build.js fills in the list of the start check (PINN_APP_PARTS) by itself. -->

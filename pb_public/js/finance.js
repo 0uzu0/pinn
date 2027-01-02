@@ -181,7 +181,9 @@ function normalizeFinance(f) {
     ? f.categories.filter(c => c && c.id).map(c => ({ ...c }))
     : d.categories;
   catIconUpgrade(cats, CAT_ICON_UPGRADE.fin);
-  // Add standard categories that were introduced later (e.g. savings, insurance, income).
+  // Untouched old default categories move to the Chinese everyday standard names (fruits, staple foods, snacks …)
+  finUpgradeCategoryDefaults(cats);
+  // Add standard categories that were introduced later (e.g. savings, insurance, income, fruits, staple foods).
   // Standard categories cannot be deleted, only hidden - so missing ones are new.
   FIN_DEFAULT_CATEGORIES.forEach(dc => {
     if (cats.some(c => c.id === dc.id)) return;
@@ -199,7 +201,7 @@ function normalizeFinance(f) {
   }
   return {
     budgetAdjust: (typeof f.budgetAdjust === 'number' && isFinite(f.budgetAdjust)) ? Math.round(f.budgetAdjust * 100) / 100 : 0,
-    categories: cats,
+    categories: finCategoriesInOrder(cats),
     depots,
     listCategories: (f.listCategories && typeof f.listCategories === 'object' && !Array.isArray(f.listCategories)) ? { ...f.listCategories } : {},
     recurring: Array.isArray(f.recurring) ? f.recurring.filter(r => r && r.id) : [],
@@ -1083,8 +1085,10 @@ function finCreateCategoryFromForm(containerId) {
   const icon = form.querySelector('[data-field="icon"]').value.trim() || '🏷️';
   const errEl = form.querySelector('[data-field="error"]');
   if (!label) { errEl.textContent = tk('common.needName'); errEl.classList.remove('hidden'); return; }
-  // If the category already exists (even hidden), it is used instead of being created twice
-  let cat = finance.categories.find(c => String(c.label || '').toLowerCase() === label.toLowerCase());
+  // If the category already exists (even hidden), it is used instead of being created twice.
+  // Standard categories are stored under their English name, so the translated name matches as well ("水果" = Fruits).
+  let cat = finance.categories.find(c => String(c.label || '').toLowerCase() === label.toLowerCase()
+    || String(i18nT(c.label) || '').toLowerCase() === label.toLowerCase());
   if (cat) {
     if (cat.active === false) finance.categories = finance.categories.map(c => c.id === cat.id ? { ...c, active: true } : c);
   } else {

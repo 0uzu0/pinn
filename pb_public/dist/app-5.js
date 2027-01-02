@@ -1,3 +1,578 @@
+/* js/settings.js */
+
+
+
+
+function renderLastName() { document.getElementById('lastNameDisplay').textContent = lastName; }
+
+
+function isHouseholdWG() { return householdType === 'shared_flat'; }
+function applyHouseholdType(soft) {
+renderHouseholdTypeSetting();
+if (window.PINN_I18N && PINN_I18N.setLivingType) PINN_I18N.setLivingType(householdType, soft);
+}
+function renderHouseholdTypeSetting() {
+const admin = isCurrentUserAdmin();
+document.querySelectorAll('.household-type-btn').forEach(b => {
+b.classList.toggle('active', b.dataset.householdType === householdType);
+b.disabled = !admin;
+b.classList.toggle('opacity-60', !admin && b.dataset.householdType !== householdType);
+});
+const input = document.getElementById('settingsLastName');
+if (input) input.placeholder = isHouseholdWG() ? tk('settings.members.flatshareName') : tk('settings.members.lastName');
+applyWgKidVisibility();
+}
+
+
+function wgHidesKids() { return isHouseholdWG(); }
+function wgHasKidData() {
+try { return members.some(m => isKidPageEnabled(m) || memberIsChild(m) || /^(kind|tochter|sohn|孩子|女儿|儿子)$/i.test(String(m.role || '').trim())); } catch (e) { return false; }
+}
+function wgShowAllowanceTab() {
+if (!wgHidesKids()) return true;
+try { return finAllowanceKids().length > 0; } catch (e) { return true; }
+}
+function applyWgKidVisibility() {
+const hideKidPush = wgHidesKids() && !wgHasKidData();
+['pushKidTaskRow', 'pushKidAllDoneRow', 'pushKidHint'].forEach(id => {
+const el = document.getElementById(id);
+if (el) el.classList.toggle('hidden', hideKidPush);
+});
+const tab = document.getElementById('finTabAllowanceBtn');
+if (tab) tab.classList.toggle('hidden', !wgShowAllowanceTab());
+}
+document.querySelectorAll('.household-type-btn').forEach(btn => {
+btn.addEventListener('click', async () => {
+const v = btn.dataset.householdType === 'shared_flat' ? 'shared_flat' : 'family';
+if (v === householdType) return;
+if (!isCurrentUserAdmin()) { alert(tk('settings.household.adminOnly')); return; }
+if (!confirm(tk('settings.household.confirm'))) return;
+householdType = v;
+renderHouseholdTypeSetting();
+btn.disabled = true;
+try { await persistState(); } catch (e) {   }
+applyHouseholdType(false);
+});
+});
+
+
+function renderSettings() {
+if (typeof setmRefreshHold === 'number') setmRefreshHold++;
+try { renderSettingsInner(); } finally {
+if (typeof setmRefreshHold === 'number') setmRefreshHold--;
+if (typeof setmRefresh === 'function' && (typeof setmRefreshHold !== 'number' || !setmRefreshHold)) setmRefresh();
+}
+}
+function renderSettingsInner() {
+renderAccountSettings();
+document.getElementById('settingsLastName').value = lastName;
+renderHouseholdTypeSetting();
+renderAppleCalendarSummary();
+refreshAppleServerStatus();
+renderHomeSettings();
+loadHome();
+renderOverviewSettings();
+loadBirthdays(false);
+document.querySelectorAll('.done-task-cleanup-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.cleanupDays) === doneTaskCleanupDays));
+renderDoneAnimationSetting();
+renderSettingsMemberList();
+document.getElementById('darkModeToggle').checked = document.documentElement.classList.contains('dark');
+if (typeof darkAutoSyncInputs === 'function') darkAutoSyncInputs();
+document.getElementById('colorPaper').value = themeColors.paper;
+document.getElementById('colorPine').value = themeColors.pine;
+document.getElementById('colorMustard').value = themeColors.mustard;
+renderShoppingSettings();
+paCall('security.settingsAccess'); 
+if (typeof mlsRenderCardAccess === 'function') mlsRenderCardAccess(); 
+if (typeof nbRenderSettings === 'function') nbRenderSettings(); 
+if (typeof srRenderSettings === 'function') srRenderSettings(); 
+if (typeof paRenderCard === 'function') paRenderCard(); 
+}
+
+
+
+function openSettingsCard(target) {
+const el = typeof target === 'string' ? document.getElementById(target) : target;
+if (!el) return;
+try { if (typeof setmOpenTarget === 'function' && setmOpenTarget(el)) return; } catch (e) { console.warn('[settings]', e); }
+const chain = [];
+for (let d = el; d && d.id !== 'settingsView'; d = d.parentElement) if (d.tagName === 'DETAILS') chain.unshift(d);
+chain.forEach(d => { d.open = true; });
+setTimeout(() => { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {   } }, 160);
+}
+
+
+function renderSettingsMemberList() {
+const list = document.getElementById('settingsMemberList');
+const admin = isCurrentUserAdmin();
+document.getElementById('settingsAddMember').classList.toggle('hidden', !admin);
+list.innerHTML = '';
+const unlinked = members.filter(m => !profileForMember(m.id));
+if (admin && unlinked.length) {
+const hint = document.createElement('p');
+hint.className = 'text-xs text-mustard';
+hint.textContent = tk('settings.members.unlinked', { n: unlinked.length });
+list.appendChild(hint);
+}
+members.forEach(m => {
+const profile = profileForMember(m.id);
+const profileText = profile
+? `<span class="text-ink/40">${escapeHtml(tk('settings.members.profile', { name: profile.username }))}</span>`
+: `<span class="text-mustard">${escapeHtml(tk('settings.members.noProfile'))}</span>`;
+const row = document.createElement('div');
+row.className = 'flex items-center gap-3 px-3 py-2 rounded-lg border border-ink/10 bg-white';
+row.innerHTML = `
+      <span class="w-8 h-8 rounded-full overflow-hidden border-2 shrink-0" style="border-color:${memberBorderColor(m)}">${memberAvatarInnerHTML(m)}</span>
+      <div class="flex-1 min-w-0">
+        <div class="text-sm font-medium truncate">${escapeHtml(m.name)}</div>
+        <div class="text-xs text-ink/40 truncate">${escapeHtml(i18nT(m.role) || '–')} · ${escapeHtml(tk(m.displayMode === 'role' ? 'settings.members.showsRole' : 'settings.members.showsName'))} ${profileText}${!admin && memberIsChild(m) ? ' · ' + escapeHtml((memberKidsOnly(m) ? memberKidsOnlyLabel(m) : tk('settings.members.childLock'))) : ''}</div>
+        ${admin && !(wgHidesKids() && !memberIsChild(m)) ? memberTypeHtml(m, profile) : ''}
+      </div>
+      ${canEditMember(m) ? `<button class="edit-settings-member text-ink/30 hover:text-pine text-xs shrink-0" data-id="${m.id}">${escapeHtml(tk('common.edit'))}</button>` : ''}
+      ${admin ? `<button class="del-settings-member text-ink/30 hover:text-red-500 text-xs shrink-0" data-id="${m.id}">${escapeHtml(tk('common.remove'))}</button>` : ''}
+    `;
+list.appendChild(row);
+});
+list.querySelectorAll('.edit-settings-member').forEach(btn => btn.addEventListener('click', () => openMemberModal(btn.dataset.id)));
+list.querySelectorAll('.del-settings-member').forEach(btn => btn.addEventListener('click', () => removeMemberWithProfile(btn.dataset.id)));
+list.querySelectorAll('[data-member-type]').forEach(btn => btn.addEventListener('click', () => {
+if (btn.disabled) return;
+setMemberType(btn.dataset.memberType, btn.dataset.memberTypeFor);
+}));
+list.querySelectorAll('[data-kids-only]').forEach(cb => cb.addEventListener('change', () => {
+setMemberType(cb.checked ? 'kidsOnly' : 'child', cb.dataset.kidsOnly);
+}));
+const hint = document.getElementById('childLockHint');
+if (hint) hint.classList.toggle('hidden', !admin || (wgHidesKids() && !members.some(memberIsChild)));
+applyWgKidVisibility();
+}
+
+
+function memberIsChild(m) { return !!(m && (m.childLock || memberKidsOnly(m))); }
+
+function memberKidsOnlyLabel(m) {
+let l = '';
+try { l = typeof paCall === 'function' ? paCall('kidpage.label', m.id) : ''; } catch (e) { l = ''; }
+return typeof l === 'string' && l ? l : tk('settings.members.kidsPageOnly');
+}
+function memberTypeHtml(m, profile) {
+const me = currentMember();
+const self = !!(me && me.id === m.id);
+const locked = !!(profile && (profile.role === 'admin' || profile.role === 'guest')) || self;
+const why = self ? tk('settings.members.lockSelf') : tk('settings.members.lockAdmin');
+const child = !locked && memberIsChild(m);
+const only = child && memberKidsOnly(m);
+const id = kidAttr(m.id);
+const dis = locked ? ' disabled' : '';
+return `<div class="member-type-wrap${locked ? ' is-disabled' : ''}" title="${escapeHtml(locked ? why : tk('settings.members.lockTitle'))}">
+      <div class="member-type-seg" role="group" aria-label="${escapeHtml(tk('settings.members.accountType'))}">
+        <button type="button" class="member-type-btn${child ? '' : ' active'}" data-member-type="adult" data-member-type-for="${id}"${dis}>${escapeHtml(tk('settings.members.adult'))}</button>
+        <button type="button" class="member-type-btn${child ? ' active' : ''}" data-member-type="child" data-member-type-for="${id}"${dis}>${escapeHtml(tk('settings.members.child'))}</button>
+      </div>
+      ${child && (only || kidsAddonOn() || kidPageAddonTakes(m.id)) ? `<label class="member-lock-row">
+        <span class="ov-set-switch"><input type="checkbox" data-kids-only="${id}" ${only ? 'checked' : ''} /><span class="ov-track"></span><span class="ov-knob"></span></span>
+        <span>${escapeHtml(memberKidsOnlyLabel(m))}</span>
+      </label>` : ''}
+    </div>`;
+}
+
+function setMemberType(type, memberId) {
+const m = memberById(memberId);
+if (!m || !isCurrentUserAdmin()) return;
+const profile = profileForMember(m.id);
+const me = currentMember();
+if ((profile && (profile.role === 'admin' || profile.role === 'guest')) || (me && me.id === m.id)) return;
+if (type === 'adult') {
+delete m.childLock;
+m.kidsOnly = false;
+} else if (type === 'child') {
+m.childLock = true;
+m.kidsOnly = false;
+} else if (type === 'kidsOnly') {
+m.childLock = true;
+m.kidsOnly = true;
+
+if (!isKidPageEnabled(m)) {
+const cfg = normalizeKidConfig(m.kid);
+cfg.enabled = true;
+if (!cfg.tasks.length) cfg.tasks = kidDefaultTasks();
+m.kid = { ...(m.kid || {}), ...cfg };
+}
+}
+saveMembers();
+renderSettingsMemberList();
+renderMemberChips();
+applyRoleRestrictions();
+}
+async function removeMemberWithProfile(memberId) {
+const m = memberById(memberId);
+if (!m) return;
+const profile = profileForMember(memberId);
+const u = currentUser();
+if (profile && u && profile.id === u.id) {
+alert(tk('settings.members.removeSelf'));
+return;
+}
+const question = profile
+? tk('settings.members.removeWithProfileConfirm', { name: m.name, profile: profile.username })
+: tk('settings.members.removeConfirm', { name: m.name });
+if (!confirm(question)) return;
+if (profile) {
+try {
+await postJson('/api/pinn/users/delete', { id: profile.id });
+} catch (e) {
+alert(e.message);
+return;
+}
+await loadFamilyProfiles();
+}
+members = members.filter(x => x.id !== memberId);
+activeMemberFilter.delete(memberId);
+saveMembers();
+renderMemberChips();
+renderSettings();
+}
+
+
+const CAT_EDITOR_TARGETS = { recipes: 'recipeCategoryEditor', devices: 'kitchenToolEditor', household: 'cleaningCategoryEditor' };
+
+const CAT_EDITOR_COUNT = { recipes: 'cat.countRecipes', devices: 'cat.countRecipes', household: 'cat.countCleanings' };
+let catEditorNewRow = null; 
+function catEditorEntries(domain) {
+if (domain === 'recipes') return recipeCategories.map(c => ({ key: c, label: c, active: categoryActive[c] !== false, count: recipes.filter(r => (r.categories || []).includes(c)).length }));
+if (domain === 'devices') return kitchenTools.map(t => ({ key: t.id, label: t.label, active: t.active !== false, count: recipes.filter(r => (r.tools || []).includes(t.id)).length }));
+return cleaningCategories.map(c => ({ key: c.id, label: c.label, active: c.active !== false, count: roomSchedules.filter(s => s.category === c.id).length }));
+}
+function renderCategoryEditor(domain) {
+const wrap = document.getElementById(CAT_EDITOR_TARGETS[domain]);
+if (!wrap) return;
+const toggleHtml = (checked) => `
+      <label class="flex items-center cursor-pointer shrink-0" title="${escapeHtml(tk('cat.active'))}">
+        <span class="relative inline-block w-11 h-6">
+          <input type="checkbox" data-action="toggle" class="peer sr-only" ${checked ? 'checked' : ''} />
+          <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
+          <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
+        </span>
+      </label>`;
+let html = catEditorEntries(domain).map(e => `
+    <div class="flex items-center gap-2" data-key="${escapeHtml(e.key)}">
+      <div class="flex-1 min-w-0">
+        <input type="text" data-field="label" value="${escapeHtml(i18nT(e.label))}" maxlength="40" enterkeyhint="done" autocomplete="off" class="w-full min-w-0 rounded-lg border border-ink/15 px-2.5 py-1.5 text-base ${e.active ? '' : 'text-ink/40'}" aria-label="${escapeHtml(tk('common.name'))}" />
+        ${e.count ? `<div class="text-[11px] text-ink/40 mt-0.5">${escapeHtml(tk(CAT_EDITOR_COUNT[domain], { n: e.count }))}</div>` : ''}
+      </div>
+      ${toggleHtml(e.active)}
+      <button type="button" data-action="delete" class="shrink-0 w-8 h-8 rounded-lg text-ink/40 hover:text-red-500 hover:bg-red-50 grid place-items-center text-lg leading-none" aria-label="${escapeHtml(tk('common.delete'))}">×</button>
+    </div>`).join('');
+if (catEditorNewRow === domain) {
+html += `
+    <div class="flex items-center gap-2" data-new="1">
+      <input type="text" data-field="new" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="${escapeHtml(domain === 'devices' ? tk('cat.newTool') : domain === 'household' ? tk('cat.newHousehold') : tk('cat.newRecipe'))}" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-2.5 py-1.5 text-base" aria-label="${escapeHtml(tk('common.name'))}" />
+      <span class="w-8 shrink-0"></span>
+    </div>`;
+}
+wrap.innerHTML = html || '<p class="text-xs text-ink/40 italic">' + escapeHtml(tk('cat.empty')) + '</p>';
+wrap.querySelectorAll('[data-key]').forEach(row => {
+const key = row.dataset.key;
+const entry = () => catEditorEntries(domain).find(e => e.key === key);
+const input = row.querySelector('input[data-field="label"]');
+input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); input.blur(); } });
+input.addEventListener('change', () => renameCategoryEntry(domain, key, input.value));
+const toggle = row.querySelector('input[data-action="toggle"]');
+toggle.addEventListener('change', () => {
+const e = entry();
+if (!e) return;
+if (toggle.checked) { setCategoryEntryActive(domain, key); return; }
+requestCategoryChange(domain, key, e.label, 'hide', () => { toggle.checked = true; });
+});
+row.querySelector('[data-action="delete"]').addEventListener('click', () => {
+const e = entry();
+if (!e) return;
+if (!confirm(tk(domain === 'devices' ? 'cat.confirmDeleteTool' : 'cat.confirmDeleteCat', { name: i18nT(e.label) }))) return;
+requestCategoryChange(domain, key, e.label, 'delete', null);
+});
+});
+const newInput = wrap.querySelector('input[data-field="new"]');
+if (newInput) {
+newInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); newInput.blur(); } });
+newInput.addEventListener('change', () => {
+if (addCategoryEntry(domain, newInput.value)) { catEditorNewRow = null; afterCategoryEdit(domain); }
+});
+newInput.addEventListener('blur', () => setTimeout(() => {
+if (catEditorNewRow !== domain || !newInput.isConnected || newInput.value.trim()) return;
+catEditorNewRow = null;
+renderCategoryEditor(domain);
+}, 0));
+}
+}
+function renderCategoryEditors() {
+Object.keys(CAT_EDITOR_TARGETS).forEach(renderCategoryEditor);
+}
+
+function afterCategoryEdit(domain) {
+renderCategoryEditors();
+if ((domain === 'recipes' || domain === 'devices') && currentView === 'recipes') {
+const detail = document.getElementById('recipeDetailView');
+if (!detail || detail.classList.contains('hidden')) renderRecipesForCurrentView();
+}
+if (domain === 'household' && currentView === 'household') renderRoomList();
+}
+function setCategoryEntryActive(domain, key) {
+if (domain === 'recipes') categoryActive[key] = true;
+else if (domain === 'devices') { const t = kitchenToolById(key); if (t) t.active = true; }
+else { const c = cleaningCategoryById(key); if (c) c.active = true; }
+persistState();
+afterCategoryEdit(domain);
+}
+function addCategoryEntry(domain, rawLabel) {
+const label = String(rawLabel || '').trim();
+if (!label) return false;
+if (catEditorEntries(domain).some(e => e.label.toLowerCase() === label.toLowerCase())) {
+alert(tk('cat.exists', { name: label }));
+return false;
+}
+if (domain === 'recipes') { recipeCategories.push(label); categoryActive[label] = true; }
+else if (domain === 'devices') kitchenTools.push({ id: 'tool' + Date.now(), label, active: true });
+else cleaningCategories.push({ id: 'cat' + Date.now(), label, active: true });
+persistState();
+return true;
+}
+async function renameCategoryEntry(domain, key, rawLabel) {
+const label = String(rawLabel || '').trim();
+const entries = catEditorEntries(domain);
+const cur = entries.find(e => e.key === key);
+if (!cur) return;
+if (!label || label === cur.label || label === i18nT(cur.label)) { renderCategoryEditor(domain); return; }
+if (entries.some(e => e.key !== key && e.label.toLowerCase() === label.toLowerCase())) {
+alert(tk('cat.exists', { name: label }));
+renderCategoryEditor(domain);
+return;
+}
+let oldHouseholdTitles = [];
+if (domain === 'recipes') {
+
+recipeCategories = recipeCategories.map(c => c === key ? label : c);
+categoryActive[label] = categoryActive[key] !== false;
+delete categoryActive[key];
+recipes.forEach(r => { if (r.categories && r.categories.includes(key)) r.categories = r.categories.map(c => c === key ? label : c); });
+if (recipeFilterCategory === key) recipeFilterCategory = label;
+} else if (domain === 'devices') {
+const t = kitchenToolById(key);
+if (t) t.label = label;
+} else {
+const c = cleaningCategoryById(key);
+if (!c) return;
+
+oldHouseholdTitles = roomSchedules.filter(s => s.category === key).map(s => {
+const room = rooms.find(r => r.id === s.roomId);
+return PINN_TEXTKERN.taskTitle.cleaningBoth(c.label, room ? room.name : '');
+});
+c.label = label;
+}
+afterCategoryEdit(domain);
+await persistState();
+if (oldHouseholdTitles.length) resyncHouseholdAfterRename(oldHouseholdTitles);
+}
+
+async function resyncHouseholdAfterRename(oldTitles) {
+try {
+const done = new Set();
+for (const titles of oldTitles) {
+if (done.has(titles[0])) continue;
+done.add(titles[0]);
+await apiFetch('/api/delete-today-household-task', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: titles[0], titles }) });
+}
+await apiFetch('/api/pinn/tasks/household-now', { method: 'POST' });
+await loadTaskRecords();
+} catch (err) {
+
+}
+}
+
+function openCategorySettingsModal(modalId) {
+catEditorNewRow = null;
+renderCategoryEditors();
+document.getElementById(modalId).classList.remove('hidden');
+}
+function closeCategorySettingsModal(modalId) {
+const modal = document.getElementById(modalId);
+if (modal.contains(document.activeElement)) document.activeElement.blur(); 
+modal.classList.add('hidden');
+catEditorNewRow = null;
+}
+['recipeSettingsModal', 'householdSettingsModal'].forEach(modalId => {
+const modal = document.getElementById(modalId);
+modal.addEventListener('click', (e) => { if (e.target === modal) closeCategorySettingsModal(modalId); });
+});
+document.getElementById('closeRecipeSettingsBtn').addEventListener('click', () => closeCategorySettingsModal('recipeSettingsModal'));
+document.getElementById('doneRecipeSettingsBtn').addEventListener('click', () => closeCategorySettingsModal('recipeSettingsModal'));
+document.getElementById('closeHouseholdSettingsBtn').addEventListener('click', () => closeCategorySettingsModal('householdSettingsModal'));
+document.getElementById('doneHouseholdSettingsBtn').addEventListener('click', () => closeCategorySettingsModal('householdSettingsModal'));
+document.getElementById('openHouseholdSettingsBtn').addEventListener('click', () => openCategorySettingsModal('householdSettingsModal'));
+document.getElementById('householdRoomFilter').addEventListener('change', (e) => { householdFilterRoom = e.target.value; renderRoomList(); });
+document.getElementById('householdCategoryFilter').addEventListener('change', (e) => { householdFilterCategory = e.target.value; renderRoomList(); });
+document.querySelectorAll('.cat-editor-add-btn').forEach(btn => btn.addEventListener('click', () => {
+const domain = btn.dataset.catAdd;
+const open = document.querySelector(`#${CAT_EDITOR_TARGETS[domain]} input[data-field="new"]`);
+if (open) { open.focus(); return; }
+catEditorNewRow = domain;
+renderCategoryEditor(domain);
+const input = document.querySelector(`#${CAT_EDITOR_TARGETS[domain]} input[data-field="new"]`);
+if (input) setTimeout(() => input.focus(), 30);
+}));
+
+
+
+let pendingReassign = null; 
+function requestCategoryChange(domain, key, label, action, revertFn) {
+const affected = domain === 'recipes' ? recipes.filter(r => (r.categories || []).includes(key))
+: domain === 'household' ? roomSchedules.filter(s => s.category === key)
+: recipes.filter(r => (r.tools || []).includes(key));
+const options = domain === 'recipes' ? recipeCategories.filter(c => c !== key && categoryActive[c] !== false).map(c => ({ key: c, label: c }))
+: domain === 'household' ? cleaningCategories.filter(c => c.id !== key && c.active !== false).map(c => ({ key: c.id, label: c.label }))
+: kitchenTools.filter(t => t.id !== key && t.active !== false).map(t => ({ key: t.id, label: t.label }));
+
+const hide = action === 'hide';
+const K = domain === 'household'
+? { blocked: hide ? 'cat.blockedCleaningsHide' : 'cat.blockedCleaningsDelete', text: hide ? 'cat.reassignCleaningsHide' : 'cat.reassignCleaningsDelete', target: 'cat.reassign.moveCleanings' }
+: { blocked: hide ? 'cat.blockedRecipesHide' : 'cat.blockedRecipesDelete', text: hide ? 'cat.reassignRecipesHide' : 'cat.reassignRecipesDelete', target: 'cat.reassign.moveRecipes' };
+const shown = i18nT(label);
+if (affected.length === 0) {
+applyCategoryChange(domain, key, action, null);
+return;
+}
+if (options.length === 0) {
+if (revertFn) revertFn();
+alert(tk(K.blocked, { name: shown, n: affected.length }));
+return;
+}
+if (revertFn) revertFn(); 
+pendingReassign = { domain, key, action };
+document.getElementById('categoryReassignTitle').textContent = action === 'hide' ? tk('cat.reassign.hideTitle') : tk('cat.reassign.deleteTitle');
+document.getElementById('categoryReassignText').textContent = tk(K.text, { name: shown, n: affected.length });
+document.getElementById('categoryReassignTargetLabel').textContent = tk(K.target);
+const targetSelect = document.getElementById('categoryReassignTarget');
+targetSelect.innerHTML = options.map(o => `<option value="${escapeHtml(o.key)}">${escapeHtml(i18nT(o.label))}</option>`).join('');
+document.getElementById('confirmCategoryReassign').textContent = action === 'hide' ? tk('cat.reassign.moveHide') : tk('cat.reassign.moveDelete');
+document.getElementById('categoryReassignModal').classList.remove('hidden');
+armModalSnapshot('categoryReassignModal');
+}
+function applyCategoryChange(domain, key, action, targetKey) {
+if (targetKey) {
+if (domain === 'recipes') recipes.forEach(r => {
+if (!r.categories || !r.categories.includes(key)) return;
+const withoutOld = r.categories.filter(c => c !== key);
+r.categories = withoutOld.includes(targetKey) ? withoutOld : [...withoutOld, targetKey];
+});
+else if (domain === 'household') roomSchedules.forEach(s => { if (s.category === key) s.category = targetKey; });
+else recipes.forEach(r => {
+if (!r.tools || !r.tools.includes(key)) return;
+const withoutOld = r.tools.filter(t => t !== key);
+r.tools = withoutOld.includes(targetKey) ? withoutOld : [...withoutOld, targetKey];
+});
+} else if (domain === 'devices' && action === 'delete') {
+
+recipes.forEach(r => { if (r.tools) r.tools = r.tools.filter(t => t !== key); });
+} else if (domain === 'recipes' && action === 'delete') {
+recipes.forEach(r => { if (r.categories) r.categories = r.categories.filter(c => c !== key); });
+}
+if (action === 'hide') {
+if (domain === 'recipes') categoryActive[key] = false;
+else if (domain === 'household') { const cat = cleaningCategoryById(key); if (cat) cat.active = false; }
+else { const tool = kitchenToolById(key); if (tool) tool.active = false; }
+} else {
+if (domain === 'recipes') { recipeCategories = recipeCategories.filter(c => c !== key); delete categoryActive[key]; }
+else if (domain === 'household') cleaningCategories = cleaningCategories.filter(c => c.id !== key);
+else kitchenTools = kitchenTools.filter(t => t.id !== key);
+}
+if (domain === 'recipes' || domain === 'devices') saveRecipes();
+persistState();
+afterCategoryEdit(domain);
+}
+function closeCategoryReassignModal() {
+pendingReassign = null;
+document.getElementById('categoryReassignModal').classList.add('hidden');
+renderCategoryEditors(); 
+}
+document.getElementById('cancelCategoryReassign').addEventListener('click', () => attemptCloseModal('categoryReassignModal', closeCategoryReassignModal));
+wireModalOutsideClick('categoryReassignModal', closeCategoryReassignModal);
+document.getElementById('confirmCategoryReassign').addEventListener('click', () => {
+if (!pendingReassign) return;
+const target = document.getElementById('categoryReassignTarget').value;
+applyCategoryChange(pendingReassign.domain, pendingReassign.key, pendingReassign.action, target);
+pendingReassign = null;
+document.getElementById('categoryReassignModal').classList.add('hidden');
+});
+document.getElementById('settingsSaveLastName').addEventListener('click', async () => {
+const val = document.getElementById('settingsLastName').value.trim();
+if (!val) return;
+lastName = val;
+renderLastName();
+await persistState();
+});
+function handleThemeColorChange() {
+themeColors = {
+paper: document.getElementById('colorPaper').value,
+pine: document.getElementById('colorPine').value,
+mustard: document.getElementById('colorMustard').value,
+};
+applyTheme();
+savePersonalDesign();
+}
+document.getElementById('colorPaper').addEventListener('input', handleThemeColorChange);
+document.getElementById('colorPine').addEventListener('input', handleThemeColorChange);
+document.getElementById('colorMustard').addEventListener('input', handleThemeColorChange);
+document.getElementById('resetThemeColorsBtn').addEventListener('click', () => {
+themeColors = { ...defaultFamilyData().themeColors };
+applyTheme();
+document.getElementById('colorPaper').value = themeColors.paper;
+document.getElementById('colorPine').value = themeColors.pine;
+document.getElementById('colorMustard').value = themeColors.mustard;
+savePersonalDesign();
+});
+initLanguageSettings();
+
+
+
+function updateThemeColorMeta() {
+const isDark = document.documentElement.classList.contains('dark');
+document.getElementById('themeColorMeta').setAttribute('content', isDark ? '#1B1B18' : '#FFFBFB');
+}
+function setDarkMode(on) {
+if (typeof paEmit === 'function') paEmit('theme.changed', { dark: !!on }); 
+document.documentElement.classList.toggle('dark', on);
+updateThemeColorMeta();
+savePersonalDesign();
+}
+document.getElementById('darkModeToggle').addEventListener('change', (e) => setDarkMode(e.target.checked));
+document.getElementById('resetDataBtn').addEventListener('click', async () => {
+if (!confirm(tk('settings.system.resetConfirm'))) return;
+const fresh = defaultFamilyData();
+members = members.filter(m => profileForMember(m.id)); events = fresh.events; mealPlan = fresh.mealPlan;
+recipes = fresh.recipes; categoryActive = fresh.categoryActive;
+
+appleCalendar = fresh.appleCalendar;
+tasks = fresh.tasks;
+shoppingItems = fresh.shoppingItems; shoppingHistory = fresh.shoppingHistory;
+shoppingLists = fresh.shoppingLists; shoppingTransferred = fresh.shoppingTransferred;
+shoppingPlans = fresh.shoppingPlans;
+shoppingListOrder = [];
+shoppingMealTarget = fresh.shoppingMealTarget;
+shoppingIngredientRules = [];
+shoppingCategoryOrder = [];
+shoppingReceiptRules = []; shoppingReceipts = []; shoppingPrices = [];
+recipeRatings = {}; recipeNotes = {}; recipeCollections = []; recipeMeta = {};
+pantryItems = fresh.pantryItems; pantryCategories = []; pantryLocations = []; pantrySettings = normalizePantrySettings(null);
+familyLists = []; listTemplates = [];
+documentCategories = [];
+document.documentElement.classList.toggle('dark', fresh.darkMode);
+updateThemeColorMeta();
+await persistState();
+location.reload();
+});
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('settings');
+
+;
 /* js/qrcode.js */
 
 
@@ -3339,6 +3914,8 @@ const cats = (Array.isArray(f.categories) && f.categories.length)
 : d.categories;
 catIconUpgrade(cats, CAT_ICON_UPGRADE.fin);
 
+finUpgradeCategoryDefaults(cats);
+
 
 FIN_DEFAULT_CATEGORIES.forEach(dc => {
 if (cats.some(c => c.id === dc.id)) return;
@@ -3356,7 +3933,7 @@ depots.unshift({ id: FIN_MAIN_DEPOT, name: tk('depot.mainName'), icon: '💼', c
 }
 return {
 budgetAdjust: (typeof f.budgetAdjust === 'number' && isFinite(f.budgetAdjust)) ? Math.round(f.budgetAdjust * 100) / 100 : 0,
-categories: cats,
+categories: finCategoriesInOrder(cats),
 depots,
 listCategories: (f.listCategories && typeof f.listCategories === 'object' && !Array.isArray(f.listCategories)) ? { ...f.listCategories } : {},
 recurring: Array.isArray(f.recurring) ? f.recurring.filter(r => r && r.id) : [],
@@ -4213,7 +4790,9 @@ const icon = form.querySelector('[data-field="icon"]').value.trim() || '🏷️'
 const errEl = form.querySelector('[data-field="error"]');
 if (!label) { errEl.textContent = tk('common.needName'); errEl.classList.remove('hidden'); return; }
 
-let cat = finance.categories.find(c => String(c.label || '').toLowerCase() === label.toLowerCase());
+
+let cat = finance.categories.find(c => String(c.label || '').toLowerCase() === label.toLowerCase()
+|| String(i18nT(c.label) || '').toLowerCase() === label.toLowerCase());
 if (cat) {
 if (cat.active === false) finance.categories = finance.categories.map(c => c.id === cat.id ? { ...c, active: true } : c);
 } else {
@@ -6900,1196 +7479,3 @@ pantryScanHandleCode(code);
 }
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('barcodescan');
-
-;
-/* js/pantry2.js */
-
-
-
-
-function pantryIsoValid(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
-function pantryDaysUntil(iso) {
-if (!pantryIsoValid(iso)) return null;
-const [y, m, d] = iso.split('-').map(Number);
-const now = new Date();
-const a = new Date(y, m - 1, d);
-const b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-return Math.round((a - b) / 86400000);
-}
-function pantryExpiryDays(p) {
-if (!p || !pantryIsoValid(p.bestBefore) || (pantryNum(p.qty) || 0) <= 0) return null;
-return pantryDaysUntil(p.bestBefore);
-}
-function pantryIsExpiring(p) { const d = pantryExpiryDays(p); return d !== null && d <= pantrySettings.mhdDays; }
-function pantryExpiryLabel(d) {
-if (d === null) return '';
-if (d < -1) return tk('pantry.exp.since', { n: -d });
-if (d === -1) return tk('pantry.exp.sinceYesterday');
-if (d === 0) return tk('pantry.exp.today');
-if (d === 1) return tk('pantry.exp.tomorrow');
-return tk('pantry.exp.left', { n: d });
-}
-function pantryShortDate(iso) {
-if (!pantryIsoValid(iso)) return '';
-const [y, m, d] = iso.split('-').map(Number);
-return new Date(y, m - 1, d).toLocaleDateString(sysLocale(), { day: '2-digit', month: '2-digit' });
-}
-function pantryExpiryPillHtml(p) {
-const d = pantryExpiryDays(p);
-if (d === null || d > pantrySettings.mhdDays) return '';
-const cls = d < 0 ? 'pantry-exp-bad' : 'pantry-exp-soon';
-return `<span class="pantry-exp-pill ${cls} shrink-0">⏳ ${escapeHtml(pantryExpiryLabel(d))}</span>`;
-}
-
-function pantryMergeBestBefore(p, iso) {
-if (!pantryIsoValid(iso)) return (pantryNum(p.qty) || 0) > 0 ? (p.bestBefore || '') : '';
-if ((pantryNum(p.qty) || 0) <= 0 || !pantryIsoValid(p.bestBefore)) return iso;
-return iso < p.bestBefore ? iso : p.bestBefore;
-}
-
-let pantryCheckTimer = 0;
-function pantryScheduleExpiryCheck() {
-if (!pantryItems.some(pantryIsExpiring)) return;
-clearTimeout(pantryCheckTimer);
-pantryCheckTimer = setTimeout(() => {
-if (!navigator.onLine || (typeof isCurrentUserGuest === 'function' && isCurrentUserGuest())) return;
-apiFetch('/api/pinn/pantry/check', { method: 'POST' }).catch(() => {   });
-}, 6000);
-}
- 
-const PCOOK_UNITS = new Set(['g', 'gr', 'gramm', 'kg', 'kilo', 'mg', 'ml', 'l', 'liter', 'cl', 'dl', 'el', 'tl', 'msp', 'messerspitze', 'messerspitzen', 'prise', 'prisen', 'pck', 'p\u00e4ckchen', 'packung', 'packungen', 'pkg', 'dose', 'dosen', 'glas', 'gl\u00e4ser', 'becher', 'bund', 'st\u00fcck', 'stk', 'st', 'zehe', 'zehen', 'scheibe', 'scheiben', 'tasse', 'tassen', 'tropfen', 'handvoll', 'zweig', 'zweige', 'stiel', 'stiele', 'blatt', 'bl\u00e4tter', 'w\u00fcrfel', 'beutel', 'flasche', 'flaschen', 'kopf', 'k\u00f6pfe', 'stange', 'stangen', 'knolle', 'knollen', 't\u00fcte', 't\u00fcten', 'schuss', 'spritzer', 'cup', 'cups', 'tbsp', 'tsp', 'oz', 'lb', 'can', 'cans', 'pinch', 'clove', 'cloves']);
-const PCOOK_STOP = new Set(['frisch', 'frische', 'frischer', 'frisches', 'gross', 'grosse', 'grosser', 'grosses', 'klein', 'kleine', 'kleiner', 'kleines', 'mittelgross', 'mittelgrosse', 'gehackt', 'gehackte', 'gehackter', 'gerieben', 'geriebene', 'geriebener', 'gewurfelt', 'gewurfelte', 'weich', 'weiche', 'kalt', 'kalte', 'kaltes', 'warm', 'warme', 'reif', 'reife', 'fein', 'feine', 'grob', 'grobe', 'getrocknet', 'getrocknete', 'gemahlen', 'gemahlene', 'geschalt', 'geschalte', 'zimmerwarm', 'zimmerwarme', 'etwas', 'evtl', 'und', 'oder', 'mit', 'vom', 'von', 'der', 'die', 'das', 'den', 'fur', 'zum', 'zur', 'nach', 'belieben', 'bio', 'tiefgekuhlt', 'tiefgekuhlte', 'ca', 'circa', 'gut', 'nicht', 'ohne', 'aus', 'dem', 'ein', 'eine', 'einer', 'fresh', 'large', 'small', 'chopped']);
-const PCOOK_BASICS = new Set(['salz', 'pfeffer', 'wasser', 'leitungswasser', 'eiswurfel', 'salt', 'pepper', 'water']);
-
-const PCOOK_CJK_BASICS = new Set(['\u76d0', '\u98df\u76d0', '\u6d77\u76d0', '\u767d\u7cd6', '\u7cd6', '\u7ec6\u7802\u7cd6', '\u767d\u7802\u7cd6', '\u51b0\u7cd6', '\u7ea2\u7cd6', '\u9171\u6cb9', '\u751f\u62bd', '\u8001\u62bd', '\u918b', '\u9999\u918b', '\u9648\u918b', '\u7c73\u918b', '\u767d\u918b', '\u6599\u9152', '\u9ec4\u9152', '\u8764\u6cb9', '\u98df\u7528\u6cb9', '\u6cb9', '\u690d\u7269\u6cb9', '\u83dc\u7c7d\u6cb9', '\u82b1\u751f\u6cb9', '\u7389\u7c73\u6cb9', '\u8272\u62c9\u6cb9', '\u9999\u6cb9', '\u829d\u9ebb\u6cb9', '\u9ebb\u6cb9', '\u6a44\u6984\u6cb9', '\u6c34', '\u6e05\u6c34', '\u6e29\u6c34', '\u5f00\u6c34', '\u996e\u7528\u6c34', '\u59dc', '\u751f\u59dc', '\u59dc\u7247', '\u8471', '\u5c0f\u8471', '\u8471\u82b1', '\u849c', '\u5927\u849c', '\u849c\u672b', '\u849c\u74e3', '\u80e1\u6912\u7c89', '\u767d\u80e1\u6912\u7c89', '\u9ed1\u80e1\u6912\u7c89', '\u82b1\u6912', '\u82b1\u6912\u7c89', '\u4e94\u9999\u7c89', '\u9e21\u7cbe', '\u5473\u7cbe', '\u9e21\u7c89', '\u6dc0\u7c89', '\u751f\u7c89', '\u7389\u7c73\u6dc0\u7c89', '\u5c0f\u82cf\u6253', '\u6ce1\u6253\u7c89']);
-const PCOOK_CJK_TEST = /[\u3400-\u9fff]/;
-const PCOOK_FORMS = ['zeh', 'zehe', 'zehen', 'wurfel', 'scheib', 'scheibe', 'scheiben', 'streifen', 'stuck', 'stucke', 'blatt', 'blatter', 'knoll', 'knolle'];
-const PCOOK_SYN = { ei: 'eier' };
-const PCOOK_OPTIONAL = /nach belieben|optional|zum garnieren|zum bestreuen|zum servieren|zum anbraten|zum braten|evtl\.?|n\. ?b\.|\u53ef\u9009|\u53ef\u4e0d\u653e|\u53ef\u7701\u7565|\u88c5\u9970\u7528|\u70b9\u7f00/i;
-let pcookOnlyExpiring = false;
-let pcookOnlyFav = false;
-let pcookOnlyQuick = false; 
-let pcookShowAll = false;
-let pcookResults = [];
-function pcookStem(w) {
-if (PCOOK_SYN[w]) return PCOOK_SYN[w];
-for (const suf of ['ern', 'en', 'er', 'n', 'e', 's']) {
-if (w.endsWith(suf) && w.length - suf.length >= 3) return w.slice(0, -suf.length);
-}
-return w;
-}
-function pcookWords(text) {
-
-return gsNorm(text).replace(/[^a-z0-9\u3400-\u9fff ]+/g, ' ').split(/\s+/)
-.filter(w => (w.length >= 2 || PCOOK_CJK_TEST.test(w)) && w.length <= 24 && !PCOOK_STOP.has(w) && !/\d/.test(w))
-.map(w => PCOOK_CJK_TEST.test(w) ? w : pcookStem(w));
-}
-function pcookWordMatch(a, b) {
-if (a === b) return true;
-if (PCOOK_CJK_TEST.test(a) || PCOOK_CJK_TEST.test(b)) {
-return a.length >= 2 && b.length >= 2 && (a.indexOf(b) !== -1 || b.indexOf(a) !== -1);
-}
-const short = a.length <= b.length ? a : b, long = a.length <= b.length ? b : a;
-if (short.length < 4) return false;
-if (long.endsWith(short)) return true; 
-if (long.startsWith(short) && PCOOK_FORMS.includes(long.slice(short.length))) return true; 
-return false;
-}
-
-const pcookLineCache = new Map();
-const pcookUnitDimCache = new Map();
-const PCOOK_CJK_UNITS = { '\u514b': ['g', 1], '\u5343\u514b': ['g', 1000], '\u516c\u65a4': ['g', 1000], '\u6beb\u5347': ['ml', 1], '\u5347': ['ml', 1000], '\u516c\u5347': ['ml', 1000] };
-function pcookParseLine(line) {
-const raw = String(line || '').trim();
-if (!raw || isLikelyGroupHeader(raw)) return null;
-if (pcookLineCache.has(raw)) return pcookLineCache.get(raw);
-const optional = PCOOK_OPTIONAL.test(raw);
-let s = raw, qty = null, unit = '';
-const q = parseLeadingQuantity(raw);
-if (q) { s = q.rest; qty = q.max; }
-const ru = typeof recipeUnitAt === 'function' ? recipeUnitAt(s) : null;
-const um = ru ? null : s.match(/^([A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df]+)\.?(?:\s+|$)/);
-if (ru) { unit = ru.unit; s = s.slice(ru.len).replace(RECIPE_UNIT_OF, ''); }
-else if (um && PCOOK_UNITS.has(um[1].toLowerCase())) { unit = um[1].toLowerCase(); s = s.slice(um[0].length); }
-
-s = s.split(/[\uff08(\u3010\[;,\uff1b]| oder | or | \u6216\u8005 | \u6216\s|– | - /)[0]
-.replace(/(\u5c11\u8bb8|\u9002\u91cf|\u914c\u60c5|\u6309\u9700|\u82e5\u5e72|\u5927\u7ea6|\u7ea6|\u5c11\u91cf|\u8803\u88c5\u9970)+$/u, '')
-.replace(/\s+/g, ' ').trim();
-if (!s) return null;
-const words = pcookWords(s);
-const allWords = gsNorm(raw).replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(w => w && !PCOOK_STOP.has(w) && !PCOOK_UNITS.has(w));
-const compactCore = s.toLowerCase().replace(/\s+/g, '');
-const basic = (!!allWords.length && allWords.every(w => PCOOK_BASICS.has(w))) || PCOOK_CJK_BASICS.has(compactCore);
-const parsed = { raw, core: s, words, qty, unit, optional, basic };
-if (pcookLineCache.size > 4000) pcookLineCache.clear();
-pcookLineCache.set(raw, parsed);
-return parsed;
-}
-function pcookUnitDim(u) {
-const key = String(u || '').trim();
-if (pcookUnitDimCache.has(key)) return pcookUnitDimCache.get(key);
-const low = key.toLowerCase().replace(/\.$/, '');
-let out = null;
-if (PCOOK_CJK_UNITS[low]) out = PCOOK_CJK_UNITS[low];
-else if (low === 'g' || low === 'gr' || low === 'gramm') out = ['g', 1];
-else if (low === 'kg' || low === 'kilo') out = ['g', 1000];
-else if (low === 'ml') out = ['ml', 1];
-else if (low === 'l' || low === 'liter') out = ['ml', 1000];
-else if (low === 'cl') out = ['ml', 10];
-else if (low === 'mg') out = ['g', 0.001];
-else if (low === 'pc') out = ['stk', 1];
-else if (low === 'dl') out = ['ml', 100];
-else if (!low || low === 'st\u00fcck' || low === 'stk' || low === 'st') out = ['stk', 1];
-if (pcookUnitDimCache.size < 500) pcookUnitDimCache.set(key, out);
-return out;
-}
-
-function pcookFindPantry(words, avail, byWordMin) {
-if (!words.length) return null;
-if (byWordMin) {
-let best = avail.length;
-for (let i = 0; i < words.length; i++) {
-const idx = byWordMin.get(words[i]);
-if (idx !== undefined && idx < best) best = idx;
-}
-if (best < avail.length) return { p: avail[best].p, exact: true };
-} else {
-const ex = avail.find(a => words.some(w => a.words.includes(w)));
-if (ex) return { p: ex.p, exact: true };
-}
-const longWords = words.filter(w => w.length >= 4 || (PCOOK_CJK_TEST.test(w) && w.length >= 2));
-if (!longWords.length) return null;
-const part = avail.find(a => longWords.some(w => a.words.some(pw => pcookWordMatch(w, pw))));
-return part ? { p: part.p, exact: false } : null;
-}
-const PCOOK_QUICK_MIN = 30;
-function pcookCompute() {
-
-const avail = [];
-const byWordMin = new Map();
-pantryItems.forEach(p => {
-const qtyNum = pantryNum(p.qty) || 0;
-if (qtyNum <= 0) return;
-const expDays = pantryExpiryDays(p);
-avail.push({ p, words: pcookWords(p.name), qtyNum, unitDim: pcookUnitDim(p.unit), expDays, isExp: expDays !== null && expDays <= pantrySettings.mhdDays });
-});
-avail.forEach((a, idx) => {
-for (let i = 0; i < a.words.length; i++) {
-const w = a.words[i];
-if (!byWordMin.has(w)) byWordMin.set(w, idx);
-}
-});
-const byEntry = new Map(avail.map(a => [a.p, a]));
-const matchMemo = new Map();
-const matchFor = (words) => {
-const key = words.join('|');
-if (matchMemo.has(key)) return matchMemo.get(key);
-const hit = pcookFindPantry(words, avail, byWordMin);
-matchMemo.set(key, hit);
-return hit;
-};
-const out = [];
-const todayIso = isoDate(new Date());
-const plannedIds = typeof plannedRecipeIdsThisWeek === 'function' ? plannedRecipeIdsThisWeek() : null;
-
-const cooked = {};
-mealPlan.forEach(m => { if (m && m.cooked && m.recipeId && m.date && m.date <= todayIso && (!cooked[String(m.recipeId)] || m.date > cooked[String(m.recipeId)])) cooked[String(m.recipeId)] = m.date; });
-recipes.forEach(r => {
-const lines = (r.ingredients || []).map(pcookParseLine).filter(Boolean);
-const counted = lines.filter(l => !l.optional && !l.basic);
-if (!counted.length) return;
-const have = [], short = [], missing = [], expiring = [];
-counted.forEach(l => {
-const hit = matchFor(l.words);
-if (!hit) { missing.push(l); return; }
-const p = hit.p;
-const info = byEntry.get(p);
-if (info && info.isExp && !expiring.includes(p)) expiring.push(p);
-const du = l.qty !== null ? pcookUnitDim(l.unit) : null;
-const pu = info ? info.unitDim : pcookUnitDim(p.unit);
-
-if (du && pu && du[0] === pu[0] && (du[0] !== 'stk' || hit.exact)) {
-const need = l.qty * du[1];
-const got = (info ? info.qtyNum : (pantryNum(p.qty) || 0)) * pu[1];
-if (got + 1e-9 < need) { short.push({ line: l, p }); return; }
-}
-have.push({ line: l, p });
-});
-const urgency = expiring.length ? Math.min(...expiring.map(p => byEntry.get(p).expDays)) : null;
-const lastCooked = cooked[String(r.id)] || '';
-const sinceCooked = lastCooked ? Math.max(0, pantryDaysUntil(lastCooked) - pantryDaysUntil(todayIso)) : null;
-const minutes = (Number(r.prepTime) || 0) + (Number(r.cookTime) || 0);
-out.push({
-r, total: counted.length, have, short, missing, expiring, fav: isRecipeFavorite(String(r.id)),
-urgency, sinceCooked, planned: plannedIds ? plannedIds.has(String(r.id)) : isPlannedThisWeek(r.id), quick: minutes > 0 && minutes <= PCOOK_QUICK_MIN,
-});
-});
-
-
-const lacks = x => x.missing.length + x.short.length;
-const recent = x => x.sinceCooked !== null && x.sinceCooked <= 7 ? 2 : (x.sinceCooked !== null && x.sinceCooked <= 14 ? 1 : 0);
-const coll = new Intl.Collator(typeof sysLocale === 'function' ? sysLocale() : 'zh-CN', { sensitivity: 'base' });
-out.sort((a, b) => lacks(a) - lacks(b)
-|| (a.urgency === null ? 999 : a.urgency) - (b.urgency === null ? 999 : b.urgency)
-|| (a.planned ? 1 : 0) - (b.planned ? 1 : 0)
-|| recent(a) - recent(b)
-|| (b.fav ? 1 : 0) - (a.fav ? 1 : 0)
-|| (b.quick ? 1 : 0) - (a.quick ? 1 : 0)
-|| b.have.length / b.total - a.have.length / a.total
-|| coll.compare(String(a.r.title || ''), String(b.r.title || '')));
-return out;
-}
-function pcookTimeText(r) {
-const t = (Number(r.prepTime) || 0) + (Number(r.cookTime) || 0);
-return t > 0 ? '⏱ ' + tk('recipe.minutes', { n: t }) : '';
-}
-function pcookCardHtml(x, idx) {
-const r = x.r;
-const ok = x.have.length;
-const pct = Math.round(ok / x.total * 100);
-const lack = [...x.missing.map(l => ({ t: l.core, cls: 'pcook-miss' })), ...x.short.map(s => ({ t: s.line.core, cls: 'pcook-short' }))];
-const meta = [tk('pantry.cook.have', { n: ok, total: x.total }), pcookTimeText(r),
-x.planned ? '📅 ' + tk('recipe.plannedThisWeek') : '',
-x.sinceCooked !== null && x.sinceCooked <= 14 ? tk('pantry.cook.cookedDaysAgo', { n: x.sinceCooked }) : '',
-].filter(Boolean).join(' · ');
-return `
-    <div class="pcook-card" data-idx="${idx}">
-      <div class="flex items-start gap-3">
-        <div class="pcook-ring shrink-0" style="--p:${pct}"><span>${ok}/${x.total}</span></div>
-        <div class="flex-1 min-w-0">
-          <div class="font-medium text-sm leading-snug">${x.fav ? '❤️ ' : ''}${escapeHtml(r.title || tk('recipe.untitled'))}</div>
-          <div class="text-[11px] text-ink/50 mt-0.5">${escapeHtml(meta)}</div>
-          ${x.expiring.length ? `<div class="pcook-exp mt-1">⏳ ${escapeHtml(tk('pantry.cook.usesUp'))} ${escapeHtml(x.expiring.map(p => p.name).join(', '))}</div>` : ''}
-          ${lack.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${lack.map(l => `<span class="pcook-chip ${l.cls}">${escapeHtml(l.t)}</span>`).join('')}</div>` : ''}
-        </div>
-      </div>
-      <div class="flex flex-wrap gap-2 mt-2.5 justify-end">
-        <button type="button" data-pc="open" class="px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/70 hover:border-pine hover:text-pine">${escapeHtml(tk('pantry.cook.view'))}</button>
-        <button type="button" data-pc="plan" class="pcook-act px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/70 hover:border-pine hover:text-pine">${escapeHtml(tk('pantry.cook.plan'))}</button>
-        ${lack.length ? '<button type="button" data-pc="shop" class="pcook-act px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium">' + escapeHtml(tk('pantry.cook.missing')) + '</button>' : ''}
-      </div>
-      <div class="pcook-shop hidden mt-2.5"></div>
-    </div>`;
-}
-function openPantryCook(opts = {}) {
-pcookOnlyExpiring = !!opts.expiring;
-pcookOnlyFav = false;
-pcookOnlyQuick = false;
-pcookShowAll = false;
-renderPantryCook();
-document.getElementById('pantryCookModal').classList.remove('hidden');
-}
-function closePantryCook() { document.getElementById('pantryCookModal').classList.add('hidden'); }
-function renderPantryCook() {
-const list = document.getElementById('pantryCookList');
-const sub = document.getElementById('pantryCookSub');
-document.getElementById('pantryCookExpOnly').classList.toggle('active', pcookOnlyExpiring);
-document.getElementById('pantryCookFavOnly').classList.toggle('active', pcookOnlyFav);
-document.getElementById('pantryCookQuickOnly').classList.toggle('active', pcookOnlyQuick);
-const stock = pantryItems.filter(p => (pantryNum(p.qty) || 0) > 0).length;
-if (!recipes.length) {
-sub.textContent = '';
-list.innerHTML = PinnUI.state({ icon: '🍲', text: escapeHtml(tk('pantry.cook.noRecipes')) });
-return;
-}
-if (!stock) {
-sub.textContent = '';
-list.innerHTML = PinnUI.state({ icon: '🧺', text: escapeHtml(tk('pantry.cook.noStock')) });
-return;
-}
-pcookResults = pcookCompute();
-let rows = pcookResults;
-if (pcookOnlyExpiring) rows = rows.filter(x => x.expiring.length);
-if (pcookOnlyFav) rows = rows.filter(x => x.fav);
-if (pcookOnlyQuick) rows = rows.filter(x => x.quick);
-sub.textContent = tk('pantry.cook.stock', { n: stock }) + ' · ' + tk('pantry.cook.checked', { n: pcookResults.length });
-if (!rows.length) {
-list.innerHTML = PinnUI.state({ icon: '🔍', text: escapeHtml(pcookOnlyExpiring ? tk('pantry.cook.noneExpiring') : tk('pantry.cook.noneMatch')) });
-return;
-}
-
-
-const urgent = !pcookOnlyExpiring && !pcookOnlyFav && !pcookOnlyQuick
-? rows.filter(x => x.expiring.length && x.missing.length + x.short.length <= 2)
-.sort((a, b) => a.urgency - b.urgency || (a.missing.length + a.short.length) - (b.missing.length + b.short.length)).slice(0, 3)
-: [];
-const rest0 = rows.filter(x => !urgent.includes(x));
-const all = rest0.filter(x => !x.missing.length && !x.short.length);
-const near = rest0.filter(x => (x.missing.length || x.short.length) && x.missing.length + x.short.length <= 2);
-const rest = rest0.filter(x => x.missing.length + x.short.length > 2);
-const sec = (title, items) => items.length ? `
-    <div>
-      <h4 class="text-xs uppercase tracking-wide text-ink/40 mb-2">${escapeHtml(title)} <span class="normal-case tracking-normal text-ink/30">· ${items.length}</span></h4>
-      <div class="flex flex-col gap-2">${items.map(x => pcookCardHtml(x, pcookResults.indexOf(x))).join('')}</div>
-    </div>` : '';
-let html = sec(tk('pantry.cook.useFirst'), urgent) + sec(tk('pantry.cook.allThere'), all) + sec(tk('pantry.cook.nearly'), near);
-if (rest.length) {
-html += pcookShowAll || (!all.length && !near.length && !urgent.length)
-? sec(tk('pantry.cook.more'), rest.slice(0, 30))
-: `<button type="button" id="pcookMoreBtn" class="self-center px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:text-pine hover:border-pine">${escapeHtml(tk('pantry.cook.showMore', { n: rest.length }))}</button>`;
-}
-list.innerHTML = html;
-const more = document.getElementById('pcookMoreBtn');
-if (more) more.addEventListener('click', () => { pcookShowAll = true; renderPantryCook(); });
-list.querySelectorAll('.pcook-card').forEach(card => {
-const x = pcookResults[Number(card.dataset.idx)];
-if (!x) return;
-card.querySelectorAll('[data-pc]').forEach(b => b.addEventListener('click', () => pcookAction(b.dataset.pc, x, card)));
-});
-}
-
-
-
-function renderRecipeCookSlider() {
-const wrap = document.getElementById('recipeCookSliderWrap');
-const slider = document.getElementById('recipeCookSlider');
-if (!wrap || !slider) return;
-if (currentView !== 'recipes' || recipeListSource !== 'own' || recipeIsFiltered() || !recipes.length
-|| !pantryItems.some(p => (pantryNum(p.qty) || 0) > 0)) {
-wrap.classList.add('hidden');
-return;
-}
-const lacks = x => x.missing.length + x.short.length;
-const best = pcookCompute().filter(x => lacks(x) <= 2 && x.have.length > 0);
-
-const items = [...best.filter(x => x.expiring.length), ...best.filter(x => !x.expiring.length)].slice(0, 8);
-if (!items.length) {
-wrap.classList.add('hidden');
-slider.innerHTML = '';
-return;
-}
-wrap.classList.remove('hidden');
-const edgeSpacer = `<div class="shrink-0" style="width:${WEEK_SLIDER_PEEK_PX}px" aria-hidden="true"></div>`;
-slider.innerHTML = edgeSpacer + items.map((x, i) => {
-const r = x.r;
-const lack = [...x.missing.map(l => l.core), ...x.short.map(s => s.line.core)];
-const status = lack.length
-? `<span class="pcook-chip pcook-miss">${escapeHtml(tk('pantry.cook.lacks', { name: lack.slice(0, 2).join(', ') }))}</span>`
-: `<span class="pcook-ok">${escapeHtml(tk('pantry.cook.allThere'))}</span>`;
-return `
-      <button type="button" class="fav-slider-card shrink-0 w-32 text-left rounded-xl border border-ink/10 bg-white p-2" data-index="${i}" style="scroll-snap-align: start;">
-        <div class="recipe-thumb w-full aspect-square rounded-lg overflow-hidden bg-ink/5">${r.image ? `<img src="${recipeImageSrc(r.image, true, r.imageFrame)}" loading="lazy" class="w-full h-full object-cover" alt="" data-pinn-rm-on-error${recipeImgStyleAttr(r)} />` : '<div class="w-full h-full grid place-items-center text-2xl opacity-30">🍽️</div>'}</div>
-        <div class="font-head text-sm font-bold mt-1.5 line-clamp-2 leading-tight min-h-[2.25rem]">${escapeHtml(r.title)}</div>
-        <div class="text-[11px] mt-0.5 min-h-[1rem]">${status}</div>
-        ${x.expiring.length ? `<div class="pcook-exp mt-0.5">⏳ ${escapeHtml(tk('pantry.cook.usesUp'))}</div>` : ''}
-      </button>`;
-}).join('') + edgeSpacer;
-slider.querySelectorAll('.fav-slider-card').forEach(btn => {
-btn.addEventListener('click', () => {
-const x = items[Number(btn.dataset.index)];
-if (x) openRecipeDetailPage(x.r.id);
-});
-});
-}
-function pcookAction(act, x, card) {
-if (act === 'open') {
-closePantryCook();
-setView('recipes');
-openRecipeDetailPage(x.r.id);
-return;
-}
-if (act === 'plan') {
-closePantryCook();
-const hour = new Date().getHours();
-openMealModal(isoDate(new Date()), hour < 10 ? 'breakfast' : hour < 14 ? 'lunch' : 'dinner', x.r.id);
-return;
-}
-if (act === 'shop') {
-const box = card.querySelector('.pcook-shop');
-if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
-const hideMeal = typeof shoppingMealListHidden === 'function' && shoppingMealListHidden();
-const lists = allShoppingLists().filter(sl => !(hideMeal && sl.id === SHOPPING_MEAL_LIST_ID));
-const mainShop = shoppingMainShopId();
-box.innerHTML = `<div class="text-[11px] text-ink/50 mb-1.5">${escapeHtml(tk('lists.shop.title'))}</div><div class="ls-shop-grid">${lists.map(sl => `<button type="button" class="ls-shop-btn${sl.id === mainShop ? ' border-pine' : ''}" data-sl="${escapeHtml(sl.id)}">${shoppingListLogoHtml(sl, 28)}<span>${escapeHtml(sl.name || tk('shop.shareTitle'))}${sl.id === mainShop ? ' ⭐' : ''}</span></button>`).join('') || '<p class="text-sm text-ink/40">' + escapeHtml(tk('lists.shop.none')) + '</p>'}</div>`;
-box.classList.remove('hidden');
-box.querySelectorAll('[data-sl]').forEach(b => b.addEventListener('click', () => pcookToShopping(x, b.dataset.sl)));
-}
-}
-function pcookToShopping(x, listId) {
-const target = listId === SHOPPING_MEAL_LIST_ID ? '' : listId;
-const lines = [...x.missing, ...x.short.map(s => s.line)];
-let added = 0;
-lines.forEach(l => {
-const name = l.core.charAt(0).toUpperCase() + l.core.slice(1);
-const exists = shoppingItems.some(it => !it.done && (it.listId || '') === target && normalizeForGrouping(it.name || '') === normalizeForGrouping(name));
-if (exists) return;
-const qty = l.qty !== null ? (formatScaledNumber(l.qty) + (l.unit ? ' ' + l.unit : '')) : '';
-shoppingItems = [...shoppingItems, {
-id: 'si' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-name, qty, note: tk('lists.forPerson', { name: x.r.title || tk('search.type.recipe') }), done: false, createdAt: Date.now(), listId: target,
-}];
-added++;
-});
-persistState();
-if (currentView === 'lists') renderShoppingList();
-const list = getShoppingList(listId);
-const lname = list ? list.name : tk('shop.shareTitle');
-finShowToast(added ? tk('pantry.cook.added', { n: added, name: lname }) : tk('pantry.cook.alreadyAll'));
-renderPantryCook();
-}
- 
-document.getElementById('openPantryScanBtn').addEventListener('click', openPantryScan);
-document.getElementById('openPantryCookBtn').addEventListener('click', () => openPantryCook());
-document.getElementById('openRecipeCookBtn').addEventListener('click', () => openPantryCook());
-document.getElementById('recipeCookAllBtn').addEventListener('click', () => openPantryCook());
-document.getElementById('pantryExpCookBtn').addEventListener('click', () => openPantryCook({ expiring: true }));
-document.getElementById('pantryExpToggle').addEventListener('click', () => { pantryOnlyExpiring = !pantryOnlyExpiring; renderPantry(); });
-document.getElementById('pantryBestBeforeClear').addEventListener('click', () => { document.getElementById('pantryBestBeforeInput').value = ''; });
-document.getElementById('pantryScanClose').addEventListener('click', closePantryScan);
-document.getElementById('pantryScanDone').addEventListener('click', closePantryScan);
-document.getElementById('pantryScanModal').addEventListener('click', (e) => { if (e.target.id === 'pantryScanModal') closePantryScan(); });
-document.querySelectorAll('.pscan-mode').forEach(b => b.addEventListener('click', () => {
-pantryScan.mode = b.dataset.scanmode === 'out' ? 'out' : 'in';
-pantryScanRenderMode();
-const cur = pantryScan.current;
-if (cur && cur.kind === 'known') { const p = pantryItems.find(x => x.id === cur.id); if (p) pantryScanShowKnown(p, cur.code); }
-else if (cur && cur.kind === 'new') pantryScanHandleCode(cur.code);
-}));
-document.getElementById('pantryScanTorch').addEventListener('click', async () => {
-const track = pantryScan.track;
-const btn = document.getElementById('pantryScanTorch');
-if (!track) return;
-const want = !pantryScan.torch;
-const isOn = () => { try { const s = track.getSettings ? track.getSettings() : {}; return typeof s.torch === 'boolean' ? s.torch : null; } catch (e) { return null; } };
-let ok = false;
-for (const c of [{ advanced: [{ torch: want }] }, { torch: want }, { advanced: [{ fillLightMode: want ? 'flash' : 'off' }] }]) {
-try {
-await track.applyConstraints(c);
-const s = isOn();
-if (s === null || s === want) { ok = true; break; }
-} catch (e) {   }
-}
-if (ok) {
-pantryScan.torch = want;
-btn.classList.toggle('on', want);
-btn.setAttribute('aria-pressed', want ? 'true' : 'false');
-} else {
-pantryScan.torch = false;
-btn.classList.remove('on');
-pantryScanSetStatus(tk('pantry.scan.torchFailed'), true);
-}
-});
-document.getElementById('pantryScanCodeBtn').addEventListener('click', pantryScanManualLookup);
-document.getElementById('pantryScanPhotoInput').addEventListener('change', (e) => {
-const file = e.target.files && e.target.files[0];
-e.target.value = '';
-pantryScanFromPhoto(file);
-});
-document.getElementById('pantryScanCodeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pantryScanManualLookup(); } });
-document.getElementById('pantryCookClose').addEventListener('click', closePantryCook);
-document.getElementById('pantryCookModal').addEventListener('click', (e) => { if (e.target.id === 'pantryCookModal') closePantryCook(); });
-document.getElementById('pantryCookExpOnly').addEventListener('click', () => { pcookOnlyExpiring = !pcookOnlyExpiring; renderPantryCook(); });
-document.getElementById('pantryCookFavOnly').addEventListener('click', () => { pcookOnlyFav = !pcookOnlyFav; renderPantryCook(); });
-document.getElementById('pantryCookQuickOnly').addEventListener('click', () => { pcookOnlyQuick = !pcookOnlyQuick; renderPantryCook(); });
-
-document.addEventListener('visibilitychange', () => {
-if (!pantryScanModalOpen()) return;
-if (document.hidden) pantryScanStopCamera();
-else if (!pantryScan.paused) pantryScanStartCamera();
-});
-document.addEventListener('keydown', (e) => {
-if (e.key !== 'Escape') return;
-if (pantryScanModalOpen()) { closePantryScan(); return; }
-if (!document.getElementById('pantryCookModal').classList.contains('hidden')) closePantryCook();
-});
-
-
-let taskShoppingMode = false;
-let pendingTaskShoppingLists = [];
-let taskTitleAuto = false; 
-function shoppingPlanForTask(taskId) { return shoppingPlans.find(p => p.id === taskId) || null; }
-function saveShoppingPlan(taskId, listIds) {
-const existing = shoppingPlanForTask(taskId);
-if (existing) {
-shoppingPlans = shoppingPlans.map(p => p.id === taskId ? { ...p, listIds: [...listIds] } : p);
-} else {
-shoppingPlans = [...shoppingPlans, { id: taskId, listIds: [...listIds], createdAt: Date.now(), bookedAt: '' }];
-}
-persistState();
-paCall('shops.sync', false); 
-}
-function removeShoppingPlan(taskId) {
-if (!shoppingPlanForTask(taskId)) return;
-shoppingPlans = shoppingPlans.filter(p => p.id !== taskId);
-persistState();
-paCall('shops.sync', false); 
-ntRefresh();
-}
-
-
-function pruneShoppingPlans() {
-if (!shoppingPlans.length) return;
-const known = new Set(taskRecordsServer.map(a => a.id));
-outboxRead().forEach(op => { if (op.kind === 'task-save' && op.data) known.add(op.data.id); });
-const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-const keep = shoppingPlans.filter(p => known.has(p.id) || (p.createdAt || 0) > cutoff);
-if (keep.length !== shoppingPlans.length) { shoppingPlans = keep; persistState(); }
-}
-function shoppingPlanBadgeHtml(task) {
-const plan = shoppingPlanForTask(task.id);
-if (!plan) return '';
-const lists = plan.listIds.map(id => getShoppingList(id)).filter(Boolean);
-if (!lists.length) return '';
-return `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${lists.map(l => `
-    <span class="inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full border border-ink/10 text-[11px] text-ink/60">
-      ${shoppingListLogoHtml(l, 18)}<span class="truncate max-w-[7rem]">${escapeHtml(l.name || '')}</span>
-    </span>`).join('')}${plan.bookedAt ? '<span class="text-[10px] text-ink/40">· ' + escapeHtml(tk('shop.plan.booked')) + '</span>' : ''}${isViewAllowed('lists') ? `<span class="task-shopping-open">${escapeHtml(tk('shop.plan.openLists', { n: lists.length }))}</span>` : ''}</div>`;
-}
-function shoppingPlanAutoTitle() {
-const names = pendingTaskShoppingLists.map(id => getShoppingList(id)).filter(Boolean).map(l => l.name || '');
-return names.length ? tk('shop.shoppingAt', { names: names.join(', ') }) : tk('shop.plan.shopping');
-}
-function setTaskShoppingMode(on, selectedIds = []) {
-taskShoppingMode = !!on;
-pendingTaskShoppingLists = on ? [...selectedIds] : [];
-document.getElementById('taskShoppingBlock').classList.toggle('hidden', !on);
-if (on) renderTaskShoppingListPicker();
-else document.getElementById('taskShoppingListPicker').innerHTML = '';
-}
-function renderTaskShoppingListPicker() {
-const wrap = document.getElementById('taskShoppingListPicker');
-wrap.innerHTML = allShoppingLists().map(list => {
-const active = pendingTaskShoppingLists.includes(list.id);
-const { count } = shoppingListSummary(list.id);
-return `
-      <label class="plan-list-chip relative flex flex-col items-center gap-1 rounded-xl border border-ink/10 px-1.5 py-2.5 text-center cursor-pointer select-none ${active ? 'active' : ''}" data-list-id="${escapeHtml(list.id)}">
-        <input type="checkbox" class="plan-list-cb" value="${escapeHtml(list.id)}" ${active ? 'checked' : ''} style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;" />
-        <span class="plan-check absolute top-1 right-1 w-4 h-4 rounded-full bg-pine text-white grid place-items-center text-[10px] leading-none">✓</span>
-        ${shoppingListLogoHtml(list, 34)}
-        <span class="text-[11px] leading-tight w-full truncate">${escapeHtml(list.name || '')}</span>
-        <span class="text-[10px] leading-none text-ink/40">${escapeHtml(count ? tk('shop.nOpen', { n: count }) : tk('lists.emptySmall'))}</span>
-      </label>`;
-}).join('');
-wrap.querySelectorAll('.plan-list-cb').forEach(cb => cb.addEventListener('change', () => {
-const id = cb.value;
-if (cb.checked) { if (!pendingTaskShoppingLists.includes(id)) pendingTaskShoppingLists.push(id); }
-else pendingTaskShoppingLists = pendingTaskShoppingLists.filter(x => x !== id);
-cb.closest('.plan-list-chip').classList.toggle('active', cb.checked);
-if (taskTitleAuto) document.getElementById('taskTitleInput').value = shoppingPlanAutoTitle();
-document.getElementById('taskFormStatus').textContent = '';
-}));
-}
-function openShoppingPlanModal() {
-openTaskModal();
-
-const preselect = allShoppingLists().filter(l => shoppingListSummary(l.id).count > 0).map(l => l.id);
-setTaskShoppingMode(true, preselect);
-taskTitleAuto = true;
-document.getElementById('taskModalTitle').textContent = tk('shop.plan.title');
-document.getElementById('saveTask').textContent = tk('shop.plan.title');
-document.getElementById('taskTitleInput').value = shoppingPlanAutoTitle();
-if (isMobile()) document.getElementById('taskTitleInput').blur();
-armModalSnapshot('taskModal');
-}
-document.getElementById('openShoppingPlanBtn').addEventListener('click', () => openShoppingPlanModal());
-document.getElementById('taskTitleInput').addEventListener('input', () => { taskTitleAuto = false; });
-
-
-let planDoneTaskId = null;
-let planDoneRows = []; 
-function planDefaultTitle(list) {
-if (!list || list.id === SHOPPING_MEAL_LIST_ID) return tk('shop.plan.mealExpense');
-return tk('shop.plan.expenseAt', { name: list.name || tk('shop.list.shop') });
-}
-function planItemsOfList(listId) { return shoppingItemsOfList(listId); }
-function openShoppingPlanDone(taskId, taskTitle) {
-const plan = shoppingPlanForTask(taskId);
-if (!plan) return;
-const lists = plan.listIds.map(id => getShoppingList(id)).filter(Boolean);
-if (!lists.length) return;
-planDoneTaskId = taskId;
-planDoneRows = lists.map(l => {
-const items = planItemsOfList(l.id);
-const done = items.filter(it => it.done);
-return {
-listId: l.id,
-category: finDefaultCategoryForList(l.id),
-pickerOpen: false,
-
-answered: !items.length || done.length > 0,
-itemsOpen: false,
-bought: new Set(done.map(it => it.id)),
-};
-});
-document.getElementById('planDoneTaskTitle').textContent = taskTitle || tk('lists.type.shop');
-document.getElementById('planDoneDateInput').value = finTodayIso();
-fillFinPaidBySelect('planDonePaidBySelect', currentMember() ? currentMember().id : '');
-document.getElementById('planDoneError').classList.add('hidden');
-document.getElementById('planDoneLists').innerHTML = '';
-renderPlanDoneRows();
-updatePlanDoneTotals();
-document.getElementById('shoppingPlanDoneModal').classList.remove('hidden');
-const first = document.querySelector('#planDoneLists .plan-amount');
-if (first) finAutoFocusAmount(first);
-}
-function closeShoppingPlanDone() {
-document.getElementById('shoppingPlanDoneModal').classList.add('hidden');
-planDoneTaskId = null;
-planDoneRows = [];
-ntRefresh(); 
-}
-function planItemsHtml(row, i) {
-const items = planItemsOfList(row.listId);
-if (!items.length) {
-return listHasRecipeItems(row.listId)
-? '<p class="text-[11px] text-ink/40 mb-2">' + escapeHtml(tk('shop.done.noOwn')) + '</p>'
-: '<p class="text-[11px] text-ink/40 mb-2">' + escapeHtml(tk('shop.done.noItems')) + '</p>';
-}
-const boughtCount = items.filter(it => row.bought.has(it.id)).length;
-const allSelected = boughtCount === items.length;
-
-if (!row.answered) {
-return `
-      <div class="rounded-xl bg-mustard/10 border border-mustard/25 px-3 py-2.5 mb-2">
-        <div class="text-sm font-medium mb-2">${escapeHtml(tk('shop.done.allBought'))} <span class="text-xs font-normal text-ink/50">(${escapeHtml(tk('shop.done.itemsOnList', { n: items.length }))})</span></div>
-        <div class="flex gap-2">
-          <button type="button" class="plan-ans-all flex-1 px-3 py-1.5 rounded-lg bg-pine text-white text-xs font-medium hover:bg-pine/90 transition">${escapeHtml(tk('shop.done.yesAll'))}</button>
-          <button type="button" class="plan-ans-some flex-1 px-3 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/70 hover:border-pine hover:text-pine transition">${escapeHtml(tk('shop.done.some'))}</button>
-        </div>
-      </div>`;
-}
-const summary = allSelected
-? tk('shop.done.allBoughtN', { n: items.length })
-: boughtCount
-? tk('shop.done.someBought', { done: boughtCount, total: items.length }) + ' – ' + tk('shop.done.stay', { n: items.length - boughtCount })
-: tk('shop.done.noneBought', { n: items.length });
-const listHtml = row.itemsOpen ? `
-    <div class="rounded-xl border border-ink/10 mt-2 overflow-hidden">
-      <div class="flex items-center justify-between gap-2 px-3 py-2 bg-ink/5">
-        <span class="text-[11px] uppercase tracking-wide text-ink/40">${escapeHtml(tk('shop.done.whatGot'))}</span>
-        <button type="button" class="plan-select-all px-2.5 py-1 rounded-lg border border-ink/15 bg-white text-xs text-ink/70 hover:border-pine hover:text-pine transition">${escapeHtml(allSelected ? tk('shop.done.selectNone') : tk('shop.done.selectAll'))}</button>
-      </div>
-      <div class="max-h-60 overflow-y-auto px-3">
-        ${items.map(it => {
-          const { qty } = manualItemQtyNote(it);
-          const on = row.bought.has(it.id);
-          return `
-          <button type="button" class="plan-item-row w-full flex items-center gap-2.5 py-2 border-b border-dashed border-ink/10 last:border-0 text-left select-none" data-item-id="${escapeHtml(it.id)}">
-            <span class="plan-item-dot shrink-0 w-5 h-5 rounded-full border-2 grid place-items-center ${on ? 'bg-pine border-pine' : 'border-ink/30'}">${on ? '<span class="text-white text-[11px] leading-none">✓</span>' : ''}</span>
-            <span class="flex-1 min-w-0 flex items-center gap-1.5"><span class="truncate text-sm ${on ? 'text-ink/80' : 'text-ink/50'}">${escapeHtml(it.name || '')}</span>${pantryItemForShopping(it) ? '<span class="pantry-tag shrink-0">' + escapeHtml(tk('shop.pantryTag')) + '</span>' : ''}</span>
-            ${qty ? `<span class="shrink-0 text-xs text-ink/40">${escapeHtml(qty)}</span>` : ''}
-          </button>`;
-        }).join('')}
-      </div>
-    </div>` : '';
-return `
-    <div class="mb-2">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs ${allSelected ? 'text-pine' : 'text-ink/60'} min-w-0">${escapeHtml(summary)}</span>
-        <button type="button" class="plan-items-toggle shrink-0 px-2.5 py-1 rounded-lg border border-ink/15 text-xs text-ink/60 hover:border-pine hover:text-pine transition">${escapeHtml(row.itemsOpen ? tk('shop.done.closeItems') : tk('shop.done.chooseItems'))}</button>
-      </div>
-      ${listHtml}
-    </div>`;
-}
-function renderPlanDoneRows() {
-const wrap = document.getElementById('planDoneLists');
-
-const keep = {};
-wrap.querySelectorAll('.plan-done-card').forEach(card => {
-keep[card.dataset.idx] = {
-amount: card.querySelector('.plan-amount').value,
-title: card.querySelector('.plan-title').value,
-priv: card.querySelector('.plan-private') ? card.querySelector('.plan-private').value : '',
-};
-});
-const scroller = wrap.closest('.overflow-y-auto');
-const scrollTop = scroller ? scroller.scrollTop : 0;
-wrap.innerHTML = planDoneRows.map((row, i) => {
-const list = getShoppingList(row.listId);
-const cat = finCategory(row.category);
-const k = keep[i] || {};
-const titleVal = k.title !== undefined ? k.title : planDefaultTitle(list);
-return `
-      <div class="plan-done-card rounded-xl border border-ink/10 p-3" data-idx="${i}">
-        <div class="flex items-center gap-2.5 mb-2.5">
-          ${shoppingListLogoHtml(list, 36)}
-          <div class="min-w-0 flex-1">
-            <div class="font-head text-base leading-tight truncate">${escapeHtml(list ? list.name || '' : '')}</div>
-          </div>
-          <div class="fin-amount-field flex items-baseline gap-1 rounded-xl border border-ink/15 px-3 py-2 w-32 shrink-0">
-            <input type="text" inputmode="decimal" autocomplete="off" placeholder="${curZero()}" class="plan-amount w-full min-w-0 bg-transparent border-0 p-0 text-xl font-semibold tracking-tight text-right" value="${escapeHtml(k.amount || '')}" />
-            <span class="cur-sym text-base text-ink/40">${curSym()}</span>
-          </div>
-        </div>
-        ${planItemsHtml(row, i)}
-        ${fundPlanRowHtml(row, k)}
-        <label class="block text-[11px] uppercase tracking-wide text-ink/40 mb-1">${escapeHtml(tk('shop.done.expenseName'))}</label>
-        <input type="text" autocomplete="off" maxlength="200" class="plan-title w-full rounded-lg border border-ink/15 px-3 py-2 text-base mb-2" value="${escapeHtml(titleVal)}" />
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] uppercase tracking-wide text-ink/40">${escapeHtml(tk('shop.entry.category'))}</span>
-          <button type="button" class="plan-cat-toggle inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ink/15 text-xs hover:border-pine transition" style="--cat:${cat.color}">
-            <span class="text-base leading-none">${escapeHtml(cat.icon || '')}</span>
-            <span class="font-medium">${escapeHtml(i18nT(cat.label))}</span>
-            <span class="text-ink/40">${row.pickerOpen ? '▴' : '▾'}</span>
-          </button>
-        </div>
-        <div id="planCatPicker${i}" class="${row.pickerOpen ? '' : 'hidden'} grid grid-cols-4 gap-1.5 mt-2.5"></div>
-      </div>`;
-}).join('');
-if (scroller) scroller.scrollTop = scrollTop;
-wrap.querySelectorAll('.plan-done-card').forEach(card => {
-const i = Number(card.dataset.idx);
-const row = planDoneRows[i];
-const allIds = () => planItemsOfList(row.listId).map(it => it.id);
-card.querySelector('.plan-amount').addEventListener('input', updatePlanDoneTotals);
-card.querySelector('.plan-amount').addEventListener('keydown', (e) => {
-if (e.key !== 'Enter' || e.isComposing) return;
-e.preventDefault();
-const next = wrap.querySelector(`.plan-done-card[data-idx="${i + 1}"] .plan-amount`);
-if (next) next.focus(); else e.target.blur();
-});
-const ansAll = card.querySelector('.plan-ans-all');
-if (ansAll) ansAll.addEventListener('click', () => {
-row.answered = true; row.itemsOpen = false; row.bought = new Set(allIds());
-document.getElementById('planDoneError').classList.add('hidden');
-renderPlanDoneRows();
-});
-const ansSome = card.querySelector('.plan-ans-some');
-if (ansSome) ansSome.addEventListener('click', () => {
-row.answered = true; row.itemsOpen = true; row.bought = new Set();
-document.getElementById('planDoneError').classList.add('hidden');
-renderPlanDoneRows();
-});
-const itemsToggle = card.querySelector('.plan-items-toggle');
-if (itemsToggle) itemsToggle.addEventListener('click', () => { row.itemsOpen = !row.itemsOpen; renderPlanDoneRows(); });
-const selAll = card.querySelector('.plan-select-all');
-if (selAll) selAll.addEventListener('click', () => {
-const ids = allIds();
-row.bought = ids.every(id => row.bought.has(id)) ? new Set() : new Set(ids);
-renderPlanDoneRows();
-});
-card.querySelectorAll('.plan-item-row').forEach(btn => btn.addEventListener('click', () => {
-const id = btn.dataset.itemId;
-if (row.bought.has(id)) row.bought.delete(id); else row.bought.add(id);
-renderPlanDoneRows();
-}));
-card.querySelector('.plan-cat-toggle').addEventListener('click', () => {
-row.pickerOpen = !row.pickerOpen;
-renderPlanDoneRows();
-});
-if (row.pickerOpen) {
-renderFinCategoryPicker(`planCatPicker${i}`, row.category, id => {
-row.category = id;
-row.pickerOpen = false;
-renderPlanDoneRows();
-updatePlanDoneTotals();
-});
-}
-});
-}
-function planDoneAmounts() {
-return [...document.querySelectorAll('#planDoneLists .plan-done-card')].map(card => ({
-idx: Number(card.dataset.idx),
-amount: parseEuro(card.querySelector('.plan-amount').value) || 0,
-title: card.querySelector('.plan-title').value.trim(),
-priv: card.querySelector('.plan-private') ? (parseEuro(card.querySelector('.plan-private').value) || 0) : 0,
-}));
-}
-function updatePlanDoneTotals() {
-const rows = planDoneAmounts();
-const total = rows.reduce((s, r) => s + (r.amount > 0 ? r.amount : 0), 0);
-document.getElementById('planDoneTotal').textContent = fmtEur(total);
-document.getElementById('planDoneError').classList.add('hidden');
-const hint = document.getElementById('planDoneBudgetHint');
-const date = document.getElementById('planDoneDateInput').value || finTodayIso();
-const monthRange = finPeriodRange('month', 0);
-const inMonth = date >= monthRange.startIso && date <= monthRange.endIso;
-const parts = [];
-const monthBudget = finBudgetInfo('month', monthRange).budget;
-if (monthBudget && inMonth && total > 0) {
-const rest = monthBudget - finStats(monthRange).total - total;
-parts.push(rest >= 0
-? tk('shop.budget.left', { amount: `<b style="color:${FIN_GREEN}">${fmtEur(rest)}</b>`, period: escapeHtml(monthRange.longShort) })
-: tk('shop.budget.over', { amount: `<b style="color:${FIN_RED}">${fmtEur(-rest)}</b>`, period: escapeHtml(monthRange.longShort) }));
-}
-hint.innerHTML = parts.join(' ');
-hint.classList.toggle('hidden', !parts.length);
-}
-function finishShoppingPlanDone(withAmounts) {
-const taskId = planDoneTaskId;
-if (!taskId) { closeShoppingPlanDone(); return; }
-const errEl = document.getElementById('planDoneError');
-const rows = planDoneAmounts();
-const date = document.getElementById('planDoneDateInput').value || finTodayIso();
-const paidBy = document.getElementById('planDonePaidBySelect').value;
-let toast = tk('shop.done.finished');
-const itemLabel = it => { const { qty } = manualItemQtyNote(it); return (qty ? qty + ' ' : '') + (it.name || ''); };
-if (withAmounts) {
-const booked = rows.filter(r => r.amount > 0);
-if (!booked.length) {
-errEl.textContent = tk('shop.done.needAmount');
-errEl.classList.remove('hidden');
-return;
-}
-
-const unanswered = booked.map(r => planDoneRows[r.idx]).find(row => !row.answered);
-if (unanswered) {
-const l = getShoppingList(unanswered.listId);
-errEl.textContent = l ? tk('shop.done.answerFor', { name: l.name }) : tk('shop.done.answer');
-errEl.classList.remove('hidden');
-return;
-}
-const tooMuch = booked.find(r => r.priv < 0 || r.priv > r.amount);
-if (tooMuch) {
-errEl.textContent = tk('shop.done.privateTooBig');
-errEl.classList.remove('hidden');
-return;
-}
-const listCats = { ...finance.listCategories };
-let sum = 0;
-let fundNote = '';
-booked.forEach(r => {
-const row = planDoneRows[r.idx];
-const list = getShoppingList(row.listId);
-if (!list) return;
-const isMeal = row.listId === SHOPPING_MEAL_LIST_ID;
-const items = planItemsOfList(row.listId).filter(it => row.bought.has(it.id)).map(itemLabel).filter(Boolean);
-const res = fundBookPurchase({
-id: newRecordId(), amount: r.amount, date, category: row.category,
-title: r.title || planDefaultTitle(list),
-store: isMeal ? '' : (list.name || ''),
-listId: row.listId, items,
-paidBy,
-note: '',
-taskId,
-createdBy: (currentUser() && currentUser().id) || '',
-created: new Date().toISOString(),
-}, fundForList(row.listId), [], r.priv);
-if (res.note && booked.length === 1) fundNote = res.note;
-listCats[row.listId] = row.category;
-sum += r.amount;
-});
-finance.listCategories = listCats;
-toast = booked.length === 1
-? tk('shop.done.bookedUnder', { amount: fmtEur(sum), cat: i18nT(finCategory(planDoneRows[booked[0].idx].category).label) }) + (fundNote || finBudgetToastSuffix(date))
-: tk('shop.done.bookedMany', { n: booked.length, amount: fmtEur(sum) }) + finBudgetToastSuffix(date);
-}
-
-
-let removed = 0, kept = 0;
-const answeredRows = planDoneRows.filter(r => r.answered);
-const boughtIds = new Set();
-const keepIds = new Set();
-answeredRows.forEach(row => planItemsOfList(row.listId).forEach(it => {
-if (row.bought.has(it.id)) boughtIds.add(it.id); else keepIds.add(it.id);
-}));
-const pantryBooked = bookPurchasedIntoPantry(shoppingItems.filter(it => boughtIds.has(it.id)));
-shoppingItems = shoppingItems
-.filter(it => { if (boughtIds.has(it.id)) { removed++; return false; } return true; })
-.map(it => { if (keepIds.has(it.id)) { kept++; return it.done ? { ...it, done: false } : it; } return it; });
-if (kept) toast += ' ' + tk('shop.done.keptToast', { n: kept });
-if (pantryBooked.booked) toast += ' ' + tk('shop.done.pantryBooked', { n: pantryBooked.booked });
-if (pantryBooked.skipped) toast += ' ' + tk('shop.done.pantrySkipped', { n: pantryBooked.skipped });
-syncPantryToShopping();
-shoppingPlans = shoppingPlans.map(p => p.id === taskId ? { ...p, bookedAt: new Date().toISOString() } : p);
-persistState();
-closeShoppingPlanDone();
-renderTasks();
-if (currentView === 'lists') renderShoppingList();
-if (currentView === 'finance') renderFinance();
-finShowToast(toast.trim());
-}
-document.getElementById('closePlanDoneBtn').addEventListener('click', closeShoppingPlanDone);
-document.getElementById('planDoneSaveBtn').addEventListener('click', () => finishShoppingPlanDone(true));
-document.getElementById('planDoneSkipBtn').addEventListener('click', () => finishShoppingPlanDone(false));
-document.getElementById('planDoneDateInput').addEventListener('change', updatePlanDoneTotals);
-document.getElementById('shoppingPlanDoneModal').addEventListener('click', (e) => {
-if (e.target.id !== 'shoppingPlanDoneModal') return;
-const typed = planDoneAmounts().some(r => r.amount > 0);
-if (typed && !confirm(tk('shop.done.confirmClose'))) return;
-closeShoppingPlanDone();
-});
- 
-let checkoutListId = null;
-let checkoutCategory = 'groceries';
-function openShoppingCheckout(listId) {
-checkoutListId = listId;
-const list = getShoppingList(listId);
-const doneItems = shoppingItemsOfList(listId).filter(it => it.done);
-if (!list || !doneItems.length) return;
-if (isCurrentUserGuest()) {
-
-if (confirm(tk('shop.complete.confirmClear', { n: doneItems.length }))) finishShoppingCheckout(false);
-else checkoutListId = null;
-return;
-}
-document.getElementById('checkoutLogo').innerHTML = shoppingListLogoHtml(list, 40);
-document.getElementById('checkoutListName').textContent = list.name + ' · ' + tk('shop.complete.checkedN', { n: doneItems.length });
-const preview = doneItems.slice(0, 12).map(it => `<span class="inline-block px-2 py-0.5 rounded-full bg-ink/5 text-xs text-ink/60">${escapeHtml(it.name || '')}</span>`).join(' ');
-document.getElementById('checkoutItems').innerHTML = preview + (doneItems.length > 12 ? ` <span class="text-xs text-ink/40">${escapeHtml(tk('shop.moreItems', { n: doneItems.length - 12 }))}</span>` : '');
-document.getElementById('checkoutAmountInput').value = '';
-document.getElementById('checkoutDateInput').value = finTodayIso();
-fillFinPaidBySelect('checkoutPaidBySelect', currentMember() ? currentMember().id : '');
-fundCheckoutSetup(listId);
-checkoutCategory = finDefaultCategoryForList(listId);
-renderFinCategoryPicker('checkoutCategoryPicker', checkoutCategory, id => { checkoutCategory = id; updateCheckoutBudgetHint(); });
-finHideNewCategoryForm('checkoutCategoryPicker');
-document.getElementById('checkoutError').classList.add('hidden');
-updateCheckoutBudgetHint();
-document.getElementById('shoppingCheckoutModal').classList.remove('hidden');
-finAutoFocusAmount(document.getElementById('checkoutAmountInput'));
-}
-function closeShoppingCheckout() {
-document.getElementById('shoppingCheckoutModal').classList.add('hidden');
-checkoutListId = null;
-}
-function updateCheckoutBudgetHint() {
-const hint = document.getElementById('checkoutBudgetHint');
-
-if (fundsActiveMode() && checkoutFundId && checkoutFundId !== activeFundId) { hint.classList.add('hidden'); return; }
-const date = document.getElementById('checkoutDateInput').value || finTodayIso();
-const amount = parseEuro(document.getElementById('checkoutAmountInput').value) || 0;
-const monthRange = finPeriodRange('month', 0);
-const inMonth = date >= monthRange.startIso && date <= monthRange.endIso;
-const parts = [];
-const monthBudget = finBudgetInfo('month', monthRange).budget;
-if (monthBudget && inMonth) {
-const rest = monthBudget - finStats(monthRange).total - amount;
-parts.push(rest >= 0
-? tk('shop.budget.left', { amount: `<b style="color:${FIN_GREEN}">${fmtEur(rest)}</b>`, period: escapeHtml(monthRange.longShort) })
-: tk('shop.budget.over', { amount: `<b style="color:${FIN_RED}">${fmtEur(-rest)}</b>`, period: escapeHtml(monthRange.longShort) }));
-}
-const cat = finCategory(checkoutCategory);
-const catBudget = cat.budget;
-if (catBudget && inMonth) {
-const spentCat = finStats(monthRange).byCat.find(c => c.cat.id === cat.id);
-const restCat = catBudget - (spentCat ? spentCat.total : 0) - amount;
-parts.push(`${escapeHtml(i18nT(cat.label))}: ${escapeHtml(restCat >= 0 ? tk('shop.budget.catLeft', { amount: fmtEur(restCat) }) : tk('shop.budget.catOver', { amount: fmtEur(-restCat) }))}.`);
-}
-hint.innerHTML = parts.join(' ');
-hint.classList.toggle('hidden', !parts.length);
-}
-function finishShoppingCheckout(withAmount) {
-const listId = checkoutListId;
-const list = getShoppingList(listId);
-if (!list) { closeShoppingCheckout(); return; }
-const doneItems = shoppingItemsOfList(listId).filter(it => it.done);
-let toast = tk('shop.complete.removed');
-if (withAmount) {
-const errEl = document.getElementById('checkoutError');
-const amount = parseEuro(document.getElementById('checkoutAmountInput').value);
-if (!(amount > 0)) { errEl.textContent = tk('shop.complete.needAmount'); errEl.classList.remove('hidden'); return; }
-const date = document.getElementById('checkoutDateInput').value || finTodayIso();
-const isMeal = listId === SHOPPING_MEAL_LIST_ID;
-const items = doneItems.map(it => {
-const { qty } = manualItemQtyNote(it);
-return (qty ? qty + ' ' : '') + (it.name || '');
-}).filter(Boolean);
-const booked = fundBookPurchase({
-id: newRecordId(), amount, date, category: checkoutCategory,
-title: isMeal ? tk('shop.plan.mealExpense') : '',
-store: isMeal ? '' : (list.name || ''),
-listId, items,
-paidBy: document.getElementById('checkoutPaidBySelect').value,
-note: '',
-createdBy: (currentUser() && currentUser().id) || '',
-created: new Date().toISOString(),
-}, checkoutFundId, fundSplitValue('checkout'), parseEuro(document.getElementById('checkoutPrivateInput').value) || 0);
-if (booked.error) { errEl.textContent = booked.error; errEl.classList.remove('hidden'); return; }
-finance.listCategories = { ...finance.listCategories, [listId]: checkoutCategory };
-toast = tk('shop.done.bookedUnder', { amount: fmtEur(amount), cat: i18nT(finCategory(checkoutCategory).label) }) + (booked.note || finBudgetToastSuffix(date));
-}
-const doneIds = new Set(doneItems.map(it => it.id));
-const pantryBooked = bookPurchasedIntoPantry(doneItems);
-shoppingItems = shoppingItems.filter(x => !doneIds.has(x.id));
-if (pantryBooked.booked) toast += ' ' + tk('shop.done.pantryBooked', { n: pantryBooked.booked });
-if (pantryBooked.skipped) toast += ' ' + tk('shop.done.pantrySkipped', { n: pantryBooked.skipped });
-persistState();
-closeShoppingCheckout();
-renderShoppingList();
-finShowToast(toast);
-}
- 
-let finSettingsDraft = null;
-function openFinanceSettings(focusBudget = false) {
-finSettingsDraft = finance.categories.map(c => ({ ...c }));
-document.getElementById('finBudgetInput').value = finance.budgetAdjust ? euroInputValue(finance.budgetAdjust) : '';
-updateFinBudgetInfo();
-renderFinCategoryEditor();
-renderFinRecurringEditor();
-const years = new Set([new Date().getFullYear()]);
-expenses.forEach(a => a.date && years.add(Number(a.date.slice(0, 4))));
-finance.recurring.forEach(r => { const st = finRecStart(r); if (st) years.add(Number(st.slice(0, 4))); });
-const selYear = finPeriodRange(finPeriod, finOffset).start.getFullYear();
-years.add(selYear);
-const yearSel = document.getElementById('finExportYear');
-yearSel.innerHTML = [...years].sort((a, b) => b - a).map(y => `<option value="${y}">${y}</option>`).join('');
-yearSel.value = String(selYear);
-document.getElementById('financeSettingsModal').classList.remove('hidden');
-if (focusBudget) setTimeout(() => document.getElementById('finBudgetInput').focus(), 50);
-}
-function closeFinanceSettings() {
-document.getElementById('financeSettingsModal').classList.add('hidden');
-finSettingsDraft = null;
-}
-function updateFinBudgetInfo() {
-const raw = String(document.getElementById('finBudgetInput').value || '').replace(/^[-−–—]\s*$/, '').trim();
-const parsed = raw ? parseEuro(raw) : 0;
-const adj = isFinite(parsed) ? parsed : 0;
-const info = document.getElementById('finBudgetInfo');
-const range = finPeriodRange('month', 0);
-const income = finBudgetIncomeIn(range.startIso, range.endIso);
-const total = Math.round((income + adj) * 100) / 100;
-let text = tk('fin.settings.incomeOf', { period: range.longShort, amount: fmtEur(income) });
-if (adj) text += ` ${adj > 0 ? '+' : '−'} ${fmtEur(Math.abs(adj))}`;
-text += total > 0 ? ' = ' + tk('fin.settings.budgetIs', { amount: fmtEur(total) }) : ' ' + tk('fin.settings.noBudget');
-if (raw && !isFinite(parsed)) text = tk('fin.settings.invalidAdjust');
-info.textContent = text;
-info.style.color = adj < 0 ? FIN_RED : '';
-}
-
-function toggleFinBudgetSign() {
-const inp = document.getElementById('finBudgetInput');
-const raw = String(inp.value || '').trim();
-inp.value = /^[-−–—]/.test(raw) ? raw.replace(/^[-−–—]\s*/, '') : '-' + raw;
-updateFinBudgetInfo();
-}
-function renderFinCategoryEditor() {
-const wrap = document.getElementById('finCategoryEditor');
-if (!finSettingsDraft) return;
-wrap.innerHTML = finSettingsDraft.map((c, i) => {
-const isDefault = FIN_DEFAULT_CATEGORIES.some(d => d.id === c.id);
-const inactive = c.active === false;
-return `
-      <div class="fin-cat-edit rounded-xl border border-ink/10 p-2.5 ${inactive ? 'opacity-50' : ''}" data-idx="${i}">
-        <div class="flex items-center gap-2">
-          ${sympInput(c.icon, tk('household.icon'))}
-          <input type="color" data-field="color" value="${escapeHtml(c.color || '#9A9A9A')}" class="w-9 h-9 shrink-0 rounded-lg border border-ink/15 p-0.5 bg-white cursor-pointer" aria-label="${escapeHtml(tk('account.dashBg.color'))}" />
-          <input type="text" data-field="label" value="${escapeHtml(i18nT(c.label || ''))}" maxlength="40" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-2.5 py-1.5 text-sm" aria-label="${escapeHtml(tk('common.name'))}" />
-          ${c.id === 'other' ? '' : `<button type="button" data-action="toggle" class="shrink-0 px-2 py-1.5 rounded-lg border border-ink/15 text-xs text-ink/60 hover:border-pine transition">${escapeHtml(inactive ? tk('fin.settings.show') : tk('fin.settings.hide'))}</button>`}
-          ${isDefault ? '' : `<button type="button" data-action="delete" class="shrink-0 w-8 h-8 rounded-lg text-ink/40 hover:text-red-500 hover:bg-red-50 grid place-items-center text-lg leading-none" aria-label="${escapeHtml(tk('fin.settings.deleteCat'))}">×</button>`}
-        </div>
-        <div class="flex items-center gap-2 mt-2 pl-[3.25rem]">
-          <span class="text-[11px] text-ink/45 shrink-0">${escapeHtml(tk('fin.settings.monthlyBudget'))}</span>
-          <div class="fin-amount-field flex items-center rounded-lg border border-ink/15 px-2 py-1 w-28">
-            <input type="text" inputmode="decimal" data-field="budget" value="${escapeHtml(euroInputValue(c.budget))}" placeholder="${escapeHtml(tk('common.optional'))}" class="w-full min-w-0 bg-transparent border-0 p-0 text-sm text-right" />
-            <span class="cur-sym text-xs text-ink/40 ml-1">${curSym()}</span>
-          </div>
-        </div>
-      </div>`;
-}).join('');
-wrap.querySelectorAll('.fin-cat-edit').forEach(row => {
-const idx = Number(row.dataset.idx);
-row.querySelectorAll('input[data-field]').forEach(inp => {
-inp.addEventListener('input', () => {
-const f = inp.dataset.field;
-if (f === 'budget') { const v = parseEuro(inp.value); finSettingsDraft[idx].budget = v > 0 ? v : null; }
-else finSettingsDraft[idx][f] = inp.value;
-});
-});
-const toggle = row.querySelector('[data-action="toggle"]');
-if (toggle) toggle.addEventListener('click', () => { finSettingsDraft[idx].active = finSettingsDraft[idx].active === false; renderFinCategoryEditor(); });
-const del = row.querySelector('[data-action="delete"]');
-if (del) del.addEventListener('click', () => {
-const cat = finSettingsDraft[idx];
-const used = expenses.some(a => a.category === cat.id) || finance.recurring.some(r => r.category === cat.id);
-if (used && !confirm(tk('fin.settings.catInUse', { name: i18nT(cat.label) }))) return;
-finSettingsDraft.splice(idx, 1);
-renderFinCategoryEditor();
-});
-});
-}
-function renderFinRecurringEditor() {
-const wrap = document.getElementById('finRecurringList');
-if (!wrap) return;
-const todayIso = finTodayIso();
-const list = finance.recurring.slice().sort((a, b) =>
-(finRecIsRunning(a, todayIso) ? 0 : 1) - (finRecIsRunning(b, todayIso) ? 0 : 1)
-|| (finRecNext(a, todayIso) || '9999').localeCompare(finRecNext(b, todayIso) || '9999'));
-if (!list.length) {
-wrap.innerHTML = PinnUI.state({ icon: '🔁', text: escapeHtml(tk('fin.settings.noRecurring')) });
-return;
-}
-const running = list.filter(r => finRecIsRunning(r, todayIso));
-const monthlyOut = running.reduce((s, r) => { const a = finRecMonthly(r, todayIso); return a > 0 ? s + a : s; }, 0);
-const monthlyIn = running.reduce((s, r) => { const a = finRecMonthly(r, todayIso); return a < 0 ? s - a : s; }, 0);
-wrap.innerHTML = list.map(r => {
-const cat = finCategory(r.category);
-const ended = !finRecIsRunning(r, todayIso);
-const linkLabel = finLinkLabel(r.link);
-return `
-      <button type="button" class="fin-rec-row w-full flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-ink/5 transition text-left ${ended ? 'opacity-50' : ''}" data-id="${escapeHtml(r.id)}">
-        <span class="shrink-0 w-9 h-9 rounded-full grid place-items-center text-lg" style="background:${cat.color}22">${escapeHtml(cat.icon || '')}</span>
-        <span class="flex-1 min-w-0">
-          <span class="block text-sm font-medium truncate">${escapeHtml(r.title || i18nT(cat.label))}</span>
-          <span class="block text-xs text-ink/45 truncate">${ended ? escapeHtml(tk('contract.endedLower')) : escapeHtml(finRecDescribe(r))} · ${escapeHtml(i18nT(cat.label))}${linkLabel ? ' · ' + escapeHtml(linkLabel) : ''}</span>
-        </span>
-        ${(() => { const a = finRecurringAmountFor(r, todayIso); return a < 0 ? `<span class="shrink-0 text-sm font-semibold" style="color:${FIN_GREEN}">+ ${fmtEur(-a)}</span>` : `<span class="shrink-0 text-sm font-semibold">${fmtEur(a)}</span>`; })()}
-      </button>`;
-}).join('') + `<p class="text-xs text-ink/50 text-right mt-1 pr-2">${escapeHtml(tk('fin.settings.perMonthOut', { amount: fmtEur(monthlyOut) }))}${monthlyIn > 0 ? ` · <span style="color:${FIN_GREEN}">${escapeHtml(tk('fin.stat.incomePlus', { amount: fmtEur(monthlyIn) }))}</span>` : ''}</p>`;
-wrap.querySelectorAll('.fin-rec-row').forEach(btn => btn.addEventListener('click', () => {
-const r = finance.recurring.find(x => x.id === btn.dataset.id);
-if (r) openExpenseModal({ recurring: r });
-}));
-}
-function saveFinanceSettings() {
-const budgetRaw = String(document.getElementById('finBudgetInput').value || '').replace(/^[-−–—]\s*$/, '').trim();
-const budgetAdjust = budgetRaw ? parseEuro(budgetRaw) : 0;
-if (!isFinite(budgetAdjust) || Math.abs(budgetAdjust) > 1000000) {
-updateFinBudgetInfo();
-document.getElementById('finBudgetInput').focus();
-return;
-}
-const prevById = new Map(finance.categories.map(c => [c.id, c]));
-const cats = (finSettingsDraft || finance.categories).map(c => {
-const prev = prevById.get(c.id) || {};
-return {
-...c,
-label: String(c.label || '').trim() || prev.label || tk('fin.settings.category'),
-icon: String(c.icon || '').trim() || prev.icon || '📦',
-color: /^#[0-9a-fA-F]{6}$/.test(c.color || '') ? c.color : (prev.color || '#9A9A9A'),
-budget: (typeof c.budget === 'number' && c.budget > 0) ? c.budget : null,
-active: c.id === 'other' ? true : c.active !== false,
-};
-});
-finance = normalizeFinance({ ...finance, budgetAdjust: Math.round(budgetAdjust * 100) / 100, categories: cats });
-persistState();
-closeFinanceSettings();
-renderFinance();
-finShowToast(tk('fin.settings.saved'));
-}
-function addFinCategory() {
-if (!finSettingsDraft) return;
-const palette = FIN_CUSTOM_PALETTE;
-const newCat = { id: 'k' + newRecordId().slice(0, 10), label: tk('fin.settings.newCategory'), icon: '🏷️', color: palette[finSettingsDraft.length % palette.length], active: true, budget: null };
-const idx = finSettingsDraft.findIndex(c => c.id === 'other');
-if (idx >= 0) finSettingsDraft.splice(idx, 0, newCat); else finSettingsDraft.push(newCat);
-renderFinCategoryEditor();
-const last = document.querySelector(`#finCategoryEditor .fin-cat-edit[data-idx="${finSettingsDraft.indexOf(newCat)}"]`);
-if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); const inp = last.querySelector('input[data-field="label"]'); inp.focus(); inp.select(); }
-}
- 
-function exportFinanceCsv(year) {
-const entries = finEntriesInRange(year + '-01-01', year + '-12-31').sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-const cell = v => {
-const s = String(v == null ? '' : v);
-return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-};
-const rows = [[tk('fin.csv.date'), tk('fin.csv.kind'), tk('fin.csv.amount'), tk('fin.csv.category'), tk('fin.csv.link'), tk('fin.csv.description'), tk('fin.csv.store'), tk('fin.csv.paidBy'), tk('fin.csv.note'), tk('fin.csv.items'), tk('fin.csv.recurring')]];
-entries.forEach(e => {
-const m = e.paidBy ? fundPartById(e.paidBy) : null;
-const [y, mo, d] = e.date.split('-');
-rows.push([
-`${d}.${mo}.${y}`, finIsIncome(e) ? tk('fin.csv.income') : tk('fin.csv.expense'), numDec(Number(e.amount || 0).toFixed(2)), i18nT(finCategory(e.category).label),
-finLinkLabel(e.link), e.title || '', e.store || '', m ? memberLabelRaw(m) : '', e.note || '', (e.items || []).join(', '),
-e.recurringId ? (() => { const r = finance.recurring.find(x => x.id === e.recurringId); return r ? finIntervalInfo(finRecInterval(r)).label : tk('fin.csv.yes'); })() : '',
-]);
-});
-const csv = '\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n');
-const name = `pinn-finanzen-${year}.csv`;
-let file = null;
-try { file = new File([csv], name, { type: 'text/csv' }); } catch (e) { file = null; }
-if (file && isMobile() && navigator.canShare && navigator.canShare({ files: [file] })) {
-navigator.share({ files: [file], title: name }).catch(() => {});
-return;
-}
-const blob = file || new Blob([csv], { type: 'text/csv' });
-const a = document.createElement('a');
-a.href = URL.createObjectURL(blob);
-a.download = name;
-document.body.appendChild(a);
-a.click();
-setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-}
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('pantry2');

@@ -1,3 +1,308 @@
+/* js/kidsdata.js */
+
+
+
+
+const KID_PERIODS = [
+{ id: 'morning', get label() { return tk('kid.morning'); }, icon: '🌅' },
+{ id: 'midday', get label() { return tk('kid.midday'); }, icon: '☀️' },
+{ id: 'afternoon', get label() { return tk('kid.afternoon'); }, icon: '🌤️' },
+{ id: 'evening', get label() { return tk('kid.evening'); }, icon: '🌙' },
+];
+const KID_TASK_GROUPS = [{ id: 'allday', get label() { return tk('kid.allDay'); }, icon: '⭐' }, ...KID_PERIODS];
+const KID_TIME_KEYS = ['morning', 'midday', 'afternoon', 'evening', 'night'];
+
+const KID_PERIOD_TIME = { morgens: 'morning', mittags: 'midday', nachmittags: 'afternoon', abends: 'evening', nacht: 'night' };
+
+function kidPeriodOf(v) { return PINN_VOCAB.value('kidPeriod', String(v || '')); }
+
+function kidFormerTimeKeys(o) {
+Object.keys(KID_PERIOD_TIME).forEach(f => {
+if (Object.prototype.hasOwnProperty.call(o, f)) return;
+try { Object.defineProperty(o, f, { configurable: true, enumerable: false, get() { return this[KID_PERIOD_TIME[f]]; }, set(v) { this[KID_PERIOD_TIME[f]] = v; } }); } catch (e) {   }
+});
+return o;
+}
+const KID_TIME_LABELS = kidFormerTimeKeys({
+get morning() { return tk('kid.morningFrom'); }, get midday() { return tk('kid.middayFrom'); }, get afternoon() { return tk('kid.afternoonFrom'); },
+get evening() { return tk('kid.eveningFrom'); }, get night() { return tk('kid.bedtimeFrom'); },
+});
+const KID_DEFAULT_TIMES = kidFormerTimeKeys({ morning: '05:00', midday: '11:00', afternoon: '14:00', evening: '17:30', night: '21:00' });
+const LS_KID_SOUND = 'pinn.kidSound';
+
+
+let kidPendingConfig = null;
+Object.defineProperty(window, 'pendingKidConfig', {
+configurable: true,
+get() { return kidPendingConfig; },
+set(v) { kidPendingConfig = v && typeof v === 'object' ? normalizeKidConfig(v) : null; },
+});
+let kidPageMemberId = null; 
+let kidAudioCtx = null;
+function kidAttr(s) { return escapeHtml(s).replace(/"/g, '&quot;'); }
+function kidUid() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function kidToMin(hhmm) {
+const match = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim());
+if (!match) return null;
+const h = Number(match[1]), m = Number(match[2]);
+if (h > 23 || m > 59) return null;
+return h * 60 + m;
+}
+function kidDefaultTasks() {
+return [
+['morning', '🪥', tk('kid.brushTeeth')],
+['morning', '💧', tk('kid.washFace')],
+['morning', '👕', tk('kid.getDressed')],
+['morning', '💇‍♀️', tk('kid.combHair')],
+['morning', '🥣', tk('kid.haveBreakfast')],
+['midday', '🧼', tk('kid.washHands')],
+['midday', '🍽️', tk('meal.type.lunchLong')],
+['afternoon', '🧸', tk('kid.tidyUpToys')],
+['afternoon', '🍎', tk('kid.eatFruit')],
+['evening', '🍽️', tk('meal.type.dinnerLong')],
+['evening', '🛁', tk('kid.wash')],
+['evening', '🪥', tk('kid.brushTeeth')],
+['evening', '👚', tk('kid.putPyjamas')],
+['evening', '📖', tk('kid.bedtimeStory')],
+['evening', '🛏️', tk('kid.goBed')],
+].map(([period, emoji, title]) => ({ id: kidUid(), emoji, title, period }));
+}
+function normalizeKidConfig(kid) {
+const k = (kid && typeof kid === 'object') ? kid : {};
+const times = kidFormerTimeKeys({ ...KID_DEFAULT_TIMES });
+const own = (o, key) => !!o && Object.prototype.propertyIsEnumerable.call(o, key);
+Object.keys(KID_PERIOD_TIME).forEach(f => {
+const key = KID_PERIOD_TIME[f];
+
+const v = own(k.times, f) ? k.times[f] : (k.times ? k.times[key] : undefined);
+if (kidToMin(v) !== null) times[key] = v;
+});
+const valid = new Set(KID_TASK_GROUPS.map(g => g.id));
+const tasks = Array.isArray(k.tasks)
+? k.tasks.filter(t => t && t.id && t.title).map(t => ({
+id: String(t.id), emoji: t.emoji || '⭐', title: String(t.title), period: valid.has(kidPeriodOf(t.period)) ? kidPeriodOf(t.period) : 'allday',
+stars: Math.max(1, Math.min(3, Number(t.stars) || 1)),
+}))
+: [];
+const out = { enabled: !!k.enabled, showAllowance: !!k.showAllowance, sunset: !!(own(k, 'sonne') ? k.sonne : k.sunset), times, tasks, stars: normalizeKidStars(k.stars) };
+
+try { Object.defineProperty(out, 'sonne', { configurable: true, enumerable: false, get() { return this.sunset; }, set(v) { this.sunset = v; } }); } catch (e) {   }
+return out;
+}
+
+function kidMinToTime(min) { return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+function kidEffectiveTimes(cfg, now) {
+const times = kidFormerTimeKeys({ ...cfg.times });
+if (!cfg.sunset) return times;
+const st = homeSunTimes(now || new Date());
+if (!st || !st.sunset) return times;
+const setMin = st.sunset.getHours() * 60 + st.sunset.getMinutes();
+const latest = kidToMin(times.evening), earliest = kidToMin(times.afternoon) + 15;
+if (latest !== null && earliest !== null && setMin < latest) times.evening = kidMinToTime(Math.max(earliest, setMin));
+return times;
+}
+function isKidPageEnabled(m) { return !!(m && m.kid && m.kid.enabled); }
+function kidCurrentPeriod(cfg, now) {
+const t = now.getHours() * 60 + now.getMinutes();
+const times = kidEffectiveTimes(cfg, now);
+const at = period => kidToMin(times[period]);
+if (t < at('morning') || t >= at('night')) return 'night';
+if (t >= at('evening')) return 'evening';
+if (t >= at('afternoon')) return 'afternoon';
+if (t >= at('midday')) return 'midday';
+return 'morning';
+}
+function kidTasksForPeriod(cfg, period) {
+const p = kidPeriodOf(period);
+if (p === 'night') return [];
+return cfg.tasks.filter(t => kidPeriodOf(t.period) === 'allday' || kidPeriodOf(t.period) === p);
+}
+function kidIsDone(m, taskId, today) { return !!(m.kidDone && m.kidDone[taskId] === today); }
+ 
+
+
+
+const KID_REWARD_TYPES = [
+{ id: 'money', label: tk('depot.pocketMoney'), icon: '💶' },
+{ id: 'screen', label: tk('stars.screenTime'), icon: '📺' },
+{ id: 'wish', label: tk('stars.wish'), icon: '🎁' },
+];
+function kidStarIs(e, field, kind, value) { return !!e && PINN_VOCAB.value(kind, e[field]) === value; }
+function normalizeKidStars(s) {
+const x = (s && typeof s === 'object') ? s : {};
+const types = new Set(KID_REWARD_TYPES.map(t => t.id));
+const rewards = Array.isArray(x.rewards) ? x.rewards.filter(r => r && r.id && r.title).map(r => ({
+id: String(r.id),
+emoji: r.emoji || '🎁',
+title: String(r.title).slice(0, 60),
+type: types.has(PINN_VOCAB.value('rewardType', r.type)) ? PINN_VOCAB.value('rewardType', r.type) : 'wish',
+value: Math.max(0, Math.min(100000, Number(r.value) || 0)),
+cost: Math.max(1, Math.min(9999, Math.round(Number(r.cost) || 1))),
+})) : [];
+return { on: !!x.on, bonus: Math.max(0, Math.min(5, Math.round(Number(x.bonus) || 0))), rewards };
+}
+function kidStarsOn(m) { return !!(m && m.kid && m.kid.enabled && m.kid.stars && m.kid.stars.on); }
+function kidStarLog(m) { return Array.isArray(m && m.kidStarLog) ? m.kidStarLog.filter(e => e && e.id) : []; }
+function kidStarBalance(m) {
+const base = (m && m.kidStarBase && Number(m.kidStarBase.n)) || 0;
+return base + kidStarLog(m).reduce((s, e) => s + (kidStarIs(e, 's', 'starState', 'declined') ? 0 : (Number(e.n) || 0)), 0);
+}
+function kidStarPending(m) { return kidStarLog(m).filter(e => kidStarIs(e, 'k', 'starKind', 'exchange') && kidStarIs(e, 's', 'starState', 'open')); }
+ 
+function kidSoundOn() {
+try { return localStorage.getItem(LS_KID_SOUND) !== 'off'; } catch (e) { return true; }
+}
+function kidPlaySound(kind) {
+if (!kidSoundOn()) return;
+try {
+const AC = window.AudioContext || window.webkitAudioContext;
+if (!AC) return;
+if (!kidAudioCtx) kidAudioCtx = new AC();
+const ctx = kidAudioCtx;
+if (ctx.state === 'suspended') ctx.resume();
+const notes = kind === 'win' ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+: kind === 'undo' ? [392, 311.13]
+: [659.25, 987.77];
+notes.forEach((freq, i) => {
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.type = 'triangle';
+osc.frequency.value = freq;
+const t0 = ctx.currentTime + i * (kind === 'win' ? 0.11 : 0.09);
+gain.gain.setValueAtTime(0.0001, t0);
+gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32);
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start(t0);
+osc.stop(t0 + 0.35);
+});
+} catch (e) {   }
+}
+function kidConfettiBurst(x, y, count) {
+const bits = ['⭐', '✨', '🎉', '💛', '🌟', '🎈', '💚', '💜'];
+for (let i = 0; i < count; i++) {
+const el = document.createElement('span');
+el.className = 'kid-confetti';
+el.textContent = bits[i % bits.length];
+el.style.left = x + 'px';
+el.style.top = y + 'px';
+document.body.appendChild(el);
+const angle = Math.random() * Math.PI * 2;
+const dist = 70 + Math.random() * 120;
+const dx = Math.cos(angle) * dist, dy = Math.sin(angle) * dist - 50;
+const rot = (Math.random() - 0.5) * 540;
+if (!el.animate) { setTimeout(() => el.remove(), 50); continue; }
+const anim = el.animate([
+{ transform: 'translate(0, 0) scale(.3) rotate(0deg)', opacity: 1 },
+{ transform: `translate(${dx}px, ${dy}px) scale(1.15) rotate(${rot}deg)`, opacity: 1, offset: 0.6 },
+{ transform: `translate(${dx * 1.1}px, ${dy + 90}px) scale(.8) rotate(${rot * 1.4}deg)`, opacity: 0 },
+], { duration: 950 + Math.random() * 450, easing: 'cubic-bezier(.2,.7,.3,1)' });
+anim.onfinish = () => el.remove();
+}
+}
+function kidConfettiRain() {
+const bits = ['🎉', '⭐', '🎈', '🌟', '💖', '🏆', '✨', '🎊'];
+const w = window.innerWidth, h = window.innerHeight;
+for (let i = 0; i < 46; i++) {
+const el = document.createElement('span');
+el.className = 'kid-confetti';
+el.textContent = bits[i % bits.length];
+el.style.left = (Math.random() * w) + 'px';
+el.style.top = '-30px';
+el.style.fontSize = (20 + Math.random() * 18) + 'px';
+document.body.appendChild(el);
+if (!el.animate) { setTimeout(() => el.remove(), 50); continue; }
+const drift = (Math.random() - 0.5) * 160;
+const anim = el.animate([
+{ transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+{ transform: `translate(${drift}px, ${h + 80}px) rotate(${(Math.random() - 0.5) * 720}deg)`, opacity: 0.9 },
+], { duration: 2200 + Math.random() * 1600, delay: Math.random() * 700, easing: 'cubic-bezier(.3,.2,.6,1)', fill: 'backwards' });
+anim.onfinish = () => el.remove();
+}
+}
+
+
+var delayedPushTimer = null;
+function scheduleDelayedPush() {
+clearTimeout(delayedPushTimer);
+delayedPushTimer = setTimeout(() => {
+delayedPushTimer = null;
+apiFetch('/api/pinn/push/due', {
+method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+}).catch(() => {   });
+}, 10500);
+}
+ 
+
+function kidsAddonOn() { try { return paHas('kids.open'); } catch (e) { return false; } }
+
+
+function kidPageAvailable(m) { return isKidPageEnabled(m) && kidsAddonOn(); }
+
+
+
+
+function kidPageAddonTakes(memberId) {
+try { return !!memberId && typeof paCall === 'function' && paCall('kidpage.has', memberId) === true; } catch (e) { return false; }
+}
+function openKidPage(memberId) {
+if (kidPageAddonTakes(memberId)) { try { paCall('kidpage.open', memberId); } catch (e) {   } kidGateUpdate(); return; }
+if (kidsAddonOn()) { paCall('kids.open', memberId); kidGateUpdate(); return; }
+kidGateUpdate();
+}
+function renderKidPage() {
+if (kidsAddonOn()) paCall('kids.render');
+kidGateUpdate();
+}
+
+
+function initMemberKidSection(existing) {
+pendingKidConfig = normalizeKidConfig(existing && existing.kid);
+paCall('kids.memberSection', existing);
+}
+
+
+let kidGateTimer = null;
+function kidGateNeeded() {
+try { if (typeof paCall === 'function' && paCall('kidpage.keepOpen') === true) return false; } catch (e) {   } 
+try { return !kidPageMemberId && (isDashboardKidSession() || kidsOnlyActive()); } catch (e) { return false; }
+}
+function kidGateUpdate() {
+clearTimeout(kidGateTimer);
+let el = document.getElementById('kidGate');
+if (!kidGateNeeded()) { if (el) el.remove(); return; }
+
+const waiting = kidsAddonOn() || (!!(window.pinnAddon && window.pinnAddon.isOn('kids')) && typeof paAwaiting === 'function' && paAwaiting());
+if (!el) {
+el = document.createElement('div');
+el.id = 'kidGate';
+el.setAttribute('role', 'dialog');
+el.setAttribute('aria-modal', 'true');
+document.body.appendChild(el);
+}
+const dash = isDashboardSession();
+const btn = dash ? ['🏠', tk('dashboard.backToProfiles')] : ['🚪', tk('common.logOut')];
+el.innerHTML = `<div class="kid-gate-box">
+      <div class="kid-gate-icon">${waiting ? '⏳' : '⭐'}</div>
+      <div class="kid-gate-title">${escapeHtml(tk(waiting ? 'kid.gate.loading' : 'kid.gate.off'))}</div>
+      ${waiting ? '' : `<div class="kid-gate-sub">${escapeHtml(tk('kid.gate.ask'))}</div>`}
+      <button type="button" class="kid-gate-btn" data-kid-gate-leave aria-label="${kidAttr(btn[1])}">${btn[0]} <span>${escapeHtml(btn[1])}</span></button>
+    </div>`;
+el.querySelector('[data-kid-gate-leave]').addEventListener('click', () => {
+if (isDashboardSession()) { returnToDashboard(); return; }
+if (confirm(tk('kid.logOutQ'))) logout();
+});
+
+if (waiting) kidGateTimer = setTimeout(() => { if (kidsAddonOn()) openDashboardKidPageIfNeeded(); else kidGateUpdate(); }, 1500);
+
+
+else kidGateTimer = setTimeout(() => { try { if (typeof paFetch === 'function') paFetch(); } catch (e) {   } kidGateUpdate(); }, 60000);
+}
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('kidsdata');
+
+;
 /* js/calendarview.js */
 
 
@@ -6697,496 +7002,3 @@ document.getElementById('trashEmptyBtn').addEventListener('click', trashEmptyAll
 document.getElementById('trashModal').addEventListener('click', (e) => { if (e.target.id === 'trashModal') closeTrash(); });
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('trash');
-
-;
-/* js/offline.js */
-
-
-
-
-const LS_OUTBOX = 'pinn.outbox';
-const LS_TASK_RECORDS_CACHE = 'pinn.taskCache';
-const LS_ICS_CACHE = 'pinn.icsCache';
-const LS_PROFILE_CACHE = 'pinn.profileCache';
-const OFFLINE_DATA_CACHE = 'pinn-data';
-const OFFLINE_DATA_CACHE_FORMER = 'pinn-daten'; 
-const OFFLINE_EVENT_PREFIX = 'pinn-offline:';
-const PENDING_MARK = '\u23F3 ';
-let outboxMemory = [];
-let outboxFlushing = false;
-let outboxRerun = false;
-let outboxRetryTimer = null;
-let outboxBlocked = false; 
-let taskRecordsServer = []; 
-let eventsServer = []; 
-let icsCacheText = '';
-function outboxFamily() { return (currentUser() && currentUser().family) || ''; }
-function outboxReadAll() {
-try {
-const raw = localStorage.getItem(LS_OUTBOX);
-if (raw) { const list = JSON.parse(raw); if (Array.isArray(list)) return list; }
-} catch (e) {   }
-return outboxMemory;
-}
-function outboxWriteAll(list) {
-outboxMemory = list;
-try {
-if (list.length) localStorage.setItem(LS_OUTBOX, JSON.stringify(list));
-else localStorage.removeItem(LS_OUTBOX);
-} catch (e) {   }
-}
-
-function outboxRead() { const f = outboxFamily(); return outboxReadAll().filter(op => op.family === f); }
-function outboxReplaceOwn(list) {
-const f = outboxFamily();
-outboxWriteAll([...outboxReadAll().filter(op => op.family !== f), ...list]);
-}
-function outboxNewOp(op) {
-return { opId: newRecordId(), family: outboxFamily(), at: Date.now(), tries: 0, ...op };
-}
-function outboxHasPending() { try { return outboxRead().length > 0; } catch (e) { return false; } }
-function refreshOfflineBadge() {
-const badge = document.getElementById('offlineBadge');
-if (!badge) return;
-const familyOffline = familySyncState === 'offline' || familySyncState === 'error';
-badge.classList.toggle('hidden', !(familyOffline || (outboxBlocked && outboxHasPending())));
-}
-
-function notifyIfQueuedOffline() {
-if (outboxBlocked && outboxHasPending()) finShowToast(tk('offline.savedWithoutConnectionWill'));
-}
- 
-function queueTaskSave(data, isNew) {
-const list = outboxRead();
-const prev = list.find(op => op.kind === 'task-save' && op.data && op.data.id === data.id);
-if (prev) {
-prev.data = { ...data, new: !!(isNew || prev.data.new) }; 
-prev.tries = 0;
-} else {
-list.push(outboxNewOp({ kind: 'task-save', data: { ...data, new: !!isNew } }));
-}
-outboxReplaceOwn(list);
-}
-function queueTaskDone(id, done) {
-const list = outboxRead().filter(op => !(op.kind === 'task-done' && op.id === id));
-list.push(outboxNewOp({ kind: 'task-done', id, done: !!done }));
-outboxReplaceOwn(list);
-}
-
-function queueTaskStep(id, step, done) {
-const list = outboxRead().filter(op => !(op.kind === 'task-step' && op.id === id && op.step === step));
-list.push(outboxNewOp({ kind: 'task-step', id, step, done: !!done }));
-outboxReplaceOwn(list);
-}
-function queueTaskPhoto(id, data) {
-const list = outboxRead().filter(op => !(op.kind === 'task-photo' && op.id === id));
-list.push(outboxNewOp({ kind: 'task-photo', id, data: data || '' }));
-outboxReplaceOwn(list);
-}
-function queueTaskDelete(id) {
-const all = outboxRead();
-const wasOnlyLocal = all.some(op => op.kind === 'task-save' && op.data && op.data.id === id && op.data.new);
-const mine = op => (op.kind === 'task-save' && op.data && op.data.id === id) || (['task-done', 'task-delete', 'task-step', 'task-photo'].includes(op.kind) && op.id === id);
-const dropped = all.filter(mine);
-const del = wasOnlyLocal ? null : outboxNewOp({ kind: 'task-delete', id });
-
-const hold = undoHold(() => outboxReplaceOwn([...outboxRead().filter(op => !del || op.opId !== del.opId), ...dropped]));
-if (del && hold) del.holdUntil = hold;
-outboxReplaceOwn([...all.filter(op => !mine(op)), ...(del ? [del] : [])]);
-}
-
-function rebuildTaskRecords() {
-const map = new Map(taskRecordsServer.map(a => [a.id, { ...a }]));
-outboxRead().forEach(op => {
-if (op.kind === 'task-save' && op.data) {
-const d = op.data;
-const old = map.get(d.id);
-if (!old && !d.new) return; 
-map.set(d.id, {
-...(old || { done: false, doneAt: '', household: '', missed: 0 }),
-id: d.id, title: d.title, notes: d.notes, dueDate: d.dueDate, fromTime: d.fromTime || '', toTime: d.toTime || '',
-remindAt: d.remindAt !== undefined ? (d.remindAt || '') : ((old && old.remindAt) || ''),
-steps: Array.isArray(d.steps) ? d.steps : ((old && old.steps) || []),
-photo: (old && old.photo) || '',
-pending: true,
-});
-} else if (op.kind === 'task-done') {
-const old = map.get(op.id);
-if (old) map.set(op.id, { ...old, done: !!op.done, doneAt: op.done ? new Date(op.at).toISOString() : '', pending: true });
-} else if (op.kind === 'task-step') {
-const old = map.get(op.id);
-if (old) map.set(op.id, { ...old, steps: (old.steps || []).map(s => (s.id === op.step ? { ...s, d: !!op.done } : s)), pending: true });
-} else if (op.kind === 'task-photo') {
-const old = map.get(op.id);
-if (old) map.set(op.id, { ...old, photo: op.data ? 'local' : '', pending: true });
-} else if (op.kind === 'task-delete') {
-map.delete(op.id);
-}
-});
-childLockTasksState = childLockActive();
-taskRecords = [...map.values()].filter(childLockTaskVisible);
-updateAppBadge();
-}
-function writeTaskRecordsCache() {
-try { localStorage.setItem(LS_TASK_RECORDS_CACHE, JSON.stringify({ family: outboxFamily(), list: taskRecordsServer })); } catch (e) {   }
-}
-function readTaskRecordsCache() {
-try {
-const c = JSON.parse(localStorage.getItem(LS_TASK_RECORDS_CACHE) || 'null');
-if (c && c.family === outboxFamily() && Array.isArray(c.list)) return c.list;
-} catch (e) {   }
-return null;
-}
- 
-function newOfflineEventUid() {
-return 'pinn-' + Date.now() + '-' + newRecordId().slice(0, 8);
-}
-
-
-function queueEventCreate(payload, uid, byAddon) {
-const list = outboxRead();
-const own = typeof uid === 'string' && /^pinn-[A-Za-z0-9-]{4,80}$/.test(uid) ? uid : '';
-list.push(outboxNewOp({ kind: 'event-create', uid: own || newOfflineEventUid(), payload, byAddon: !!byAddon }));
-outboxReplaceOwn(list);
-}
-function queueEventUpdate(href, uid, payload, byAddon) {
-const list = outboxRead();
-if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
-
-const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
-const create = list.find(op => op.kind === 'event-create' && op.uid === localUid);
-if (create) { create.payload = payload; create.tries = 0; create.byAddon = !!byAddon; }
-else list.push(outboxNewOp({ kind: 'event-create', uid: localUid, payload, byAddon: !!byAddon }));
-} else {
-const prev = list.find(op => op.kind === 'event-update' && op.href === href);
-if (prev) { prev.payload = payload; prev.uid = uid || prev.uid; prev.tries = 0; prev.byAddon = !!byAddon; }
-else list.push(outboxNewOp({ kind: 'event-update', href, uid, payload, byAddon: !!byAddon }));
-}
-outboxReplaceOwn(list);
-}
-function queueEventDelete(href, byAddon) {
-let list = outboxRead();
-if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
-const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
-const dropped = list.filter(op => op.kind === 'event-create' && op.uid === localUid);
-list = list.filter(op => !dropped.includes(op));
-undoHold(() => outboxReplaceOwn([...outboxRead(), ...dropped]));
-} else {
-const dropped = list.filter(op => (op.kind === 'event-update' || op.kind === 'event-delete') && op.href === href);
-const ev = (Array.isArray(events) ? events : []).find(e => e && e.pinnHref === href);
-
-const del = outboxNewOp({ kind: 'event-delete', href, byAddon: !!byAddon, ics: cachedRawEventIcs(href), calendarName: (ev && ev.pinnCalName) || '' });
-const hold = undoHold(() => outboxReplaceOwn([...outboxRead().filter(op => op.opId !== del.opId), ...dropped]));
-if (hold) del.holdUntil = hold;
-list = list.filter(op => !dropped.includes(op));
-list.push(del);
-}
-outboxReplaceOwn(list);
-}
-
-
-function calEventHrefByUid(uid) {
-if (!uid) return '';
-if (outboxRead().some(op => op.kind === 'event-create' && op.uid === uid)) return OFFLINE_EVENT_PREFIX + uid;
-const ev = (Array.isArray(events) ? events : []).find(e => e && e.pinnHref && String(e.id || '').indexOf('ics-' + uid + '-') === 0);
-return ev ? ev.pinnHref : '';
-}
-
-function calAddonEventSave(uid, payload) {
-if (typeof uid !== 'string' || !/^pinn-[A-Za-z0-9-]{4,80}$/.test(uid) || !payload || !payload.calendarName) return false;
-const href = calEventHrefByUid(uid);
-const full = Object.assign({ allDay: false, location: '', notes: '', url: '', repeat: 'none', repeatInterval: 1, repeatEnd: 'never', repeatCount: 1, repeatUntil: '', alert: 'none' }, payload);
-
-const known = href && !href.startsWith(OFFLINE_EVENT_PREFIX) ? (events || []).find(e => e.pinnHref === href) : null;
-if (known && known.pinnCalName && known.pinnCalName !== full.calendarName) { queueEventDelete(href, true); queueEventCreate(full, uid, true); }
-else if (href) queueEventUpdate(href, uid, full, true);
-else queueEventCreate(full, uid, true);
-calAddonEventsChanged();
-return true;
-}
-
-function calAddonEventDelete(uid) {
-const href = calEventHrefByUid(uid);
-if (!href) return false;
-queueEventDelete(href, true);
-calAddonEventsChanged();
-return true;
-}
-function calAddonEventsChanged() {
-try { rebuildEvents(); if (calIsEventsPage()) renderCalendar(); } catch (e) {   }
-flushOutbox().catch(() => {   });
-}
-
-
-function calWritableCalendars() {
-const out = [];
-const srcTag = c => c.source === 'apple' ? ' · iCloud' : c.source === 'google' ? ' · Google' : '';
-try { (appleCalendar.selectedCalendars || []).forEach(n => out.push({ value: n, label: n, group: 'family' })); } catch (e) {   }
-try {
-const list = (pinnCals || []).filter(c => !c.readOnly);
-list.filter(c => !c.viewOnly).concat(list.filter(c => c.viewOnly)).forEach(c => out.push({ value: PINN_CAL_PREFIX + c.id,
-label: (c.viewOnly ? '👁 ' : '') + (pinnCalMark(c) ? pinnCalMark(c) + ' ' : '') + c.name + srcTag(c), group: c.viewOnly ? 'viewOnly' : c.shared ? 'shared' : 'mine' }));
-} catch (e) {   }
-return out;
-}
-function pendingEventOpForHref(href) {
-const ops = outboxRead();
-if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
-const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
-return ops.find(op => op.kind === 'event-create' && op.uid === localUid) || null;
-}
-return ops.find(op => op.kind === 'event-update' && op.href === href) || null;
-}
-
-
-function escapeLocalICSText(v) {
-return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-}
-function buildLocalEventIcs(ev, uid, href) {
-const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//pinn//DE', 'BEGIN:VEVENT'];
-lines.push('X-PINN-HREF:' + href);
-lines.push('X-PINN-CALNAME:' + (ev.calendarName || ''));
-lines.push('UID:' + uid);
-lines.push('SUMMARY:' + escapeLocalICSText(ev.title));
-const d = (x) => String(x || '').replace(/-/g, '');
-if (ev.allDay) {
-lines.push('DTSTART;VALUE=DATE:' + d(ev.startDate));
-lines.push('DTEND;VALUE=DATE:' + d(addDaysToDateStr(ev.endDate || ev.startDate, 1)));
-} else {
-lines.push('DTSTART:' + d(ev.startDate) + 'T' + String(ev.startTime || '00:00').replace(':', '') + '00');
-lines.push('DTEND:' + d(ev.endDate) + 'T' + String(ev.endTime || ev.startTime || '00:00').replace(':', '') + '00');
-}
-if (ev.location) lines.push('LOCATION:' + escapeLocalICSText(ev.location));
-if (ev.notes) lines.push('DESCRIPTION:' + escapeLocalICSText(ev.notes));
-if (ev.url) lines.push('URL:' + ev.url);
-if (ev.repeat && ev.repeat !== 'none') {
-let rrule = 'FREQ=' + String(ev.repeat).toUpperCase();
-if (ev.repeatInterval && ev.repeatInterval > 1) rrule += ';INTERVAL=' + ev.repeatInterval;
-if (ev.repeatEnd === 'count' && ev.repeatCount) rrule += ';COUNT=' + ev.repeatCount;
-if (ev.repeatEnd === 'until' && ev.repeatUntil) rrule += ';UNTIL=' + d(ev.repeatUntil) + 'T000000Z';
-lines.push('RRULE:' + rrule);
-}
-if (ev.alert && ev.alert !== 'none') {
-lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Erinnerung', 'TRIGGER:-PT' + parseInt(ev.alert, 10) + 'M', 'END:VALARM');
-}
-lines.push('END:VEVENT', 'END:VCALENDAR');
-return lines.join('\r\n');
-}
-function pendingEventsFromPayload(payload, uid, href) {
-const mark = outboxBlocked ? PENDING_MARK : '';
-try {
-return parseICS(buildLocalEventIcs(payload, uid, href)).map(e => ({ ...e, title: mark + e.title, pinnPending: true }));
-} catch (e) { return []; }
-}
-
-function rebuildEvents() {
-let school = [];
-try { school = paCall('school.calendarEvents') || []; } catch (e) { school = []; } 
-try { school = school.concat(tripCalendarEvents()); } catch (e) {   }
-
-
-let addonEvents = [], hides = [];
-if (typeof paCallAll === 'function') {
-try { paCallAll('calendar.events').forEach(l => { if (Array.isArray(l)) addonEvents = addonEvents.concat(l.filter(x => x && x.id && x.date)); }); } catch (e) { addonEvents = []; }
-try { hides = paCallAll('calendar.hide').filter(f => typeof f === 'function'); } catch (e) { hides = []; }
-}
-const visible = (list) => hides.length ? list.filter(ev => !hides.some(h => { try { return h(ev); } catch (e) { return false; } })) : list;
-const extra = homeCalendarEvents().concat(school, addonEvents); 
-const ops = outboxRead().filter(op => op.kind === 'event-create' || op.kind === 'event-update' || op.kind === 'event-delete');
-if (!ops.length) { events = visible(extra.length ? eventsServer.concat(extra) : eventsServer); return; }
-const replaced = new Set(ops.filter(op => op.kind !== 'event-create').map(op => op.href));
-let list = eventsServer.filter(e => !replaced.has(e.pinnHref));
-ops.forEach(op => {
-if (op.kind === 'event-create') list = list.concat(pendingEventsFromPayload(op.payload, op.uid, OFFLINE_EVENT_PREFIX + op.uid));
-else if (op.kind === 'event-update') list = list.concat(pendingEventsFromPayload(op.payload, op.uid, op.href));
-});
-events = visible(extra.length ? list.concat(extra) : list);
-}
-
-function icsCacheKey() { return '/__pinn-offline/calendar/' + encodeURIComponent(outboxFamily()); }
-async function writeIcsCache(text) {
-try {
-if (window.caches) {
-const c = await caches.open(OFFLINE_DATA_CACHE);
-await c.put(icsCacheKey(), new Response(text, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } }));
-return;
-}
-} catch (e) {   }
-try { localStorage.setItem(LS_ICS_CACHE, JSON.stringify({ family: outboxFamily(), text })); } catch (e) {   }
-}
-async function readIcsCache() {
-try {
-if (window.caches) {
-const c = await caches.open(OFFLINE_DATA_CACHE);
-const r = await c.match(icsCacheKey());
-if (r) return await r.text();
-
-if (await caches.has(OFFLINE_DATA_CACHE_FORMER)) {
-const old = await caches.open(OFFLINE_DATA_CACHE_FORMER);
-const o = await old.match('/__pinn-offline/kalender/' + encodeURIComponent(outboxFamily()));
-const text = o ? await o.text() : '';
-if (text) await c.put(icsCacheKey(), new Response(text, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } }));
-await caches.delete(OFFLINE_DATA_CACHE_FORMER);
-if (text) return text;
-}
-}
-} catch (e) {   }
-try {
-const c = JSON.parse(localStorage.getItem(LS_ICS_CACHE) || 'null');
-if (c && c.family === outboxFamily() && typeof c.text === 'string') return c.text;
-} catch (e) {   }
-return '';
-}
-
-function cachedRawEventIcs(href) {
-if (!icsCacheText || !href) return '';
-const blocks = unfoldICS(icsCacheText).split('BEGIN:VEVENT').slice(1).map(b => 'BEGIN:VEVENT' + b.split('END:VEVENT')[0] + 'END:VEVENT');
-const mine = blocks.filter(b => b.split('\n').some(l => l.trim() === 'X-PINN-HREF:' + href));
-if (!mine.length) return '';
-const master = mine.find(b => !/\nRECURRENCE-ID/.test(b)) || mine[0];
-return 'BEGIN:VCALENDAR\nVERSION:2.0\n' + master + '\nEND:VCALENDAR';
-}
-
-async function loadEventIcsForEdit(href) {
-const op = pendingEventOpForHref(href);
-if (op) return buildLocalEventIcs(op.payload, op.uid, href);
-let res = null, result = null;
-try {
-res = await apiFetch('/api/get-calendar-event-raw', {
-method: 'POST', headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ href }),
-});
-if (res.ok) result = await res.json().catch(() => null);
-} catch (e) { res = null; }
-if (result && result.error) throw new Error(result.error);
-if (result && result.ics) return result.ics;
-const cached = cachedRawEventIcs(href); 
-if (cached) return cached;
-throw new Error(tk('offline.withoutConnectionDetailsEvent'));
-}
- 
-async function outboxPost(url, payload) {
-const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {}) });
-const body = await res.json().catch(() => ({}));
-if (res.status === 400 && body.error) return { error: body.error, code: body.code || '' };
-if (!res.ok) { const err = new Error('HTTP ' + res.status); err.retry = true; throw err; } 
-if (body.error) return { error: body.error, code: body.code || '' };
-return body;
-}
-async function sendOutboxOp(op) {
-if (op.kind === 'task-save') {
-const r = await outboxPost('/api/pinn/tasks/save', op.data);
-if (r.error) return r;
-if (r.task) taskRecordsServer = [...taskRecordsServer.filter(a => a.id !== r.task.id), r.task];
-return { ok: true, task: true };
-}
-if (op.kind === 'task-done') {
-const r = await outboxPost('/api/pinn/tasks/done', { id: op.id, done: op.done });
-if (r.error) return r;
-if (r.task) taskRecordsServer = taskRecordsServer.map(a => (a.id === r.task.id ? r.task : a));
-if (op.done) scheduleDelayedPush(); 
-return { ok: true, task: true };
-}
-if (op.kind === 'task-step' || op.kind === 'task-photo') {
-const r = await outboxPost(op.kind === 'task-step' ? '/api/pinn/tasks/step' : '/api/pinn/tasks/photo', op.kind === 'task-step' ? { id: op.id, step: op.step, done: op.done } : { id: op.id, data: op.data });
-if (r.error) return r;
-if (r.task) taskRecordsServer = taskRecordsServer.map(a => (a.id === r.task.id ? r.task : a));
-return { ok: true, task: true };
-}
-if (op.kind === 'task-delete') {
-const r = await outboxPost('/api/pinn/tasks/delete', { id: op.id });
-if (r.error) return r;
-taskRecordsServer = taskRecordsServer.filter(a => a.id !== op.id);
-return { ok: true, task: true };
-}
-if (op.kind === 'event-create') {
-const r = await outboxPost('/api/create-calendar-event', { ...op.payload, clientUid: op.uid, byAddon: !!op.byAddon });
-return r.error ? { ...r, event: true } : { ok: true, event: true };
-}
-if (op.kind === 'event-update') {
-const r = await outboxPost('/api/update-calendar-event', { ...op.payload, href: op.href, uid: op.uid, byAddon: !!op.byAddon });
-return r.error ? { ...r, event: true } : { ok: true, event: true };
-}
-if (op.kind === 'event-delete') {
-const r = await outboxPost('/api/delete-calendar-event', { href: op.href, byAddon: !!op.byAddon, ics: op.ics || '', calendarName: op.calendarName || '' });
-return r.error ? { ...r, event: true } : { ok: true, event: true };
-}
-return { ok: true }; 
-}
-function outboxOpLabel(op) {
-if (op.kind.startsWith('task-')) {
-const title = op.data ? op.data.title : ((taskRecords.find(a => a.id === op.id) || {}).title || '');
-return title ? tk('offline.taskNamed', { title }) : tk('offline.task');
-}
-const title = op.payload ? op.payload.title : '';
-return title ? tk('offline.eventNamed', { title }) : tk('offline.event');
-}
-async function flushOutbox() {
-if (outboxFlushing) { outboxRerun = true; return; }
-if (!pb.authStore.isValid || !outboxFamily() || !familyRecordId) return;
-if (!outboxRead().length) { outboxBlocked = false; refreshOfflineBadge(); return; }
-outboxFlushing = true;
-let taskChanged = false, eventChanged = false, blocked = false;
-try {
-for (let guard = 0; guard < 300; guard++) {
-const op = outboxRead().find(o => !(o.holdUntil > Date.now())); 
-if (!op) break;
-let r;
-try {
-r = await sendOutboxOp(op);
-} catch (err) {
-blocked = true; 
-break;
-}
-if (r.task) taskChanged = true;
-if (r.event) eventChanged = true;
-if (r.error) {
-
-
-const isEvent = op.kind.startsWith('event-');
-const tries = (op.tries || 0) + 1;
-if (isEvent && tries < 3 && r.code !== 'calendar_view_only') {
-outboxReplaceOwn(outboxRead().map(o => (o.opId === op.opId ? { ...o, tries } : o)));
-blocked = true;
-break;
-}
-finShowToast(tk('offline.notSent', { what: outboxOpLabel(op), error: r.error }), true);
-taskChanged = taskChanged || !isEvent;
-eventChanged = eventChanged || isEvent;
-}
-outboxReplaceOwn(outboxRead().filter(o => o.opId !== op.opId));
-}
-} finally {
-outboxFlushing = false;
-}
-outboxBlocked = blocked;
-refreshOfflineBadge();
-if (taskChanged) writeTaskRecordsCache();
-rebuildTaskRecords();
-renderTasks();
-if (eventChanged) await syncAppleCalendarFile(false); 
-else { rebuildEvents(); renderCalendar(); }
-clearTimeout(outboxRetryTimer);
-if (blocked && outboxRead().length) outboxRetryTimer = setTimeout(flushOutbox, 20 * 1000);
-if (outboxRerun) { outboxRerun = false; flushOutbox(); }
-}
-window.addEventListener('online', () => flushOutbox());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushOutbox(); });
-
-
-function registerOfflineWorker() {
-try {
-if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-navigator.serviceWorker.getRegistration('/')
-.then(reg => reg || navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }))
-.then(reg => { if (reg && navigator.onLine) reg.update().catch(() => {   }); })
-.catch(() => {   });
-} catch (e) {   }
-}
-
-
-
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', registerOfflineWorker, { once: true });
-else registerOfflineWorker();
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('offline');

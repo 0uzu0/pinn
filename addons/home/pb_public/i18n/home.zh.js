@@ -69,7 +69,7 @@ window.PINN_I18N && window.PINN_I18N.addKeys("zh", {
   "home.costsYear": "{year} 年费用",
   "home.createMaintPlan": "🔧 创建维护计划 – 烟雾报警器、暖气放气、滤网、檐沟 …",
   "home.createTask": "创建任务",
-  "home.createdRecurringBookingsFinance": "作为周期性账目在财务中创建（分类“家务与生活”），这样它们会计入预算。电、燃气和网络最好作为合同来分配。",
+  "home.createdRecurringBookingsFinance": "作为周期性账目在财务中创建（分类“居住缴费”），这样它们会计入预算。电、燃气和网络最好作为合同来分配。",
   "home.custom": "+ 自定义",
   "home.data": "🏠 数据",
   "home.dateFuture": "日期在未来。",

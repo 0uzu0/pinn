@@ -38,25 +38,76 @@ const ALL_MENU_TABS = [
   // 'haus' (Home) is the add-on "home" since 1.179.0 – js/extensions.js adds the menus of add-ons here
 ];
 // Finances: predefined categories (can be changed/extended in the finance settings). IDs English since 2.0.0 (stage F2b);
-// stored former IDs (lebensmittel …) are converted on loading (pinn-vocab.js finCategory)
+// stored former IDs (lebensmittel …) are converted on loading (pinn-vocab.js finCategory).
+// The standard names follow everyday Chinese bookkeeping: food shopping is split into groceries (fresh food for
+// cooking), fruits, staple foods, snacks and beverages; housing & utilities, transport, phone & subscriptions,
+// education and health are separate. Old IDs stay, so bookings and contract links keep working.
 const FIN_DEFAULT_CATEGORIES = [
-  { id: 'groceries', label: 'Groceries', icon: '🛒', color: '#5E8C31' },
-  { id: 'drugstore', label: 'Drugstore', icon: '🧴', color: '#8E6BBF' },
-  { id: 'diy', label: 'DIY store', icon: '🔨', color: '#D9822B' },
-  { id: 'household', label: 'Household & living', icon: '🏠', color: '#3B7EA1' },
+  { id: 'groceries', label: 'Groceries', icon: '🥬', color: '#5E8C31' },
+  { id: 'fruits', label: 'Fruits', icon: '🍎', color: '#E0533D' },
+  { id: 'staples', label: 'Staple foods', icon: '🍚', color: '#C9A227' },
+  { id: 'snacks', label: 'Snack foods', icon: '🍿', color: '#EAAC8B' },
+  { id: 'drinks', label: 'Beverages', icon: '🥤', color: '#2F8F9D' },
+  { id: 'dining_out', label: 'Eating out', icon: '🍜', color: '#B5543C' },
+  { id: 'household', label: 'Household & living', icon: '🧺', color: '#3B7EA1' },
+  { id: 'drugstore', label: 'Personal care', icon: '🧴', color: '#8E6BBF' },
   { id: 'clothing', label: 'Clothing', icon: '👕', color: '#C0567A' },
+  { id: 'diy', label: 'Home & DIY', icon: '🛠️', color: '#D9822B' },
+  { id: 'housing', label: 'Housing & utilities', icon: '🏠', color: '#7A6F5A' },
+  { id: 'transport', label: 'Transport', icon: '🚗', color: '#5C6B7A' },
+  { id: 'subscriptions', label: 'Phone & subscriptions', icon: '📱', color: '#546E7A' },
   { id: 'health', label: 'Health', icon: '🩺', color: '#2A9D8F' },
-  { id: 'transport', label: 'Car & mobility', icon: '🚗', color: '#5C6B7A' },
-  { id: 'dining_out', label: 'Eating out', icon: '🍕', color: '#B5543C' },
+  { id: 'education', label: 'Education', icon: '📚', color: '#6D597A' },
   { id: 'leisure', label: 'Leisure', icon: '🎉', color: '#D4A017' },
-  { id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
   { id: 'gifts', label: 'Gifts', icon: '🎁', color: '#9C4DCC' },
-  { id: 'subscriptions', label: 'Subscriptions & contracts', icon: '📺', color: '#546E7A' },
+  { id: 'children', label: 'Children', icon: '🧸', color: '#4FA3D9' },
   { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5' },
   { id: 'savings', label: 'Savings', icon: '🐷', color: '#E07AA0' },
   { id: 'income', label: 'Income', icon: '💰', color: '#2F9E5B' },
   { id: 'other', label: 'Other', icon: '📦', color: '#9A9A9A' },
 ];
+// Former default names of the finance categories (German before 2.0.0, English since 2.0.0, Chinese once the
+// settings were saved). A category that still carries one of them is untouched and gets the current default name;
+// a name the user typed themselves stays. Old English names stay in standardnames.js for un-migrated data.
+const FIN_OLD_CAT_LABELS = {
+  groceries: ['Lebensmittel', 'Groceries', '食品杂货'],
+  drugstore: ['Drogerie', 'Drugstore', '药妆店'],
+  diy: ['Baumarkt', 'DIY store', '五金建材店'],
+  household: ['Haushalt & Wohnen', 'Household & living', '家务与生活'],
+  clothing: ['Kleidung', 'Clothing', '衣物'],
+  health: ['Gesundheit', 'Health', '健康'],
+  transport: ['Auto & Mobilität', 'Car & mobility', '汽车与出行'],
+  dining_out: ['Essen gehen', 'Eating out', '外出就餐'],
+  leisure: ['Freizeit', 'Leisure', '休闲'],
+  gifts: ['Geschenke', 'Gifts', '礼物'],
+  subscriptions: ['Abos & Verträge', 'Subscriptions & contracts', '订阅与合同'],
+};
+// Former default symbols of untouched categories: they get the new default symbol, a self-chosen one stays.
+const FIN_OLD_CAT_ICONS = {
+  groceries: ['🛒'], diy: ['🔨'], household: ['🏠'], dining_out: ['🍕'], subscriptions: ['📺'],
+};
+// Moves untouched old default categories to the current default names and symbols (own names stay untouched)
+function finUpgradeCategoryDefaults(cats) {
+  cats.forEach(c => {
+    const d = FIN_DEFAULT_CATEGORIES.find(x => x.id === c.id);
+    if (!d) return;
+    const old = FIN_OLD_CAT_LABELS[c.id];
+    if (!old || old.indexOf(String(c.label || '').trim()) < 0) return;
+    c.label = d.label;
+    const icons = FIN_OLD_CAT_ICONS[c.id] || [];
+    if (icons.indexOf(c.icon) >= 0) c.icon = d.icon;
+  });
+  return cats;
+}
+// Standard categories in the order of the defaults, own categories after them, "Other" last
+function finCategoriesInOrder(cats) {
+  const rank = c => {
+    const i = FIN_DEFAULT_CATEGORIES.findIndex(d => d.id === c.id);
+    if (i < 0) return FIN_DEFAULT_CATEGORIES.length - 1;
+    return c.id === 'other' ? FIN_DEFAULT_CATEGORIES.length : i;
+  };
+  return cats.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i).map(x => x.c);
+}
 // One symbol per kind of category across finances, contracts, documents and the pantry (since 1.150.8). Stored categories
 // whose symbol is still the old default are moved to the new one: [old symbol, new symbol] per category id.
 const CAT_ICON_UPGRADE = {
@@ -70,11 +121,11 @@ function catIconUpgrade(cats, map) {
 // Finances → contracts: default categories (finCat = expense category the costs are booked under)
 const VT_DEFAULT_CATEGORIES = [
   { id: 'insurance', label: 'Insurance', icon: '🛡️', color: '#4A6FA5', finCat: 'insurance' },
-  { id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'household' },
+  { id: 'energy', label: 'Electricity & gas', icon: '⚡', color: '#D9822B', finCat: 'housing' },
   { id: 'internet', label: 'Internet & phone', icon: '🌐', color: '#3B7EA1', finCat: 'subscriptions' },
   { id: 'mobile', label: 'Mobile phone', icon: '📱', color: '#5C6B7A', finCat: 'subscriptions' },
   { id: 'streaming', label: 'Streaming & subscriptions', icon: '📺', color: '#9C4DCC', finCat: 'subscriptions' },
-  { id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'household' },
+  { id: 'housing', label: 'Housing', icon: '🏠', color: '#5E8C31', finCat: 'housing' },
   { id: 'car', label: 'Car & mobility', icon: '🚗', color: '#546E7A', finCat: 'transport' },
   { id: 'leisure', label: 'Sport & leisure', icon: '🎉', color: '#D4A017', finCat: 'leisure' },
   { id: 'loans', label: 'Loans & financing', icon: '🏦', color: '#B5543C', finCat: 'other' },
@@ -90,13 +141,13 @@ const FIN_CUSTOM_PALETTE = ['#E07A5F', '#3D5A80', '#81B29A', '#F2CC8F', '#6D597A
 // Suggested category when finishing a shopping trip, depending on the store of the shopping list
 const FIN_STORE_CATEGORY = {
   sam: 'groceries', hema: 'groceries', yonghui: 'groceries', rtmart: 'groceries', walmart: 'groceries',
-  costco: 'groceries', suguo: 'groceries', fruits: 'groceries', lawson: 'groceries', familymart: 'groceries',
+  costco: 'groceries', suguo: 'groceries', fruits: 'fruits', lawson: 'groceries', familymart: 'groceries',
   jd: 'groceries', tmall: 'groceries', meituan: 'groceries', dingdong: 'groceries', pdd: 'groceries',
-  watsons: 'drugstore', miniso: 'drugstore', ikea: 'household', hardware: 'diy',
+  watsons: 'drugstore', miniso: 'household', ikea: 'diy', hardware: 'diy',
   rewe: 'groceries', edeka: 'groceries', aldisued: 'groceries', aldinord: 'groceries', lidl: 'groceries',
   kaufland: 'groceries', netto: 'groceries', penny: 'groceries', tegut: 'groceries', globus: 'groceries',
-  norma: 'groceries', metro: 'groceries', bakery: 'groceries', butcher: 'groceries', market: 'groceries',
-  drinks_market: 'groceries', dm: 'drugstore', rossmann: 'drugstore', mueller: 'drugstore', obi: 'diy',
+  norma: 'groceries', metro: 'groceries', bakery: 'staples', butcher: 'groceries', market: 'groceries',
+  drinks_market: 'drinks', dm: 'drugstore', rossmann: 'drugstore', mueller: 'drugstore', obi: 'diy',
   hornbach: 'diy', bauhaus: 'diy', pharmacy: 'health', custom: 'other',
 };
 // Pantry: default categories and storage locations (can be changed/extended in the pantry settings)

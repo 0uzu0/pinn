@@ -273,5 +273,37 @@ function ok(label, cond) {
   eq('pantry ref: category hint is marked as an estimate', m.pantryRefText({ fridge: '3-7d', freezer: '1-3m', room: '', generic: true }), '参考保存时间：（按分类估算）冷藏 3–7 天 · 冷冻 1–3 个月');
 })();
 
-r.info(count + ' assertions in 7 frontend files');
+// ---------- 8. js/state.js – Chinese everyday finance categories and their migration ----------
+(function financeCategoryTests() {
+  let c;
+  try { c = load('state.js'); } catch (e) { r.fail('js/state.js', 'cannot be loaded: ' + e.message); return; }
+  const ev = expr => vm.runInContext(expr, c);
+  const ids = ev('FIN_DEFAULT_CATEGORIES.map(x => x.id)');
+  eq('fin categories: Chinese everyday order starts with groceries, fruits, staples, snacks, drinks, eating out',
+    ids.slice(0, 6), ['groceries', 'fruits', 'staples', 'snacks', 'drinks', 'dining_out']);
+  eq('fin categories: all former IDs are kept (bookings and contract links stay valid)',
+    ['groceries', 'drugstore', 'diy', 'household', 'clothing', 'health', 'transport', 'dining_out', 'leisure', 'children', 'gifts', 'subscriptions', 'insurance', 'savings', 'income', 'other']
+      .every(id => ids.indexOf(id) >= 0), true);
+  eq('fin categories: housing & utilities and education are new standard categories',
+    ['housing', 'education'].every(id => ids.indexOf(id) >= 0), true);
+  eq('fin categories: "other" stays last', ids[ids.length - 1], 'other');
+  eq('fin categories: untouched old default names move to the new standard names',
+    ev("finUpgradeCategoryDefaults([{ id: 'groceries', label: '食品杂货', icon: '🛒' }, { id: 'drugstore', label: '药妆店', icon: '🧴' }, { id: 'transport', label: 'Car & mobility', icon: '🚗' }, { id: 'household', label: 'Haushalt & Wohnen', icon: '🏠' }, { id: 'dining_out', label: 'Essen gehen', icon: '🍕' }]).map(x => [x.label, x.icon])"),
+    [['Groceries', '🥬'], ['Personal care', '🧴'], ['Transport', '🚗'], ['Household & living', '🧺'], ['Eating out', '🍜']]);
+  eq('fin categories: own name keeps its symbol, self-chosen symbol survives a renamed default',
+    ev("finUpgradeCategoryDefaults([{ id: 'groceries', label: '超市', icon: '🛒' }, { id: 'drugstore', label: '药妆店', icon: '💄' }]).map(x => [x.label, x.icon])"),
+    [['超市', '🛒'], ['Personal care', '💄']]);
+  eq('fin categories: own name with default symbol stays untouched too',
+    ev("finUpgradeCategoryDefaults([{ id: 'diy', label: '装修', icon: '🔨' }])[0]"), { id: 'diy', label: '装修', icon: '🔨' });
+  eq('fin categories: order puts standard categories first, own ones after them, "Other" last',
+    ev("finCategoriesInOrder([{ id: 'other' }, { id: 'k1', label: '宠物' }, { id: 'dining_out' }, { id: 'k2', label: '咖啡' }, { id: 'groceries' }, { id: 'education' }]).map(x => x.id)"),
+    ['groceries', 'dining_out', 'education', 'k1', 'k2', 'other']);
+  eq('fin categories: store suggestions use the new categories',
+    ev("['fruits', 'bakery', 'drinks_market', 'miniso', 'ikea', 'sam'].map(k => FIN_STORE_CATEGORY[k])"),
+    ['fruits', 'staples', 'drinks', 'household', 'diy', 'groceries']);
+  eq('fin categories: electricity, gas and housing are booked under housing & utilities',
+    ev("VT_DEFAULT_CATEGORIES.filter(x => x.id === 'energy' || x.id === 'housing').map(x => x.finCat)"), ['housing', 'housing']);
+})();
+
+r.info(count + ' assertions in 8 frontend files');
 r.done();

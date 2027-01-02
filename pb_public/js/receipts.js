@@ -506,7 +506,8 @@ function kbGuessCategory(store) {
   const ok = id => finActiveCategories().some(c => c.id === id);
   const prev = expenses.find(a => a.store === store && a.category && ok(a.category));
   if (prev) return prev.category;
-  const want = KB_DRUGSTORES.includes(store) ? 'drugstore' : 'groceries';
+  // Store names follow the Chinese everyday categories: Miniso counts as household goods, IKEA as home & DIY
+  const want = store === '名创优品' ? 'household' : (store === '宜家' ? 'diy' : (KB_DRUGSTORES.includes(store) ? 'drugstore' : 'groceries'));
   return ok(want) ? want : finDefaultExpenseCategory();
 }
 function kbCanBook() {

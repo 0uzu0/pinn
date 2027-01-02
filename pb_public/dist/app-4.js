@@ -1,3 +1,496 @@
+/* js/offline.js */
+
+
+
+
+const LS_OUTBOX = 'pinn.outbox';
+const LS_TASK_RECORDS_CACHE = 'pinn.taskCache';
+const LS_ICS_CACHE = 'pinn.icsCache';
+const LS_PROFILE_CACHE = 'pinn.profileCache';
+const OFFLINE_DATA_CACHE = 'pinn-data';
+const OFFLINE_DATA_CACHE_FORMER = 'pinn-daten'; 
+const OFFLINE_EVENT_PREFIX = 'pinn-offline:';
+const PENDING_MARK = '\u23F3 ';
+let outboxMemory = [];
+let outboxFlushing = false;
+let outboxRerun = false;
+let outboxRetryTimer = null;
+let outboxBlocked = false; 
+let taskRecordsServer = []; 
+let eventsServer = []; 
+let icsCacheText = '';
+function outboxFamily() { return (currentUser() && currentUser().family) || ''; }
+function outboxReadAll() {
+try {
+const raw = localStorage.getItem(LS_OUTBOX);
+if (raw) { const list = JSON.parse(raw); if (Array.isArray(list)) return list; }
+} catch (e) {   }
+return outboxMemory;
+}
+function outboxWriteAll(list) {
+outboxMemory = list;
+try {
+if (list.length) localStorage.setItem(LS_OUTBOX, JSON.stringify(list));
+else localStorage.removeItem(LS_OUTBOX);
+} catch (e) {   }
+}
+
+function outboxRead() { const f = outboxFamily(); return outboxReadAll().filter(op => op.family === f); }
+function outboxReplaceOwn(list) {
+const f = outboxFamily();
+outboxWriteAll([...outboxReadAll().filter(op => op.family !== f), ...list]);
+}
+function outboxNewOp(op) {
+return { opId: newRecordId(), family: outboxFamily(), at: Date.now(), tries: 0, ...op };
+}
+function outboxHasPending() { try { return outboxRead().length > 0; } catch (e) { return false; } }
+function refreshOfflineBadge() {
+const badge = document.getElementById('offlineBadge');
+if (!badge) return;
+const familyOffline = familySyncState === 'offline' || familySyncState === 'error';
+badge.classList.toggle('hidden', !(familyOffline || (outboxBlocked && outboxHasPending())));
+}
+
+function notifyIfQueuedOffline() {
+if (outboxBlocked && outboxHasPending()) finShowToast(tk('offline.savedWithoutConnectionWill'));
+}
+ 
+function queueTaskSave(data, isNew) {
+const list = outboxRead();
+const prev = list.find(op => op.kind === 'task-save' && op.data && op.data.id === data.id);
+if (prev) {
+prev.data = { ...data, new: !!(isNew || prev.data.new) }; 
+prev.tries = 0;
+} else {
+list.push(outboxNewOp({ kind: 'task-save', data: { ...data, new: !!isNew } }));
+}
+outboxReplaceOwn(list);
+}
+function queueTaskDone(id, done) {
+const list = outboxRead().filter(op => !(op.kind === 'task-done' && op.id === id));
+list.push(outboxNewOp({ kind: 'task-done', id, done: !!done }));
+outboxReplaceOwn(list);
+}
+
+function queueTaskStep(id, step, done) {
+const list = outboxRead().filter(op => !(op.kind === 'task-step' && op.id === id && op.step === step));
+list.push(outboxNewOp({ kind: 'task-step', id, step, done: !!done }));
+outboxReplaceOwn(list);
+}
+function queueTaskPhoto(id, data) {
+const list = outboxRead().filter(op => !(op.kind === 'task-photo' && op.id === id));
+list.push(outboxNewOp({ kind: 'task-photo', id, data: data || '' }));
+outboxReplaceOwn(list);
+}
+function queueTaskDelete(id) {
+const all = outboxRead();
+const wasOnlyLocal = all.some(op => op.kind === 'task-save' && op.data && op.data.id === id && op.data.new);
+const mine = op => (op.kind === 'task-save' && op.data && op.data.id === id) || (['task-done', 'task-delete', 'task-step', 'task-photo'].includes(op.kind) && op.id === id);
+const dropped = all.filter(mine);
+const del = wasOnlyLocal ? null : outboxNewOp({ kind: 'task-delete', id });
+
+const hold = undoHold(() => outboxReplaceOwn([...outboxRead().filter(op => !del || op.opId !== del.opId), ...dropped]));
+if (del && hold) del.holdUntil = hold;
+outboxReplaceOwn([...all.filter(op => !mine(op)), ...(del ? [del] : [])]);
+}
+
+function rebuildTaskRecords() {
+const map = new Map(taskRecordsServer.map(a => [a.id, { ...a }]));
+outboxRead().forEach(op => {
+if (op.kind === 'task-save' && op.data) {
+const d = op.data;
+const old = map.get(d.id);
+if (!old && !d.new) return; 
+map.set(d.id, {
+...(old || { done: false, doneAt: '', household: '', missed: 0 }),
+id: d.id, title: d.title, notes: d.notes, dueDate: d.dueDate, fromTime: d.fromTime || '', toTime: d.toTime || '',
+remindAt: d.remindAt !== undefined ? (d.remindAt || '') : ((old && old.remindAt) || ''),
+steps: Array.isArray(d.steps) ? d.steps : ((old && old.steps) || []),
+photo: (old && old.photo) || '',
+pending: true,
+});
+} else if (op.kind === 'task-done') {
+const old = map.get(op.id);
+if (old) map.set(op.id, { ...old, done: !!op.done, doneAt: op.done ? new Date(op.at).toISOString() : '', pending: true });
+} else if (op.kind === 'task-step') {
+const old = map.get(op.id);
+if (old) map.set(op.id, { ...old, steps: (old.steps || []).map(s => (s.id === op.step ? { ...s, d: !!op.done } : s)), pending: true });
+} else if (op.kind === 'task-photo') {
+const old = map.get(op.id);
+if (old) map.set(op.id, { ...old, photo: op.data ? 'local' : '', pending: true });
+} else if (op.kind === 'task-delete') {
+map.delete(op.id);
+}
+});
+childLockTasksState = childLockActive();
+taskRecords = [...map.values()].filter(childLockTaskVisible);
+updateAppBadge();
+}
+function writeTaskRecordsCache() {
+try { localStorage.setItem(LS_TASK_RECORDS_CACHE, JSON.stringify({ family: outboxFamily(), list: taskRecordsServer })); } catch (e) {   }
+}
+function readTaskRecordsCache() {
+try {
+const c = JSON.parse(localStorage.getItem(LS_TASK_RECORDS_CACHE) || 'null');
+if (c && c.family === outboxFamily() && Array.isArray(c.list)) return c.list;
+} catch (e) {   }
+return null;
+}
+ 
+function newOfflineEventUid() {
+return 'pinn-' + Date.now() + '-' + newRecordId().slice(0, 8);
+}
+
+
+function queueEventCreate(payload, uid, byAddon) {
+const list = outboxRead();
+const own = typeof uid === 'string' && /^pinn-[A-Za-z0-9-]{4,80}$/.test(uid) ? uid : '';
+list.push(outboxNewOp({ kind: 'event-create', uid: own || newOfflineEventUid(), payload, byAddon: !!byAddon }));
+outboxReplaceOwn(list);
+}
+function queueEventUpdate(href, uid, payload, byAddon) {
+const list = outboxRead();
+if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
+
+const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
+const create = list.find(op => op.kind === 'event-create' && op.uid === localUid);
+if (create) { create.payload = payload; create.tries = 0; create.byAddon = !!byAddon; }
+else list.push(outboxNewOp({ kind: 'event-create', uid: localUid, payload, byAddon: !!byAddon }));
+} else {
+const prev = list.find(op => op.kind === 'event-update' && op.href === href);
+if (prev) { prev.payload = payload; prev.uid = uid || prev.uid; prev.tries = 0; prev.byAddon = !!byAddon; }
+else list.push(outboxNewOp({ kind: 'event-update', href, uid, payload, byAddon: !!byAddon }));
+}
+outboxReplaceOwn(list);
+}
+function queueEventDelete(href, byAddon) {
+let list = outboxRead();
+if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
+const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
+const dropped = list.filter(op => op.kind === 'event-create' && op.uid === localUid);
+list = list.filter(op => !dropped.includes(op));
+undoHold(() => outboxReplaceOwn([...outboxRead(), ...dropped]));
+} else {
+const dropped = list.filter(op => (op.kind === 'event-update' || op.kind === 'event-delete') && op.href === href);
+const ev = (Array.isArray(events) ? events : []).find(e => e && e.pinnHref === href);
+
+const del = outboxNewOp({ kind: 'event-delete', href, byAddon: !!byAddon, ics: cachedRawEventIcs(href), calendarName: (ev && ev.pinnCalName) || '' });
+const hold = undoHold(() => outboxReplaceOwn([...outboxRead().filter(op => op.opId !== del.opId), ...dropped]));
+if (hold) del.holdUntil = hold;
+list = list.filter(op => !dropped.includes(op));
+list.push(del);
+}
+outboxReplaceOwn(list);
+}
+
+
+function calEventHrefByUid(uid) {
+if (!uid) return '';
+if (outboxRead().some(op => op.kind === 'event-create' && op.uid === uid)) return OFFLINE_EVENT_PREFIX + uid;
+const ev = (Array.isArray(events) ? events : []).find(e => e && e.pinnHref && String(e.id || '').indexOf('ics-' + uid + '-') === 0);
+return ev ? ev.pinnHref : '';
+}
+
+function calAddonEventSave(uid, payload) {
+if (typeof uid !== 'string' || !/^pinn-[A-Za-z0-9-]{4,80}$/.test(uid) || !payload || !payload.calendarName) return false;
+const href = calEventHrefByUid(uid);
+const full = Object.assign({ allDay: false, location: '', notes: '', url: '', repeat: 'none', repeatInterval: 1, repeatEnd: 'never', repeatCount: 1, repeatUntil: '', alert: 'none' }, payload);
+
+const known = href && !href.startsWith(OFFLINE_EVENT_PREFIX) ? (events || []).find(e => e.pinnHref === href) : null;
+if (known && known.pinnCalName && known.pinnCalName !== full.calendarName) { queueEventDelete(href, true); queueEventCreate(full, uid, true); }
+else if (href) queueEventUpdate(href, uid, full, true);
+else queueEventCreate(full, uid, true);
+calAddonEventsChanged();
+return true;
+}
+
+function calAddonEventDelete(uid) {
+const href = calEventHrefByUid(uid);
+if (!href) return false;
+queueEventDelete(href, true);
+calAddonEventsChanged();
+return true;
+}
+function calAddonEventsChanged() {
+try { rebuildEvents(); if (calIsEventsPage()) renderCalendar(); } catch (e) {   }
+flushOutbox().catch(() => {   });
+}
+
+
+function calWritableCalendars() {
+const out = [];
+const srcTag = c => c.source === 'apple' ? ' · iCloud' : c.source === 'google' ? ' · Google' : '';
+try { (appleCalendar.selectedCalendars || []).forEach(n => out.push({ value: n, label: n, group: 'family' })); } catch (e) {   }
+try {
+const list = (pinnCals || []).filter(c => !c.readOnly);
+list.filter(c => !c.viewOnly).concat(list.filter(c => c.viewOnly)).forEach(c => out.push({ value: PINN_CAL_PREFIX + c.id,
+label: (c.viewOnly ? '👁 ' : '') + (pinnCalMark(c) ? pinnCalMark(c) + ' ' : '') + c.name + srcTag(c), group: c.viewOnly ? 'viewOnly' : c.shared ? 'shared' : 'mine' }));
+} catch (e) {   }
+return out;
+}
+function pendingEventOpForHref(href) {
+const ops = outboxRead();
+if (href.startsWith(OFFLINE_EVENT_PREFIX)) {
+const localUid = href.slice(OFFLINE_EVENT_PREFIX.length);
+return ops.find(op => op.kind === 'event-create' && op.uid === localUid) || null;
+}
+return ops.find(op => op.kind === 'event-update' && op.href === href) || null;
+}
+
+
+function escapeLocalICSText(v) {
+return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+}
+function buildLocalEventIcs(ev, uid, href) {
+const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//pinn//DE', 'BEGIN:VEVENT'];
+lines.push('X-PINN-HREF:' + href);
+lines.push('X-PINN-CALNAME:' + (ev.calendarName || ''));
+lines.push('UID:' + uid);
+lines.push('SUMMARY:' + escapeLocalICSText(ev.title));
+const d = (x) => String(x || '').replace(/-/g, '');
+if (ev.allDay) {
+lines.push('DTSTART;VALUE=DATE:' + d(ev.startDate));
+lines.push('DTEND;VALUE=DATE:' + d(addDaysToDateStr(ev.endDate || ev.startDate, 1)));
+} else {
+lines.push('DTSTART:' + d(ev.startDate) + 'T' + String(ev.startTime || '00:00').replace(':', '') + '00');
+lines.push('DTEND:' + d(ev.endDate) + 'T' + String(ev.endTime || ev.startTime || '00:00').replace(':', '') + '00');
+}
+if (ev.location) lines.push('LOCATION:' + escapeLocalICSText(ev.location));
+if (ev.notes) lines.push('DESCRIPTION:' + escapeLocalICSText(ev.notes));
+if (ev.url) lines.push('URL:' + ev.url);
+if (ev.repeat && ev.repeat !== 'none') {
+let rrule = 'FREQ=' + String(ev.repeat).toUpperCase();
+if (ev.repeatInterval && ev.repeatInterval > 1) rrule += ';INTERVAL=' + ev.repeatInterval;
+if (ev.repeatEnd === 'count' && ev.repeatCount) rrule += ';COUNT=' + ev.repeatCount;
+if (ev.repeatEnd === 'until' && ev.repeatUntil) rrule += ';UNTIL=' + d(ev.repeatUntil) + 'T000000Z';
+lines.push('RRULE:' + rrule);
+}
+if (ev.alert && ev.alert !== 'none') {
+lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Erinnerung', 'TRIGGER:-PT' + parseInt(ev.alert, 10) + 'M', 'END:VALARM');
+}
+lines.push('END:VEVENT', 'END:VCALENDAR');
+return lines.join('\r\n');
+}
+function pendingEventsFromPayload(payload, uid, href) {
+const mark = outboxBlocked ? PENDING_MARK : '';
+try {
+return parseICS(buildLocalEventIcs(payload, uid, href)).map(e => ({ ...e, title: mark + e.title, pinnPending: true }));
+} catch (e) { return []; }
+}
+
+function rebuildEvents() {
+let school = [];
+try { school = paCall('school.calendarEvents') || []; } catch (e) { school = []; } 
+try { school = school.concat(tripCalendarEvents()); } catch (e) {   }
+
+
+let addonEvents = [], hides = [];
+if (typeof paCallAll === 'function') {
+try { paCallAll('calendar.events').forEach(l => { if (Array.isArray(l)) addonEvents = addonEvents.concat(l.filter(x => x && x.id && x.date)); }); } catch (e) { addonEvents = []; }
+try { hides = paCallAll('calendar.hide').filter(f => typeof f === 'function'); } catch (e) { hides = []; }
+}
+const visible = (list) => hides.length ? list.filter(ev => !hides.some(h => { try { return h(ev); } catch (e) { return false; } })) : list;
+const extra = homeCalendarEvents().concat(school, addonEvents); 
+const ops = outboxRead().filter(op => op.kind === 'event-create' || op.kind === 'event-update' || op.kind === 'event-delete');
+if (!ops.length) { events = visible(extra.length ? eventsServer.concat(extra) : eventsServer); return; }
+const replaced = new Set(ops.filter(op => op.kind !== 'event-create').map(op => op.href));
+let list = eventsServer.filter(e => !replaced.has(e.pinnHref));
+ops.forEach(op => {
+if (op.kind === 'event-create') list = list.concat(pendingEventsFromPayload(op.payload, op.uid, OFFLINE_EVENT_PREFIX + op.uid));
+else if (op.kind === 'event-update') list = list.concat(pendingEventsFromPayload(op.payload, op.uid, op.href));
+});
+events = visible(extra.length ? list.concat(extra) : list);
+}
+
+function icsCacheKey() { return '/__pinn-offline/calendar/' + encodeURIComponent(outboxFamily()); }
+async function writeIcsCache(text) {
+try {
+if (window.caches) {
+const c = await caches.open(OFFLINE_DATA_CACHE);
+await c.put(icsCacheKey(), new Response(text, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } }));
+return;
+}
+} catch (e) {   }
+try { localStorage.setItem(LS_ICS_CACHE, JSON.stringify({ family: outboxFamily(), text })); } catch (e) {   }
+}
+async function readIcsCache() {
+try {
+if (window.caches) {
+const c = await caches.open(OFFLINE_DATA_CACHE);
+const r = await c.match(icsCacheKey());
+if (r) return await r.text();
+
+if (await caches.has(OFFLINE_DATA_CACHE_FORMER)) {
+const old = await caches.open(OFFLINE_DATA_CACHE_FORMER);
+const o = await old.match('/__pinn-offline/kalender/' + encodeURIComponent(outboxFamily()));
+const text = o ? await o.text() : '';
+if (text) await c.put(icsCacheKey(), new Response(text, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } }));
+await caches.delete(OFFLINE_DATA_CACHE_FORMER);
+if (text) return text;
+}
+}
+} catch (e) {   }
+try {
+const c = JSON.parse(localStorage.getItem(LS_ICS_CACHE) || 'null');
+if (c && c.family === outboxFamily() && typeof c.text === 'string') return c.text;
+} catch (e) {   }
+return '';
+}
+
+function cachedRawEventIcs(href) {
+if (!icsCacheText || !href) return '';
+const blocks = unfoldICS(icsCacheText).split('BEGIN:VEVENT').slice(1).map(b => 'BEGIN:VEVENT' + b.split('END:VEVENT')[0] + 'END:VEVENT');
+const mine = blocks.filter(b => b.split('\n').some(l => l.trim() === 'X-PINN-HREF:' + href));
+if (!mine.length) return '';
+const master = mine.find(b => !/\nRECURRENCE-ID/.test(b)) || mine[0];
+return 'BEGIN:VCALENDAR\nVERSION:2.0\n' + master + '\nEND:VCALENDAR';
+}
+
+async function loadEventIcsForEdit(href) {
+const op = pendingEventOpForHref(href);
+if (op) return buildLocalEventIcs(op.payload, op.uid, href);
+let res = null, result = null;
+try {
+res = await apiFetch('/api/get-calendar-event-raw', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ href }),
+});
+if (res.ok) result = await res.json().catch(() => null);
+} catch (e) { res = null; }
+if (result && result.error) throw new Error(result.error);
+if (result && result.ics) return result.ics;
+const cached = cachedRawEventIcs(href); 
+if (cached) return cached;
+throw new Error(tk('offline.withoutConnectionDetailsEvent'));
+}
+ 
+async function outboxPost(url, payload) {
+const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {}) });
+const body = await res.json().catch(() => ({}));
+if (res.status === 400 && body.error) return { error: body.error, code: body.code || '' };
+if (!res.ok) { const err = new Error('HTTP ' + res.status); err.retry = true; throw err; } 
+if (body.error) return { error: body.error, code: body.code || '' };
+return body;
+}
+async function sendOutboxOp(op) {
+if (op.kind === 'task-save') {
+const r = await outboxPost('/api/pinn/tasks/save', op.data);
+if (r.error) return r;
+if (r.task) taskRecordsServer = [...taskRecordsServer.filter(a => a.id !== r.task.id), r.task];
+return { ok: true, task: true };
+}
+if (op.kind === 'task-done') {
+const r = await outboxPost('/api/pinn/tasks/done', { id: op.id, done: op.done });
+if (r.error) return r;
+if (r.task) taskRecordsServer = taskRecordsServer.map(a => (a.id === r.task.id ? r.task : a));
+if (op.done) scheduleDelayedPush(); 
+return { ok: true, task: true };
+}
+if (op.kind === 'task-step' || op.kind === 'task-photo') {
+const r = await outboxPost(op.kind === 'task-step' ? '/api/pinn/tasks/step' : '/api/pinn/tasks/photo', op.kind === 'task-step' ? { id: op.id, step: op.step, done: op.done } : { id: op.id, data: op.data });
+if (r.error) return r;
+if (r.task) taskRecordsServer = taskRecordsServer.map(a => (a.id === r.task.id ? r.task : a));
+return { ok: true, task: true };
+}
+if (op.kind === 'task-delete') {
+const r = await outboxPost('/api/pinn/tasks/delete', { id: op.id });
+if (r.error) return r;
+taskRecordsServer = taskRecordsServer.filter(a => a.id !== op.id);
+return { ok: true, task: true };
+}
+if (op.kind === 'event-create') {
+const r = await outboxPost('/api/create-calendar-event', { ...op.payload, clientUid: op.uid, byAddon: !!op.byAddon });
+return r.error ? { ...r, event: true } : { ok: true, event: true };
+}
+if (op.kind === 'event-update') {
+const r = await outboxPost('/api/update-calendar-event', { ...op.payload, href: op.href, uid: op.uid, byAddon: !!op.byAddon });
+return r.error ? { ...r, event: true } : { ok: true, event: true };
+}
+if (op.kind === 'event-delete') {
+const r = await outboxPost('/api/delete-calendar-event', { href: op.href, byAddon: !!op.byAddon, ics: op.ics || '', calendarName: op.calendarName || '' });
+return r.error ? { ...r, event: true } : { ok: true, event: true };
+}
+return { ok: true }; 
+}
+function outboxOpLabel(op) {
+if (op.kind.startsWith('task-')) {
+const title = op.data ? op.data.title : ((taskRecords.find(a => a.id === op.id) || {}).title || '');
+return title ? tk('offline.taskNamed', { title }) : tk('offline.task');
+}
+const title = op.payload ? op.payload.title : '';
+return title ? tk('offline.eventNamed', { title }) : tk('offline.event');
+}
+async function flushOutbox() {
+if (outboxFlushing) { outboxRerun = true; return; }
+if (!pb.authStore.isValid || !outboxFamily() || !familyRecordId) return;
+if (!outboxRead().length) { outboxBlocked = false; refreshOfflineBadge(); return; }
+outboxFlushing = true;
+let taskChanged = false, eventChanged = false, blocked = false;
+try {
+for (let guard = 0; guard < 300; guard++) {
+const op = outboxRead().find(o => !(o.holdUntil > Date.now())); 
+if (!op) break;
+let r;
+try {
+r = await sendOutboxOp(op);
+} catch (err) {
+blocked = true; 
+break;
+}
+if (r.task) taskChanged = true;
+if (r.event) eventChanged = true;
+if (r.error) {
+
+
+const isEvent = op.kind.startsWith('event-');
+const tries = (op.tries || 0) + 1;
+if (isEvent && tries < 3 && r.code !== 'calendar_view_only') {
+outboxReplaceOwn(outboxRead().map(o => (o.opId === op.opId ? { ...o, tries } : o)));
+blocked = true;
+break;
+}
+finShowToast(tk('offline.notSent', { what: outboxOpLabel(op), error: r.error }), true);
+taskChanged = taskChanged || !isEvent;
+eventChanged = eventChanged || isEvent;
+}
+outboxReplaceOwn(outboxRead().filter(o => o.opId !== op.opId));
+}
+} finally {
+outboxFlushing = false;
+}
+outboxBlocked = blocked;
+refreshOfflineBadge();
+if (taskChanged) writeTaskRecordsCache();
+rebuildTaskRecords();
+renderTasks();
+if (eventChanged) await syncAppleCalendarFile(false); 
+else { rebuildEvents(); renderCalendar(); }
+clearTimeout(outboxRetryTimer);
+if (blocked && outboxRead().length) outboxRetryTimer = setTimeout(flushOutbox, 20 * 1000);
+if (outboxRerun) { outboxRerun = false; flushOutbox(); }
+}
+window.addEventListener('online', () => flushOutbox());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushOutbox(); });
+
+
+function registerOfflineWorker() {
+try {
+if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+navigator.serviceWorker.getRegistration('/')
+.then(reg => reg || navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }))
+.then(reg => { if (reg && navigator.onLine) reg.update().catch(() => {   }); })
+.catch(() => {   });
+} catch (e) {   }
+}
+
+
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', registerOfflineWorker, { once: true });
+else registerOfflineWorker();
+
+(window.PINN_PARTS = window.PINN_PARTS || []).push('offline');
+
+;
 /* js/taskextras.js */
 
 
@@ -6935,578 +7428,3 @@ sideBtn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key =
 })();
 
 (window.PINN_PARTS = window.PINN_PARTS || []).push('versionlog');
-
-;
-/* js/settings.js */
-
-
-
-
-function renderLastName() { document.getElementById('lastNameDisplay').textContent = lastName; }
-
-
-function isHouseholdWG() { return householdType === 'shared_flat'; }
-function applyHouseholdType(soft) {
-renderHouseholdTypeSetting();
-if (window.PINN_I18N && PINN_I18N.setLivingType) PINN_I18N.setLivingType(householdType, soft);
-}
-function renderHouseholdTypeSetting() {
-const admin = isCurrentUserAdmin();
-document.querySelectorAll('.household-type-btn').forEach(b => {
-b.classList.toggle('active', b.dataset.householdType === householdType);
-b.disabled = !admin;
-b.classList.toggle('opacity-60', !admin && b.dataset.householdType !== householdType);
-});
-const input = document.getElementById('settingsLastName');
-if (input) input.placeholder = isHouseholdWG() ? tk('settings.members.flatshareName') : tk('settings.members.lastName');
-applyWgKidVisibility();
-}
-
-
-function wgHidesKids() { return isHouseholdWG(); }
-function wgHasKidData() {
-try { return members.some(m => isKidPageEnabled(m) || memberIsChild(m) || /^(kind|tochter|sohn|孩子|女儿|儿子)$/i.test(String(m.role || '').trim())); } catch (e) { return false; }
-}
-function wgShowAllowanceTab() {
-if (!wgHidesKids()) return true;
-try { return finAllowanceKids().length > 0; } catch (e) { return true; }
-}
-function applyWgKidVisibility() {
-const hideKidPush = wgHidesKids() && !wgHasKidData();
-['pushKidTaskRow', 'pushKidAllDoneRow', 'pushKidHint'].forEach(id => {
-const el = document.getElementById(id);
-if (el) el.classList.toggle('hidden', hideKidPush);
-});
-const tab = document.getElementById('finTabAllowanceBtn');
-if (tab) tab.classList.toggle('hidden', !wgShowAllowanceTab());
-}
-document.querySelectorAll('.household-type-btn').forEach(btn => {
-btn.addEventListener('click', async () => {
-const v = btn.dataset.householdType === 'shared_flat' ? 'shared_flat' : 'family';
-if (v === householdType) return;
-if (!isCurrentUserAdmin()) { alert(tk('settings.household.adminOnly')); return; }
-if (!confirm(tk('settings.household.confirm'))) return;
-householdType = v;
-renderHouseholdTypeSetting();
-btn.disabled = true;
-try { await persistState(); } catch (e) {   }
-applyHouseholdType(false);
-});
-});
-
-
-function renderSettings() {
-if (typeof setmRefreshHold === 'number') setmRefreshHold++;
-try { renderSettingsInner(); } finally {
-if (typeof setmRefreshHold === 'number') setmRefreshHold--;
-if (typeof setmRefresh === 'function' && (typeof setmRefreshHold !== 'number' || !setmRefreshHold)) setmRefresh();
-}
-}
-function renderSettingsInner() {
-renderAccountSettings();
-document.getElementById('settingsLastName').value = lastName;
-renderHouseholdTypeSetting();
-renderAppleCalendarSummary();
-refreshAppleServerStatus();
-renderHomeSettings();
-loadHome();
-renderOverviewSettings();
-loadBirthdays(false);
-document.querySelectorAll('.done-task-cleanup-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.cleanupDays) === doneTaskCleanupDays));
-renderDoneAnimationSetting();
-renderSettingsMemberList();
-document.getElementById('darkModeToggle').checked = document.documentElement.classList.contains('dark');
-if (typeof darkAutoSyncInputs === 'function') darkAutoSyncInputs();
-document.getElementById('colorPaper').value = themeColors.paper;
-document.getElementById('colorPine').value = themeColors.pine;
-document.getElementById('colorMustard').value = themeColors.mustard;
-renderShoppingSettings();
-paCall('security.settingsAccess'); 
-if (typeof mlsRenderCardAccess === 'function') mlsRenderCardAccess(); 
-if (typeof nbRenderSettings === 'function') nbRenderSettings(); 
-if (typeof srRenderSettings === 'function') srRenderSettings(); 
-if (typeof paRenderCard === 'function') paRenderCard(); 
-}
-
-
-
-function openSettingsCard(target) {
-const el = typeof target === 'string' ? document.getElementById(target) : target;
-if (!el) return;
-try { if (typeof setmOpenTarget === 'function' && setmOpenTarget(el)) return; } catch (e) { console.warn('[settings]', e); }
-const chain = [];
-for (let d = el; d && d.id !== 'settingsView'; d = d.parentElement) if (d.tagName === 'DETAILS') chain.unshift(d);
-chain.forEach(d => { d.open = true; });
-setTimeout(() => { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {   } }, 160);
-}
-
-
-function renderSettingsMemberList() {
-const list = document.getElementById('settingsMemberList');
-const admin = isCurrentUserAdmin();
-document.getElementById('settingsAddMember').classList.toggle('hidden', !admin);
-list.innerHTML = '';
-const unlinked = members.filter(m => !profileForMember(m.id));
-if (admin && unlinked.length) {
-const hint = document.createElement('p');
-hint.className = 'text-xs text-mustard';
-hint.textContent = tk('settings.members.unlinked', { n: unlinked.length });
-list.appendChild(hint);
-}
-members.forEach(m => {
-const profile = profileForMember(m.id);
-const profileText = profile
-? `<span class="text-ink/40">${escapeHtml(tk('settings.members.profile', { name: profile.username }))}</span>`
-: `<span class="text-mustard">${escapeHtml(tk('settings.members.noProfile'))}</span>`;
-const row = document.createElement('div');
-row.className = 'flex items-center gap-3 px-3 py-2 rounded-lg border border-ink/10 bg-white';
-row.innerHTML = `
-      <span class="w-8 h-8 rounded-full overflow-hidden border-2 shrink-0" style="border-color:${memberBorderColor(m)}">${memberAvatarInnerHTML(m)}</span>
-      <div class="flex-1 min-w-0">
-        <div class="text-sm font-medium truncate">${escapeHtml(m.name)}</div>
-        <div class="text-xs text-ink/40 truncate">${escapeHtml(i18nT(m.role) || '–')} · ${escapeHtml(tk(m.displayMode === 'role' ? 'settings.members.showsRole' : 'settings.members.showsName'))} ${profileText}${!admin && memberIsChild(m) ? ' · ' + escapeHtml((memberKidsOnly(m) ? memberKidsOnlyLabel(m) : tk('settings.members.childLock'))) : ''}</div>
-        ${admin && !(wgHidesKids() && !memberIsChild(m)) ? memberTypeHtml(m, profile) : ''}
-      </div>
-      ${canEditMember(m) ? `<button class="edit-settings-member text-ink/30 hover:text-pine text-xs shrink-0" data-id="${m.id}">${escapeHtml(tk('common.edit'))}</button>` : ''}
-      ${admin ? `<button class="del-settings-member text-ink/30 hover:text-red-500 text-xs shrink-0" data-id="${m.id}">${escapeHtml(tk('common.remove'))}</button>` : ''}
-    `;
-list.appendChild(row);
-});
-list.querySelectorAll('.edit-settings-member').forEach(btn => btn.addEventListener('click', () => openMemberModal(btn.dataset.id)));
-list.querySelectorAll('.del-settings-member').forEach(btn => btn.addEventListener('click', () => removeMemberWithProfile(btn.dataset.id)));
-list.querySelectorAll('[data-member-type]').forEach(btn => btn.addEventListener('click', () => {
-if (btn.disabled) return;
-setMemberType(btn.dataset.memberType, btn.dataset.memberTypeFor);
-}));
-list.querySelectorAll('[data-kids-only]').forEach(cb => cb.addEventListener('change', () => {
-setMemberType(cb.checked ? 'kidsOnly' : 'child', cb.dataset.kidsOnly);
-}));
-const hint = document.getElementById('childLockHint');
-if (hint) hint.classList.toggle('hidden', !admin || (wgHidesKids() && !members.some(memberIsChild)));
-applyWgKidVisibility();
-}
-
-
-function memberIsChild(m) { return !!(m && (m.childLock || memberKidsOnly(m))); }
-
-function memberKidsOnlyLabel(m) {
-let l = '';
-try { l = typeof paCall === 'function' ? paCall('kidpage.label', m.id) : ''; } catch (e) { l = ''; }
-return typeof l === 'string' && l ? l : tk('settings.members.kidsPageOnly');
-}
-function memberTypeHtml(m, profile) {
-const me = currentMember();
-const self = !!(me && me.id === m.id);
-const locked = !!(profile && (profile.role === 'admin' || profile.role === 'guest')) || self;
-const why = self ? tk('settings.members.lockSelf') : tk('settings.members.lockAdmin');
-const child = !locked && memberIsChild(m);
-const only = child && memberKidsOnly(m);
-const id = kidAttr(m.id);
-const dis = locked ? ' disabled' : '';
-return `<div class="member-type-wrap${locked ? ' is-disabled' : ''}" title="${escapeHtml(locked ? why : tk('settings.members.lockTitle'))}">
-      <div class="member-type-seg" role="group" aria-label="${escapeHtml(tk('settings.members.accountType'))}">
-        <button type="button" class="member-type-btn${child ? '' : ' active'}" data-member-type="adult" data-member-type-for="${id}"${dis}>${escapeHtml(tk('settings.members.adult'))}</button>
-        <button type="button" class="member-type-btn${child ? ' active' : ''}" data-member-type="child" data-member-type-for="${id}"${dis}>${escapeHtml(tk('settings.members.child'))}</button>
-      </div>
-      ${child && (only || kidsAddonOn() || kidPageAddonTakes(m.id)) ? `<label class="member-lock-row">
-        <span class="ov-set-switch"><input type="checkbox" data-kids-only="${id}" ${only ? 'checked' : ''} /><span class="ov-track"></span><span class="ov-knob"></span></span>
-        <span>${escapeHtml(memberKidsOnlyLabel(m))}</span>
-      </label>` : ''}
-    </div>`;
-}
-
-function setMemberType(type, memberId) {
-const m = memberById(memberId);
-if (!m || !isCurrentUserAdmin()) return;
-const profile = profileForMember(m.id);
-const me = currentMember();
-if ((profile && (profile.role === 'admin' || profile.role === 'guest')) || (me && me.id === m.id)) return;
-if (type === 'adult') {
-delete m.childLock;
-m.kidsOnly = false;
-} else if (type === 'child') {
-m.childLock = true;
-m.kidsOnly = false;
-} else if (type === 'kidsOnly') {
-m.childLock = true;
-m.kidsOnly = true;
-
-if (!isKidPageEnabled(m)) {
-const cfg = normalizeKidConfig(m.kid);
-cfg.enabled = true;
-if (!cfg.tasks.length) cfg.tasks = kidDefaultTasks();
-m.kid = { ...(m.kid || {}), ...cfg };
-}
-}
-saveMembers();
-renderSettingsMemberList();
-renderMemberChips();
-applyRoleRestrictions();
-}
-async function removeMemberWithProfile(memberId) {
-const m = memberById(memberId);
-if (!m) return;
-const profile = profileForMember(memberId);
-const u = currentUser();
-if (profile && u && profile.id === u.id) {
-alert(tk('settings.members.removeSelf'));
-return;
-}
-const question = profile
-? tk('settings.members.removeWithProfileConfirm', { name: m.name, profile: profile.username })
-: tk('settings.members.removeConfirm', { name: m.name });
-if (!confirm(question)) return;
-if (profile) {
-try {
-await postJson('/api/pinn/users/delete', { id: profile.id });
-} catch (e) {
-alert(e.message);
-return;
-}
-await loadFamilyProfiles();
-}
-members = members.filter(x => x.id !== memberId);
-activeMemberFilter.delete(memberId);
-saveMembers();
-renderMemberChips();
-renderSettings();
-}
-
-
-const CAT_EDITOR_TARGETS = { recipes: 'recipeCategoryEditor', devices: 'kitchenToolEditor', household: 'cleaningCategoryEditor' };
-
-const CAT_EDITOR_COUNT = { recipes: 'cat.countRecipes', devices: 'cat.countRecipes', household: 'cat.countCleanings' };
-let catEditorNewRow = null; 
-function catEditorEntries(domain) {
-if (domain === 'recipes') return recipeCategories.map(c => ({ key: c, label: c, active: categoryActive[c] !== false, count: recipes.filter(r => (r.categories || []).includes(c)).length }));
-if (domain === 'devices') return kitchenTools.map(t => ({ key: t.id, label: t.label, active: t.active !== false, count: recipes.filter(r => (r.tools || []).includes(t.id)).length }));
-return cleaningCategories.map(c => ({ key: c.id, label: c.label, active: c.active !== false, count: roomSchedules.filter(s => s.category === c.id).length }));
-}
-function renderCategoryEditor(domain) {
-const wrap = document.getElementById(CAT_EDITOR_TARGETS[domain]);
-if (!wrap) return;
-const toggleHtml = (checked) => `
-      <label class="flex items-center cursor-pointer shrink-0" title="${escapeHtml(tk('cat.active'))}">
-        <span class="relative inline-block w-11 h-6">
-          <input type="checkbox" data-action="toggle" class="peer sr-only" ${checked ? 'checked' : ''} />
-          <span class="absolute inset-0 rounded-full bg-ink/20 peer-checked:bg-pine transition"></span>
-          <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-5"></span>
-        </span>
-      </label>`;
-let html = catEditorEntries(domain).map(e => `
-    <div class="flex items-center gap-2" data-key="${escapeHtml(e.key)}">
-      <div class="flex-1 min-w-0">
-        <input type="text" data-field="label" value="${escapeHtml(i18nT(e.label))}" maxlength="40" enterkeyhint="done" autocomplete="off" class="w-full min-w-0 rounded-lg border border-ink/15 px-2.5 py-1.5 text-base ${e.active ? '' : 'text-ink/40'}" aria-label="${escapeHtml(tk('common.name'))}" />
-        ${e.count ? `<div class="text-[11px] text-ink/40 mt-0.5">${escapeHtml(tk(CAT_EDITOR_COUNT[domain], { n: e.count }))}</div>` : ''}
-      </div>
-      ${toggleHtml(e.active)}
-      <button type="button" data-action="delete" class="shrink-0 w-8 h-8 rounded-lg text-ink/40 hover:text-red-500 hover:bg-red-50 grid place-items-center text-lg leading-none" aria-label="${escapeHtml(tk('common.delete'))}">×</button>
-    </div>`).join('');
-if (catEditorNewRow === domain) {
-html += `
-    <div class="flex items-center gap-2" data-new="1">
-      <input type="text" data-field="new" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="${escapeHtml(domain === 'devices' ? tk('cat.newTool') : domain === 'household' ? tk('cat.newHousehold') : tk('cat.newRecipe'))}" class="flex-1 min-w-0 rounded-lg border border-ink/15 px-2.5 py-1.5 text-base" aria-label="${escapeHtml(tk('common.name'))}" />
-      <span class="w-8 shrink-0"></span>
-    </div>`;
-}
-wrap.innerHTML = html || '<p class="text-xs text-ink/40 italic">' + escapeHtml(tk('cat.empty')) + '</p>';
-wrap.querySelectorAll('[data-key]').forEach(row => {
-const key = row.dataset.key;
-const entry = () => catEditorEntries(domain).find(e => e.key === key);
-const input = row.querySelector('input[data-field="label"]');
-input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); input.blur(); } });
-input.addEventListener('change', () => renameCategoryEntry(domain, key, input.value));
-const toggle = row.querySelector('input[data-action="toggle"]');
-toggle.addEventListener('change', () => {
-const e = entry();
-if (!e) return;
-if (toggle.checked) { setCategoryEntryActive(domain, key); return; }
-requestCategoryChange(domain, key, e.label, 'hide', () => { toggle.checked = true; });
-});
-row.querySelector('[data-action="delete"]').addEventListener('click', () => {
-const e = entry();
-if (!e) return;
-if (!confirm(tk(domain === 'devices' ? 'cat.confirmDeleteTool' : 'cat.confirmDeleteCat', { name: i18nT(e.label) }))) return;
-requestCategoryChange(domain, key, e.label, 'delete', null);
-});
-});
-const newInput = wrap.querySelector('input[data-field="new"]');
-if (newInput) {
-newInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); newInput.blur(); } });
-newInput.addEventListener('change', () => {
-if (addCategoryEntry(domain, newInput.value)) { catEditorNewRow = null; afterCategoryEdit(domain); }
-});
-newInput.addEventListener('blur', () => setTimeout(() => {
-if (catEditorNewRow !== domain || !newInput.isConnected || newInput.value.trim()) return;
-catEditorNewRow = null;
-renderCategoryEditor(domain);
-}, 0));
-}
-}
-function renderCategoryEditors() {
-Object.keys(CAT_EDITOR_TARGETS).forEach(renderCategoryEditor);
-}
-
-function afterCategoryEdit(domain) {
-renderCategoryEditors();
-if ((domain === 'recipes' || domain === 'devices') && currentView === 'recipes') {
-const detail = document.getElementById('recipeDetailView');
-if (!detail || detail.classList.contains('hidden')) renderRecipesForCurrentView();
-}
-if (domain === 'household' && currentView === 'household') renderRoomList();
-}
-function setCategoryEntryActive(domain, key) {
-if (domain === 'recipes') categoryActive[key] = true;
-else if (domain === 'devices') { const t = kitchenToolById(key); if (t) t.active = true; }
-else { const c = cleaningCategoryById(key); if (c) c.active = true; }
-persistState();
-afterCategoryEdit(domain);
-}
-function addCategoryEntry(domain, rawLabel) {
-const label = String(rawLabel || '').trim();
-if (!label) return false;
-if (catEditorEntries(domain).some(e => e.label.toLowerCase() === label.toLowerCase())) {
-alert(tk('cat.exists', { name: label }));
-return false;
-}
-if (domain === 'recipes') { recipeCategories.push(label); categoryActive[label] = true; }
-else if (domain === 'devices') kitchenTools.push({ id: 'tool' + Date.now(), label, active: true });
-else cleaningCategories.push({ id: 'cat' + Date.now(), label, active: true });
-persistState();
-return true;
-}
-async function renameCategoryEntry(domain, key, rawLabel) {
-const label = String(rawLabel || '').trim();
-const entries = catEditorEntries(domain);
-const cur = entries.find(e => e.key === key);
-if (!cur) return;
-if (!label || label === cur.label || label === i18nT(cur.label)) { renderCategoryEditor(domain); return; }
-if (entries.some(e => e.key !== key && e.label.toLowerCase() === label.toLowerCase())) {
-alert(tk('cat.exists', { name: label }));
-renderCategoryEditor(domain);
-return;
-}
-let oldHouseholdTitles = [];
-if (domain === 'recipes') {
-
-recipeCategories = recipeCategories.map(c => c === key ? label : c);
-categoryActive[label] = categoryActive[key] !== false;
-delete categoryActive[key];
-recipes.forEach(r => { if (r.categories && r.categories.includes(key)) r.categories = r.categories.map(c => c === key ? label : c); });
-if (recipeFilterCategory === key) recipeFilterCategory = label;
-} else if (domain === 'devices') {
-const t = kitchenToolById(key);
-if (t) t.label = label;
-} else {
-const c = cleaningCategoryById(key);
-if (!c) return;
-
-oldHouseholdTitles = roomSchedules.filter(s => s.category === key).map(s => {
-const room = rooms.find(r => r.id === s.roomId);
-return PINN_TEXTKERN.taskTitle.cleaningBoth(c.label, room ? room.name : '');
-});
-c.label = label;
-}
-afterCategoryEdit(domain);
-await persistState();
-if (oldHouseholdTitles.length) resyncHouseholdAfterRename(oldHouseholdTitles);
-}
-
-async function resyncHouseholdAfterRename(oldTitles) {
-try {
-const done = new Set();
-for (const titles of oldTitles) {
-if (done.has(titles[0])) continue;
-done.add(titles[0]);
-await apiFetch('/api/delete-today-household-task', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: titles[0], titles }) });
-}
-await apiFetch('/api/pinn/tasks/household-now', { method: 'POST' });
-await loadTaskRecords();
-} catch (err) {
-
-}
-}
-
-function openCategorySettingsModal(modalId) {
-catEditorNewRow = null;
-renderCategoryEditors();
-document.getElementById(modalId).classList.remove('hidden');
-}
-function closeCategorySettingsModal(modalId) {
-const modal = document.getElementById(modalId);
-if (modal.contains(document.activeElement)) document.activeElement.blur(); 
-modal.classList.add('hidden');
-catEditorNewRow = null;
-}
-['recipeSettingsModal', 'householdSettingsModal'].forEach(modalId => {
-const modal = document.getElementById(modalId);
-modal.addEventListener('click', (e) => { if (e.target === modal) closeCategorySettingsModal(modalId); });
-});
-document.getElementById('closeRecipeSettingsBtn').addEventListener('click', () => closeCategorySettingsModal('recipeSettingsModal'));
-document.getElementById('doneRecipeSettingsBtn').addEventListener('click', () => closeCategorySettingsModal('recipeSettingsModal'));
-document.getElementById('closeHouseholdSettingsBtn').addEventListener('click', () => closeCategorySettingsModal('householdSettingsModal'));
-document.getElementById('doneHouseholdSettingsBtn').addEventListener('click', () => closeCategorySettingsModal('householdSettingsModal'));
-document.getElementById('openHouseholdSettingsBtn').addEventListener('click', () => openCategorySettingsModal('householdSettingsModal'));
-document.getElementById('householdRoomFilter').addEventListener('change', (e) => { householdFilterRoom = e.target.value; renderRoomList(); });
-document.getElementById('householdCategoryFilter').addEventListener('change', (e) => { householdFilterCategory = e.target.value; renderRoomList(); });
-document.querySelectorAll('.cat-editor-add-btn').forEach(btn => btn.addEventListener('click', () => {
-const domain = btn.dataset.catAdd;
-const open = document.querySelector(`#${CAT_EDITOR_TARGETS[domain]} input[data-field="new"]`);
-if (open) { open.focus(); return; }
-catEditorNewRow = domain;
-renderCategoryEditor(domain);
-const input = document.querySelector(`#${CAT_EDITOR_TARGETS[domain]} input[data-field="new"]`);
-if (input) setTimeout(() => input.focus(), 30);
-}));
-
-
-
-let pendingReassign = null; 
-function requestCategoryChange(domain, key, label, action, revertFn) {
-const affected = domain === 'recipes' ? recipes.filter(r => (r.categories || []).includes(key))
-: domain === 'household' ? roomSchedules.filter(s => s.category === key)
-: recipes.filter(r => (r.tools || []).includes(key));
-const options = domain === 'recipes' ? recipeCategories.filter(c => c !== key && categoryActive[c] !== false).map(c => ({ key: c, label: c }))
-: domain === 'household' ? cleaningCategories.filter(c => c.id !== key && c.active !== false).map(c => ({ key: c.id, label: c.label }))
-: kitchenTools.filter(t => t.id !== key && t.active !== false).map(t => ({ key: t.id, label: t.label }));
-
-const hide = action === 'hide';
-const K = domain === 'household'
-? { blocked: hide ? 'cat.blockedCleaningsHide' : 'cat.blockedCleaningsDelete', text: hide ? 'cat.reassignCleaningsHide' : 'cat.reassignCleaningsDelete', target: 'cat.reassign.moveCleanings' }
-: { blocked: hide ? 'cat.blockedRecipesHide' : 'cat.blockedRecipesDelete', text: hide ? 'cat.reassignRecipesHide' : 'cat.reassignRecipesDelete', target: 'cat.reassign.moveRecipes' };
-const shown = i18nT(label);
-if (affected.length === 0) {
-applyCategoryChange(domain, key, action, null);
-return;
-}
-if (options.length === 0) {
-if (revertFn) revertFn();
-alert(tk(K.blocked, { name: shown, n: affected.length }));
-return;
-}
-if (revertFn) revertFn(); 
-pendingReassign = { domain, key, action };
-document.getElementById('categoryReassignTitle').textContent = action === 'hide' ? tk('cat.reassign.hideTitle') : tk('cat.reassign.deleteTitle');
-document.getElementById('categoryReassignText').textContent = tk(K.text, { name: shown, n: affected.length });
-document.getElementById('categoryReassignTargetLabel').textContent = tk(K.target);
-const targetSelect = document.getElementById('categoryReassignTarget');
-targetSelect.innerHTML = options.map(o => `<option value="${escapeHtml(o.key)}">${escapeHtml(i18nT(o.label))}</option>`).join('');
-document.getElementById('confirmCategoryReassign').textContent = action === 'hide' ? tk('cat.reassign.moveHide') : tk('cat.reassign.moveDelete');
-document.getElementById('categoryReassignModal').classList.remove('hidden');
-armModalSnapshot('categoryReassignModal');
-}
-function applyCategoryChange(domain, key, action, targetKey) {
-if (targetKey) {
-if (domain === 'recipes') recipes.forEach(r => {
-if (!r.categories || !r.categories.includes(key)) return;
-const withoutOld = r.categories.filter(c => c !== key);
-r.categories = withoutOld.includes(targetKey) ? withoutOld : [...withoutOld, targetKey];
-});
-else if (domain === 'household') roomSchedules.forEach(s => { if (s.category === key) s.category = targetKey; });
-else recipes.forEach(r => {
-if (!r.tools || !r.tools.includes(key)) return;
-const withoutOld = r.tools.filter(t => t !== key);
-r.tools = withoutOld.includes(targetKey) ? withoutOld : [...withoutOld, targetKey];
-});
-} else if (domain === 'devices' && action === 'delete') {
-
-recipes.forEach(r => { if (r.tools) r.tools = r.tools.filter(t => t !== key); });
-} else if (domain === 'recipes' && action === 'delete') {
-recipes.forEach(r => { if (r.categories) r.categories = r.categories.filter(c => c !== key); });
-}
-if (action === 'hide') {
-if (domain === 'recipes') categoryActive[key] = false;
-else if (domain === 'household') { const cat = cleaningCategoryById(key); if (cat) cat.active = false; }
-else { const tool = kitchenToolById(key); if (tool) tool.active = false; }
-} else {
-if (domain === 'recipes') { recipeCategories = recipeCategories.filter(c => c !== key); delete categoryActive[key]; }
-else if (domain === 'household') cleaningCategories = cleaningCategories.filter(c => c.id !== key);
-else kitchenTools = kitchenTools.filter(t => t.id !== key);
-}
-if (domain === 'recipes' || domain === 'devices') saveRecipes();
-persistState();
-afterCategoryEdit(domain);
-}
-function closeCategoryReassignModal() {
-pendingReassign = null;
-document.getElementById('categoryReassignModal').classList.add('hidden');
-renderCategoryEditors(); 
-}
-document.getElementById('cancelCategoryReassign').addEventListener('click', () => attemptCloseModal('categoryReassignModal', closeCategoryReassignModal));
-wireModalOutsideClick('categoryReassignModal', closeCategoryReassignModal);
-document.getElementById('confirmCategoryReassign').addEventListener('click', () => {
-if (!pendingReassign) return;
-const target = document.getElementById('categoryReassignTarget').value;
-applyCategoryChange(pendingReassign.domain, pendingReassign.key, pendingReassign.action, target);
-pendingReassign = null;
-document.getElementById('categoryReassignModal').classList.add('hidden');
-});
-document.getElementById('settingsSaveLastName').addEventListener('click', async () => {
-const val = document.getElementById('settingsLastName').value.trim();
-if (!val) return;
-lastName = val;
-renderLastName();
-await persistState();
-});
-function handleThemeColorChange() {
-themeColors = {
-paper: document.getElementById('colorPaper').value,
-pine: document.getElementById('colorPine').value,
-mustard: document.getElementById('colorMustard').value,
-};
-applyTheme();
-savePersonalDesign();
-}
-document.getElementById('colorPaper').addEventListener('input', handleThemeColorChange);
-document.getElementById('colorPine').addEventListener('input', handleThemeColorChange);
-document.getElementById('colorMustard').addEventListener('input', handleThemeColorChange);
-document.getElementById('resetThemeColorsBtn').addEventListener('click', () => {
-themeColors = { ...defaultFamilyData().themeColors };
-applyTheme();
-document.getElementById('colorPaper').value = themeColors.paper;
-document.getElementById('colorPine').value = themeColors.pine;
-document.getElementById('colorMustard').value = themeColors.mustard;
-savePersonalDesign();
-});
-initLanguageSettings();
-
-
-
-function updateThemeColorMeta() {
-const isDark = document.documentElement.classList.contains('dark');
-document.getElementById('themeColorMeta').setAttribute('content', isDark ? '#1B1B18' : '#FFFBFB');
-}
-function setDarkMode(on) {
-if (typeof paEmit === 'function') paEmit('theme.changed', { dark: !!on }); 
-document.documentElement.classList.toggle('dark', on);
-updateThemeColorMeta();
-savePersonalDesign();
-}
-document.getElementById('darkModeToggle').addEventListener('change', (e) => setDarkMode(e.target.checked));
-document.getElementById('resetDataBtn').addEventListener('click', async () => {
-if (!confirm(tk('settings.system.resetConfirm'))) return;
-const fresh = defaultFamilyData();
-members = members.filter(m => profileForMember(m.id)); events = fresh.events; mealPlan = fresh.mealPlan;
-recipes = fresh.recipes; categoryActive = fresh.categoryActive;
-
-appleCalendar = fresh.appleCalendar;
-tasks = fresh.tasks;
-shoppingItems = fresh.shoppingItems; shoppingHistory = fresh.shoppingHistory;
-shoppingLists = fresh.shoppingLists; shoppingTransferred = fresh.shoppingTransferred;
-shoppingPlans = fresh.shoppingPlans;
-shoppingListOrder = [];
-shoppingMealTarget = fresh.shoppingMealTarget;
-shoppingIngredientRules = [];
-shoppingCategoryOrder = [];
-shoppingReceiptRules = []; shoppingReceipts = []; shoppingPrices = [];
-recipeRatings = {}; recipeNotes = {}; recipeCollections = []; recipeMeta = {};
-pantryItems = fresh.pantryItems; pantryCategories = []; pantryLocations = []; pantrySettings = normalizePantrySettings(null);
-familyLists = []; listTemplates = [];
-documentCategories = [];
-document.documentElement.classList.toggle('dark', fresh.darkMode);
-updateThemeColorMeta();
-await persistState();
-location.reload();
-});
-
-(window.PINN_PARTS = window.PINN_PARTS || []).push('settings');
