@@ -4537,7 +4537,11 @@ const body = await res.json().catch(() => ({}));
 
 
 if ((window.PINN_VOCAB ? PINN_VOCAB.value('errorCode', body.code) : body.code) === 'start_password') throw new Error(tk('login.startPasswordOutside'));
-if (!res.ok || !body.token) throw new Error(body.error || tk('login.failed'));
+if (!res.ok || !body.token) {
+const err = new Error(body.error || tk('login.failed'));
+err.code = body.code || '';
+throw err;
+}
 pb.authStore.save(body.token, body.record);
 }
 function showLoginScreen() {
@@ -4713,9 +4717,13 @@ err.classList.add('hidden');
 btn.disabled = true;
 btn.textContent = tk('login.loggingIn');
 try {
-await loginRequest(mode === 'main'
-? { mainAdmin: true, password }
-: { family: familyName, username, password });
+const payload = mode === 'main' ? { mainAdmin: true, password } : { family: familyName, username, password };
+try { await loginRequest(payload); } catch (e) {
+if (e.code !== 'two_factor') throw e;
+
+await lazyEnsureGroup('twofactor');
+if (typeof PinnTwoFactor === 'undefined' || !PinnTwoFactor || !await PinnTwoFactor.askAtLogin(payload)) return;
+}
 if (creatingAccount) {
 if (!isCurrentUserAdmin()) {
 pb.authStore.clear();

@@ -1942,7 +1942,6 @@ window.PINN_I18N && window.PINN_I18N.keys("zh", {
   "tfa.openApp": "在应用中打开",
   "tfa.scan": "用身份验证器应用扫描此二维码。如果就在这部手机上，请点击“在应用中打开”。",
   "tfa.setUp": "设置",
-  "tfa.subtitle": "可选：除密码外再输入验证码",
   "tfa.title": "两步验证登录",
   "tfa.trust": "在我退出登录之前，此设备上不再询问",
   "tfa.turnOff": "关闭",
